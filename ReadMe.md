@@ -6,7 +6,7 @@ The newer version of LunaGC which is based on Grasscutter backup.
 
 For historical version backups, please switch to different [branches](https://github.com/c976/Grasscutter-LunaGC/branches).  
 
-If you want to fork, please don't tick the "Copy the `master` branch only".
+If you intend to fork this repository, please leave the "Copy the `master` branch only" checkbox unchecked.
 
 ## Branch Feature Notes
 
