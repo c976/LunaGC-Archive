@@ -4,7 +4,6 @@ import com.google.protobuf.ByteString;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.binout.AbilityModifier.AbilityModifierAction;
 import emu.grasscutter.game.ability.Ability;
-import emu.grasscutter.game.avatar.Avatar;
 import emu.grasscutter.game.props.EntityIdType;
 import emu.grasscutter.game.props.FightProperty;
 import emu.grasscutter.game.managers.stamina.Consumption;
@@ -45,17 +44,23 @@ public class ActionAvatarSkillStart extends AbilityActionHandler {
             }
         }
 
-       if (action.skillID == 11065) {
-            Avatar avatar = ability.getPlayerOwner().getCurrentAvatar();
-            if (GAME_OPTIONS.energyUsage) {
-                avatar.clearSpecialEnergy();
-            } else {
+        if (owner instanceof EntityAvatar entityAvatar) {
+            var avatar = entityAvatar.getAvatar();
+            var depot = avatar.getSkillDepot();
+            var energySkill = depot == null ? null : depot.getEnergySkillData();
 
-                avatar.addSpecialEnergy(avatar.getFightProperty(FightProperty.FIGHT_PROP_MAX_SPECIAL_ENERGY));
+            if (energySkill != null
+                    && energySkill.getId() == action.skillID
+                    && energySkill.getSpecialEnergyMin() > 0) {
+                if (GAME_OPTIONS.energyUsage) {
+                    avatar.clearSpecialEnergy();
+                } else {
+                    avatar.addSpecialEnergy(
+                            avatar.getFightProperty(FightProperty.FIGHT_PROP_MAX_SPECIAL_ENERGY));
+                }
             }
-        }
-        if (owner instanceof EntityAvatar avatar) {
-            avatar
+
+            entityAvatar
                     .getPlayer()
                     .getQuestManager()
                     .queueEvent(QuestContent.QUEST_CONTENT_SKILL, action.skillID);

@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+option java_package = "emu.grasscutter.net.proto";
+option java_outer_classname = "BEDCOOHDLLGOuterClass";
+
+import "APKKPFCMFLE.proto";
+
+message BEDCOOHDLLG {
+	APKKPFCMFLE PFLAIHDNEEJ = 1;
+	APKKPFCMFLE OFDPKEPECIK = 6;
+	APKKPFCMFLE AKNKIMOMHAE = 10;
+	APKKPFCMFLE OCKFPKCBCLC = 11;
+	APKKPFCMFLE DKAMFPDDNJD = 12;
+	repeated APKKPFCMFLE ANKEHDOPDPF = 13;
+}

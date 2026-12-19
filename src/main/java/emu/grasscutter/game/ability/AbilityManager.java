@@ -445,8 +445,7 @@ public final class AbilityManager extends BasePlayerManager {
         }
         var target = this.player.getScene().getEntityById(head.getTargetId());
         if (target == null) target = entity;
-        float specialEnergyAdd = abilityMetaSpecialEnergy.getValue();
-        target.addSpecialEnergy(specialEnergyAdd);
+        target.addSpecialEnergy(abilityMetaSpecialEnergy.getValue());
     }
 
     public void handleServerInvoke(AbilityInvokeEntry invoke) {
@@ -1320,14 +1319,39 @@ public final class AbilityManager extends BasePlayerManager {
         return referenced;
     }
 
+    public void syncPhlogistonAvatarAbility(EntityAvatar avatar, boolean inNatlan) {
+        var abilities = avatar.getInstancedAbilities();
+        if (abilities.isEmpty()) return;
+        var base = avatar.getAvatar().getAvatarData().getAbilities();
+        int index = base == null ? 0 : base.size();
+        int phlogistonHash = emu.grasscutter.utils.Utils.abilityHash("DynamicAbility_Phlogiston");
+        for (int hash : emu.grasscutter.GameConstants.defaultAbilityHashes()) {
+            if (hash == phlogistonHash) break;
+            index++;
+        }
+        if (index > abilities.size()) return;
+        var current = index < abilities.size() ? abilities.get(index) : null;
+        boolean present =
+                current != null
+                        && current.getData() != null
+                        && "DynamicAbility_Phlogiston".equals(current.getData().abilityName);
+        if (inNatlan && !present) {
+            var name = GameData.getAbilityHashes().get(phlogistonHash);
+            var data = name == null ? null : GameData.getAbilityData(name);
+            abilities.add(index, data == null ? null : new Ability(data, avatar, player));
+        } else if (!inNatlan && present) {
+            abilities.remove(index);
+        }
+    }
+
     private void initializeEntityAbilities(EntityAvatar avatar) {
         var avatarData = avatar.getAvatar().getAvatarData();
         if (avatarData.getAbilities() != null) {
             for (int hash : avatarData.getAbilities()) addAbilityByHash(avatar, hash);
         }
-        boolean inNatlan = player.getScene() != null && player.getScene().getId() == 101;
+        boolean inNatlan = player.isInNatlan();
         int phlogistonHash = emu.grasscutter.utils.Utils.abilityHash("DynamicAbility_Phlogiston");
-        for (int hash : emu.grasscutter.GameConstants.DEFAULT_ABILITY_HASHES) {
+        for (int hash : emu.grasscutter.GameConstants.defaultAbilityHashes()) {
             if (hash == phlogistonHash && !inNatlan) continue;
             addAbilityByHash(avatar, hash);
         }

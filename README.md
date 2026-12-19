@@ -1,7 +1,7 @@
-# LunaGC-7.1.0 WIP
+# LunaGC-7.2.0 WIP
 
 ## Note from the maintainer
-This is a fork from girluh's [LunaGC](https://github.com/girluh/LunaGC). Very early update, so expect many bugs.
+Base 6.7 from girluh's [LunaGC](https://github.com/girluh/LunaGC). Early update, though it is pretty stable.
 
 ## Updated version of Grasscutters, with some new features implemented.
 If you need help, please create an issue in this repository and I will try my best to help.
@@ -21,7 +21,7 @@ Contribute if you want/can...
 - Get [Java 17](https://www.oracle.com/java/technologies/javase/jdk17-archive-downloads.html)
 - Get [MongoDB Community Server](https://www.mongodb.com/try/download/community)
 - Get [NodeJS](https://nodejs.org/dist/v20.15.0/node-v20.15.0-x64.msi) (For handbook generation)
-- Get game version REL7.1.0
+- Get game version REL7.2.0
 - Make sure to install java and set the environment variables.
 - Build the server (refer to "Compile the actual server" in this guide.)
 - Download the [Resources](https://github.com/capyb2222/LunaGC-Resources), make a new folder called `resources` in the downloaded LunaGC folder and then extract the resources in that new folder.
@@ -34,14 +34,14 @@ Contribute if you want/can...
 - Install [**Rust**](https://rust-lang.org/learn/get-started/) and **Cargo** (comes with rustup)
 - Go to the `patch/` folder (make sure you have cloned this repository with the `--recurse-submodules` flag). If that folder is empty, run `git submodule update --init` or clone [animegamepatch](https://github.com/capyb2222/animegamepatch) yourself
 - Run `cargo build --release` to build the DLL `ext.dll` at `target/release`
-- Inject the DLL into the game. You can do this by renaming the patch to `Astrolabe.dll` and putting it in the game folder at `GenshinImpact_Data/Plugins`. Make sure you back up the old `Astrolabe.dll` in the plugins folder.
+- Inject the DLL into the game. You can do this by renaming the patch to `Astrolabe.dll` and putting it in the game folder, next to `GenshinImpact.exe`.
 
 ### Getting started
 
 - Clone the repository (install [Git](https://git-scm.com) first )
 
   ```
-  git clone --recurse-submodules https://github.com/capyb2222/LunaGC.git
+  git clone --recurse-submodules https://github.com/capyb2222/LunaGC_7.2.0.git
   ```
 
 - Now you can continue with the steps below.
@@ -78,6 +78,10 @@ Contribute if you want/can...
 ./gradlew generateHandbook
 ```
 
+## Gacha
+
+All banners from 1.0 to 7.2 are supported. To change the banners, use the `/banner` command (use `/banner list` to list all the supported banner versions).
+
 ## Artifact shop
 
 You can buy artifacts (lvl 20) in Blanche's shop in Mondstadt. If you need Mora, you can use this command:
@@ -100,10 +104,14 @@ girluh's [LunaGC](https://github.com/girluh/LunaGC)
 
 kitkat's [patch](https://github.com/capyb2222/animegamepatch)
 
-kitkat's [proto](https://gitlab.com/kitkat-multiverse/genshin-protocol)
+kitkat's [proto](https://github.com/capyb2222/genshin-protocol)
 
 Terax for nt
 
 # Note
 
 If you use code from this project, please credit [capyb2222](https://github.com/capyb2222) somewhere in your project.
+
+# Support
+
+If you like the project, you can support me on [Ko-fi](https://ko-fi.com/capyb2222).

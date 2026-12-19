@@ -19,11 +19,6 @@ public final class TowerMiddleLevelChangeTeamNotifyOuterClass {
       com.google.protobuf.MessageOrBuilder {
   }
   /**
-   * <pre>
-   * CmdId: 2027
-   * Obf: NMHAKMEJMMM
-   * </pre>
-   *
    * Protobuf type {@code TowerMiddleLevelChangeTeamNotify}
    */
   public static final class TowerMiddleLevelChangeTeamNotify extends
@@ -245,11 +240,6 @@ public final class TowerMiddleLevelChangeTeamNotifyOuterClass {
       return builder;
     }
     /**
-     * <pre>
-     * CmdId: 2027
-     * Obf: NMHAKMEJMMM
-     * </pre>
-     *
      * Protobuf type {@code TowerMiddleLevelChangeTeamNotify}
      */
     public static final class Builder extends
@@ -457,8 +447,9 @@ public final class TowerMiddleLevelChangeTeamNotifyOuterClass {
   static {
     java.lang.String[] descriptorData = {
       "\n&TowerMiddleLevelChangeTeamNotify.proto" +
-      "\"\"\n TowerMiddleLevelChangeTeamNotifyB\033\n\031" +
-      "emu.grasscutter.net.protob\006proto3"
+      "\"\"\n TowerMiddleLevelChangeTeamNotifyBG\n\031" +
+      "emu.grasscutter.net.protoB*TowerMiddleLe" +
+      "velChangeTeamNotifyOuterClassb\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,

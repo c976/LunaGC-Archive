@@ -1,5 +1,6 @@
 package emu.grasscutter.game.world;
 
+import emu.grasscutter.game.combat.DamageLog;
 import static emu.grasscutter.server.event.player.PlayerTeleportEvent.TeleportType.SCRIPT;
 
 import emu.grasscutter.GameConstants;
@@ -48,6 +49,7 @@ public class World implements Iterable<Player> {
     @Getter private Player host;
     @Getter private final List<Player> players;
     @Getter private final Int2ObjectMap<Scene> scenes;
+    @Getter private final DamageLog damageLog = new DamageLog();
 
     @Getter private EntityWorld entity;
     private int nextEntityId = 0;
@@ -58,6 +60,8 @@ public class World implements Iterable<Player> {
     @Getter private boolean timeLocked;
 
     private long lastUpdateTime;
+    private long runningTime;
+    private long lastRunningUpdate = System.currentTimeMillis();
     @Getter protected int tickCount = 0;
     private long lastTimeSync = 0;
     private long lastTimeStore = 0;
@@ -297,6 +301,14 @@ public class World implements Iterable<Player> {
                         () -> {
                             try {
                                 Thread.sleep(delayMs);
+
+                                if (player.getWorld() != this) {
+                                    Grasscutter.getLogger()
+                                            .debug(
+                                                    "queueTransferPlayerToScene: uid {} is no longer in this world, skipping teleport to {}",
+                                                    player.getUid(), sceneId);
+                                    return;
+                                }
                                 transferPlayerToScene(player, sceneId, pos);
                             } catch (InterruptedException e) {
                                 Grasscutter.getLogger()
@@ -305,6 +317,37 @@ public class World implements Iterable<Player> {
                             } catch (Throwable e) {
                                 Grasscutter.getLogger()
                                         .error("Queued teleport to scene {} failed.", sceneId, e);
+                            }
+                        }));
+    }
+
+    public void queueTransferPlayerToScene(
+            Player player, TeleportProperties teleportProperties, int delayMs) {
+        player.setQueuedTeleport(
+                eventExecutor.submit(
+                        () -> {
+                            try {
+                                Thread.sleep(delayMs);
+                                if (player.getWorld() != this) {
+                                    Grasscutter.getLogger()
+                                            .debug(
+                                                    "queueTransferPlayerToScene: uid {} is no longer in this world, skipping teleport to {}",
+                                                    player.getUid(),
+                                                    teleportProperties.getSceneId());
+                                    return;
+                                }
+                                transferPlayerToScene(player, teleportProperties);
+                            } catch (InterruptedException e) {
+                                Grasscutter.getLogger()
+                                        .trace(
+                                                "queueTransferPlayerToScene: teleport to scene {} is interrupted",
+                                                teleportProperties.getSceneId());
+                            } catch (Throwable e) {
+                                Grasscutter.getLogger()
+                                        .error(
+                                                "Queued teleport to scene {} failed.",
+                                                teleportProperties.getSceneId(),
+                                                e);
                             }
                         }));
     }
@@ -446,6 +489,10 @@ public class World implements Iterable<Player> {
             oldScene.setDontDestroyWhenEmpty(false);
         }
 
+        if (oldScene != null && newScene == oldScene) {
+            newScene.setDontDestroyWhenEmpty(false);
+        }
+
         player.sendPacket(new PacketPlayerEnterSceneNotify(player, teleportProperties));
 
         if (teleportProperties.getTeleportType() != TeleportType.INTERNAL
@@ -550,10 +597,20 @@ public class World implements Iterable<Player> {
         return this.getWorldTime() / 1000;
     }
 
+    public long getRunningTime() {
+        var now = System.currentTimeMillis();
+        if (!this.isPaused) {
+            this.runningTime += now - this.lastRunningUpdate;
+        }
+        this.lastRunningUpdate = now;
+        return this.runningTime;
+    }
+
     public void setPaused(boolean paused) {
         if (this.isMultiplayer) return;
 
         this.getWorldTime();
+        this.getRunningTime();
         this.updateTime();
 
         if (this.isPaused != paused && !paused) {

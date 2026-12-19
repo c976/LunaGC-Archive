@@ -32,6 +32,7 @@ public class GachaSystem extends BaseGameSystem {
     private static final int starglitterId = 221;
     private static final int stardustId = 222;
     private final Int2ObjectMap<GachaBanner> gachaBanners;
+    private String latestVersion;
     private WatchService watchService;
 
     public GachaSystem(GameServer server) {
@@ -43,6 +44,38 @@ public class GachaSystem extends BaseGameSystem {
 
     public Int2ObjectMap<GachaBanner> getGachaBanners() {
         return gachaBanners;
+    }
+
+    public List<String> getVersions() {
+        Set<String> versions = new HashSet<>();
+        for (GachaBanner banner : this.gachaBanners.values()) {
+            versions.addAll(Arrays.asList(banner.getVersions()));
+        }
+        List<String> sorted = new ArrayList<>(versions);
+        sorted.sort(
+                Comparator.comparing(
+                        (String v) -> Arrays.stream(v.split("\\.")).mapToInt(Integer::parseInt).toArray(),
+                        Arrays::compare));
+        return sorted;
+    }
+
+    public String getLatestVersion() {
+        return this.latestVersion;
+    }
+
+    public String getShownVersion(Player player) {
+        String focus = player.getGachaInfo().getBannerFocus();
+        return focus != null ? focus : this.getLatestVersion();
+    }
+
+    public boolean isShown(GachaBanner banner, Player player) {
+        if (banner.getVersions().length == 0) return true;
+        String shown = this.getShownVersion(player);
+        return shown == null || banner.isFromVersion(shown);
+    }
+
+    public long countBannersFromVersion(String version) {
+        return this.gachaBanners.values().stream().filter(b -> b.isFromVersion(version)).count();
     }
 
     public int randomRange(int min, int max) {
@@ -78,6 +111,8 @@ public class GachaSystem extends BaseGameSystem {
                         getGachaBanners().put(banner.scheduleId, banner);
                     }
                 }
+                List<String> versions = this.getVersions();
+                this.latestVersion = versions.isEmpty() ? null : versions.get(versions.size() - 1);
                 Grasscutter.getLogger().debug("Banners successfully loaded.");
             } else {
                 Grasscutter.getLogger().error("Unable to load banners. Banners size is 0.");
@@ -168,10 +203,10 @@ public class GachaSystem extends BaseGameSystem {
             GachaBanner banner,
             PlayerGachaBannerInfo gachaInfo) {
         int itemId = 0;
-        boolean epitomized =
-                (banner.hasEpitomized()) && (rarity == 5) && (gachaInfo.getWishItemId() != 0);
+        int wishItemId = gachaInfo.getWishItemId(banner);
+        boolean epitomized = (rarity == 5) && (wishItemId != 0);
         boolean pityEpitomized =
-                (gachaInfo.getFailedChosenItemPulls()
+                (gachaInfo.getWishProgress(banner)
                         >= banner.getWishMaxProgress());
         boolean pityFeatured =
                 (gachaInfo.getFailedFeaturedItemPulls(rarity) >= 1);
@@ -193,7 +228,7 @@ public class GachaSystem extends BaseGameSystem {
         if (epitomized && pityEpitomized) {
             gachaInfo.setFailedFeaturedItemPulls(
                     rarity, 0);
-            itemId = gachaInfo.getWishItemId();
+            itemId = wishItemId;
         } else {
             if (pullFeatured && (featured.length > 0)) {
                 gachaInfo.setFailedFeaturedItemPulls(rarity, 0);
@@ -212,10 +247,10 @@ public class GachaSystem extends BaseGameSystem {
         }
 
         if (epitomized) {
-            if (itemId == gachaInfo.getWishItemId()) {
-                gachaInfo.setFailedChosenItemPulls(0);
+            if (itemId == wishItemId) {
+                gachaInfo.setWishProgress(banner, 0);
             } else {
-                gachaInfo.addFailedChosenItemPulls(1);
+                gachaInfo.setWishProgress(banner, gachaInfo.getWishProgress(banner) + 1);
             }
         }
         return new PullResult(itemId, captured);
@@ -275,7 +310,7 @@ public class GachaSystem extends BaseGameSystem {
         }
 
         GachaBanner banner = this.getGachaBanners().get(scheduleId);
-        if (banner == null) {
+        if (banner == null || !this.isShown(banner, player)) {
             player.sendPacket(new PacketDoGachaRsp());
             return;
         }
@@ -291,7 +326,7 @@ public class GachaSystem extends BaseGameSystem {
                                 gachaInfo.getPity4(),
                                 gachaInfo.getFailedFeaturedItemPulls(4) > 0,
                                 banner.hasEpitomized()
-                                        ? gachaInfo.getFailedChosenItemPulls() >= banner.getWishMaxProgress()
+                                        ? gachaInfo.getWishProgress(banner) >= banner.getWishMaxProgress()
                                         : gachaInfo.getFailedFeaturedItemPulls(5) > 0));
         if (!event.call()) {
             player.sendPacket(new PacketDoGachaRsp(Retcode.RET_SVR_ERROR));
@@ -383,8 +418,7 @@ public class GachaSystem extends BaseGameSystem {
                             pools.removeFromAllPools(new int[] {itemId});
                         }
                         addStarglitter = (itemData.getRankLevel() == 5) ? 10 : 2;
-                        int constItemId =
-                                itemId + 100;
+                        int constItemId = InventorySystem.getAvatarConstItemId(player, itemId);
                         boolean haveConstItem =
                                 inventory.getInventoryTab(ItemType.ITEM_MATERIAL).getItemById(constItemId) == null;
                         gachaItem.addTransferItems(
@@ -504,6 +538,7 @@ public class GachaSystem extends BaseGameSystem {
         long currentTime = System.currentTimeMillis() / 1000L;
 
         for (GachaBanner banner : getGachaBanners().values()) {
+            if (!this.isShown(banner, player)) continue;
             boolean timeOk = banner.getEndTime() >= currentTime && banner.getBeginTime() <= currentTime;
             boolean isStandard = banner.getBannerType() == BannerType.STANDARD;
             if (timeOk || isStandard) {

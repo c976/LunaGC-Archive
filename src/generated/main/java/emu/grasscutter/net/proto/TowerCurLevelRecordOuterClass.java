@@ -19,66 +19,71 @@ public final class TowerCurLevelRecordOuterClass {
       com.google.protobuf.MessageOrBuilder {
 
     /**
-     * <code>repeated uint32 buff_id_list = 8;</code>
+     * <code>repeated uint32 buff_id_list = 9;</code>
      * @return A list containing the buffIdList.
      */
     java.util.List<java.lang.Integer> getBuffIdListList();
     /**
-     * <code>repeated uint32 buff_id_list = 8;</code>
+     * <code>repeated uint32 buff_id_list = 9;</code>
      * @return The count of buffIdList.
      */
     int getBuffIdListCount();
     /**
-     * <code>repeated uint32 buff_id_list = 8;</code>
+     * <code>repeated uint32 buff_id_list = 9;</code>
      * @param index The index of the element to return.
      * @return The buffIdList at the given index.
      */
     int getBuffIdList(int index);
 
     /**
-     * <code>uint32 cur_level_index = 50000;</code>
-     * @return The curLevelIndex.
-     */
-    int getCurLevelIndex();
-
-    /**
-     * <code>repeated .TowerTeam tower_team_list = 6;</code>
-     */
-    java.util.List<emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam> 
-        getTowerTeamListList();
-    /**
-     * <code>repeated .TowerTeam tower_team_list = 6;</code>
-     */
-    emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam getTowerTeamList(int index);
-    /**
-     * <code>repeated .TowerTeam tower_team_list = 6;</code>
-     */
-    int getTowerTeamListCount();
-    /**
-     * <code>repeated .TowerTeam tower_team_list = 6;</code>
-     */
-    java.util.List<? extends emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeamOrBuilder> 
-        getTowerTeamListOrBuilderList();
-    /**
-     * <code>repeated .TowerTeam tower_team_list = 6;</code>
-     */
-    emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeamOrBuilder getTowerTeamListOrBuilder(
-        int index);
-
-    /**
-     * <code>bool is_upper_part = 3;</code>
-     * @return The isUpperPart.
-     */
-    boolean getIsUpperPart();
-
-    /**
-     * <code>uint32 cur_floor_id = 50001;</code>
+     * <code>uint32 cur_floor_id = 8;</code>
      * @return The curFloorId.
      */
     int getCurFloorId();
 
     /**
-     * <code>bool is_empty = 11;</code>
+     * <code>repeated .TowerTeam tower_team_list = 1;</code>
+     */
+    java.util.List<emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam> 
+        getTowerTeamListList();
+    /**
+     * <code>repeated .TowerTeam tower_team_list = 1;</code>
+     */
+    emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam getTowerTeamList(int index);
+    /**
+     * <code>repeated .TowerTeam tower_team_list = 1;</code>
+     */
+    int getTowerTeamListCount();
+    /**
+     * <code>repeated .TowerTeam tower_team_list = 1;</code>
+     */
+    java.util.List<? extends emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeamOrBuilder> 
+        getTowerTeamListOrBuilderList();
+    /**
+     * <code>repeated .TowerTeam tower_team_list = 1;</code>
+     */
+    emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeamOrBuilder getTowerTeamListOrBuilder(
+        int index);
+
+    /**
+     * <code>optional bool is_upper_part = 2;</code>
+     * @return Whether the isUpperPart field is set.
+     */
+    boolean hasIsUpperPart();
+    /**
+     * <code>optional bool is_upper_part = 2;</code>
+     * @return The isUpperPart.
+     */
+    boolean getIsUpperPart();
+
+    /**
+     * <code>uint32 cur_level_index = 3;</code>
+     * @return The curLevelIndex.
+     */
+    int getCurLevelIndex();
+
+    /**
+     * <code>bool is_empty = 7;</code>
      * @return The isEmpty.
      */
     boolean getIsEmpty();
@@ -131,12 +136,7 @@ public final class TowerCurLevelRecordOuterClass {
             case 0:
               done = true;
               break;
-            case 24: {
-
-              isUpperPart_ = input.readBool();
-              break;
-            }
-            case 50: {
+            case 10: {
               if (!((mutable_bitField0_ & 0x00000002) != 0)) {
                 towerTeamList_ = new java.util.ArrayList<emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam>();
                 mutable_bitField0_ |= 0x00000002;
@@ -145,7 +145,27 @@ public final class TowerCurLevelRecordOuterClass {
                   input.readMessage(emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam.parser(), extensionRegistry));
               break;
             }
+            case 16: {
+              bitField0_ |= 0x00000001;
+              isUpperPart_ = input.readBool();
+              break;
+            }
+            case 24: {
+
+              curLevelIndex_ = input.readUInt32();
+              break;
+            }
+            case 56: {
+
+              isEmpty_ = input.readBool();
+              break;
+            }
             case 64: {
+
+              curFloorId_ = input.readUInt32();
+              break;
+            }
+            case 72: {
               if (!((mutable_bitField0_ & 0x00000001) != 0)) {
                 buffIdList_ = newIntList();
                 mutable_bitField0_ |= 0x00000001;
@@ -153,7 +173,7 @@ public final class TowerCurLevelRecordOuterClass {
               buffIdList_.addInt(input.readUInt32());
               break;
             }
-            case 66: {
+            case 74: {
               int length = input.readRawVarint32();
               int limit = input.pushLimit(length);
               if (!((mutable_bitField0_ & 0x00000001) != 0) && input.getBytesUntilLimit() > 0) {
@@ -164,21 +184,6 @@ public final class TowerCurLevelRecordOuterClass {
                 buffIdList_.addInt(input.readUInt32());
               }
               input.popLimit(limit);
-              break;
-            }
-            case 88: {
-
-              isEmpty_ = input.readBool();
-              break;
-            }
-            case 400000: {
-
-              curLevelIndex_ = input.readUInt32();
-              break;
-            }
-            case 400008: {
-
-              curFloorId_ = input.readUInt32();
               break;
             }
             default: {
@@ -219,10 +224,11 @@ public final class TowerCurLevelRecordOuterClass {
               emu.grasscutter.net.proto.TowerCurLevelRecordOuterClass.TowerCurLevelRecord.class, emu.grasscutter.net.proto.TowerCurLevelRecordOuterClass.TowerCurLevelRecord.Builder.class);
     }
 
-    public static final int BUFF_ID_LIST_FIELD_NUMBER = 8;
+    private int bitField0_;
+    public static final int BUFF_ID_LIST_FIELD_NUMBER = 9;
     private com.google.protobuf.Internal.IntList buffIdList_;
     /**
-     * <code>repeated uint32 buff_id_list = 8;</code>
+     * <code>repeated uint32 buff_id_list = 9;</code>
      * @return A list containing the buffIdList.
      */
     @java.lang.Override
@@ -231,14 +237,14 @@ public final class TowerCurLevelRecordOuterClass {
       return buffIdList_;
     }
     /**
-     * <code>repeated uint32 buff_id_list = 8;</code>
+     * <code>repeated uint32 buff_id_list = 9;</code>
      * @return The count of buffIdList.
      */
     public int getBuffIdListCount() {
       return buffIdList_.size();
     }
     /**
-     * <code>repeated uint32 buff_id_list = 8;</code>
+     * <code>repeated uint32 buff_id_list = 9;</code>
      * @param index The index of the element to return.
      * @return The buffIdList at the given index.
      */
@@ -247,72 +253,10 @@ public final class TowerCurLevelRecordOuterClass {
     }
     private int buffIdListMemoizedSerializedSize = -1;
 
-    public static final int CUR_LEVEL_INDEX_FIELD_NUMBER = 50000;
-    private int curLevelIndex_;
-    /**
-     * <code>uint32 cur_level_index = 50000;</code>
-     * @return The curLevelIndex.
-     */
-    @java.lang.Override
-    public int getCurLevelIndex() {
-      return curLevelIndex_;
-    }
-
-    public static final int TOWER_TEAM_LIST_FIELD_NUMBER = 6;
-    private java.util.List<emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam> towerTeamList_;
-    /**
-     * <code>repeated .TowerTeam tower_team_list = 6;</code>
-     */
-    @java.lang.Override
-    public java.util.List<emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam> getTowerTeamListList() {
-      return towerTeamList_;
-    }
-    /**
-     * <code>repeated .TowerTeam tower_team_list = 6;</code>
-     */
-    @java.lang.Override
-    public java.util.List<? extends emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeamOrBuilder> 
-        getTowerTeamListOrBuilderList() {
-      return towerTeamList_;
-    }
-    /**
-     * <code>repeated .TowerTeam tower_team_list = 6;</code>
-     */
-    @java.lang.Override
-    public int getTowerTeamListCount() {
-      return towerTeamList_.size();
-    }
-    /**
-     * <code>repeated .TowerTeam tower_team_list = 6;</code>
-     */
-    @java.lang.Override
-    public emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam getTowerTeamList(int index) {
-      return towerTeamList_.get(index);
-    }
-    /**
-     * <code>repeated .TowerTeam tower_team_list = 6;</code>
-     */
-    @java.lang.Override
-    public emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeamOrBuilder getTowerTeamListOrBuilder(
-        int index) {
-      return towerTeamList_.get(index);
-    }
-
-    public static final int IS_UPPER_PART_FIELD_NUMBER = 3;
-    private boolean isUpperPart_;
-    /**
-     * <code>bool is_upper_part = 3;</code>
-     * @return The isUpperPart.
-     */
-    @java.lang.Override
-    public boolean getIsUpperPart() {
-      return isUpperPart_;
-    }
-
-    public static final int CUR_FLOOR_ID_FIELD_NUMBER = 50001;
+    public static final int CUR_FLOOR_ID_FIELD_NUMBER = 8;
     private int curFloorId_;
     /**
-     * <code>uint32 cur_floor_id = 50001;</code>
+     * <code>uint32 cur_floor_id = 8;</code>
      * @return The curFloorId.
      */
     @java.lang.Override
@@ -320,10 +264,80 @@ public final class TowerCurLevelRecordOuterClass {
       return curFloorId_;
     }
 
-    public static final int IS_EMPTY_FIELD_NUMBER = 11;
+    public static final int TOWER_TEAM_LIST_FIELD_NUMBER = 1;
+    private java.util.List<emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam> towerTeamList_;
+    /**
+     * <code>repeated .TowerTeam tower_team_list = 1;</code>
+     */
+    @java.lang.Override
+    public java.util.List<emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam> getTowerTeamListList() {
+      return towerTeamList_;
+    }
+    /**
+     * <code>repeated .TowerTeam tower_team_list = 1;</code>
+     */
+    @java.lang.Override
+    public java.util.List<? extends emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeamOrBuilder> 
+        getTowerTeamListOrBuilderList() {
+      return towerTeamList_;
+    }
+    /**
+     * <code>repeated .TowerTeam tower_team_list = 1;</code>
+     */
+    @java.lang.Override
+    public int getTowerTeamListCount() {
+      return towerTeamList_.size();
+    }
+    /**
+     * <code>repeated .TowerTeam tower_team_list = 1;</code>
+     */
+    @java.lang.Override
+    public emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam getTowerTeamList(int index) {
+      return towerTeamList_.get(index);
+    }
+    /**
+     * <code>repeated .TowerTeam tower_team_list = 1;</code>
+     */
+    @java.lang.Override
+    public emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeamOrBuilder getTowerTeamListOrBuilder(
+        int index) {
+      return towerTeamList_.get(index);
+    }
+
+    public static final int IS_UPPER_PART_FIELD_NUMBER = 2;
+    private boolean isUpperPart_;
+    /**
+     * <code>optional bool is_upper_part = 2;</code>
+     * @return Whether the isUpperPart field is set.
+     */
+    @java.lang.Override
+    public boolean hasIsUpperPart() {
+      return ((bitField0_ & 0x00000001) != 0);
+    }
+    /**
+     * <code>optional bool is_upper_part = 2;</code>
+     * @return The isUpperPart.
+     */
+    @java.lang.Override
+    public boolean getIsUpperPart() {
+      return isUpperPart_;
+    }
+
+    public static final int CUR_LEVEL_INDEX_FIELD_NUMBER = 3;
+    private int curLevelIndex_;
+    /**
+     * <code>uint32 cur_level_index = 3;</code>
+     * @return The curLevelIndex.
+     */
+    @java.lang.Override
+    public int getCurLevelIndex() {
+      return curLevelIndex_;
+    }
+
+    public static final int IS_EMPTY_FIELD_NUMBER = 7;
     private boolean isEmpty_;
     /**
-     * <code>bool is_empty = 11;</code>
+     * <code>bool is_empty = 7;</code>
      * @return The isEmpty.
      */
     @java.lang.Override
@@ -346,27 +360,27 @@ public final class TowerCurLevelRecordOuterClass {
     public void writeTo(com.google.protobuf.CodedOutputStream output)
                         throws java.io.IOException {
       getSerializedSize();
-      if (isUpperPart_ != false) {
-        output.writeBool(3, isUpperPart_);
-      }
       for (int i = 0; i < towerTeamList_.size(); i++) {
-        output.writeMessage(6, towerTeamList_.get(i));
+        output.writeMessage(1, towerTeamList_.get(i));
+      }
+      if (((bitField0_ & 0x00000001) != 0)) {
+        output.writeBool(2, isUpperPart_);
+      }
+      if (curLevelIndex_ != 0) {
+        output.writeUInt32(3, curLevelIndex_);
+      }
+      if (isEmpty_ != false) {
+        output.writeBool(7, isEmpty_);
+      }
+      if (curFloorId_ != 0) {
+        output.writeUInt32(8, curFloorId_);
       }
       if (getBuffIdListList().size() > 0) {
-        output.writeUInt32NoTag(66);
+        output.writeUInt32NoTag(74);
         output.writeUInt32NoTag(buffIdListMemoizedSerializedSize);
       }
       for (int i = 0; i < buffIdList_.size(); i++) {
         output.writeUInt32NoTag(buffIdList_.getInt(i));
-      }
-      if (isEmpty_ != false) {
-        output.writeBool(11, isEmpty_);
-      }
-      if (curLevelIndex_ != 0) {
-        output.writeUInt32(50000, curLevelIndex_);
-      }
-      if (curFloorId_ != 0) {
-        output.writeUInt32(50001, curFloorId_);
       }
       unknownFields.writeTo(output);
     }
@@ -377,13 +391,25 @@ public final class TowerCurLevelRecordOuterClass {
       if (size != -1) return size;
 
       size = 0;
-      if (isUpperPart_ != false) {
-        size += com.google.protobuf.CodedOutputStream
-          .computeBoolSize(3, isUpperPart_);
-      }
       for (int i = 0; i < towerTeamList_.size(); i++) {
         size += com.google.protobuf.CodedOutputStream
-          .computeMessageSize(6, towerTeamList_.get(i));
+          .computeMessageSize(1, towerTeamList_.get(i));
+      }
+      if (((bitField0_ & 0x00000001) != 0)) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeBoolSize(2, isUpperPart_);
+      }
+      if (curLevelIndex_ != 0) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeUInt32Size(3, curLevelIndex_);
+      }
+      if (isEmpty_ != false) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeBoolSize(7, isEmpty_);
+      }
+      if (curFloorId_ != 0) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeUInt32Size(8, curFloorId_);
       }
       {
         int dataSize = 0;
@@ -398,18 +424,6 @@ public final class TowerCurLevelRecordOuterClass {
               .computeInt32SizeNoTag(dataSize);
         }
         buffIdListMemoizedSerializedSize = dataSize;
-      }
-      if (isEmpty_ != false) {
-        size += com.google.protobuf.CodedOutputStream
-          .computeBoolSize(11, isEmpty_);
-      }
-      if (curLevelIndex_ != 0) {
-        size += com.google.protobuf.CodedOutputStream
-          .computeUInt32Size(50000, curLevelIndex_);
-      }
-      if (curFloorId_ != 0) {
-        size += com.google.protobuf.CodedOutputStream
-          .computeUInt32Size(50001, curFloorId_);
       }
       size += unknownFields.getSerializedSize();
       memoizedSize = size;
@@ -428,14 +442,17 @@ public final class TowerCurLevelRecordOuterClass {
 
       if (!getBuffIdListList()
           .equals(other.getBuffIdListList())) return false;
-      if (getCurLevelIndex()
-          != other.getCurLevelIndex()) return false;
-      if (!getTowerTeamListList()
-          .equals(other.getTowerTeamListList())) return false;
-      if (getIsUpperPart()
-          != other.getIsUpperPart()) return false;
       if (getCurFloorId()
           != other.getCurFloorId()) return false;
+      if (!getTowerTeamListList()
+          .equals(other.getTowerTeamListList())) return false;
+      if (hasIsUpperPart() != other.hasIsUpperPart()) return false;
+      if (hasIsUpperPart()) {
+        if (getIsUpperPart()
+            != other.getIsUpperPart()) return false;
+      }
+      if (getCurLevelIndex()
+          != other.getCurLevelIndex()) return false;
       if (getIsEmpty()
           != other.getIsEmpty()) return false;
       if (!unknownFields.equals(other.unknownFields)) return false;
@@ -453,17 +470,19 @@ public final class TowerCurLevelRecordOuterClass {
         hash = (37 * hash) + BUFF_ID_LIST_FIELD_NUMBER;
         hash = (53 * hash) + getBuffIdListList().hashCode();
       }
-      hash = (37 * hash) + CUR_LEVEL_INDEX_FIELD_NUMBER;
-      hash = (53 * hash) + getCurLevelIndex();
+      hash = (37 * hash) + CUR_FLOOR_ID_FIELD_NUMBER;
+      hash = (53 * hash) + getCurFloorId();
       if (getTowerTeamListCount() > 0) {
         hash = (37 * hash) + TOWER_TEAM_LIST_FIELD_NUMBER;
         hash = (53 * hash) + getTowerTeamListList().hashCode();
       }
-      hash = (37 * hash) + IS_UPPER_PART_FIELD_NUMBER;
-      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
-          getIsUpperPart());
-      hash = (37 * hash) + CUR_FLOOR_ID_FIELD_NUMBER;
-      hash = (53 * hash) + getCurFloorId();
+      if (hasIsUpperPart()) {
+        hash = (37 * hash) + IS_UPPER_PART_FIELD_NUMBER;
+        hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+            getIsUpperPart());
+      }
+      hash = (37 * hash) + CUR_LEVEL_INDEX_FIELD_NUMBER;
+      hash = (53 * hash) + getCurLevelIndex();
       hash = (37 * hash) + IS_EMPTY_FIELD_NUMBER;
       hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
           getIsEmpty());
@@ -603,7 +622,7 @@ public final class TowerCurLevelRecordOuterClass {
         super.clear();
         buffIdList_ = emptyIntList();
         bitField0_ = (bitField0_ & ~0x00000001);
-        curLevelIndex_ = 0;
+        curFloorId_ = 0;
 
         if (towerTeamListBuilder_ == null) {
           towerTeamList_ = java.util.Collections.emptyList();
@@ -612,8 +631,8 @@ public final class TowerCurLevelRecordOuterClass {
           towerTeamListBuilder_.clear();
         }
         isUpperPart_ = false;
-
-        curFloorId_ = 0;
+        bitField0_ = (bitField0_ & ~0x00000004);
+        curLevelIndex_ = 0;
 
         isEmpty_ = false;
 
@@ -644,12 +663,13 @@ public final class TowerCurLevelRecordOuterClass {
       public emu.grasscutter.net.proto.TowerCurLevelRecordOuterClass.TowerCurLevelRecord buildPartial() {
         emu.grasscutter.net.proto.TowerCurLevelRecordOuterClass.TowerCurLevelRecord result = new emu.grasscutter.net.proto.TowerCurLevelRecordOuterClass.TowerCurLevelRecord(this);
         int from_bitField0_ = bitField0_;
+        int to_bitField0_ = 0;
         if (((bitField0_ & 0x00000001) != 0)) {
           buffIdList_.makeImmutable();
           bitField0_ = (bitField0_ & ~0x00000001);
         }
         result.buffIdList_ = buffIdList_;
-        result.curLevelIndex_ = curLevelIndex_;
+        result.curFloorId_ = curFloorId_;
         if (towerTeamListBuilder_ == null) {
           if (((bitField0_ & 0x00000002) != 0)) {
             towerTeamList_ = java.util.Collections.unmodifiableList(towerTeamList_);
@@ -659,9 +679,13 @@ public final class TowerCurLevelRecordOuterClass {
         } else {
           result.towerTeamList_ = towerTeamListBuilder_.build();
         }
-        result.isUpperPart_ = isUpperPart_;
-        result.curFloorId_ = curFloorId_;
+        if (((from_bitField0_ & 0x00000004) != 0)) {
+          result.isUpperPart_ = isUpperPart_;
+          to_bitField0_ |= 0x00000001;
+        }
+        result.curLevelIndex_ = curLevelIndex_;
         result.isEmpty_ = isEmpty_;
+        result.bitField0_ = to_bitField0_;
         onBuilt();
         return result;
       }
@@ -720,8 +744,8 @@ public final class TowerCurLevelRecordOuterClass {
           }
           onChanged();
         }
-        if (other.getCurLevelIndex() != 0) {
-          setCurLevelIndex(other.getCurLevelIndex());
+        if (other.getCurFloorId() != 0) {
+          setCurFloorId(other.getCurFloorId());
         }
         if (towerTeamListBuilder_ == null) {
           if (!other.towerTeamList_.isEmpty()) {
@@ -749,11 +773,11 @@ public final class TowerCurLevelRecordOuterClass {
             }
           }
         }
-        if (other.getIsUpperPart() != false) {
+        if (other.hasIsUpperPart()) {
           setIsUpperPart(other.getIsUpperPart());
         }
-        if (other.getCurFloorId() != 0) {
-          setCurFloorId(other.getCurFloorId());
+        if (other.getCurLevelIndex() != 0) {
+          setCurLevelIndex(other.getCurLevelIndex());
         }
         if (other.getIsEmpty() != false) {
           setIsEmpty(other.getIsEmpty());
@@ -796,7 +820,7 @@ public final class TowerCurLevelRecordOuterClass {
          }
       }
       /**
-       * <code>repeated uint32 buff_id_list = 8;</code>
+       * <code>repeated uint32 buff_id_list = 9;</code>
        * @return A list containing the buffIdList.
        */
       public java.util.List<java.lang.Integer>
@@ -805,14 +829,14 @@ public final class TowerCurLevelRecordOuterClass {
                  java.util.Collections.unmodifiableList(buffIdList_) : buffIdList_;
       }
       /**
-       * <code>repeated uint32 buff_id_list = 8;</code>
+       * <code>repeated uint32 buff_id_list = 9;</code>
        * @return The count of buffIdList.
        */
       public int getBuffIdListCount() {
         return buffIdList_.size();
       }
       /**
-       * <code>repeated uint32 buff_id_list = 8;</code>
+       * <code>repeated uint32 buff_id_list = 9;</code>
        * @param index The index of the element to return.
        * @return The buffIdList at the given index.
        */
@@ -820,7 +844,7 @@ public final class TowerCurLevelRecordOuterClass {
         return buffIdList_.getInt(index);
       }
       /**
-       * <code>repeated uint32 buff_id_list = 8;</code>
+       * <code>repeated uint32 buff_id_list = 9;</code>
        * @param index The index to set the value at.
        * @param value The buffIdList to set.
        * @return This builder for chaining.
@@ -833,7 +857,7 @@ public final class TowerCurLevelRecordOuterClass {
         return this;
       }
       /**
-       * <code>repeated uint32 buff_id_list = 8;</code>
+       * <code>repeated uint32 buff_id_list = 9;</code>
        * @param value The buffIdList to add.
        * @return This builder for chaining.
        */
@@ -844,7 +868,7 @@ public final class TowerCurLevelRecordOuterClass {
         return this;
       }
       /**
-       * <code>repeated uint32 buff_id_list = 8;</code>
+       * <code>repeated uint32 buff_id_list = 9;</code>
        * @param values The buffIdList to add.
        * @return This builder for chaining.
        */
@@ -857,7 +881,7 @@ public final class TowerCurLevelRecordOuterClass {
         return this;
       }
       /**
-       * <code>repeated uint32 buff_id_list = 8;</code>
+       * <code>repeated uint32 buff_id_list = 9;</code>
        * @return This builder for chaining.
        */
       public Builder clearBuffIdList() {
@@ -867,33 +891,33 @@ public final class TowerCurLevelRecordOuterClass {
         return this;
       }
 
-      private int curLevelIndex_ ;
+      private int curFloorId_ ;
       /**
-       * <code>uint32 cur_level_index = 50000;</code>
-       * @return The curLevelIndex.
+       * <code>uint32 cur_floor_id = 8;</code>
+       * @return The curFloorId.
        */
       @java.lang.Override
-      public int getCurLevelIndex() {
-        return curLevelIndex_;
+      public int getCurFloorId() {
+        return curFloorId_;
       }
       /**
-       * <code>uint32 cur_level_index = 50000;</code>
-       * @param value The curLevelIndex to set.
+       * <code>uint32 cur_floor_id = 8;</code>
+       * @param value The curFloorId to set.
        * @return This builder for chaining.
        */
-      public Builder setCurLevelIndex(int value) {
+      public Builder setCurFloorId(int value) {
         
-        curLevelIndex_ = value;
+        curFloorId_ = value;
         onChanged();
         return this;
       }
       /**
-       * <code>uint32 cur_level_index = 50000;</code>
+       * <code>uint32 cur_floor_id = 8;</code>
        * @return This builder for chaining.
        */
-      public Builder clearCurLevelIndex() {
+      public Builder clearCurFloorId() {
         
-        curLevelIndex_ = 0;
+        curFloorId_ = 0;
         onChanged();
         return this;
       }
@@ -911,7 +935,7 @@ public final class TowerCurLevelRecordOuterClass {
           emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam, emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam.Builder, emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeamOrBuilder> towerTeamListBuilder_;
 
       /**
-       * <code>repeated .TowerTeam tower_team_list = 6;</code>
+       * <code>repeated .TowerTeam tower_team_list = 1;</code>
        */
       public java.util.List<emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam> getTowerTeamListList() {
         if (towerTeamListBuilder_ == null) {
@@ -921,7 +945,7 @@ public final class TowerCurLevelRecordOuterClass {
         }
       }
       /**
-       * <code>repeated .TowerTeam tower_team_list = 6;</code>
+       * <code>repeated .TowerTeam tower_team_list = 1;</code>
        */
       public int getTowerTeamListCount() {
         if (towerTeamListBuilder_ == null) {
@@ -931,7 +955,7 @@ public final class TowerCurLevelRecordOuterClass {
         }
       }
       /**
-       * <code>repeated .TowerTeam tower_team_list = 6;</code>
+       * <code>repeated .TowerTeam tower_team_list = 1;</code>
        */
       public emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam getTowerTeamList(int index) {
         if (towerTeamListBuilder_ == null) {
@@ -941,7 +965,7 @@ public final class TowerCurLevelRecordOuterClass {
         }
       }
       /**
-       * <code>repeated .TowerTeam tower_team_list = 6;</code>
+       * <code>repeated .TowerTeam tower_team_list = 1;</code>
        */
       public Builder setTowerTeamList(
           int index, emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam value) {
@@ -958,7 +982,7 @@ public final class TowerCurLevelRecordOuterClass {
         return this;
       }
       /**
-       * <code>repeated .TowerTeam tower_team_list = 6;</code>
+       * <code>repeated .TowerTeam tower_team_list = 1;</code>
        */
       public Builder setTowerTeamList(
           int index, emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam.Builder builderForValue) {
@@ -972,7 +996,7 @@ public final class TowerCurLevelRecordOuterClass {
         return this;
       }
       /**
-       * <code>repeated .TowerTeam tower_team_list = 6;</code>
+       * <code>repeated .TowerTeam tower_team_list = 1;</code>
        */
       public Builder addTowerTeamList(emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam value) {
         if (towerTeamListBuilder_ == null) {
@@ -988,7 +1012,7 @@ public final class TowerCurLevelRecordOuterClass {
         return this;
       }
       /**
-       * <code>repeated .TowerTeam tower_team_list = 6;</code>
+       * <code>repeated .TowerTeam tower_team_list = 1;</code>
        */
       public Builder addTowerTeamList(
           int index, emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam value) {
@@ -1005,7 +1029,7 @@ public final class TowerCurLevelRecordOuterClass {
         return this;
       }
       /**
-       * <code>repeated .TowerTeam tower_team_list = 6;</code>
+       * <code>repeated .TowerTeam tower_team_list = 1;</code>
        */
       public Builder addTowerTeamList(
           emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam.Builder builderForValue) {
@@ -1019,7 +1043,7 @@ public final class TowerCurLevelRecordOuterClass {
         return this;
       }
       /**
-       * <code>repeated .TowerTeam tower_team_list = 6;</code>
+       * <code>repeated .TowerTeam tower_team_list = 1;</code>
        */
       public Builder addTowerTeamList(
           int index, emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam.Builder builderForValue) {
@@ -1033,7 +1057,7 @@ public final class TowerCurLevelRecordOuterClass {
         return this;
       }
       /**
-       * <code>repeated .TowerTeam tower_team_list = 6;</code>
+       * <code>repeated .TowerTeam tower_team_list = 1;</code>
        */
       public Builder addAllTowerTeamList(
           java.lang.Iterable<? extends emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam> values) {
@@ -1048,7 +1072,7 @@ public final class TowerCurLevelRecordOuterClass {
         return this;
       }
       /**
-       * <code>repeated .TowerTeam tower_team_list = 6;</code>
+       * <code>repeated .TowerTeam tower_team_list = 1;</code>
        */
       public Builder clearTowerTeamList() {
         if (towerTeamListBuilder_ == null) {
@@ -1061,7 +1085,7 @@ public final class TowerCurLevelRecordOuterClass {
         return this;
       }
       /**
-       * <code>repeated .TowerTeam tower_team_list = 6;</code>
+       * <code>repeated .TowerTeam tower_team_list = 1;</code>
        */
       public Builder removeTowerTeamList(int index) {
         if (towerTeamListBuilder_ == null) {
@@ -1074,14 +1098,14 @@ public final class TowerCurLevelRecordOuterClass {
         return this;
       }
       /**
-       * <code>repeated .TowerTeam tower_team_list = 6;</code>
+       * <code>repeated .TowerTeam tower_team_list = 1;</code>
        */
       public emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam.Builder getTowerTeamListBuilder(
           int index) {
         return getTowerTeamListFieldBuilder().getBuilder(index);
       }
       /**
-       * <code>repeated .TowerTeam tower_team_list = 6;</code>
+       * <code>repeated .TowerTeam tower_team_list = 1;</code>
        */
       public emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeamOrBuilder getTowerTeamListOrBuilder(
           int index) {
@@ -1091,7 +1115,7 @@ public final class TowerCurLevelRecordOuterClass {
         }
       }
       /**
-       * <code>repeated .TowerTeam tower_team_list = 6;</code>
+       * <code>repeated .TowerTeam tower_team_list = 1;</code>
        */
       public java.util.List<? extends emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeamOrBuilder> 
            getTowerTeamListOrBuilderList() {
@@ -1102,14 +1126,14 @@ public final class TowerCurLevelRecordOuterClass {
         }
       }
       /**
-       * <code>repeated .TowerTeam tower_team_list = 6;</code>
+       * <code>repeated .TowerTeam tower_team_list = 1;</code>
        */
       public emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam.Builder addTowerTeamListBuilder() {
         return getTowerTeamListFieldBuilder().addBuilder(
             emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam.getDefaultInstance());
       }
       /**
-       * <code>repeated .TowerTeam tower_team_list = 6;</code>
+       * <code>repeated .TowerTeam tower_team_list = 1;</code>
        */
       public emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam.Builder addTowerTeamListBuilder(
           int index) {
@@ -1117,7 +1141,7 @@ public final class TowerCurLevelRecordOuterClass {
             index, emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam.getDefaultInstance());
       }
       /**
-       * <code>repeated .TowerTeam tower_team_list = 6;</code>
+       * <code>repeated .TowerTeam tower_team_list = 1;</code>
        */
       public java.util.List<emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam.Builder> 
            getTowerTeamListBuilderList() {
@@ -1140,7 +1164,15 @@ public final class TowerCurLevelRecordOuterClass {
 
       private boolean isUpperPart_ ;
       /**
-       * <code>bool is_upper_part = 3;</code>
+       * <code>optional bool is_upper_part = 2;</code>
+       * @return Whether the isUpperPart field is set.
+       */
+      @java.lang.Override
+      public boolean hasIsUpperPart() {
+        return ((bitField0_ & 0x00000004) != 0);
+      }
+      /**
+       * <code>optional bool is_upper_part = 2;</code>
        * @return The isUpperPart.
        */
       @java.lang.Override
@@ -1148,61 +1180,61 @@ public final class TowerCurLevelRecordOuterClass {
         return isUpperPart_;
       }
       /**
-       * <code>bool is_upper_part = 3;</code>
+       * <code>optional bool is_upper_part = 2;</code>
        * @param value The isUpperPart to set.
        * @return This builder for chaining.
        */
       public Builder setIsUpperPart(boolean value) {
-        
+        bitField0_ |= 0x00000004;
         isUpperPart_ = value;
         onChanged();
         return this;
       }
       /**
-       * <code>bool is_upper_part = 3;</code>
+       * <code>optional bool is_upper_part = 2;</code>
        * @return This builder for chaining.
        */
       public Builder clearIsUpperPart() {
-        
+        bitField0_ = (bitField0_ & ~0x00000004);
         isUpperPart_ = false;
         onChanged();
         return this;
       }
 
-      private int curFloorId_ ;
+      private int curLevelIndex_ ;
       /**
-       * <code>uint32 cur_floor_id = 50001;</code>
-       * @return The curFloorId.
+       * <code>uint32 cur_level_index = 3;</code>
+       * @return The curLevelIndex.
        */
       @java.lang.Override
-      public int getCurFloorId() {
-        return curFloorId_;
+      public int getCurLevelIndex() {
+        return curLevelIndex_;
       }
       /**
-       * <code>uint32 cur_floor_id = 50001;</code>
-       * @param value The curFloorId to set.
+       * <code>uint32 cur_level_index = 3;</code>
+       * @param value The curLevelIndex to set.
        * @return This builder for chaining.
        */
-      public Builder setCurFloorId(int value) {
+      public Builder setCurLevelIndex(int value) {
         
-        curFloorId_ = value;
+        curLevelIndex_ = value;
         onChanged();
         return this;
       }
       /**
-       * <code>uint32 cur_floor_id = 50001;</code>
+       * <code>uint32 cur_level_index = 3;</code>
        * @return This builder for chaining.
        */
-      public Builder clearCurFloorId() {
+      public Builder clearCurLevelIndex() {
         
-        curFloorId_ = 0;
+        curLevelIndex_ = 0;
         onChanged();
         return this;
       }
 
       private boolean isEmpty_ ;
       /**
-       * <code>bool is_empty = 11;</code>
+       * <code>bool is_empty = 7;</code>
        * @return The isEmpty.
        */
       @java.lang.Override
@@ -1210,7 +1242,7 @@ public final class TowerCurLevelRecordOuterClass {
         return isEmpty_;
       }
       /**
-       * <code>bool is_empty = 11;</code>
+       * <code>bool is_empty = 7;</code>
        * @param value The isEmpty to set.
        * @return This builder for chaining.
        */
@@ -1221,7 +1253,7 @@ public final class TowerCurLevelRecordOuterClass {
         return this;
       }
       /**
-       * <code>bool is_empty = 11;</code>
+       * <code>bool is_empty = 7;</code>
        * @return This builder for chaining.
        */
       public Builder clearIsEmpty() {
@@ -1298,13 +1330,13 @@ public final class TowerCurLevelRecordOuterClass {
   static {
     java.lang.String[] descriptorData = {
       "\n\031TowerCurLevelRecord.proto\032\017TowerTeam.p" +
-      "roto\"\254\001\n\023TowerCurLevelRecord\022\024\n\014buff_id_" +
-      "list\030\010 \003(\r\022\031\n\017cur_level_index\030\320\206\003 \001(\r\022#\n" +
-      "\017tower_team_list\030\006 \003(\0132\n.TowerTeam\022\025\n\ris" +
-      "_upper_part\030\003 \001(\010\022\026\n\014cur_floor_id\030\321\206\003 \001(" +
-      "\r\022\020\n\010is_empty\030\013 \001(\010B:\n\031emu.grasscutter.n" +
-      "et.protoB\035TowerCurLevelRecordOuterClassb" +
-      "\006proto3"
+      "roto\"\277\001\n\023TowerCurLevelRecord\022\024\n\014buff_id_" +
+      "list\030\t \003(\r\022\024\n\014cur_floor_id\030\010 \001(\r\022#\n\017towe" +
+      "r_team_list\030\001 \003(\0132\n.TowerTeam\022\032\n\ris_uppe" +
+      "r_part\030\002 \001(\010H\000\210\001\001\022\027\n\017cur_level_index\030\003 \001" +
+      "(\r\022\020\n\010is_empty\030\007 \001(\010B\020\n\016_is_upper_partB:" +
+      "\n\031emu.grasscutter.net.protoB\035TowerCurLev" +
+      "elRecordOuterClassb\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -1316,7 +1348,7 @@ public final class TowerCurLevelRecordOuterClass {
     internal_static_TowerCurLevelRecord_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_TowerCurLevelRecord_descriptor,
-        new java.lang.String[] { "BuffIdList", "CurLevelIndex", "TowerTeamList", "IsUpperPart", "CurFloorId", "IsEmpty", });
+        new java.lang.String[] { "BuffIdList", "CurFloorId", "TowerTeamList", "IsUpperPart", "CurLevelIndex", "IsEmpty", "IsUpperPart", });
     emu.grasscutter.net.proto.TowerTeamOuterClass.getDescriptor();
   }
 

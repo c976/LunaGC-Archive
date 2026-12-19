@@ -21,6 +21,7 @@ public final class PointData {
     @Getter private boolean forbidSimpleUnlock;
     @Getter private boolean unlocked;
     @Getter private boolean groupLimit;
+    @Getter private String dungeonEntryType;
 
     @SerializedName(
             value = "dungeonIds",

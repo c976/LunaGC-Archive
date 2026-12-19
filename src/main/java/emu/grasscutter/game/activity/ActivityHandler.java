@@ -30,6 +30,8 @@ public abstract class ActivityHandler {
 
     public abstract void onInitPlayerActivityData(PlayerActivityData playerActivityData);
 
+    public void updateSchedule(Date now) {}
+
     public void initWatchers(Map<WatcherTriggerType, ConstructorAccess<?>> activityWatcherTypeMap) {
         activityData = GameData.getActivityDataMap().get(activityConfigItem.getActivityId());
 
@@ -120,7 +122,7 @@ public abstract class ActivityHandler {
                 .setActivityType(activityConfigItem.getActivityType())
                 .setScheduleId(activityConfigItem.getScheduleId())
                 .setBeginTime(DateHelper.getUnixTime(activityConfigItem.getBeginTime()))
-                .setFirstDayStartTime(DateHelper.getUnixTime(activityConfigItem.getBeginTime()))
+                .setFirstDayStartTime(DateHelper.getUnixTime(activityConfigItem.getFirstDayStartTime()))
                 .setEndTime(DateHelper.getUnixTime(activityConfigItem.getEndTime()))
                 .addAllMeetCondList(getMeetConditions(conditionExecutor));
 

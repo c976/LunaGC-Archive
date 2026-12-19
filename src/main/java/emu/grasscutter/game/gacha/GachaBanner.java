@@ -47,6 +47,7 @@ public class GachaBanner {
     @Getter private int gachaTimesLimit = Integer.MAX_VALUE;
     @Getter private int[] rateUpItems4 = {};
     @Getter private int[] rateUpItems5 = {};
+    @Getter private String[] versions = {};
     @Getter private BannerType bannerType = BannerType.STANDARD;
     @Getter
     private int[] fallbackItems3 = {
@@ -150,6 +151,13 @@ public class GachaBanner {
         return bannerType.equals(BannerType.WEAPON) || bannerType.equals(BannerType.CHRONICLE);
     }
 
+    public boolean isFromVersion(String version) {
+        for (String v : this.versions) {
+            if (v.equals(version) || v.startsWith(version + ".")) return true;
+        }
+        return false;
+    }
+
     public int getWeight(int rarity, int pity) {
         return switch (rarity) {
             case 4 -> Utils.lerp(pity, weights4);
@@ -242,8 +250,8 @@ public class GachaBanner {
                         .setIsNewWish(true);
 
         if (hasEpitomized()) {
-            info.setWishItemId(gachaInfo.getWishItemId())
-                    .setWishProgress(gachaInfo.getFailedChosenItemPulls())
+            info.setWishItemId(gachaInfo.getWishItemId(this))
+                    .setWishProgress(gachaInfo.getWishProgress(this))
                     .setWishMaxProgress(this.getWishMaxProgress());
         }
 

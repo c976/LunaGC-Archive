@@ -15,7 +15,9 @@ public class PacketStoreWeightLimitNotify extends BasePacket {
                 StoreWeightLimitNotify.newBuilder()
                         .setStoreType(StoreType.StoreType_STORE_PACK)
                         .setWeightLimit(INVENTORY_LIMITS.all)
+                        .setWeaponCountLimit(INVENTORY_LIMITS.weapons)
                         .setReliquaryCountLimit(INVENTORY_LIMITS.relics)
+                        .setMaterialCountLimit(INVENTORY_LIMITS.materials)
                         .setFurnitureCountLimit(INVENTORY_LIMITS.furniture)
                         .build();
 

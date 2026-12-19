@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+option java_package = "emu.grasscutter.net.proto";
+option java_outer_classname = "TowerRecordHandbookRspOuterClass";
+
+import "PFKDJJKPFHC.proto";
+
+message TowerRecordHandbookRsp {
+	repeated PFKDJJKPFHC MIFCPDBBMIK = 8;
+	int32 retcode = 13;
+}

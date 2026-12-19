@@ -22,6 +22,7 @@ import emu.grasscutter.game.inventory.*;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.*;
 import emu.grasscutter.game.tps.TpsWeaponSystem;
+import emu.grasscutter.net.proto.AvatarExcelInfoOuterClass.AvatarExcelInfo;
 import emu.grasscutter.net.proto.AvatarFetterInfoOuterClass.AvatarFetterInfo;
 import emu.grasscutter.net.proto.AvatarInfoOuterClass.AvatarInfo;
 import emu.grasscutter.net.proto.AvatarSkillInfoOuterClass.AvatarSkillInfo;
@@ -114,6 +115,7 @@ public class Avatar {
     public Avatar(AvatarData data) {
         this();
 
+        this.id = new ObjectId();
         this.avatarId = data.getId();
         this.nameCardRewardId = data.getNameCardRewardId();
         this.nameCardId = data.getNameCardId();
@@ -230,6 +232,21 @@ public class Avatar {
         return Objects.requireNonNull(this.getWeapon(), "Avatar does not have a weapon.");
     }
 
+    public List<Integer> getSpecialProudSkillList() {
+        var skillDepot = GameData.getAvatarSkillDepotDataMap().get(this.getSkillDepotId());
+        if (skillDepot == null) return List.of();
+        return skillDepot.getQuestProudSkillGroupIds().intStream()
+                .map(groupId -> (groupId * 100) + 1)
+                .filter(proudSkillId -> GameData.getProudSkillDataMap().containsKey(proudSkillId))
+                .boxed()
+                .toList();
+    }
+
+    public List<Integer> getInherentProudSkillList() {
+        var special = this.getSpecialProudSkillList();
+        return this.getProudSkillList().stream().filter(id -> !special.contains(id)).toList();
+    }
+
     protected void setSkillDepot(AvatarSkillDepotData skillDepot) {
         if (this.skillDepot != null) return;
         this.skillDepot = skillDepot;
@@ -321,7 +338,6 @@ public class Avatar {
         }
     }
 
-
     public void setFightProperty(FightProperty prop, float value) {
         this.getFightProperties().put(prop.getId(), value);
     }
@@ -336,10 +352,7 @@ public class Avatar {
     public void addSpecialEnergy(float energy){
        float curSpecialEnergy = getFightProperty(FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY);
        float maxSpecialEnergy = getFightProperty(FightProperty.FIGHT_PROP_MAX_SPECIAL_ENERGY);
-       curSpecialEnergy+=energy;
-        if (curSpecialEnergy >= maxSpecialEnergy){
-            curSpecialEnergy = maxSpecialEnergy;
-        }
+       curSpecialEnergy = Math.max(0, Math.min(maxSpecialEnergy, curSpecialEnergy + energy));
        setFightProperty(FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY, curSpecialEnergy);
        getPlayer().sendPacket(new PacketAvatarFightPropNotify(this));
     }
@@ -392,6 +405,10 @@ public class Avatar {
             talents.removeIf(id -> !this.talentIdList.contains(id));
             return talents;
         } else return new IntOpenHashSet();
+    }
+
+    public boolean hasTalent(int talentId) {
+        return this.talentIdList.contains(talentId);
     }
 
     public int getCoreProudSkillLevel() {
@@ -711,8 +728,6 @@ public class Avatar {
                 FightProperty.FIGHT_PROP_CUR_HP_DEBTS,
                 hpDebt);
 
-
-
         if (getPlayer() != null && getPlayer().hasSentLoginPackets()) {
             getPlayer().sendPacket(new PacketAvatarFightPropNotify(this));
             EntityAvatar entity = this.getAsEntity();
@@ -956,7 +971,8 @@ public class Avatar {
     }
 
     public void save() {
-        if (this.trialAvatarId > 0) return;
+        boolean hasOwner = this.ownerId > 0;
+        if (this.trialAvatarId > 0 || !hasOwner) return;
         DatabaseHelper.saveAvatar(this);
     }
 
@@ -967,6 +983,18 @@ public class Avatar {
                 extraLevels.containsKey(level)
                         || extraLevels.values().stream().anyMatch(data -> data.getMaxLevel() == level);
         return onExtraStep ? level : 0;
+    }
+
+    public AvatarExcelInfo getExcelInfo() {
+        var data = this.getAvatarData();
+        if (data == null) return AvatarExcelInfo.getDefaultInstance();
+        return AvatarExcelInfo.newBuilder()
+                .setPrefabPathHash(data.getPrefabPathHash())
+                .setPrefabPathRemoteHash(data.getPrefabPathRemoteHash())
+                .setControllerPathHash(data.getControllerPathHash())
+                .setControllerPathRemoteHash(data.getControllerPathRemoteHash())
+                .setCombatConfigHash(data.getCombatConfigHash())
+                .build();
     }
 
     public AvatarInfo toProto() {
@@ -1002,7 +1030,8 @@ public class Avatar {
                         .setSkillDepotId(this.getSkillDepotId())
                         .setCoreProudSkillLevel(this.getCoreProudSkillLevel())
                         .putAllSkillLevelMap(this.getSkillLevelMap())
-                        .addAllInherentProudSkillList(this.getProudSkillList())
+                        .addAllInherentProudSkillList(this.getInherentProudSkillList())
+                        .addAllSpecialProudSkillList(this.getSpecialProudSkillList())
                         .putAllProudSkillExtraLevelMap(this.getProudSkillBonusMap())
                         .setAvatarType(this.getAvatarType())
                         .setBornTime(this.getBornTime())
@@ -1010,7 +1039,8 @@ public class Avatar {
                         .setWearingFlycloakId(this.getFlyCloak())
                         .setCostumeId(this.getCostume())
                         .setTraceEffectId(this.getTraceEffect())
-                        .setExtraLevel(this.getExtraLevel());
+                        .setExtraLevel(this.getExtraLevel())
+                        .setExcelInfo(this.getExcelInfo());
 
         this.getSkillExtraChargeMap()
                 .forEach(
@@ -1041,7 +1071,6 @@ public class Avatar {
         return avatarInfo.build();
     }
 
-
     public ShowAvatarInfo toShowAvatarInfoProto() {
         AvatarFetterInfo.Builder avatarFetter =
                 AvatarFetterInfo.newBuilder().setExpLevel(this.getFetterLevel());
@@ -1053,7 +1082,8 @@ public class Avatar {
                         .putAllFightPropMap(this.getFightProperties())
                         .setSkillDepotId(this.getSkillDepotId())
                         .setCoreProudSkillLevel(this.getCoreProudSkillLevel())
-                        .addAllInherentProudSkillList(this.getProudSkillList())
+                        .addAllInherentProudSkillList(this.getInherentProudSkillList())
+                        .addAllSpecialProudSkillList(this.getSpecialProudSkillList())
                         .putAllSkillLevelMap(this.getSkillLevelMap())
                         .putAllProudSkillExtraLevelMap(this.getProudSkillBonusMap())
                         .setFetterInfo(avatarFetter)

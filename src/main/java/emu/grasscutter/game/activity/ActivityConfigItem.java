@@ -12,6 +12,7 @@ public class ActivityConfigItem {
     int scheduleId;
     List<Integer> meetCondList;
     Date beginTime;
+    Date firstDayStartTime;
     Date openTime;
     Date closeTime;
     Date endTime;
@@ -19,6 +20,10 @@ public class ActivityConfigItem {
     transient ActivityHandler activityHandler;
 
     void onLoad() {
+        if (firstDayStartTime == null) {
+            this.firstDayStartTime = beginTime;
+        }
+
         if (openTime == null) {
             this.openTime = beginTime;
         }

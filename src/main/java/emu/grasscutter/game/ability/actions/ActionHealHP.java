@@ -13,6 +13,7 @@ import emu.grasscutter.server.packet.send.PacketEvtBeingHealedNotify;
 import emu.grasscutter.server.packet.send.PacketServerGlobalValueChangeNotify;
 import emu.grasscutter.game.props.FightProperty;
 import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
+import java.util.ArrayList;
 
 @AbilityAction(AbilityModifierAction.Type.HealHP)
 public final class ActionHealHP extends AbilityActionHandler {
@@ -144,7 +145,7 @@ public final class ActionHealHP extends AbilityActionHandler {
 
         if (finalAmount > 0) {
             var healOwner = owner;
-            for (var mod : healOwner.getInstancedModifiers().values()) {
+            for (var mod : new ArrayList<>(healOwner.getInstancedModifiers().values())) {
                 var modData = mod.getModifierData();
                 var modAbility = mod.getAbility();
                 if (modData != null && modData.onHeal != null && modAbility != null) {

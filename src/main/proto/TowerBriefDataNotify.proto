@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+option java_package = "emu.grasscutter.net.proto";
+option java_outer_classname = "TowerBriefDataNotifyOuterClass";
+
+message TowerBriefDataNotify {
+	uint32 schedule_start_time = 4;
+	uint32 BNJGIDCCPMF = 5;
+	uint32 GJJENPIMCAB = 6;
+	uint32 next_schedule_change_time = 7;
+	uint32 PAFBKGLBGMC = 10;
+	uint32 KFBNGDLLNAG = 12;
+	uint32 tower_schedule_id = 13;
+	bool is_finished_entrance_floor = 14;
+}

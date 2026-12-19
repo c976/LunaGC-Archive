@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+option java_package = "emu.grasscutter.net.proto";
+option java_outer_classname = "PFKDJJKPFHCOuterClass";
+
+import "BEDCOOHDLLG.proto";
+import "TowerMonthlyBrief.proto";
+
+message PFKDJJKPFHC {
+	bool FHCAEALFDKE = 2;
+	uint32 COFJIIGMNCH = 4;
+	bool GGGMGDBBIPA = 6;
+	BEDCOOHDLLG JBHPLLJEOMD = 9;
+	TowerMonthlyBrief monthly_brief = 15;
+}

@@ -17,7 +17,7 @@ public abstract class AbilityActionHandler {
     public abstract boolean execute(
             Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target);
             protected AbilityManager abilityManager;
-          
+
             public AbilityActionHandler setManager(AbilityManager mgr) {
                 this.abilityManager = mgr;
                 return this;
@@ -51,10 +51,9 @@ public abstract class AbilityActionHandler {
         return switch (target) {
             case "Self", "Target", "Applier" -> entity;
             case "Caster", "Owner" -> ability.getOwner();
-            case "Team" -> teamManager != null ? teamManager.getEntity() : null;
-            case "OriginOwner", "CurLocalAvatar" -> teamManager != null
-                    ? teamManager.getCurrentAvatarEntity()
-                    : null;
+            case "Team", "TargetTeam" -> teamManager != null ? teamManager.getEntity() : null;
+            case "OriginOwner", "CurLocalAvatar", "TargetOriginOwner", "TargetCurLocalAvatar" ->
+                    teamManager != null ? teamManager.getCurrentAvatarEntity() : null;
             case "CasterOriginOwner" -> null;
             default -> {
                 Grasscutter.getLogger().debug("Unknown ability target type: {}", target);

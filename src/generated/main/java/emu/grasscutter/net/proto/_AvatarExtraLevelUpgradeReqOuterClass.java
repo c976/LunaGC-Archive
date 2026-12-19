@@ -19,7 +19,7 @@ public final class _AvatarExtraLevelUpgradeReqOuterClass {
       com.google.protobuf.MessageOrBuilder {
 
     /**
-     * <code>uint32 NEHEPKIDOJF = 8;</code>
+     * <code>uint32 NEHEPKIDOJF = 7;</code>
      * @return The nEHEPKIDOJF.
      */
     int getNEHEPKIDOJF();
@@ -75,7 +75,7 @@ public final class _AvatarExtraLevelUpgradeReqOuterClass {
             case 0:
               done = true;
               break;
-            case 64: {
+            case 56: {
 
               nEHEPKIDOJF_ = input.readUInt32();
               break;
@@ -117,10 +117,10 @@ public final class _AvatarExtraLevelUpgradeReqOuterClass {
               emu.grasscutter.net.proto._AvatarExtraLevelUpgradeReqOuterClass._AvatarExtraLevelUpgradeReq.class, emu.grasscutter.net.proto._AvatarExtraLevelUpgradeReqOuterClass._AvatarExtraLevelUpgradeReq.Builder.class);
     }
 
-    public static final int NEHEPKIDOJF_FIELD_NUMBER = 8;
+    public static final int NEHEPKIDOJF_FIELD_NUMBER = 7;
     private int nEHEPKIDOJF_;
     /**
-     * <code>uint32 NEHEPKIDOJF = 8;</code>
+     * <code>uint32 NEHEPKIDOJF = 7;</code>
      * @return The nEHEPKIDOJF.
      */
     @java.lang.Override
@@ -154,7 +154,7 @@ public final class _AvatarExtraLevelUpgradeReqOuterClass {
     public void writeTo(com.google.protobuf.CodedOutputStream output)
                         throws java.io.IOException {
       if (nEHEPKIDOJF_ != 0) {
-        output.writeUInt32(8, nEHEPKIDOJF_);
+        output.writeUInt32(7, nEHEPKIDOJF_);
       }
       if (avatarGuid_ != 0L) {
         output.writeUInt64(12, avatarGuid_);
@@ -170,7 +170,7 @@ public final class _AvatarExtraLevelUpgradeReqOuterClass {
       size = 0;
       if (nEHEPKIDOJF_ != 0) {
         size += com.google.protobuf.CodedOutputStream
-          .computeUInt32Size(8, nEHEPKIDOJF_);
+          .computeUInt32Size(7, nEHEPKIDOJF_);
       }
       if (avatarGuid_ != 0L) {
         size += com.google.protobuf.CodedOutputStream
@@ -461,7 +461,7 @@ public final class _AvatarExtraLevelUpgradeReqOuterClass {
 
       private int nEHEPKIDOJF_ ;
       /**
-       * <code>uint32 NEHEPKIDOJF = 8;</code>
+       * <code>uint32 NEHEPKIDOJF = 7;</code>
        * @return The nEHEPKIDOJF.
        */
       @java.lang.Override
@@ -469,7 +469,7 @@ public final class _AvatarExtraLevelUpgradeReqOuterClass {
         return nEHEPKIDOJF_;
       }
       /**
-       * <code>uint32 NEHEPKIDOJF = 8;</code>
+       * <code>uint32 NEHEPKIDOJF = 7;</code>
        * @param value The nEHEPKIDOJF to set.
        * @return This builder for chaining.
        */
@@ -480,7 +480,7 @@ public final class _AvatarExtraLevelUpgradeReqOuterClass {
         return this;
       }
       /**
-       * <code>uint32 NEHEPKIDOJF = 8;</code>
+       * <code>uint32 NEHEPKIDOJF = 7;</code>
        * @return This builder for chaining.
        */
       public Builder clearNEHEPKIDOJF() {
@@ -589,7 +589,7 @@ public final class _AvatarExtraLevelUpgradeReqOuterClass {
     java.lang.String[] descriptorData = {
       "\n!_AvatarExtraLevelUpgradeReq.proto\"G\n\033_" +
       "AvatarExtraLevelUpgradeReq\022\023\n\013NEHEPKIDOJ" +
-      "F\030\010 \001(\r\022\023\n\013avatar_guid\030\014 \001(\004BB\n\031emu.gras" +
+      "F\030\007 \001(\r\022\023\n\013avatar_guid\030\014 \001(\004BB\n\031emu.gras" +
       "scutter.net.protoB%_AvatarExtraLevelUpgr" +
       "adeReqOuterClassb\006proto3"
     };

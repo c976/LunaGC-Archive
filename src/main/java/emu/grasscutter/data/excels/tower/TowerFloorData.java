@@ -12,6 +12,11 @@ public class TowerFloorData extends GameResource {
     private int overrideMonsterLevel;
     private int teamNum;
     private int floorLevelConfigId;
+    private int unlockStarCount;
+
+    private int rewardIdThreeStars;
+    private int rewardIdSixStars;
+    private int rewardIdNineStars;
 
     @Override
     public int getId() {

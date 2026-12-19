@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+option java_package = "emu.grasscutter.net.proto";
+option java_outer_classname = "APKKPFCMFLEOuterClass";
+
+message APKKPFCMFLE {
+	uint32 avatar_id = 5;
+	uint32 data = 15;
+}

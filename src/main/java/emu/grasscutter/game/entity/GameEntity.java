@@ -74,7 +74,7 @@ public abstract class GameEntity {
 
     @Getter
     private Int2ObjectMap<AbilityModifierController> instancedModifiers =
-            new Int2ObjectOpenHashMap<>();
+            Int2ObjectMaps.synchronize(new Int2ObjectOpenHashMap<>());
 
     @Getter private Map<String, Float> globalAbilityValues = new ConcurrentHashMap<>();
 
@@ -368,6 +368,18 @@ public abstract class GameEntity {
         event.call();
         if (event.isCanceled()) {
             return;
+        }
+
+        if (killerId != 0) {
+            this.getScene()
+                    .getWorld()
+                    .getDamageLog()
+                    .record(
+                            killerId,
+                            event.getDamager(),
+                            this,
+                            event.getDamage(),
+                            attackType == null ? 0 : attackType.getValue());
         }
 
         float effectiveDamage = 0;

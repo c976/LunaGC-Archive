@@ -1,5 +1,6 @@
 package emu.grasscutter.data.excels;
 
+import com.google.gson.annotations.SerializedName;
 import dev.morphia.annotations.Transient;
 import emu.grasscutter.data.*;
 import emu.grasscutter.data.common.*;
@@ -16,7 +17,9 @@ public class ProudSkillData extends GameResource {
     @Getter private int breakLevel;
     @Getter private int proudSkillType;
     @Getter private String openConfig;
-    @Getter private List<ItemParamData> costItems;
+    @Getter
+    @SerializedName(value = "costItems", alternate = {"KPCDDDCMLNB"})
+    private List<ItemParamData> costItems;
     @Getter private List<String> filterConds;
     @Getter private List<String> lifeEffectParams;
     @Getter private FightPropData[] addProps;

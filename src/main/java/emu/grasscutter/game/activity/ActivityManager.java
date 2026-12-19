@@ -22,7 +22,7 @@ public class ActivityManager extends BasePlayerManager {
 
     static {
         activityConfigItemMap = new HashMap<>();
-        scheduleActivityConfigMap = new HashMap<>();
+        scheduleActivityConfigMap = new ConcurrentHashMap<>();
     }
 
     public static void loadActivityConfigData() {
@@ -53,9 +53,8 @@ public class ActivityManager extends BasePlayerManager {
                                     Grasscutter.getLogger().warn("activity {} not exist.", item.getActivityId());
                                     return;
                                 }
-                                var activityHandlerType =
-                                        activityHandlerTypeMap.get(
-                                                ActivityType.getTypeByName(activityData.getActivityType()));
+                                var activityType = ActivityType.getTypeByName(activityData.getActivityType());
+                                var activityHandlerType = activityHandlerTypeMap.get(activityType);
                                 ActivityHandler activityHandler;
 
                                 if (activityHandlerType != null) {
@@ -64,6 +63,15 @@ public class ActivityManager extends BasePlayerManager {
                                     activityHandler = new DefaultActivityHandler();
                                 }
                                 activityHandler.setActivityConfigItem(item);
+                                activityHandler.updateSchedule(new Date());
+                                if (item.getBeginTime() == null || item.getEndTime() == null) {
+                                    Grasscutter.getLogger()
+                                            .warn("activity {} has no schedule times.", item.getActivityId());
+                                    return;
+                                }
+                                if (item.getActivityType() == 0) {
+                                    item.setActivityType(activityType.getValue());
+                                }
                                 activityHandler.initWatchers(activityWatcherTypeMap);
                                 item.setActivityHandler(activityHandler);
 
@@ -77,9 +85,25 @@ public class ActivityManager extends BasePlayerManager {
         }
     }
 
+    private static synchronized void refreshSchedules() {
+        var now = new Date();
+        activityConfigItemMap
+                .values()
+                .forEach(
+                        item -> {
+                            var previousScheduleId = item.getScheduleId();
+                            item.getActivityHandler().updateSchedule(now);
+                            if (item.getScheduleId() != previousScheduleId) {
+                                scheduleActivityConfigMap.remove(previousScheduleId, item);
+                                scheduleActivityConfigMap.putIfAbsent(item.getScheduleId(), item);
+                            }
+                        });
+    }
+
     public ActivityManager(Player player) {
         super(player);
 
+        refreshSchedules();
         playerActivityDataMap = new ConcurrentHashMap<>();
         activityConfigItemMap
                 .values()
