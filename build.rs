@@ -86,7 +86,7 @@ fn main() {
     std::fs::write(&out, generated).expect("failed to write the generated proxy");
 
     // name them as exports so the loader sees them
-    //for name in EXPORTS {
-    //    println!("cargo:rustc-cdylib-link-arg=/EXPORT:{name}");
-    //}
+    for name in EXPORTS {
+        println!("cargo:rustc-cdylib-link-arg=/EXPORT:{name}");
+    }
 }
