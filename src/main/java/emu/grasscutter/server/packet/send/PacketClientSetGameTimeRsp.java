@@ -1,20 +1,16 @@
 package emu.grasscutter.server.packet.send;
 
-import emu.grasscutter.game.player.Player;
-import emu.grasscutter.net.packet.*;
+import emu.grasscutter.net.packet.BasePacket;
+import emu.grasscutter.net.packet.PacketOpcodes;
 import emu.grasscutter.net.proto.ClientSetGameTimeRspOuterClass.ClientSetGameTimeRsp;
 
-public class PacketClientSetGameTimeRsp extends BasePacket {
-
-    public PacketClientSetGameTimeRsp(Player player, int clientGameTime) {
-        super(PacketOpcodes.ClientSetGameTimeRsp);
-
-        ClientSetGameTimeRsp proto =
+public final class PacketClientSetGameTimeRsp extends BasePacket {
+    public PacketClientSetGameTimeRsp(long gameTime, int clientTime, int sequence, int retcode) {
+        super(PacketOpcodes.ClientSetGameTimeRsp, sequence);
+        setData(
                 ClientSetGameTimeRsp.newBuilder()
-                        .setGameTime((int) player.getWorld().getTotalGameTimeMinutes())
-                        .setClientGameTime(clientGameTime)
-                        .build();
-
-        this.setData(proto);
+                        .setGameTime((int) gameTime)
+                        .setClientGameTime(clientTime)
+                        .setRetcode(retcode));
     }
 }

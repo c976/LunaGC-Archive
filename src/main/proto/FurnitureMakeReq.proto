@@ -1,0 +1,9 @@
+// Empty request type 21294, opcode 20116; sent by the current client building page.
+syntax = "proto3";
+
+package recovered.p_FurnitureMakeReq;
+option java_package = "emu.grasscutter.net.proto";
+option java_outer_classname = "FurnitureMakeReqOuterClass";
+
+message FurnitureMakeReq {
+}

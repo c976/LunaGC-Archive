@@ -18,6 +18,6 @@ public class PacketEnterSceneReadyRsp extends BasePacket {
                         .setRetcode(maskedRetcode)
                         .build();
 
-        this.setData(p);
+        this.setData(p.toByteArray());
     }
 }

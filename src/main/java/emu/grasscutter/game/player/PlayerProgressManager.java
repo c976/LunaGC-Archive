@@ -4,77 +4,122 @@ import static emu.grasscutter.config.Configuration.GAME_OPTIONS;
 import static emu.grasscutter.scripts.constants.EventType.EVENT_UNLOCK_TRANS_POINT;
 
 import emu.grasscutter.data.GameData;
-import emu.grasscutter.data.binout.ScenePointEntry;
 import emu.grasscutter.data.excels.OpenStateData;
 import emu.grasscutter.data.excels.OpenStateData.OpenStateCondType;
 import emu.grasscutter.game.props.ActionReason;
-import emu.grasscutter.game.quest.PrologueIntro;
 import emu.grasscutter.game.quest.enums.*;
 import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 import emu.grasscutter.scripts.data.ScriptArgs;
 import emu.grasscutter.server.packet.send.*;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
+// @Entity
 public final class PlayerProgressManager extends BasePlayerDataManager {
-    public static final Set<Integer> BLACKLIST_OPEN_STATES = Set.of();
+    /******************************************************************************************************************
+     ******************************************************************************************************************
+     * OPEN STATES
+     ******************************************************************************************************************
+     *****************************************************************************************************************/
+
+    // Set of open states that are never unlocked, whether they fulfill the conditions or not.
+    public static final Set<Integer> BLACKLIST_OPEN_STATES =
+            Set.of(
+                    48 // blacklist OPEN_STATE_LIMIT_REGION_GLOBAL to make Meledy happy. =D Remove this as
+                    // soon as quest unlocks are fully implemented.
+                    );
 
     public static final Set<Integer> IGNORED_OPEN_STATES =
             Set.of(
-                    1404
+                    1404 // OPEN_STATE_MENGDE_INFUSEDCRYSTAL, causes quest 'Mine Craft' to be given to the
+                    // player at the start of the game.
+                    // This should be removed when city reputation is implemented.
                     );
 
-    public static final Set<Integer> QUEST_GATED_7_0_OPEN_STATES =
-            Set.of(6701, 6702, 6706, 7011, 7014, 7015, 7016, 7021, 7025, 7055, 7056, 7059);
-
+    /** Compatibility view; defaults follow current resources rather than class loading time. */
+    @Deprecated
     public static final Set<Integer> DEFAULT_OPEN_STATES =
-            GameData.getOpenStateList().stream()
-                    .filter(
-                            s ->
-                                    s.isDefaultState() && !s.isAllowClientOpen()
-                                            || ((s.getCond().size() == 1)
-                                                    && (s.getCond().get(0).getCondType()
-                                                            == OpenStateCondType.OPEN_STATE_COND_PLAYER_LEVEL)
-                                                    && (s.getCond().get(0).getParam() == 1))
-                                            || (s.getCond().stream()
-                                                    .anyMatch(
-                                                            c ->
-                                                                    c.getCondType() == OpenStateCondType.OPEN_STATE_OFFERING_LEVEL
-                                                                            || c.getCondType()
-                                                                                    == OpenStateCondType.OPEN_STATE_CITY_REPUTATION_LEVEL))
-                                            || QUEST_GATED_7_0_OPEN_STATES.contains(s.getId())
-                                            || s.getId() == 1)
-                    .map(OpenStateData::getId)
-                    .filter(s -> !BLACKLIST_OPEN_STATES.contains(s))
-                    .filter(
-                            s ->
-                                    !IGNORED_OPEN_STATES.contains(s))
-                    .collect(Collectors.toSet());
+            Collections.unmodifiableSet(
+                    new AbstractSet<>() {
+                        @Override
+                        public Iterator<Integer> iterator() {
+                            return currentDefaultOpenStates().iterator();
+                        }
+
+                        @Override
+                        public int size() {
+                            return currentDefaultOpenStates().size();
+                        }
+
+                        @Override
+                        public boolean contains(Object value) {
+                            return currentDefaultOpenStates().contains(value);
+                        }
+                    });
+
+    private static Set<Integer> currentDefaultOpenStates() {
+        return GameData.getOpenStateList().stream()
+                .filter(PlayerProgressManager::isDefaultOpenState)
+                .map(OpenStateData::getId)
+                .collect(Collectors.toSet());
+    }
+
+    public static boolean isDefaultOpenState(OpenStateData state) {
+        return !BLACKLIST_OPEN_STATES.contains(state.getId())
+                && !IGNORED_OPEN_STATES.contains(state.getId())
+                && ((state.isDefaultState() && !state.isAllowClientOpen()) || state.getId() == 1);
+    }
+
+    private static boolean isAutomaticOpenStateCandidate(OpenStateData state) {
+        return !state.isAllowClientOpen()
+                && (state.isDefaultState()
+                        || (state.getCond() != null && !state.getCond().isEmpty()));
+    }
 
     public PlayerProgressManager(Player player) {
         super(player);
     }
 
+    /**********
+     * Handler for player login.
+     **********/
     public void onPlayerLogin() {
+        // Try unlocking open states on player login. This handles accounts where unlock conditions
+        // were
+        // already met before certain open state unlocks were implemented.
         this.tryUnlockOpenStates(false);
 
-        player.getSession().send(new PacketOpenStateUpdateNotify(this.player));
-
-        this.addStatueQuestsOnLogin();
-
-        if (!GAME_OPTIONS.questing.enabled && !PrologueIntro.isActive(this.player)) {
-            if (!PrologueIntro.wentThrough(this.player)) this.player.getUnlockedScenePoints(3).add(7);
+        if (!GAME_OPTIONS.questing.enabled) {
+            // Auto-unlock the first statue and map area.
+            this.player.getUnlockedScenePoints(3).add(7);
             this.player.getUnlockedSceneAreas(3).add(1);
+            // Allow the player to visit all areas.
+            this.setOpenState(47, 1, false);
         }
+
+        if (GAME_OPTIONS.unlockAllOpenStatesOnLogin) {
+            for (var state : GameData.getOpenStateList()) {
+                if (!BLACKLIST_OPEN_STATES.contains(state.getId())
+                        && !IGNORED_OPEN_STATES.contains(state.getId())) {
+                    this.setOpenState(state.getId(), 1, false);
+                }
+            }
+        }
+
+        // Publish the complete snapshot after optional sandbox unlocks.
+        player.getSession().send(new PacketOpenStateUpdateNotify(this.player));
+        this.addStatueQuestsOnLogin();
     }
 
+    /**********
+     * Direct getters and setters for open states.
+     **********/
     public int getOpenState(int openState) {
         return this.player.getOpenStates().getOrDefault(openState, 0);
     }
 
     private void setOpenState(int openState, int value, boolean sendNotify) {
-        int previousValue = this.player.getOpenStates().getOrDefault(openState, -1 );
+        int previousValue = this.player.getOpenStates().getOrDefault(openState, -1 /* non-existent */);
 
         if (value != previousValue) {
             this.player.getOpenStates().put(openState, value);
@@ -93,70 +138,96 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
         this.setOpenState(openState, value, true);
     }
 
+    /**********
+     * Condition checking for setting open states.
+     **********/
     private boolean areConditionsMet(OpenStateData openState) {
+        // Check all conditions and test if at least one of them is violated.
         for (var condition : openState.getCond()) {
-            switch (condition.getCondType()) {
+            var type = condition.getCondType();
+            if (type == null) return false;
+            switch (type) {
+                case OPEN_STATE_COND_NONE -> {}
+                    // For level conditions, check if the player has reached the necessary level.
                 case OPEN_STATE_COND_PLAYER_LEVEL -> {
                     if (this.player.getLevel() < condition.getParam()) {
                         return false;
                     }
                 }
                 case OPEN_STATE_COND_QUEST -> {
-                    if (this.questsGateFeatures()) {
-                        var quest = this.player.getQuestManager().getQuestById(condition.getParam());
-                        if (quest == null || quest.getState() != QuestState.QUEST_STATE_FINISHED) {
-                            return false;
-                        }
+                    // check sub quest id for quest finished met requirements
+                    var quest = this.player.getQuestManager().getQuestById(condition.getParam());
+                    if (quest == null || quest.getState() != QuestState.QUEST_STATE_FINISHED) {
+                        return false;
                     }
                 }
                 case OPEN_STATE_COND_PARENT_QUEST -> {
-                    if (this.questsGateFeatures()) {
-                        var mainQuest = this.player.getQuestManager().getMainQuestById(condition.getParam());
-                        if (mainQuest == null
-                                || mainQuest.getState() != ParentQuestState.PARENT_QUEST_STATE_FINISHED) {
-                            return false;
-                        }
+                    // check main quest id for quest finished met requirements
+                    // TODO not sure if its having or finished quest
+                    var mainQuest =
+                            this.player.getQuestManager().getMainQuestById(condition.getParam());
+                    if (mainQuest == null
+                            || mainQuest.getState()
+                                    != ParentQuestState.PARENT_QUEST_STATE_FINISHED) {
+                        return false;
                     }
                 }
-                case OPEN_STATE_OFFERING_LEVEL, OPEN_STATE_CITY_REPUTATION_LEVEL -> {}
+                    // ToDo: Implement.
+                case OPEN_STATE_OFFERING_LEVEL, OPEN_STATE_CITY_REPUTATION_LEVEL -> {
+                    return false;
+                }
             }
         }
 
+        // Done. If we didn't find any violations, all conditions are met.
         return true;
     }
 
-    private boolean questsGateFeatures() {
-        return GAME_OPTIONS.questing.enabled || PrologueIntro.isActive(this.player);
-    }
-
+    /**********
+     * Setting open states from the client (via `SetOpenStateReq`).
+     **********/
     public void setOpenStateFromClient(int openState, int value) {
+        // Get the data for this open state.
         OpenStateData data = GameData.getOpenStateDataMap().get(openState);
         if (data == null) {
             this.player.sendPacket(new PacketSetOpenStateRsp(Retcode.RET_FAIL));
             return;
         }
 
+        // Make sure that this is an open state that the client is allowed to set,
+        // and that it doesn't have any further conditions attached.
         if (!data.isAllowClientOpen() || !this.areConditionsMet(data)) {
             this.player.sendPacket(new PacketSetOpenStateRsp(Retcode.RET_FAIL));
             return;
         }
 
+        // Set.
         this.setOpenState(openState, value);
         this.player.sendPacket(new PacketSetOpenStateRsp(openState, value));
     }
 
+    /** This force sets an open state, ignoring all conditions and permissions */
     public void forceSetOpenState(int openState, int value) {
         this.setOpenState(openState, value);
     }
 
+    /**********
+     * Triggered unlocking of open states (unlock states whose conditions have been met.)
+     **********/
     public void tryUnlockOpenStates(boolean sendNotify) {
+        // Get list of open states that are not yet unlocked.
         var lockedStates =
                 GameData.getOpenStateList().stream()
                         .filter(s -> this.player.getOpenStates().getOrDefault(s.getId(), 0) == 0)
                         .toList();
 
+        // Try unlocking all of them.
         for (var state : lockedStates) {
-            if (!state.isAllowClientOpen()
+            // To auto-unlock a state, it has to meet three conditions:
+            // * it can not be a state that is unlocked by the client,
+            // * it has to meet all its unlock conditions, and
+            // * it can not be in the blacklist.
+            if (isAutomaticOpenStateCandidate(state)
                     && this.areConditionsMet(state)
                     && !BLACKLIST_OPEN_STATES.contains(state.getId())
                     && !IGNORED_OPEN_STATES.contains(state.getId())) {
@@ -165,28 +236,30 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
         }
     }
 
-    public void markClientOpenStatesSeen() {
-        for (var state : GameData.getOpenStateList()) {
-            if (state.isAllowClientOpen() && this.getOpenState(state.getId()) == 0) {
-                this.setOpenState(state.getId(), 1, false);
-            }
-        }
-    }
-
     public void tryUnlockOpenStates() {
         this.tryUnlockOpenStates(true);
     }
 
+    /******************************************************************************************************************
+     ******************************************************************************************************************
+     * MAP AREAS AND POINTS
+     ******************************************************************************************************************
+     *****************************************************************************************************************/
     private void addStatueQuestsOnLogin() {
+        // Get all currently existing subquests for the "unlock all statues" main quest.
         var statueMainQuest = GameData.getMainQuestDataMap().get(303);
+        if (statueMainQuest == null) return;
         var statueSubQuests = statueMainQuest.getSubQuests();
 
+        // Add the main statue quest if it isn't active yet.
         var statueGameMainQuest = this.player.getQuestManager().getMainQuestById(303);
         if (statueGameMainQuest == null) {
             this.player.getQuestManager().addQuest(30302);
             statueGameMainQuest = this.player.getQuestManager().getMainQuestById(303);
         }
+        if (statueGameMainQuest == null) return;
 
+        // Set all subquests to active if they aren't already finished.
         for (var subData : statueSubQuests) {
             var subGameQuest = statueGameMainQuest.getChildQuestById(subData.getSubId());
             if (subGameQuest != null && subGameQuest.getState() == QuestState.QUEST_STATE_UNSTARTED) {
@@ -195,36 +268,82 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
         }
     }
 
-    public boolean unlockTransPoint(int sceneId, int pointId, boolean isStatue) {
-        ScenePointEntry scenePointEntry = GameData.getScenePointEntryById(sceneId, pointId);
+    public boolean lockTransPoint(int sceneId, int pointId) {
+        if (!knownTransPoint(sceneId, pointId)) return false;
+        synchronized (player) {
+            if (player.getForceLockedScenePoints(sceneId).add(pointId)) player.save();
+            player.sendPacket(PacketScenePointUnlockNotify.lock(sceneId, pointId));
+        }
+        return true;
+    }
 
-        if (scenePointEntry == null || this.player.getUnlockedScenePoints(sceneId).contains(pointId)) {
-            return false;
+    private static boolean knownTransPoint(int sceneId, int pointId) {
+        if (sceneId <= 0 || pointId <= 0) return false;
+        var entry = GameData.getScenePointEntryById(sceneId, pointId);
+        return entry != null
+                && entry.getSceneId() == sceneId
+                && entry.getPointData() != null
+                && entry.getPointData().getId() == pointId;
+    }
+
+    /** Retained for plugins; resource metadata determines the reward instead of the caller hint. */
+    @Deprecated
+    public boolean unlockTransPoint(int sceneId, int pointId, boolean isStatue) {
+        return unlockTransPoint(sceneId, pointId);
+    }
+
+    public boolean unlockTransPoint(int sceneId, int pointId) {
+        // Check whether the unlocked point exists and whether it is still locked.
+        if (!knownTransPoint(sceneId, pointId)) return false;
+        boolean isStatue = GameData.getScenePointEntryById(sceneId, pointId).getPointData().isStatue();
+        final boolean newlyDiscovered, releasedLock;
+        synchronized (player) {
+            releasedLock = player.getForceLockedScenePoints(sceneId).remove(pointId);
+            newlyDiscovered = player.getUnlockedScenePoints(sceneId).add(pointId);
+            if (!newlyDiscovered && !releasedLock) return false;
+            player.save();
+            player.sendPacket(
+                    releasedLock
+                            ? PacketScenePointUnlockNotify.releaseQuestLock(sceneId, pointId)
+                            : new PacketScenePointUnlockNotify(sceneId, pointId));
         }
 
-        this.player.getUnlockedScenePoints(sceneId).add(pointId);
+        // Give primogems  and Adventure EXP for unlocking.
+        if (newlyDiscovered) {
+            this.player.getInventory().addItem(201, 5, ActionReason.UnlockPointReward);
+            this.player
+                    .getInventory()
+                    .addItem(102, isStatue ? 50 : 10, ActionReason.UnlockPointReward);
+        }
 
-        this.player.getInventory().addItem(201, 5, ActionReason.UnlockPointReward);
-        this.player.getInventory().addItem(102, isStatue ? 50 : 10, ActionReason.UnlockPointReward);
+        // this.player.sendPacket(new
+        // PacketPlayerPropChangeReasonNotify(this.player.getProperty(PlayerProperty.PROP_PLAYER_EXP),
+        // PlayerProperty.PROP_PLAYER_EXP, PropChangeReason.PROP_CHANGE_REASON_PLAYER_ADD_EXP));
 
+        // Fire quest trigger for trans point unlock.
         this.player
                 .getQuestManager()
                 .queueEvent(QuestContent.QUEST_CONTENT_UNLOCK_TRANS_POINT, sceneId, pointId);
-        this.player
-                .getScene()
-                .getScriptManager()
-                .callEvent(new ScriptArgs(0, EVENT_UNLOCK_TRANS_POINT, sceneId, pointId));
+        var scene = player.getScene();
+        if (scene != null)
+            scene.getScriptManager()
+                    .callEvent(new ScriptArgs(0, EVENT_UNLOCK_TRANS_POINT, sceneId, pointId));
 
-        this.player.sendPacket(new PacketScenePointUnlockNotify(sceneId, pointId));
+        InvestigationHandbook.refreshAndNotify(player);
+
         return true;
     }
 
     public void unlockSceneArea(int sceneId, int areaId) {
+        // Add the area to the list of unlocked areas in its scene.
         this.player.getUnlockedSceneAreas(sceneId).add(areaId);
 
+        // Send packet.
         this.player.sendPacket(new PacketSceneAreaUnlockNotify(sceneId, areaId));
+        InvestigationHandbook.refreshAndNotify(player);
     }
 
+    /** Give replace costume to player (Amber, Jean, Mona, Rosaria) */
     public void addReplaceCostumes() {
         var currentPlayerCostumes = player.getCostumeList();
         GameData.getAvatarReplaceCostumeDataMap()
@@ -239,6 +358,7 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
                         });
     }
 
+    /** Quest progress */
     public void addQuestProgress(int id, int count) {
         var newCount = player.getPlayerProgress().addToCurrentProgress(String.valueOf(id), count);
         player.save();
@@ -247,19 +367,27 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
                 .queueEvent(QuestContent.QUEST_CONTENT_ADD_QUEST_PROGRESS, id, newCount);
     }
 
+    /** Item history */
     public void addItemObtainedHistory(int id, int count) {
         var newCount = player.getPlayerProgress().addToItemHistory(id, count);
         player.save();
         player.getQuestManager().queueEvent(QuestCond.QUEST_COND_HISTORY_GOT_ANY_ITEM, id, newCount);
     }
 
+    /******************************************************************************************************************
+     ******************************************************************************************************************
+     * SCENETAGS
+     ******************************************************************************************************************
+     *****************************************************************************************************************/
     public void addSceneTag(int sceneId, int sceneTagId) {
         player.getSceneTags().computeIfAbsent(sceneId, k -> new HashSet<>()).add(sceneTagId);
         player.sendPacket(new PacketPlayerWorldSceneInfoListNotify(player));
     }
 
     public void delSceneTag(int sceneId, int sceneTagId) {
+        // Sanity check
         if (player.getSceneTags().get(sceneId) == null) {
+            // Can't delete something that doesn't exist
             return;
         }
         player.getSceneTags().get(sceneId).remove(sceneTagId);

@@ -3,15 +3,19 @@ package emu.grasscutter.scripts;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.game.activity.ActivityManager;
+import emu.grasscutter.game.ability.Ability;
+import emu.grasscutter.game.ability.TeamGlobalValues;
 import emu.grasscutter.game.dungeons.challenge.DungeonChallenge;
 import emu.grasscutter.game.dungeons.challenge.enums.FatherChallengeProperty;
 import emu.grasscutter.game.dungeons.challenge.factory.ChallengeFactory;
 import emu.grasscutter.game.entity.*;
 import emu.grasscutter.game.entity.gadget.GadgetWorktop;
 import emu.grasscutter.game.entity.gadget.platform.*;
+import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.*;
 import emu.grasscutter.game.quest.enums.*;
 import emu.grasscutter.game.world.*;
+import emu.grasscutter.game.world.sceneplay.ScenePlayBattleParameters;
 import emu.grasscutter.net.proto.EnterTypeOuterClass;
 import emu.grasscutter.net.proto.VisionTypeOuterClass.VisionType;
 import emu.grasscutter.scripts.constants.*;
@@ -24,6 +28,7 @@ import org.slf4j.*;
 
 import javax.annotation.Nullable;
 import java.util.*;
+import java.util.function.Supplier;
 
 import static emu.grasscutter.GameConstants.ENTITY_ID_BIT_SHIFT;
 import static emu.grasscutter.game.props.EnterReason.Lua;
@@ -58,6 +63,10 @@ public class ScriptLib {
         return Optional.of(sceneScriptManager.get()).get();
     }
 
+    @Nullable public SceneScriptManager getSceneScriptManagerOrNull() {
+        return sceneScriptManager.getIfExists();
+    }
+
     private String printTable(LuaTable table) {
         StringBuilder sb = new StringBuilder();
         sb.append("{");
@@ -76,8 +85,32 @@ public class ScriptLib {
         this.callParams.set(callArgs);
     }
 
+    public void removeCurrentCallParams() {
+        this.callParams.remove();
+    }
+
+    /** A group function starts without the caller's entity or event parameters. */
+    <T> T withGroupContext(SceneScriptManager manager, SceneGroup group, Supplier<T> callback) {
+        var previousManager = sceneScriptManager.getIfExists();
+        var previousGroup = currentGroup.getIfExists();
+        var previousEntity = currentEntity.getIfExists();
+        var previousParams = callParams.getIfExists();
+        try {
+            setSceneScriptManager(manager);
+            setCurrentGroup(group);
+            removeCurrentEntity();
+            removeCurrentCallParams();
+            return callback.get();
+        } finally {
+            if (previousParams == null) removeCurrentCallParams(); else setCurrentCallParams(previousParams);
+            if (previousEntity == null) removeCurrentEntity(); else setCurrentEntity(previousEntity);
+            if (previousGroup == null) removeCurrentGroup(); else setCurrentGroup(previousGroup);
+            if (previousManager == null) removeSceneScriptManager(); else setSceneScriptManager(previousManager);
+        }
+    }
+
     public Optional<SceneGroup> getCurrentGroup() {
-        return Optional.of(this.currentGroup.get());
+        return Optional.ofNullable(this.currentGroup.getIfExists());
     }
 
     public void removeCurrentGroup() {
@@ -93,7 +126,66 @@ public class ScriptLib {
     }
 
     public Optional<GameEntity> getCurrentEntity() {
-        return Optional.of(this.currentEntity.get());
+        return Optional.ofNullable(this.currentEntity.getIfExists());
+    }
+
+    /** Restore the caller's Lua context, including nested callbacks and exceptions. */
+    public <T> T withEntityContext(GameEntity entity, Supplier<T> callback) {
+        var manager = entity.getScene().getScriptManager();
+        var instance = manager.getGroupInstanceById(entity.getGroupId());
+        var group = instance == null ? null : instance.getLuaGroup();
+        if (group == null && entity instanceof EntityGadget gadget && gadget.getMetaGadget() != null)
+            group = gadget.getMetaGadget().group;
+        return withEntityContext(entity, group, callback);
+    }
+
+    /** A SpecificGroup action uses its selected group instead of the entity's own group. */
+    public <T> T withEntityContext(GameEntity entity, SceneGroup group, Supplier<T> callback) {
+        var previousManager = sceneScriptManager.getIfExists();
+        var previousGroup = currentGroup.getIfExists();
+        var previousEntity = currentEntity.getIfExists();
+        try {
+            setCurrentEntity(entity);
+            setSceneScriptManager(entity.getScene().getScriptManager());
+            if (group == null) removeCurrentGroup(); else setCurrentGroup(group);
+            return callback.get();
+        } finally {
+            if (previousEntity == null) removeCurrentEntity(); else setCurrentEntity(previousEntity);
+            if (previousGroup == null) removeCurrentGroup(); else setCurrentGroup(previousGroup);
+            if (previousManager == null) removeSceneScriptManager(); else setSceneScriptManager(previousManager);
+        }
+    }
+
+    /**
+     * Keep ScriptLib's Java receiver while exposing per-call metadata expected by SLC scripts.
+     * These fields belong to this invocation, rather than shared globals or player caches.
+     */
+    public LuaValue createAbilityContext(Ability ability, GameEntity target) {
+        var fields = new LuaTable();
+        fields.set("uid", ability.getPlayerOwner() == null ? 0 : ability.getPlayerOwner().getUid());
+        fields.set("source_entity_id", ability.getOwner() == null ? 0 : ability.getOwner().getId());
+        fields.set("target_entity_id", target.getId());
+        fields.set("group_id", getCurrentGroup().map(group -> group.id).orElse(0));
+        return createContext(fields);
+    }
+
+    public LuaValue createEventContext(ScriptArgs event, SceneGroup group) {
+        var fields = new LuaTable();
+        fields.set("uid", event.uid);
+        fields.set("group_id", group == null ? event.group_id : group.id);
+        fields.set("source_entity_id", event.source_eid);
+        fields.set("target_entity_id", event.target_eid);
+        return createContext(fields);
+    }
+
+    private LuaValue createContext(LuaTable fields) {
+        return new LuaUserdata(this) {
+            @Override
+            public LuaValue get(LuaValue key) {
+                var value = fields.rawget(key);
+                return value.isnil() ? ScriptLoader.getScriptLibLua().get(key) : value;
+            }
+        };
     }
 
     private GameEntity createGadget(int configId, SceneGroup group) {
@@ -128,11 +220,11 @@ public class ScriptLib {
         }
 
         targets.forEach(o -> {
-            var entity = getSceneScriptManager().getScene().getEntityByConfigId(o.config_id, getCurrentGroup().get().id);
+            var entity = sceneScriptManager.getScene().getEntityByConfigId(o.config_id, group.id);
             if (entity == null) {
                 return;
             }
-            getSceneScriptManager().getScene().killEntity(entity, 0);
+            sceneScriptManager.getScene().killEntity(entity, 0);
         });
         return 0;
     }
@@ -152,11 +244,11 @@ public class ScriptLib {
         }
 
         for (int cfgId : targets) {
-            var entity = getSceneScriptManager().getScene().getEntityByConfigId(cfgId, getCurrentGroup().get().id);
+            var entity = sceneScriptManager.getScene().getEntityByConfigId(cfgId, group.id);
             if (entity == null || cfgId == 0) {
                 continue;
             }
-            getSceneScriptManager().getScene().killEntity(entity, 0);
+            sceneScriptManager.getScene().killEntity(entity, 0);
         }
         return 0;
     }
@@ -180,44 +272,75 @@ public class ScriptLib {
         return dungeonManager.activateRespawnPoint(var1) ? 0 : 2;
     }
 
-    public synchronized int ActiveChallenge(int challengeId, int challengeIndex, int timeLimitOrGroupId, int groupId, int objectiveKills, int param5) {
-        logger.debug("[LUA] Call ActiveChallenge with {},{},{},{},{},{}", challengeId, challengeIndex, timeLimitOrGroupId, groupId, objectiveKills, param5);
-
-        var scene = getSceneScriptManager().getScene();
-        var existingChallenge = scene.getChallenge();
-        if (existingChallenge != null && existingChallenge.inProgress()) {
-            logger.warn("ActiveChallenge: tried to create challenge while one is already in progress");
-            return 0;
-        }
-
-        var players = scene.getPlayers();
-        var towerManager = players.isEmpty() ? null : players.get(0).getTowerManager();
-        if (towerManager != null && towerManager.isInProgress() && towerManager.getCurrentTimeLimit() > 0) {
-
-            timeLimitOrGroupId = towerManager.getCurrentTimeLimit() - timeLimitOrGroupId;
-            if (timeLimitOrGroupId < 0) {
-                timeLimitOrGroupId = 0;
-            }
-        }
-
-        var challenge = ChallengeFactory.getChallenge(
+    public synchronized int ActiveChallenge(
+            int challengeId,
+            int challengeIndex,
+            int timeLimitOrGroupId,
+            int groupId,
+            int objectiveKills,
+            int param5) {
+        logger.debug(
+                "[LUA] Call ActiveChallenge with {},{},{},{},{},{}",
                 challengeId,
                 challengeIndex,
                 timeLimitOrGroupId,
                 groupId,
                 objectiveKills,
-                param5,
-                scene,
-                getCurrentGroup().get()
-        );
+                param5);
 
-        if (challenge == null) {
+        var scene = getSceneScriptManager().getScene();
+        var existingChallenge = scene.getChallenge();
+        if (existingChallenge != null && existingChallenge.inProgress()) {
+            logger.warn(
+                    "ActiveChallenge: tried to create challenge while one is already in progress");
+            return 0;
+        }
+
+        var players = scene.getPlayers();
+        var metadata = GameData.getDungeonChallengeConfigDataMap().get(challengeIndex);
+        if (players.isEmpty()
+                || metadata == null
+                || metadata.getChallengeType() == null
+                || getCurrentGroup().isEmpty()) return 1;
+        var towerManager = players.get(0).getTowerManager();
+        var manager = scene.getDungeonManager();
+        if (manager != null && manager.isTowerDungeon()) {
+            switch (metadata.getChallengeType()) {
+                case CHALLENGE_KILL_COUNT_IN_TIME,
+                        CHALLENGE_KILL_COUNT_FAST,
+                        CHALLENGE_KILL_MONSTER_IN_TIME,
+                        CHALLENGE_TRIGGER_IN_TIME,
+                        CHALLENGE_SURVIVE -> {
+                    timeLimitOrGroupId = towerManager.resolveHalfTime(timeLimitOrGroupId);
+                    if (timeLimitOrGroupId <= 0) return 1;
+                }
+                case CHALLENGE_TIME_FLY -> {
+                    objectiveKills = towerManager.resolveHalfTime(objectiveKills);
+                    if (objectiveKills <= 0) return 1;
+                }
+                default -> {}
+            }
+        }
+
+        var challenge =
+                ChallengeFactory.getChallenge(
+                        challengeId,
+                        challengeIndex,
+                        timeLimitOrGroupId,
+                        groupId,
+                        objectiveKills,
+                        param5,
+                        scene,
+                        getCurrentGroup().get());
+
+        if (challenge == null || challenge.getGroup() == null) {
             return 1;
         }
 
         if (challenge instanceof DungeonChallenge dungeonChallenge) {
 
-            dungeonChallenge.setStage(getSceneScriptManager().getVariables(groupId).getOrDefault("stage", -1) == 0);
+            dungeonChallenge.setStage(
+                    getSceneScriptManager().getVariables(groupId).getOrDefault("stage", -1) == 0);
         }
 
         scene.setChallenge(challenge);
@@ -270,10 +393,123 @@ public class ScriptLib {
         return 0;
     }
 
-    public int AddTeamEntityGlobalFloatValue(int[] sceneUidList, String var2, int var3) {
-        logger.warn("[LUA] Call unimplemented AddTeamEntityGlobalFloatValue with {} {} {}", sceneUidList, var2, var3);
+    public int AddTeamEntityGlobalFloatValue(int[] sceneUidList, String key, double delta) {
+        return TeamGlobalValues.add(teamValueScene(), sceneUidList, key, delta);
+    }
 
-        return 0;
+    public int AddTeamServerGlobalValue(int uid, String key, double delta) {
+        return TeamGlobalValues.addServer(teamValueScene(), uid, key, delta);
+    }
+
+    @Nullable
+    private Scene teamValueScene() {
+        var entity = getCurrentEntity().orElse(null);
+        if (entity != null) return entity.getScene();
+        var manager = getSceneScriptManagerOrNull();
+        return manager == null ? null : manager.getScene();
+    }
+
+    private int sceneBattleGroup(int groupId) {
+        var scene = teamValueScene();
+        var group = getCurrentGroup().orElse(null);
+        if (scene == null
+                || groupId < 0
+                || group != null && scene.getScriptManager().getLoadedGroupById(group.id) != group)
+            return 0;
+        if (groupId != 0) return groupId;
+        return group != null ? group.id : getCurrentEntity().map(GameEntity::getGroupId).orElse(0);
+    }
+
+    public int PrestartScenePlayBattle(LuaTable table) {
+        try {
+            int groupId = (int) ScenePlayBattleParameters.unsigned(table.rawget("group_id"));
+            var scene = teamValueScene();
+            return scene != null
+                            && scene.getScenePlayBattleManager()
+                                    .prestart(
+                                            sceneBattleGroup(groupId),
+                                            ScenePlayBattleParameters.fromLua(table))
+                    ? 0
+                    : -1;
+        } catch (IllegalArgumentException invalid) {
+            return -1;
+        }
+    }
+
+    public int AddScenePlayBattleProgress(int groupId, long progress) {
+        var scene = teamValueScene();
+        return scene != null
+                        && scene.getScenePlayBattleManager()
+                                .addProgress(sceneBattleGroup(groupId), progress)
+                ? 0
+                : -1;
+    }
+
+    public int SetScenePlayBattlePlayTeamEntityGadgetId(int groupId, int gadgetId) {
+        var scene = teamValueScene();
+        return scene != null
+                        && scene.getScenePlayBattleManager()
+                                .setPlayTeamEntityGadgetId(sceneBattleGroup(groupId), gadgetId)
+                ? 0
+                : -1;
+    }
+
+    public long GetScenePlayBattleUidValue(int groupId, int uid, String key) {
+        var scene = teamValueScene();
+        return scene == null
+                ? 0
+                : scene.getScenePlayBattleManager()
+                        .getUidValue(sceneBattleGroup(groupId), uid, key);
+    }
+
+    public int SetScenePlayBattleUidValue(int groupId, int uid, String key, long value) {
+        var scene = teamValueScene();
+        return scene != null
+                        && scene.getScenePlayBattleManager()
+                                .setUidValue(sceneBattleGroup(groupId), uid, key, value)
+                ? 0
+                : -1;
+    }
+
+    public int GetScenePlayBattleHostUid(int groupId) {
+        var scene = teamValueScene();
+        return scene == null
+                ? 0
+                : scene.getScenePlayBattleManager().getHostUid(sceneBattleGroup(groupId));
+    }
+
+    public int GetScenePlayBattleType(int groupId) {
+        var scene = teamValueScene();
+        return scene == null
+                ? 0
+                : scene.getScenePlayBattleManager().getType(sceneBattleGroup(groupId));
+    }
+
+    public int ScenePlayBattleUidOp(
+            int groupId,
+            int configId,
+            int[] uids,
+            int op,
+            String name,
+            int[] parameters,
+            int[] targets,
+            int index,
+            int duration) {
+        var scene = teamValueScene();
+        return scene != null
+                        && scene.getScenePlayBattleManager()
+                                .uidOp(
+                                        sceneBattleGroup(groupId),
+                                        configId,
+                                        uids,
+                                        op,
+                                        name,
+                                        parameters,
+                                        targets,
+                                        index,
+                                        duration)
+                ? 0
+                : -1;
     }
 
     public int AssignPlayerShowTemplateReminder(int var1, LuaTable var2) {
@@ -288,15 +524,44 @@ public class ScriptLib {
         return 0;
     }
 
-    public int AutoMonsterTide(int sourceId, int groupId, Integer[] ordersConfigId, int tideCount, int sceneLimit, int param6) {
-        logger.debug("[LUA] Call AutoMonsterTide with {},{},{},{},{},{}", sourceId, groupId, ordersConfigId, tideCount, sceneLimit, param6);
-
-        SceneGroup group = getSceneScriptManager().getGroupById(groupId);
-        if (group == null || group.monsters == null) {
-            return 1;
+    public int AutoMonsterTide(int sourceId, int groupId, Integer[] ordersConfigId, int total, int minimum, int maximum) {
+        var manager = getSceneScriptManagerOrNull();
+        if (manager == null || sourceId <= 0 || groupId <= 0) return -1;
+        synchronized (manager.getScene()) {
+            var origin = getCurrentGroup().orElse(null);
+            if (!manager.allowsGroupCall(origin)) return -1;
+            var group = manager.getGroupById(groupId);
+            if (!manager.allowsGroupCall(origin)) return -1;
+            return manager.startMonsterTideInGroup(Integer.toString(sourceId), group, ordersConfigId, total, minimum, maximum);
         }
-        this.getSceneScriptManager().startMonsterTideInGroup(Integer.toString(sourceId), group, ordersConfigId, tideCount, sceneLimit);
-        return 0;
+    }
+
+    public int KillMonsterTide(int groupId, int tideIndex) {
+        var manager = getSceneScriptManagerOrNull();
+        if (manager == null || groupId <= 0 || tideIndex <= 0) return -1;
+        synchronized (manager.getScene()) {
+            var tide = manager.getMonsterTide(groupId, Integer.toString(tideIndex));
+            return tide == null || !manager.allowsGroupCall(tide.getGroup()) ? -1
+                    : manager.killMonsterTide(groupId, Integer.toString(tideIndex));
+        }
+    }
+
+    public int EndMonsterTide(int groupId, int tideIndex, int reason) {
+        var manager = getSceneScriptManagerOrNull();
+        var tide = manager == null ? null : manager.getMonsterTide(groupId, Integer.toString(tideIndex));
+        return reason < 0 || tide == null || !tide.finish(reason) ? -1 : 0;
+    }
+
+    public int PauseAutoMonsterTide(int groupId, int tideIndex) {
+        var manager = getSceneScriptManagerOrNull();
+        var tide = manager == null ? null : manager.getMonsterTide(groupId, Integer.toString(tideIndex));
+        return tide == null || !tide.pause() ? -1 : 0;
+    }
+
+    public int ContinueAutoMonster(int groupId, int tideIndex) {
+        var manager = getSceneScriptManagerOrNull();
+        var tide = manager == null ? null : manager.getMonsterTide(groupId, Integer.toString(tideIndex));
+        return tide == null || !tide.resume() ? -1 : 0;
     }
 
     public int BeginCameraSceneLook(LuaTable sceneLookParams) {
@@ -307,7 +572,12 @@ public class ScriptLib {
 
     public int CancelGroupTimerEvent(int groupID, String source) {
         logger.debug("[LUA] Call CancelGroupTimerEvent");
-        return sceneScriptManager.get().cancelGroupTimerEvent(groupID, source);
+        var manager = getSceneScriptManagerOrNull();
+        if (manager == null) return -1;
+        synchronized (manager.getScene()) {
+            if (!manager.allowsGroupCall(getCurrentGroup().orElse(null))) return -1;
+            return manager.cancelGroupTimerEvent(groupID, source);
+        }
     }
 
     public int CauseDungeonFail() {
@@ -375,6 +645,13 @@ public class ScriptLib {
         return this.getSceneScriptManager().getScene().getWorld().isMultiplayer();
     }
 
+    /**
+     * Whether the entity with this config id is currently alive in this group.
+     *
+     * <p>Returns a boolean rather than the usual 0-for-success int: the scripts use it directly as a
+     * condition ({@code return not ScriptLib.CheckIsInGroup(...)}), and in Lua every number is
+     * truthy - a 0 would read as "yes it is there" and invert the check.
+     */
     public boolean CheckIsInGroup(int groupId, int configId) {
         logger.debug("[LUA] Call CheckIsInGroup with {},{}", groupId, configId);
         return getSceneScriptManager().getScene().getEntityByConfigId(configId, groupId) != null;
@@ -452,7 +729,34 @@ public class ScriptLib {
 
     public int CreateGroupTimerEvent(int groupID, String source, double time) {
         logger.debug("[LUA] Call CreateGroupTimerEvent with {} {} {}", groupID, source, time);
-        return sceneScriptManager.get().createGroupTimerEvent(groupID, source, time);
+        var manager = getSceneScriptManagerOrNull();
+        if (manager == null) return -1;
+        synchronized (manager.getScene()) {
+            if (!manager.allowsGroupCall(getCurrentGroup().orElse(null))) return -1;
+            return manager.createGroupTimerEvent(groupID, source, time);
+        }
+    }
+
+    public int ShowTemplateReminder(int id, int[] parameters) {
+        var manager = getSceneScriptManagerOrNull();
+        if (id <= 0 || parameters == null || manager == null) return -1;
+        synchronized (manager.getScene()) {
+            if (!manager.allowsGroupCall(getCurrentGroup().orElse(null))) return -1;
+            manager.getScene().broadcastPacket(new emu.grasscutter.server.packet.send
+                    .PacketShowTemplateReminderNotify(id, parameters));
+            return 0;
+        }
+    }
+
+    public int CreateScenePlayGeneralRewardGadget(int groupId, int configId) {
+        var manager = getSceneScriptManagerOrNull();
+        if (manager == null) return -1;
+        synchronized (manager.getScene()) {
+            var origin = getCurrentGroup().orElse(null);
+            if (origin == null || !manager.allowsGroupCall(origin)) return -1;
+            return manager.getScene().getScenePlayBattleManager()
+                    .createGeneralRewardGadget(origin.id, groupId, configId);
+        }
     }
 
     public int CreateMonster(LuaTable table) {
@@ -468,6 +772,7 @@ public class ScriptLib {
         return 0;
     }
 
+    /** Spawns a monster from the group's config at a position the script chooses. */
     public int CreateMonsterByConfigIdByPos(int configId, LuaTable bornPos, LuaTable face) {
         logger.debug("[LUA] Call CreateMonsterByConfigIdByPos with {}, {}, {}", configId, bornPos, face);
 
@@ -555,7 +860,10 @@ public class ScriptLib {
 
     public int EndTimeAxis(String identifier) {
         logger.debug("[LUA] Call EndTimeAxis");
-        this.getSceneScriptManager().stopTimeAxis(identifier);
+        var group = this.getCurrentGroup().orElse(null);
+        var manager = getSceneScriptManagerOrNull();
+        if (group == null || manager == null || identifier == null || identifier.isBlank()) return -1;
+        manager.stopTimeAxis(group.id, identifier);
         return 0;
     }
 
@@ -583,10 +891,90 @@ public class ScriptLib {
         return 0;
     }
 
-    public int GadgetPlayUidOp(int groupId, int gadget_crucible, int var3, int var4, String var5, int var6) {
-        logger.warn("[LUA] Call unimplemented GadgetPlayUidOp with {}, {}, {}, {}, {}, {}", groupId, gadget_crucible, var3, var4, var5, var6);
+    public int GadgetPlayUidOp(int groupId, int configId, LuaTable uids, int op, String name, LuaTable args) {
+        var gadget = playGadget(groupId, configId);
+        if (gadget == null) return -1;
+        var selected = new ArrayList<Integer>();
+        var params = new ArrayList<Integer>();
+        for (int index = 1; index <= uids.length(); index++) selected.add(uids.get(index).checkint());
+        for (int index = 1; index <= args.length(); index++) params.add(args.get(index).checkint());
+        return gadget.gadgetPlayUidOp(selected, op, name, params) ? 0 : -1;
+    }
 
+    public int StartGadgetPlay(int groupId, int configId) {
+        var gadget = playGadget(groupId, configId);
+        return gadget != null && gadget.startGadgetPlay() ? 0 : -1;
+    }
+
+    public int StopGadgetPlay(int groupId, int configId) {
+        var gadget = playGadget(groupId, configId);
+        if (gadget == null) return -1;
+        gadget.stopGadgetPlay();
         return 0;
+    }
+
+    public int GadgetLuaNotifyGroup(int param1, int param2, int param3) {
+        var gadget = getCurrentEntityGadget();
+        if (gadget == null) return -1;
+        gadget.getScene().getScriptManager().callEvent(new ScriptArgs(gadget.getGroupId(),
+                EventType.EVENT_GADGET_LUA_NOTIFY, param1, param2).setParam3(param3));
+        return 0;
+    }
+
+    public int ExecuteGadgetLua(int groupId, int configId, int param1, int param2, int param3) {
+        var gadget = playGadget(groupId, configId);
+        if (gadget == null || gadget.getEntityController() == null) return -1;
+        return gadget.onClientExecuteRequest(param1, param2, param3);
+    }
+
+    private EntityGadget playGadget(int groupId, int configId) {
+        var current = getCurrentEntityGadget();
+        if (current != null && groupId == 0 && configId == 0) return current;
+        var scene = current != null ? current.getScene() : getSceneScriptManager().getScene();
+        int resolvedGroup = groupId != 0 ? groupId
+                : current != null ? current.getGroupId() : getCurrentGroup().map(group -> group.id).orElse(0);
+        var entity = scene.getEntityByConfigId(configId, resolvedGroup);
+        return entity instanceof EntityGadget gadget ? gadget : null;
+    }
+
+    public int GetGadgetPlayUidValue(int groupId, int configId, int uid, String key) {
+        var gadget = playGadget(groupId, configId);
+        return gadget == null ? 0 : gadget.getGadgetPlayState().getUidValue(uid, key);
+    }
+
+    public int SetGadgetPlayUidValue(int groupId, int configId, int uid, String key, int value) {
+        var gadget = playGadget(groupId, configId);
+        if (gadget == null) return -1;
+        return gadget.getGadgetPlayState().setRoundUidValue(uid, key, value, System.currentTimeMillis() / 1000) ? 0 : -1;
+    }
+
+    public int GetGadgetPlayProgress(int groupId, int configId) {
+        var gadget = playGadget(groupId, configId);
+        return gadget == null ? 0 : gadget.getGadgetPlayState().getProgress();
+    }
+
+    public int AddGadgetPlayProgress(int groupId, int configId, int delta) {
+        var gadget = playGadget(groupId, configId);
+        if (gadget == null) return -1;
+        gadget.addGadgetPlayProgress(delta);
+        return 0;
+    }
+
+    public int GetGadgetPlayStageBeginProgress(int groupId, int configId) {
+        var gadget = playGadget(groupId, configId);
+        return gadget == null ? 0 : gadget.getGadgetPlayState().getStageBeginProgress();
+    }
+
+    public int GetUidByTeamEntityId(int entityId) {
+        return TeamGlobalValues.uidByEntityId(teamValueScene(), entityId);
+    }
+
+    public float GetTeamAbilityFloatValue(int uid, String key) {
+        return TeamGlobalValues.get(teamValueScene(), uid, key);
+    }
+
+    public float GetTeamServerGlobalValue(int uid, String key) {
+        return TeamGlobalValues.getServer(teamValueScene(), uid, key);
     }
 
     public LuaTable GetActivityOpenAndCloseTimeByScheduleId(int scheduleId) {
@@ -619,10 +1007,10 @@ public class ScriptLib {
 
     public int GetContextGroupId() {
         logger.debug("[LUA] Call GetContextGroupId");
-        EntityGadget gadget = getCurrentEntityGadget();
-        if (gadget == null) return -1;
-
-        return gadget.getGroupId();
+        var group = currentGroup.getIfExists();
+        if (group != null) return group.id;
+        var entity = currentEntity.getIfExists();
+        return entity != null && entity.getGroupId() > 0 ? entity.getGroupId() : -1;
     }
 
     public int GetCurTriggerCount() {
@@ -794,7 +1182,7 @@ public class ScriptLib {
     }
 
     public LuaTable GetSceneUidList() {
-        logger.warn("[LUA] Call unchecked GetSceneUidList");
+        logger.debug("[LUA] Call GetSceneUidList");
 
         var scriptManager = sceneScriptManager.getIfExists();
         if (scriptManager == null) {
@@ -803,15 +1191,13 @@ public class ScriptLib {
         var players = scriptManager.getScene().getPlayers();
         var result = new LuaTable();
         for (int i = 0; i < players.size(); i++) {
-            result.set(Integer.toString(i + 1), players.get(i).getUid());
+            result.set(i + 1, LuaValue.valueOf(players.get(i).getUid()));
         }
         return result;
     }
 
     public long GetServerTime() {
-        logger.warn("[LUA] Call unchecked GetServerTime");
-
-        return new Date().getTime();
+        return System.currentTimeMillis() / 1000;
     }
 
     public int GoToGroupSuite(int groupId, int suite) {
@@ -836,20 +1222,38 @@ public class ScriptLib {
     }
 
     public int InitTimeAxis(String identifier, int[] delays, boolean shouldLoop) {
+        return InitTimeAxis(identifier, delays == null ? null : Arrays.stream(delays).asDoubleStream().toArray(), shouldLoop);
+    }
+
+    public int InitTimeAxis(String identifier, LuaTable delays, boolean shouldLoop) {
+        if (delays == null || delays.length() == 0 || delays.keys().length != delays.length()) return -1;
+        var points = new double[delays.length()];
+        for (int i = 0; i < points.length; i++) {
+            var value = delays.rawget(i + 1);
+            if (value.type() != LuaValue.TNUMBER) return -1;
+            points[i] = value.todouble();
+        }
+        return InitTimeAxis(identifier, points, shouldLoop);
+    }
+
+    public int InitTimeAxis(String identifier, double[] delays, boolean shouldLoop) {
         if (this.getCurrentGroup().isEmpty()) {
             logger.warn("[LUA] Call InitTimeAxis without a group");
-            return 0;
+            return -1;
         }
 
-        var scriptManager = this.getSceneScriptManager();
+        var scriptManager = this.getSceneScriptManagerOrNull();
+        if (scriptManager == null) return -1;
         var group = this.getCurrentGroup().get();
 
-        var timeAxis = new SceneTimeAxis(
-                scriptManager, group.id,
-                identifier, delays[0], shouldLoop
-        );
-        scriptManager.initTimeAxis(timeAxis);
-        timeAxis.start();
+        try {
+            var timeAxis = new SceneTimeAxis(scriptManager, group.id, identifier, delays, shouldLoop);
+            if (!scriptManager.tryInitTimeAxis(timeAxis)) return -1;
+            timeAxis.start();
+        } catch (IllegalArgumentException exception) {
+            logger.debug("Invalid time axis {} in group {}", identifier, group.id, exception);
+            return -1;
+        }
 
         return 0;
     }
@@ -869,14 +1273,32 @@ public class ScriptLib {
     public int KillEntityByConfigId(LuaTable table) {
         logger.debug("[LUA] Call KillEntityByConfigId with {}", printTable(table));
         var configId = table.get("config_id");
-        if (configId == LuaValue.NIL) {
+        if (configId.type() != LuaValue.TNUMBER || !configId.isint() || configId.toint() <= 0)
             return 1;
+        var requestedGroup = table.get("group_id");
+        if (!requestedGroup.isnil()
+                && (requestedGroup.type() != LuaValue.TNUMBER
+                        || !requestedGroup.isint()
+                        || requestedGroup.toint() < 0)) return 1;
+        int groupId =
+                requestedGroup.isnil() || requestedGroup.toint() == 0
+                        ? getCurrentGroup().map(group -> group.id).orElse(0)
+                        : requestedGroup.toint();
+        var manager = getSceneScriptManagerOrNull();
+        if (groupId <= 0 || manager == null || manager.isDestroyed()) return 1;
+
+        var group = manager.getLoadedGroupById(groupId);
+        if (group == null) group = manager.getGroupById(groupId);
+        if (group == null || !manager.allowsGroupCall(group)) return 1;
+        var instance = manager.getGroupInstanceById(groupId);
+        if (group.gadgets != null
+                && group.gadgets.containsKey(configId.toint())
+                && instance != null
+                && instance.markScriptGadgetDestroyed(configId.toint())) {
+            instance.save();
         }
-        var entity = getSceneScriptManager().getScene().getEntityByConfigId(configId.toint(), getCurrentGroup().get().id);
-        if (entity == null) {
-            return 0;
-        }
-        getSceneScriptManager().getScene().killEntity(entity, 0);
+        var entity = manager.getScene().getEntityByConfigId(configId.toint(), groupId);
+        if (entity != null) manager.getScene().killEntity(entity, 0);
         return 0;
     }
 
@@ -910,8 +1332,11 @@ public class ScriptLib {
         }
         if (killPolicyId != -1) {
             var killPolicy = GroupKillPolicy.values()[killPolicyId];
+            if (killPolicy == GROUP_KILL_MONSTER || killPolicy == GROUP_KILL_ALL)
+                sceneManager.cancelGroupMonsterSpawns(group.id);
             return killGroupEntityWithPolicy(sceneManager, group, killPolicy);
         }
+        if (var1.get("monsters").length() > 0) sceneManager.cancelGroupMonsterSpawns(group.id);
         return killGroupEntityWithTable(sceneManager, group, var1);
     }
 
@@ -990,7 +1415,7 @@ public class ScriptLib {
     }
 
     public int RefreshGroup(LuaTable table) {
-        logger.warn("[LUA] Call improperly implemented RefreshGroup with {}", printTable(table));
+        logger.debug("[LUA] Call RefreshGroup with {}", printTable(table));
 
         int groupId = table.get("group_id").toint();
         int suite = table.get("suite").toint();
@@ -999,7 +1424,7 @@ public class ScriptLib {
             logger.warn("[LUA] trying to refresh unloaded group {}", groupId);
             return 1;
         }
-        getSceneScriptManager().refreshGroup(groupInstance, suite, false);
+        getSceneScriptManager().refreshGroup(groupInstance, suite, table.get("exclude_prev").optboolean(false));
         return 0;
     }
 
@@ -1077,25 +1502,39 @@ public class ScriptLib {
         return 0;
     }
 
-    public int SetEntityServerGlobalValueByConfigId(int cfgId, String sgvName, int value) {
+    public int SetEntityServerGlobalValueByConfigId(int cfgId, String sgvName, double value) {
         logger.debug("[LUA] Call SetEntityServerGlobalValueByConfigId with {}, {}, {}", cfgId, sgvName, value);
-        var scriptManager = this.getSceneScriptManager();
-        if (scriptManager == null) return 1;
+        var scriptManager = this.getSceneScriptManagerOrNull();
+        var group = getCurrentGroup().orElse(null);
+        if (scriptManager == null || group == null) return 1;
         var scene = scriptManager.getScene();
-        var entity = scene.getEntityByConfigId(cfgId, getCurrentGroup().get().id);
+        var entity = scene.getEntityByConfigId(cfgId, group.id);
         if (entity == null) return 2;
-        scene.runWhenHostInitialized(() -> scene.broadcastPacket(
-                new PacketServerGlobalValueChangeNotify(entity, sgvName, value)));
-        return 0;
+        return setEntityServerGlobalValue(scene, entity, sgvName, value);
     }
 
-    public int SetEntityServerGlobalValueByEntityId(int entityId, String sgvName, int value) {
+    public int SetEntityServerGlobalValueByEntityId(int entityId, String sgvName, double value) {
         logger.debug("[LUA] Call SetEntityServerGlobalValueByEntityId with {}, {}, {}", entityId, sgvName, value);
-        var scriptManager = this.getSceneScriptManager();
+        var scriptManager = this.getSceneScriptManagerOrNull();
         if (scriptManager == null) return 1;
         var scene = scriptManager.getScene();
-        scene.runWhenHostInitialized(() -> scene.broadcastPacket(
-                new PacketServerGlobalValueChangeNotify(entityId, sgvName, value)));
+        var entity = scene.getEntityById(entityId);
+        if (entity == null) return 2;
+        return setEntityServerGlobalValue(scene, entity, sgvName, value);
+    }
+
+    private int setEntityServerGlobalValue(Scene scene, GameEntity entity, String key, double value) {
+        float storedValue = (float) value;
+        if (key == null || key.isEmpty() || !Float.isFinite(storedValue)) return 1;
+        long version = entity.getAbilityLifecycleVersion();
+        if (!entity.isAbilityLifecycleCurrent(version)) return 2;
+        entity.getGlobalAbilityValues().put(key, storedValue);
+        entity.onAbilityValueUpdate();
+        scene.runWhenHostInitialized(() -> {
+            if (scene.getEntityById(entity.getId()) == entity && entity.isAbilityLifecycleCurrent(version)) {
+                scene.broadcastPacket(new PacketServerGlobalValueChangeNotify(entity, key, storedValue));
+            }
+        });
         return 0;
     }
 
@@ -1128,6 +1567,8 @@ public class ScriptLib {
         logger.debug("[LUA] Call SetGroupGadgetStateByConfigId with {},{},{}", groupId, configId, gadgetState);
         val entity = getSceneScriptManager().getScene().getEntityByConfigId(configId, groupId);
         if (!(entity instanceof EntityGadget gadget)) {
+            // Same story as SetWorktopOptionsByGroupId: the caller aborts on this, so say which
+            // gadget was missing rather than failing the whole Lua action quietly.
             logger.warn(
                     "SetGroupGadgetStateByConfigId: no gadget {} in group {} of scene {}",
                     configId, groupId, getSceneScriptManager().getScene().getId());
@@ -1264,23 +1705,26 @@ public class ScriptLib {
         return 0;
     }
 
-    public int SetTeamEntityGlobalFloatValue(int[] sceneUidList, String var2, int var3) {
-        logger.warn("[LUA] Call unimplemented SetTeamEntityGlobalFloatValue with {} {} {}", sceneUidList, var2, var3);
-
-        return 0;
+    public int SetTeamEntityGlobalFloatValue(int[] sceneUidList, String key, double value) {
+        return TeamGlobalValues.set(teamValueScene(), sceneUidList, key, value);
     }
 
-    public int SetTeamServerGlobalValue(int sceneUid, String var2, int var3) {
-        logger.warn("[LUA] Call unimplemented SetTeamServerGlobalValue with {} {} {}", sceneUid, var2, var3);
-
-        return 0;
+    public int SetTeamServerGlobalValue(int uid, String key, double value) {
+        return TeamGlobalValues.setServer(teamValueScene(), uid, key, value);
     }
 
-    public int SetWeatherAreaState(int var1, int var2) {
-        logger.debug("[LUA] Call SetWeatherAreaState with {} {}", var1, var2);
-        this.getSceneScriptManager().getScene().getPlayers()
-                .forEach(p -> p.setWeather(var1, ClimateType.getTypeByValue(var2)));
-        return 0;
+    public int SetWeatherAreaState(int weatherAreaId, int state) {
+        logger.debug("[LUA] Call SetWeatherAreaState with {} {}", weatherAreaId, state);
+        var manager = getSceneScriptManagerOrNull();
+        if (manager == null || weatherAreaId <= 0 || (state != 0 && state != 1)) return 1;
+        var scene = manager.getScene();
+        if (scene == null
+                || (state == 1 && !WeatherAreaState.canActivate(weatherAreaId, scene.getId())))
+            return 1;
+        boolean success = true;
+        for (var player : scene.getPlayers())
+            success &= WeatherAreaState.apply(player, weatherAreaId, state);
+        return success ? 0 : 1;
     }
 
     public int SetWorktopOptions(LuaTable table) {
@@ -1318,6 +1762,8 @@ public class ScriptLib {
         logger.debug("[LUA] Call SetWorktopOptionsByGroupId with {},{},{}", groupId, configId, options);
         val entity = getSceneScriptManager().getScene().getEntityByConfigId(configId, groupId);
 
+        // Both failures abort the whole Lua action that called this - the abyss puts its second-half
+        // worktop up this way, and a silent 1 here left the half swapped in with nothing to start it.
         if (!(entity instanceof EntityGadget gadget)) {
             logger.warn(
                     "SetWorktopOptionsByGroupId: no gadget {} in group {} of scene {}",
@@ -1389,10 +1835,27 @@ public class ScriptLib {
         return entityGadget.startPlatform() ? 0 : 2;
     }
 
-    public int StartSealBattle(int gadgetId, LuaTable var2) {
-        logger.warn("[LUA] unimplemented Call StartSealBattle with {} {}", gadgetId, printTable(var2));
+    public int StartSealBattle(int gadgetId, LuaTable parameters) {
+        var manager = sceneScriptManager.getIfExists();
+        var group = currentGroup.getIfExists();
+        if (manager == null || group == null) return -1;
+        var entity = manager.getScene().getEntityByConfigId(gadgetId, group.id);
+        if (!(entity instanceof EntityGadget gadget)) return -1;
+        try {
+            var config = emu.grasscutter.game.world.seal.SealBattleParameters.fromLua(parameters);
+            return manager.getScene().getSealBattleManager().start(gadget, group, config) ? 0 : -1;
+        } catch (IllegalArgumentException invalid) {
+            logger.debug("Invalid seal battle {}: {}", gadgetId, invalid.getMessage());
+            return -1;
+        }
+    }
 
-        return 0;
+    public int CreateAsterMidGeneralRewardGadget(LuaTable parameters) {
+        var manager = sceneScriptManager.getIfExists();
+        var group = currentGroup.getIfExists();
+        if (manager == null || group == null || parameters == null) return -1;
+        return manager.getScene().getAsterMidSceneController().createReward(group,
+                parameters.get("config_id").optint(0), parameters.get("difficulty_id").optint(0)) ? 0 : -1;
     }
 
     public int StopChallenge(int var1, int var2) {
@@ -1423,53 +1886,72 @@ public class ScriptLib {
         return 0;
     }
 
+    public int TowerMirrorTeamSetUp(int team) {
+        return TowerMirrorTeamSetUp(team, 0);
+    }
+
     public int TowerMirrorTeamSetUp(int team, int var1) {
         logger.debug("[LUA] Call TowerMirrorTeamSetUp with {},{}", team, var1);
-        getSceneScriptManager().unloadCurrentMonsterTide();
-        var players = getSceneScriptManager().getScene().getPlayers();
-        if (players.isEmpty()) {
-            return 0;
-        }
-        players.get(0).getTowerManager().mirrorTeamSetUp(team - 1);
+        // This is the mid-chamber team swap on two-team floors, driven from the floor's Lua.
+        var scripts = getSceneScriptManager();
+        var scene = scripts.getScene();
+        var players = scene.getPlayers();
+        var manager = scene.getDungeonManager();
+        if (players.size() != 1
+                || manager == null
+                || !manager.isTowerDungeon()
+                || players.get(0).getScene() != scene
+                || !players.get(0).getTowerManager().tryMirrorTeamSetUp(team - 1)) return 1;
+        scripts.unloadCurrentMonsterTide();
         return 0;
     }
 
     public int TransPlayerToPos(LuaTable var1) {
-        logger.warn("[LUA] Call unchecked TransPlayerToPos with {}", printTable(var1));
-
-        var targetsTable = var1.get("uid_list");
-        var pos = var1.get("pos");
-        var rot = var1.get("rot");
-        var radius = var1.get("radius");
-        if (targetsTable.isnil() || !targetsTable.istable() || targetsTable.length() == 0 || pos.isnil()) {
-            return 1;
-        }
-        ArrayList<Integer> targets = new ArrayList<>(targetsTable.length());
-        for (int i = 1; i <= targetsTable.length(); i++) {
-            targets.add(targetsTable.get(i).optint(-1));
-        }
-
-        var x = pos.get("x");
-        var y = pos.get("y");
-        var z = pos.get("z");
-
         var scriptManager = sceneScriptManager.getIfExists();
-        if (scriptManager == null || !x.isnumber() || !y.isnumber() || !z.isnumber()) {
-            return 2;
+        if (scriptManager == null || var1 == null) return 2;
+        var targetsTable = var1.get("uid_list");
+        if (!targetsTable.istable() || targetsTable.length() == 0) return 1;
+        var targetPos = relocationVector(var1.get("pos"), false);
+        var rot = var1.get("rot");
+        var targetRot = rot.isnil() ? null : relocationVector(rot, true);
+        if (targetPos == null || !rot.isnil() && targetRot == null) return 2;
+        var ids = new LinkedHashSet<Integer>();
+        for (int i = 1; i <= targetsTable.length(); i++) {
+            var uid = targetsTable.get(i);
+            if (!uid.isint() || uid.toint() <= 0) return 1;
+            ids.add(uid.toint());
         }
-
-        var targetPos = new Position(x.toint(), y.toint(), z.toint());
-
         var scene = scriptManager.getScene();
-        scene.getPlayers().stream().filter(p -> targets.contains(p.getUid())).forEach(p -> {
-            scene.removePlayer(p);
-            scene.addPlayer(p);
-            p.getPosition().set(targetPos);
+        synchronized (scene) {
+            if (!scriptManager.allowsGroupCall(getCurrentGroup().orElse(null))) return 2;
+            var targets = new ArrayList<Player>(ids.size());
+            for (int uid : ids) {
+                var player =
+                        scene.getPlayers().stream()
+                                .filter(member -> member.getUid() == uid)
+                                .findFirst()
+                                .orElse(null);
+                if (!scene.canRelocatePlayer(player)) return 2;
+                targets.add(player);
+            }
+            for (var player : targets)
+                if (!scene.relocatePlayer(player, targetPos, targetRot)) return 2;
+            return 0;
+        }
+    }
 
-            p.sendPacket(new PacketPlayerEnterSceneNotify(p, EnterTypeOuterClass.EnterType.EnterType_ENTER_GOTO, Lua, scene.getId(), targetPos));
-            p.sendPacket(new PacketEnterScenePeerNotify(p));
-        });
-        return 0;
+    private static Position relocationVector(LuaValue value, boolean optionalAxes) {
+        if (!value.istable()) return null;
+        float[] axes = new float[3];
+        String[] names = {"x", "y", "z"};
+        for (int i = 0; i < names.length; i++) {
+            var axis = value.get(names[i]);
+            if (axis.isnil() && optionalAxes) continue;
+            if (!axis.isnumber()) return null;
+            axes[i] = axis.tofloat();
+            if (!Float.isFinite(axes[i])) return null;
+        }
+        return new Position(axes[0], axes[1], axes[2]);
     }
 
     public int TryReallocateEntityAuthority(int uid, int endConfig, int var3) {

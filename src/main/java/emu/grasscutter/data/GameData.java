@@ -12,7 +12,21 @@ import emu.grasscutter.data.excels.achievement.AchievementGoalData;
 import emu.grasscutter.data.excels.activity.ActivityCondExcelConfigData;
 import emu.grasscutter.data.excels.activity.ActivityData;
 import emu.grasscutter.data.excels.activity.ActivityShopData;
+import emu.grasscutter.data.excels.activity.ActivityShopSheetData;
+import emu.grasscutter.data.excels.activity.ActivitySkillData;
 import emu.grasscutter.data.excels.activity.ActivityWatcherData;
+import emu.grasscutter.data.excels.activity.AsterLittleData;
+import emu.grasscutter.data.excels.activity.AsterMidData;
+import emu.grasscutter.data.excels.activity.AsterMidGroupsData;
+import emu.grasscutter.data.excels.activity.AsterMidDifficultyData;
+import emu.grasscutter.data.excels.activity.AsterMissionData;
+import emu.grasscutter.data.excels.activity.AsterPreviewData;
+import emu.grasscutter.data.excels.activity.AsterStageData;
+import emu.grasscutter.data.excels.activity.MpPlayGroupData;
+import emu.grasscutter.data.excels.activity.MpPlayMatchData;
+import emu.grasscutter.data.excels.activity.MpPlayWatcherData;
+import emu.grasscutter.data.excels.activity.SalesmanDailyData;
+import emu.grasscutter.data.excels.activity.SalesmanData;
 import emu.grasscutter.data.excels.avatar.*;
 import emu.grasscutter.data.excels.codex.*;
 import emu.grasscutter.data.excels.dungeon.*;
@@ -27,13 +41,14 @@ import emu.grasscutter.data.excels.quest.QuestGlobalVarData;
 import emu.grasscutter.data.excels.reliquary.ReliquaryAffixData;
 import emu.grasscutter.data.excels.reliquary.ReliquaryLevelData;
 import emu.grasscutter.data.excels.reliquary.ReliquaryMainPropData;
+import emu.grasscutter.data.excels.reliquary.ReliquaryOfferPurchaseData;
 import emu.grasscutter.data.excels.reliquary.ReliquarySetData;
 import emu.grasscutter.data.excels.scene.*;
 import emu.grasscutter.data.excels.tower.TowerFloorData;
-import emu.grasscutter.data.excels.tps.*;
 import emu.grasscutter.data.excels.tower.TowerLevelData;
 import emu.grasscutter.data.excels.tower.TowerScheduleData;
 import emu.grasscutter.data.excels.trial.*;
+import emu.grasscutter.data.excels.tps.*;
 import emu.grasscutter.data.excels.weapon.WeaponCurveData;
 import emu.grasscutter.data.excels.weapon.WeaponLevelData;
 import emu.grasscutter.data.excels.weapon.WeaponPromoteData;
@@ -56,12 +71,60 @@ import lombok.*;
 
 @SuppressWarnings({"unused", "MismatchedQueryAndUpdateOfCollection"})
 public final class GameData {
+    @Getter @Setter
+    private static volatile emu.grasscutter.game.managers.cooking.EscoffierCookConfig escoffierCookConfig;
+    @Getter private static final Int2ObjectMap<ExpeditionData> expeditionDataMap = new Int2ObjectOpenHashMap<>();
+    @Getter
+    private static final Int2ObjectMap<InvestigationData> investigationDataMap =
+            new Int2ObjectOpenHashMap<>();
+    @Getter
+    private static final Int2ObjectMap<InvestigationTargetData> investigationTargetDataMap =
+            new Int2ObjectOpenHashMap<>();
+    @Getter private static final Int2ObjectMap<TpsWeaponData> tpsWeaponDataMap = new Int2ObjectOpenHashMap<>();
+    @Getter private static final Int2ObjectMap<TpsWeaponAccessoryData> tpsWeaponAccessoryDataMap = new Int2ObjectOpenHashMap<>();
+    @Getter private static final Int2ObjectMap<TpsAmmunitionData> tpsAmmunitionDataMap = new Int2ObjectOpenHashMap<>();
+    @Getter
+    private static final Int2ObjectMap<ProfilePictureData> profilePictureDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<ProfileFrameData> profileFrameDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<AvatarExtraLevelData> avatarExtraLevelDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<AvatarWeaponSkinData> avatarWeaponSkinDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<BydMaterialData> bydMaterialDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<BeyondCostumeData> beyondCostumeDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<BeyondHandbookData> beyondHandbookDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<BeyondHandbookWatcherData> beyondHandbookWatcherDataMap =
+            new Int2ObjectOpenHashMap<>();
+
     @Getter private static final Map<String, AbilityData> abilityDataMap = new HashMap<>();
+
+    @Getter private static final Int2ObjectMap<TeamResonanceData> teamResonanceDataMap =
+            new Int2ObjectOpenHashMap<>();
 
     @Getter
     private static final Int2ObjectMap<ScenePointEntry> scenePointEntryMap =
             new Int2ObjectOpenHashMap<>();
 
+    // BinOutputs
     @Getter
     private static final Int2ObjectMap<HomeworldDefaultSaveData> homeworldDefaultSaveData =
             new Int2ObjectOpenHashMap<>();
@@ -70,8 +133,11 @@ public final class GameData {
 
     @Getter private static final Map<String, List<TalentData>> talents = new HashMap<>();
     @Getter private static final Map<String, ConfigEntityAvatar> avatarConfigData = new HashMap<>();
+
     @Getter
-    private static final Int2ObjectMap<AvatarTraceEffectData> avatarTraceEffectDataMap = new Int2ObjectLinkedOpenHashMap<AvatarTraceEffectData>();
+    private static final Int2ObjectMap<AvatarTraceEffectData> avatarTraceEffectDataMap =
+            new Int2ObjectLinkedOpenHashMap<AvatarTraceEffectData>();
+
     @Getter private static final Map<String, ConfigEntityGadget> gadgetConfigData = new HashMap<>();
     @Getter private static final Map<String, ConfigEntityMonster> monsterConfigData = new HashMap<>();
 
@@ -82,6 +148,7 @@ public final class GameData {
     private static final Int2ObjectMap<SceneNpcBornData> npcBornData = new Int2ObjectOpenHashMap<>();
     private static final Map<String, AbilityEmbryoEntry> abilityEmbryos = new HashMap<>();
 
+    // ExcelConfigs
     @Getter
     private static final Int2ObjectMap<ActivityCondExcelConfigData> activityCondExcelConfigDataMap =
             new Int2ObjectOpenHashMap<>();
@@ -91,12 +158,12 @@ public final class GameData {
             new Int2ObjectOpenHashMap<>();
 
     @Getter
-    private static final Int2ObjectMap<emu.grasscutter.data.excels.DailyTaskLevelData> dailyTaskLevelDataMap =
-            new Int2ObjectOpenHashMap<>();
+    private static final Int2ObjectMap<emu.grasscutter.data.excels.DailyTaskLevelData>
+            dailyTaskLevelDataMap = new Int2ObjectOpenHashMap<>();
 
     @Getter
-    private static final Int2ObjectMap<emu.grasscutter.data.excels.DailyTaskRewardData> dailyTaskRewardDataMap =
-            new Int2ObjectOpenHashMap<>();
+    private static final Int2ObjectMap<emu.grasscutter.data.excels.DailyTaskRewardData>
+            dailyTaskRewardDataMap = new Int2ObjectOpenHashMap<>();
 
     @Getter
     private static final Int2ObjectMap<DungeonPassConfigData> dungeonPassConfigDataMap =
@@ -124,7 +191,55 @@ public final class GameData {
     private static final Int2ObjectMap<ActivityData> activityDataMap = new Int2ObjectOpenHashMap<>();
 
     @Getter
+    private static final Int2ObjectMap<MpPlayGroupData> mpPlayGroupDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<MpPlayMatchData> mpPlayMatchDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<MpPlayWatcherData> mpPlayWatcherDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<SalesmanData> salesmanDataMap = new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<SalesmanDailyData> salesmanDailyDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<AsterLittleData> asterLittleDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<AsterMidData> asterMidDataMap = new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<AsterMidGroupsData> asterMidGroupsDataMap = new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<AsterMidDifficultyData> asterMidDifficultyDataMap = new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<AsterMissionData> asterMissionDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<AsterStageData> asterStageDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<AsterPreviewData> asterPreviewDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
     private static final Int2ObjectMap<ActivityShopData> activityShopDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<ActivityShopSheetData> activityShopSheetDataMap =
             new Int2ObjectOpenHashMap<>();
 
     @Getter
@@ -166,6 +281,9 @@ public final class GameData {
     private static final Int2ObjectMap<AvatarSkillData> avatarSkillDataMap =
             new Int2ObjectOpenHashMap<>();
 
+    @Getter private static final Int2ObjectMap<ShareCDData> shareCDDataMap = new Int2ObjectOpenHashMap<>();
+    @Getter private static final Int2ObjectMap<ActivitySkillData> activitySkillDataMap = new Int2ObjectOpenHashMap<>();
+
     @Getter
     private static final Int2ObjectMap<AvatarSkillDepotData> avatarSkillDepotDataMap =
             new Int2ObjectOpenHashMap<>();
@@ -205,6 +323,10 @@ public final class GameData {
             new Int2ObjectOpenHashMap<>();
 
     @Getter
+    private static final Int2ObjectMap<CodexBookData> codexBookDataItemIdMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
     private static final Int2ObjectMap<CodexQuestData> codexQuestDataIdMap =
             new Int2ObjectOpenHashMap<>();
 
@@ -237,6 +359,9 @@ public final class GameData {
 
     @Getter
     private static final Int2ObjectMap<CompoundData> compoundDataMap = new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<CompoundBoostData> compoundBoostDataMap = new Int2ObjectOpenHashMap<>();
 
     @Getter
     private static final Int2ObjectMap<DailyDungeonData> dailyDungeonDataMap =
@@ -277,7 +402,19 @@ public final class GameData {
     private static final Int2ObjectMap<ForgeData> forgeDataMap = new Int2ObjectOpenHashMap<>();
 
     @Getter
+    private static final Int2ObjectMap<FeatureTagGroupData> featureTagGroupDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
     private static final Int2ObjectMap<FurnitureMakeConfigData> furnitureMakeConfigDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<FurnitureTypeData> furnitureTypeDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<FurnitureSuiteData> furnitureSuiteDataMap =
             new Int2ObjectOpenHashMap<>();
 
     @Getter
@@ -294,7 +431,8 @@ public final class GameData {
             new Int2ObjectOpenHashMap<>();
 
     @Getter
-    @Deprecated
+    @Deprecated // This is to prevent people from using this map. This is for the resource loader
+    // only!
     private static final Int2ObjectMap<GuideTriggerData> guideTriggerDataMap =
             new Int2ObjectOpenHashMap<>();
 
@@ -329,31 +467,7 @@ public final class GameData {
     @Getter private static final Int2ObjectMap<ItemData> itemDataMap = new Int2ObjectOpenHashMap<>();
 
     @Getter
-    private static final Int2ObjectMap<ConstValueData> constValueDataMap =
-            new Int2ObjectOpenHashMap<>();
-
-    @Getter
-    private static final Int2ObjectMap<TpsAmmunitionData> tpsAmmunitionDataMap =
-            new Int2ObjectOpenHashMap<>();
-
-    @Getter
-    private static final Int2ObjectMap<TpsWeaponAccessoryData> tpsWeaponAccessoryDataMap =
-            new Int2ObjectOpenHashMap<>();
-
-    @Getter
-    private static final Int2ObjectMap<TpsWeaponData> tpsWeaponDataMap =
-            new Int2ObjectOpenHashMap<>();
-
-    @Getter
-    private static final Int2ObjectMap<BattlePassRewardPlanData> battlePassRewardPlanDataMap =
-            new Int2ObjectOpenHashMap<>();
-
-    @Getter
     private static final Int2ObjectMap<BattlePassScheduleData> battlePassScheduleDataMap =
-            new Int2ObjectOpenHashMap<>();
-
-    @Getter
-    private static final Int2ObjectMap<LimitRegionData> limitRegionDataMap =
             new Int2ObjectOpenHashMap<>();
 
     @Getter
@@ -410,10 +524,13 @@ public final class GameData {
     @Getter
     private static final Map<String, List<AbilityTalentVar>> varNameToTalentVars = new HashMap<>();
 
-    @Getter
-    private static final Map<String, Integer> openConfigToProudSkillGroup = new HashMap<>();
+    @Getter private static final Map<String, Integer> openConfigToProudSkillGroup = new HashMap<>();
 
-    public record AbilityTalentVar(String openConfigName, String varName, int paramIndex) {}
+    public record AbilityTalentVar(String openConfigName, String varName, int paramIndex, float multiplier) {
+        public AbilityTalentVar(String openConfigName, String varName, int paramIndex) {
+            this(openConfigName, varName, paramIndex, 1f);
+        }
+    }
 
     @Getter
     private static final Int2ObjectMap<QuestData> questDataMap = new Int2ObjectOpenHashMap<>();
@@ -432,6 +549,18 @@ public final class GameData {
 
     @Getter
     private static final Int2ObjectMap<ReliquarySetData> reliquarySetDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<ReliquaryOfferPurchaseData> reliquaryOfferPurchaseDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<ReliquaryDecomposeData> reliquaryDecomposeDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<DisplayItemData> displayItemDataMap =
             new Int2ObjectOpenHashMap<>();
 
     @Getter
@@ -493,8 +622,7 @@ public final class GameData {
             new Int2ObjectOpenHashMap<>();
 
     @Getter
-    private static final Int2ObjectMap<VehicleData> vehicleDataMap =
-            new Int2ObjectOpenHashMap<>();
+    private static final Int2ObjectMap<VehicleData> vehicleDataMap = new Int2ObjectOpenHashMap<>();
 
     @Getter
     private static final Int2ObjectMap<WeaponCurveData> weaponCurveDataMap =
@@ -510,6 +638,10 @@ public final class GameData {
 
     @Getter
     private static final Int2ObjectMap<StatuePromoteData> statuePromoteDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<CityLevelupData> cityLevelupDataMap =
             new Int2ObjectOpenHashMap<>();
 
     @Getter
@@ -535,16 +667,20 @@ public final class GameData {
 
     private static final Int2ObjectMap<AvatarPromoteData> avatarPromoteDataMap =
             new Int2ObjectOpenHashMap<>();
-
-    @Getter
-    private static final Int2ObjectMap<AvatarExtraLevelData> avatarExtraLevelDataMap =
-            new Int2ObjectOpenHashMap<>();
     private static final Int2ObjectMap<FetterData> fetterDataMap = new Int2ObjectOpenHashMap<>();
     private static final Int2ObjectMap<ReliquaryLevelData> reliquaryLevelDataMap =
             new Int2ObjectOpenHashMap<>();
     private static final Int2ObjectMap<ShopGoodsData> shopGoodsDataMap =
             new Int2ObjectOpenHashMap<>();
 
+    @Getter
+    private static final Int2ObjectMap<ShopRotateData> shopRotateDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    // The following are accessed via getMapByResourceDef, and will show as unused
+    @Getter
+    private static final Int2ObjectMap<CodexBookData> codexBookDataMap =
+            new Int2ObjectOpenHashMap<>();
     private static final Int2ObjectMap<CodexMaterialData> codexMaterialDataMap =
             new Int2ObjectOpenHashMap<>();
     private static final Int2ObjectMap<CodexQuestData> codexQuestDataMap =
@@ -556,9 +692,14 @@ public final class GameData {
 
     @Getter @Setter private static ConfigGlobalCombat configGlobalCombat = null;
 
+    // Custom community server resources
     @Getter
-    private static final Int2ObjectMap<List<DungeonDropEntry>> dungeonDropDataMap =
+    private static volatile Int2ObjectMap<List<DungeonDropEntry>> dungeonDropDataMap =
             new Int2ObjectOpenHashMap<>();
+
+    static void installDungeonDropData(Int2ObjectMap<List<DungeonDropEntry>> snapshot) {
+        dungeonDropDataMap = new Int2ObjectOpenHashMap<>(snapshot);
+    }
 
     @Getter
     private static final Int2ObjectMap<GadgetMapping> gadgetMappingMap =
@@ -588,6 +729,7 @@ public final class GameData {
     private static final Int2ObjectMap<GroupReplacementData> groupReplacements =
             new Int2ObjectOpenHashMap<>();
 
+    // Cache
     @Getter private static final IntList scenePointIdList = new IntArrayList();
     @Getter private static final List<OpenStateData> openStateList = new ArrayList<>();
     @Getter private static final Map<Integer, List<Integer>> scenePointsPerScene = new HashMap<>();
@@ -609,7 +751,7 @@ public final class GameData {
 
     @Getter
     private static final Map<String, List<QuestData>> beginCondQuestMap =
-            new HashMap<>();
+            new HashMap<>(); // cache filled by QuestData
 
     @Getter private static final Map<Integer, Integer> questTalkMap = new HashMap<>();
 
@@ -632,6 +774,7 @@ public final class GameData {
     private static Map<Integer, List<Integer>> fetters = new HashMap<>();
     private static Map<Integer, List<ShopGoodsData>> shopGoods = new HashMap<>();
 
+    // Getters with different names that stay for now
     public static Int2ObjectMap<MainQuestData> getMainQuestDataMap() {
         return mainQuestData;
     }
@@ -648,6 +791,8 @@ public final class GameData {
         return abilityEmbryos;
     }
 
+    // Getters that get values rather than containers. If Lombok ever gets syntactic sugar for this,
+    // we should adopt that.
     public static AbilityData getAbilityData(String abilityName) {
         return abilityDataMap.get(abilityName);
     }
@@ -664,6 +809,7 @@ public final class GameData {
         return proudSkillGroupMaxLevels.getOrDefault(proudSkillGroupId, 0);
     }
 
+    // Multi-keyed getters
     public static AvatarPromoteData getAvatarPromoteData(int promoteId, int promoteLevel) {
         return avatarPromoteDataMap.get((promoteId << 8) + promoteLevel);
     }
@@ -676,6 +822,10 @@ public final class GameData {
         return statuePromoteDataMap.get((cityId << 8) + promoteLevel);
     }
 
+    public static CityLevelupData getCityLevelupData(int cityId, int level) {
+        return cityLevelupDataMap.get((cityId << 8) + level);
+    }
+
     public static ReliquaryLevelData getRelicLevelData(int rankLevel, int level) {
         return reliquaryLevelDataMap.get((rankLevel << 8) + level);
     }
@@ -684,6 +834,7 @@ public final class GameData {
         return scenePointEntryMap.get((sceneId << 16) + pointId);
     }
 
+    // Non-nullable value getters
     public static int getAvatarLevelExpRequired(int level) {
         return Optional.ofNullable(avatarLevelDataMap.get(level)).map(d -> d.getExp()).orElse(0);
     }
@@ -696,6 +847,7 @@ public final class GameData {
         return Optional.ofNullable(getRelicLevelData(rankLevel, level)).map(d -> d.getExp()).orElse(0);
     }
 
+    // Generic getter
     public static Int2ObjectMap<?> getMapByResourceDef(Class<?> resourceDefinition) {
         Int2ObjectMap<?> map = null;
 
@@ -754,12 +906,25 @@ public final class GameData {
         return shopGoods;
     }
 
+    /**
+     * Fetches the route data for a scene by ID.
+     *
+     * @param sceneId The ID of the scene to fetch the route data for.
+     * @return The route data for the scene, or an empty map if the scene has no route data.
+     */
     public static Int2ObjectMap<Route> getSceneRoutes(int sceneId) {
         return sceneRouteData.computeIfAbsent(sceneId, k -> new Int2ObjectOpenHashMap<>());
     }
 
+    /**
+     * Fetches the trial data
+     *
+     * @param trialAvatarIndexId
+     * @return
+     */
     @Nullable public static TrialAvatarActivityDataData getTrialAvatarActivityDataByAvatarIndex(
             int trialAvatarIndexId) {
+        // prefer custom data over official data
         val dataId = trialAvatarIndexIdTrialActivityDataDataMap.get(trialAvatarIndexId);
         val datamap =
                 GameData.getTrialAvatarActivityDataCustomData().isEmpty()

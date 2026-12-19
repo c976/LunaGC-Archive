@@ -1,8 +1,9 @@
 package emu.grasscutter.data.binout.routes;
 
+// import emu.grasscutter.scripts.constants.IntValueEnum;
 import lombok.Getter;
 
-public enum RotAngleType  {
+public enum RotAngleType /*implements IntValueEnum */ {
     ROT_NONE(-1),
     ROT_ANGLE_X(0),
     ROT_ANGLE_Y(1),
@@ -14,6 +15,7 @@ public enum RotAngleType  {
         this.id = id;
     }
 
+    // @Override
     public int getValue() {
         return id;
     }

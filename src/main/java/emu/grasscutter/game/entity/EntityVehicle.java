@@ -17,7 +17,6 @@ import emu.grasscutter.net.proto.AbilityStringOuterClass;
 import emu.grasscutter.net.proto.AbilityStringOuterClass.AbilityString;
 import emu.grasscutter.game.props.*;
 import emu.grasscutter.game.world.*;
-import emu.grasscutter.net.proto.AbilitySyncStateInfoOuterClass.AbilitySyncStateInfo;
 import emu.grasscutter.net.proto.AnimatorParameterValueInfoPairOuterClass.AnimatorParameterValueInfoPair;
 import emu.grasscutter.net.proto.EntityAuthorityInfoOuterClass.EntityAuthorityInfo;
 import emu.grasscutter.net.proto.EntityRendererChangedInfoOuterClass.EntityRendererChangedInfo;
@@ -60,9 +59,9 @@ public class EntityVehicle extends EntityBaseGadget {
                 this.fightProperties = new Int2FloatOpenHashMap();
                 this.gadgetId = gadgetId;
                 this.pointId = pointId;
-                this.curStamina = 240;
+                this.curStamina = 240; // might be in configGadget.GCALKECLLLP.JBAKBEFIMBN.ANBMPHPOALP
                 this.curPhlogiston = 50;
-                this.vehicleMembers = new ArrayList<>();
+                this.vehicleMembers = new java.util.concurrent.CopyOnWriteArrayList<>();
                 GadgetData data = GameData.getGadgetDataMap().get(gadgetId);
                 if (data != null && data.getJsonName() != null) {
                         this.configGadget = GameData.getGadgetConfigData().get(data.getJsonName());
@@ -77,6 +76,10 @@ public class EntityVehicle extends EntityBaseGadget {
         super.fillFightProps(configGadget);
         this.addFightProperty(FightProperty.FIGHT_PROP_CUR_SPEED, 0);
         this.addFightProperty(FightProperty.FIGHT_PROP_CHARGE_EFFICIENCY, 0);
+        if (NatsaurusVehicleHelper.isNatsaurusMount(this)) {
+            float hp=getFightProperty(FightProperty.FIGHT_PROP_MAX_HP);
+            if (Float.isFinite(hp) && hp>0) setFightProperty(FightProperty.FIGHT_PROP_CUR_HP,hp);
+        }
     }
 
     private void addConfigAbility(ConfigAbilityData abilityData) {
@@ -94,12 +97,13 @@ public class EntityVehicle extends EntityBaseGadget {
                         .setOwnerUid(this.owner.getUid())
                         .setCurStamina(getCurStamina())
                         .setCurPhlogiston(getCurPhlogiston())
+                        .addAllMemberList(vehicleMembers)
                         .setTransformEntityId(transformEntityId)
                         .build();
 
         EntityAuthorityInfo authority =
                 EntityAuthorityInfo.newBuilder()
-                        .setAbilityInfo(AbilitySyncStateInfo.newBuilder())
+                        .setAbilityInfo(getAbilityRoots().toSyncState())
                         .setRendererChangedInfo(EntityRendererChangedInfo.newBuilder())
                         .setAiInfo(
                                 SceneEntityAiInfo.newBuilder()
@@ -144,10 +148,21 @@ public class EntityVehicle extends EntityBaseGadget {
 
     @Override
     public void initAbilities() {
+        // TODO Auto-generated method stub
         if (this.configGadget != null && this.configGadget.getAbilities() != null) {
             for (var ability : this.configGadget.getAbilities()) {
                 this.addConfigAbility(ability);
             }
+        }
+    }
+
+    @Override public void onDeath(int killerId) {
+        super.onDeath(killerId);
+        if(!NatsaurusVehicleHelper.isNatsaurusMount(this)) return;
+        for(var member:new ArrayList<>(vehicleMembers)) {
+            var rider=getScene().getPlayers().stream().filter(p -> p.getUid()==member.getUid()).findFirst().orElse(null);
+            if(rider==null) vehicleMembers.remove(member);
+            else NatsaurusVehicleHelper.dismount(rider,this,member);
         }
     }
 }

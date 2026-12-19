@@ -7,12 +7,12 @@ import emu.grasscutter.data.binout.OpenConfigEntry.TalentParamEntry;
 import emu.grasscutter.data.excels.ProudSkillData;
 import emu.grasscutter.data.excels.avatar.AvatarSkillDepotData;
 import emu.grasscutter.data.excels.avatar.AvatarTalentData;
+import emu.grasscutter.game.ability.AbilityGlobalValueSnapshot;
 import emu.grasscutter.game.avatar.Avatar;
 import emu.grasscutter.game.entity.EntityAvatar;
 import emu.grasscutter.game.inventory.GameItem;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.player.TeamManager;
-import emu.grasscutter.game.tps.TpsWeaponSystem;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.net.proto.AbilityAppliedAbilityOuterClass.AbilityAppliedAbility;
 import emu.grasscutter.net.proto.AbilitySyncStateInfoOuterClass.AbilitySyncStateInfo;
@@ -44,14 +44,14 @@ public class PacketPlayerEnterSceneInfoNotify extends BasePacket {
         return s;
     }
 
-    private static AbilityScalarValueEntry verdantDew(Player player) {
+    /** A full pouch of Verdant Dew. Counted in ones, not the 50 that used to go out here. */
+    private static AbilityScalarValueEntry verdantDew() {
         return AbilityScalarValueEntry.newBuilder()
                 .setKey(AbilityString.newBuilder()
                         .setHash(Utils.abilityHash(TeamManager.VERDANT_DEW))
                         .setStr(TeamManager.VERDANT_DEW)
                         .build())
-                .setFloatValue(player.getTeamManager().getEntity().getGlobalAbilityValues()
-                        .getOrDefault(TeamManager.VERDANT_DEW, 0f))
+                .setFloatValue(TeamManager.VERDANT_DEW_CAP)
                 .build();
     }
 
@@ -65,13 +65,52 @@ public class PacketPlayerEnterSceneInfoNotify extends BasePacket {
     public PacketPlayerEnterSceneInfoNotify(Player player) {
         super(PacketOpcodes.PlayerEnterSceneInfoNotify);
 
-        AbilityScalarValueEntry scalarValue = AbilityScalarValueEntry.newBuilder()
-                .setKey(AbilityStringOuterClass.AbilityString.newBuilder().setHash(Utils.abilityHash("SGV_PlayerTeam_Phlogiston"))
-                        .setStr("SGV_PlayerTeam_Phlogiston")
-                        .build())
-                        .setFloatValue(100)
-                .build();
-                player.setPhlogistonValue(100);
+        PlayerEnterSceneInfoNotify.Builder proto =
+                PlayerEnterSceneInfoNotify.newBuilder()
+                        .setCurAvatarEntityId(player.getTeamManager().getCurrentAvatarEntity().getId())
+                        .setEnterSceneToken(player.getEnterSceneToken());
+
+        proto.setTeamEnterInfo(
+                TeamEnterSceneInfo.newBuilder()
+                        .setTeamEntityId(player.getTeamManager().getEntity().getId())
+                        .setTeamAbilityInfo(buildTeamAbilityInfo(player))
+                        .setAbilityControlBlock(player.getTeamManager().getAbilityControlBlock()));
+        proto.setMpLevelEntityInfo(
+                MPLevelEntityInfo.newBuilder()
+                        .setEntityId(player.getWorld().getLevelEntityId())
+                        .setAuthorityPeerId(player.getWorld().getHostPeerId())
+                        .setAbilityInfo(player.getWorld().getEntity().getAbilityRoots().toSyncState()));
+
+        for (EntityAvatar avatarEntity : player.getTeamManager().getActiveTeam()) {
+            GameItem weapon = avatarEntity.getAvatar().getWeapon();
+            long weaponGuid = weapon != null ? weapon.getGuid() : 0;
+
+            AbilitySyncStateInfo.Builder avatarAbilityInfo = AbilitySyncStateInfo.newBuilder();
+            buildAvatarAbilityVars(avatarEntity, avatarAbilityInfo);
+            avatarEntity.getAbilityRoots().appendOverrides(avatarAbilityInfo);
+
+            AvatarEnterSceneInfo avatarInfo =
+                    AvatarEnterSceneInfo.newBuilder()
+                            .setAvatarGuid(avatarEntity.getAvatar().getGuid())
+                            .setAvatarEntityId(avatarEntity.getId())
+                            .setWeaponGuid(weaponGuid)
+                            .setWeaponEntityId(avatarEntity.getWeaponEntityId())
+                            .setAvatarAbilityInfo(avatarAbilityInfo)
+                            .setWeaponAbilityInfo(weapon != null && weapon.getWeaponEntity() != null
+                                    ? weapon.getWeaponEntity().getAbilityRoots().toSyncState()
+                                    : AbilitySyncStateInfo.getDefaultInstance())
+                            .addAllTpsWeaponList(emu.grasscutter.game.tps.TpsWeaponSystem.getSceneWeaponInfos(avatarEntity.getAvatar()))
+                            .build();
+
+            proto.addAvatarEnterInfo(avatarInfo);
+        }
+
+        this.setData(proto.build());
+    }
+
+    public static AbilitySyncStateInfo buildTeamAbilityInfo(Player player) {
+
+        AbilityScalarValueEntry scalarValue = emu.grasscutter.game.player.Phlogiston.snapshot(player);
 
         long hexCount = player.getTeamManager().getActiveTeam().stream()
                 .filter(e -> getHexenzirkelIds().contains(e.getAvatar().getAvatarId()))
@@ -101,58 +140,18 @@ public class PacketPlayerEnterSceneInfoNotify extends BasePacket {
                 .addSgvDynamicValueMap(moonPhaseLevel);
 
         if (moonsignLevel > 0) {
-            teamInfo.addDynamicValueMap(verdantDew(player));
+            teamInfo.addDynamicValueMap(verdantDew());
         }
 
-        AbilitySyncStateInfo phlogiston = teamInfo.build();
-        AbilitySyncStateInfo empty = AbilitySyncStateInfo.newBuilder().build();
-
-        PlayerEnterSceneInfoNotify.Builder proto =
-                PlayerEnterSceneInfoNotify.newBuilder()
-                        .setCurAvatarEntityId(player.getTeamManager().getCurrentAvatarEntity().getId())
-                        .setEnterSceneToken(player.getEnterSceneToken());
-
-        proto.setTeamEnterInfo(
-                TeamEnterSceneInfo.newBuilder()
-                        .setTeamEntityId(player.getTeamManager().getEntity().getId())
-                        .setTeamAbilityInfo(phlogiston)
-                        .setAbilityControlBlock(player.getTeamManager().getAbilityControlBlock()));
-        proto.setMpLevelEntityInfo(
-                MPLevelEntityInfo.newBuilder()
-                        .setEntityId(player.getWorld().getLevelEntityId())
-                        .setAuthorityPeerId(player.getWorld().getHostPeerId())
-                        .setAbilityInfo(empty));
-
-        for (EntityAvatar avatarEntity : player.getTeamManager().getActiveTeam()) {
-            GameItem weapon = avatarEntity.getAvatar().getWeapon();
-            long weaponGuid = weapon != null ? weapon.getGuid() : 0;
-
-            AbilitySyncStateInfo.Builder avatarAbilityInfo = AbilitySyncStateInfo.newBuilder();
-            buildAvatarAbilityVars(avatarEntity, avatarAbilityInfo);
-
-            AvatarEnterSceneInfo avatarInfo =
-                    AvatarEnterSceneInfo.newBuilder()
-                            .setAvatarGuid(avatarEntity.getAvatar().getGuid())
-                            .setAvatarEntityId(avatarEntity.getId())
-                            .setWeaponGuid(weaponGuid)
-                            .setWeaponEntityId(avatarEntity.getWeaponEntityId())
-                            .setAvatarAbilityInfo(avatarAbilityInfo)
-                            .setWeaponAbilityInfo(AbilitySyncStateInfo.newBuilder())
-                            .addAllTpsWeaponList(
-                                    TpsWeaponSystem.getSceneWeaponInfos(avatarEntity.getAvatar()))
-                            .build();
-
-            proto.addAvatarEnterInfo(avatarInfo);
-        }
-
-        this.setData(proto.build());
+        AbilityGlobalValueSnapshot.append(player.getTeamManager().getEntity(), teamInfo);
+        return teamInfo.build();
     }
 
     public static void buildAvatarAbilityVars(EntityAvatar avatarEntity, AbilitySyncStateInfo.Builder info) {
         Avatar avatar = avatarEntity.getAvatar();
 
         if (getMoonphaseIds().contains(avatar.getAvatarId())) {
-            info.addDynamicValueMap(verdantDew(avatarEntity.getPlayer()));
+            info.addDynamicValueMap(verdantDew());
         }
 
         for (int proudSkillId : avatar.getProudSkillList()) {
@@ -179,6 +178,7 @@ public class PacketPlayerEnterSceneInfoNotify extends BasePacket {
                 info.addAppliedAbilities(buildTalentParamAbility(param));
             }
         }
+        AbilityGlobalValueSnapshot.append(avatarEntity, info);
     }
 
     private static void applyProudSkillVars(int proudSkillId, AbilitySyncStateInfo.Builder info) {
@@ -195,14 +195,17 @@ public class PacketPlayerEnterSceneInfoNotify extends BasePacket {
         if (hasVarSetters) {
             float[] paramList = skillData.getParamList();
             for (AbilityVarSetter setter : entry.getAbilityVarSetters()) {
-                int idx = setter.getParamIndex();
-                if (paramList == null || idx >= paramList.length) continue;
+                // ModifyAbility carries a delta/ratio, not an absolute scene variable. Numeric
+                // operands have paramIndex -1 and are resolved by the normal talent evaluator.
+                if (setter == null || setter.isModifyAbility()) continue;
+                Float value = setter.resolve(paramList);
+                if (value == null) continue;
                 info.addDynamicValueMap(AbilityScalarValueEntry.newBuilder()
                         .setKey(AbilityString.newBuilder()
                                 .setHash(Utils.abilityHash(setter.getVarName()))
                                 .setStr(setter.getVarName())
                                 .build())
-                        .setFloatValue(paramList[idx])
+                        .setFloatValue(value)
                         .build());
             }
         }

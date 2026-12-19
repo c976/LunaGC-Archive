@@ -1,11 +1,10 @@
 syntax = "proto3";
-
 option java_package = "emu.grasscutter.net.proto";
 option java_outer_classname = "TpsWeaponAccessoryInfoOuterClass";
-
 message TpsWeaponAccessoryInfo {
-	uint32 ammunition_type = 7;
-	uint32 ammunition_config_id = 11;
-	uint32 weapon_entity_id = 12;
-	uint32 current_ammunition = 14;
+  uint32 ammunition_type = 7;
+  uint32 ammunition_config_id = 11;
+  // Native EGFFJBICIHP: weapon entity ID and the resulting magazine count.
+  uint32 entity_id = 12;
+  uint32 current_ammunition = 14;
 }

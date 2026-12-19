@@ -28,7 +28,8 @@ public class GameQuest {
 
     @Getter private int subQuestId;
     @Getter private int mainQuestId;
-    @Getter @Setter public QuestState state;
+    @Getter public volatile QuestState state;
+    @Transient @Getter private transient volatile long executionRevision;
 
     @Getter @Setter private int startTime;
     @Getter @Setter private int acceptTime;
@@ -38,11 +39,17 @@ public class GameQuest {
 
     @Getter private int[] finishProgressList;
     @Getter private int[] failProgressList;
+    @Getter private List<String> finishConditionKeys;
+    @Getter private List<String> failConditionKeys;
+    @Getter private List<QuestProgressBinding.RetiredProgress> retiredFinishProgress;
+    @Getter private List<QuestProgressBinding.RetiredProgress> retiredFailProgress;
+    @Getter private int[] legacyFinishProgressList;
+    @Getter private int[] legacyFailProgressList;
     @Transient @Getter private Map<String, TriggerExcelConfigData> triggerData;
     @Getter private Map<String, Boolean> triggers;
     private transient Bindings bindings;
 
-    @Deprecated
+    @Deprecated // Morphia only. Do not use.
     public GameQuest() {}
 
     public GameQuest(GameMainQuest mainQuest, QuestData questData) {
@@ -53,16 +60,21 @@ public class GameQuest {
         this.state = QuestState.QUEST_STATE_UNSTARTED;
         this.triggerData = new HashMap<>();
         this.triggers = new HashMap<>();
-        this.finishProgressList = new int[questData.getFinishCond().size()];
-        this.failProgressList = new int[questData.getFailCond().size()];
+        resetContentProgress();
         this.finishTime = 0;
+    }
+
+    /** A new phase invalidates delayed actions even when state and timestamps repeat. */
+    public synchronized void setState(QuestState state) {
+        this.state = state;
+        executionRevision++;
     }
 
     public void start() {
         this.acceptTime = Utils.getCurrentSeconds();
         this.startTime = this.acceptTime;
         this.startGameDay = getOwner().getWorld().getTotalGameTimeDays();
-        this.state = QuestState.QUEST_STATE_UNFINISHED;
+        setState(QuestState.QUEST_STATE_UNFINISHED);
 
         val triggerCond =
                 questData.getFinishCond().stream()
@@ -97,6 +109,8 @@ public class GameQuest {
                                     ChapterStateOuterClass.ChapterState.CHAPTER_STATE_BEGIN));
         }
 
+        // Some subQuests and talks become active when some other subQuests are unfinished (even from
+        // different MainQuests)
         this.triggerStateEvents();
 
         this.getQuestData()
@@ -111,6 +125,10 @@ public class GameQuest {
         this.save();
     }
 
+    /**
+     * Triggers events: 'QUEST_COND_STATE_EQUAL', 'QUEST_COND_STATE_NOT_EQUAL',
+     * 'QUEST_CONTENT_QUEST_STATE_EQUAL', 'QUEST_CONTENT_QUEST_STATE_NOT_EQUAL'
+     */
     public void triggerStateEvents() {
         var questManager = this.getOwner().getQuestManager();
         var questId = this.getSubQuestId();
@@ -121,6 +139,8 @@ public class GameQuest {
         questManager.queueEvent(QuestContent.QUEST_CONTENT_QUEST_STATE_EQUAL, questId, state, 0, 0, 0);
         questManager.queueEvent(
                 QuestContent.QUEST_CONTENT_QUEST_STATE_NOT_EQUAL, questId, state, 0, 0, 0);
+        var activities = this.getOwner().getActivityManager();
+        if (activities != null) activities.onQuestStateChanged(questId);
     }
 
     public String getTriggerNameById(int id) {
@@ -129,6 +149,7 @@ public class GameQuest {
             String triggerName = trigger.getTriggerName();
             return triggerName;
         }
+        // return empty string if can't find trigger
         return "";
     }
 
@@ -137,8 +158,66 @@ public class GameQuest {
     }
 
     public void setConfig(QuestData config) {
-        if (config == null || getSubQuestId() != config.getId()) return;
+        rebindConfig(config);
+    }
+
+    /**
+     * Returns whether persisted progress metadata changed; binding itself has no gameplay effects.
+     */
+    public boolean rebindConfig(QuestData config) {
+        if (config == null
+                || getSubQuestId() != config.getId()
+                || getMainQuestId() != config.getMainId()) return false;
+        var oldFinishKeys = finishConditionKeys;
+        var oldFailKeys = failConditionKeys;
+        // A live resource reload still has the previous definition, even before key metadata
+        // exists.
+        if (questData != null) {
+            if (oldFinishKeys == null)
+                oldFinishKeys = QuestProgressBinding.keys(questData.getFinishCond());
+            if (oldFailKeys == null)
+                oldFailKeys = QuestProgressBinding.keys(questData.getFailCond());
+        }
+        var finish =
+                QuestProgressBinding.bind(
+                        finishProgressList,
+                        oldFinishKeys,
+                        QuestProgressBinding.keys(config.getFinishCond()),
+                        retiredFinishProgress,
+                        legacyFinishProgressList);
+        var fail =
+                QuestProgressBinding.bind(
+                        failProgressList,
+                        oldFailKeys,
+                        QuestProgressBinding.keys(config.getFailCond()),
+                        retiredFailProgress,
+                        legacyFailProgressList);
+        boolean changed =
+                finish.changed()
+                        || fail.changed()
+                        || !Objects.equals(finishConditionKeys, finish.keys())
+                        || !Objects.equals(failConditionKeys, fail.keys());
         this.questData = config;
+        finishProgressList = finish.progress();
+        finishConditionKeys = finish.keys();
+        retiredFinishProgress = finish.retired();
+        legacyFinishProgressList = finish.legacy();
+        failProgressList = fail.progress();
+        failConditionKeys = fail.keys();
+        retiredFailProgress = fail.retired();
+        legacyFailProgressList = fail.legacy();
+        return changed;
+    }
+
+    private void resetContentProgress() {
+        finishConditionKeys = QuestProgressBinding.keys(questData.getFinishCond());
+        failConditionKeys = QuestProgressBinding.keys(questData.getFailCond());
+        finishProgressList = new int[finishConditionKeys.size()];
+        failProgressList = new int[failConditionKeys.size()];
+        retiredFinishProgress = null;
+        retiredFailProgress = null;
+        legacyFinishProgressList = null;
+        legacyFailProgressList = null;
     }
 
     public void setFinishProgress(int index, int value) {
@@ -150,6 +229,7 @@ public class GameQuest {
     }
 
     public boolean clearProgress(boolean notifyDelete) {
+        // TODO improve
         var oldState = state;
         if (questData.getAcceptCond() != null && questData.getAcceptCond().size() != 0) {
             this.getMainQuest()
@@ -164,7 +244,6 @@ public class GameQuest {
                     this.getOwner().getPlayerProgress().resetCurrentProgress(condition.getParamStr());
                 }
             }
-            this.finishProgressList = new int[questData.getFinishCond().size()];
         }
 
         if (questData.getFailCond() != null && questData.getFailCond().size() != 0) {
@@ -173,8 +252,9 @@ public class GameQuest {
                     this.getOwner().getPlayerProgress().resetCurrentProgress(condition.getParamStr());
                 }
             }
-            this.failProgressList = new int[questData.getFailCond().size()];
         }
+
+        resetContentProgress();
 
         this.getMainQuest().getTalks().values().removeIf(talk -> talk.getId() == this.getSubQuestId());
 
@@ -196,28 +276,33 @@ public class GameQuest {
     }
 
     public void finish() {
+        // Call PlayerCompleteQuestEvent.
         var event = new PlayerCompleteQuestEvent(this.getOwner(), this);
         if (!event.call()) return;
 
+        // Check if the quest has been finished.
         synchronized (this) {
             if (this.state == QuestState.QUEST_STATE_FINISHED) {
                 Grasscutter.getLogger().debug("Quest {} was already finished.", this.getSubQuestId());
                 return;
             }
 
-            this.state = QuestState.QUEST_STATE_FINISHED;
+            setState(QuestState.QUEST_STATE_FINISHED);
         }
         this.finishTime = Utils.getCurrentSeconds();
 
         this.getOwner().sendPacket(new PacketQuestListUpdateNotify(this));
 
         if (this.getQuestData().isFinishParent()) {
+            // This quest finishes the questline - the main quest will also save the quest to db, so we
+            // don't have to call save() here
             this.getMainQuest().finish();
         }
 
         this.getQuestData()
                 .getFinishExec()
                 .forEach(e -> getOwner().getServer().getQuestSystem().triggerExec(this, e, e.getParam()));
+        // Some subQuests have conditions that subQuests are finished (even from different MainQuests)
         this.getOwner()
                 .getQuestManager()
                 .queueEvent(
@@ -250,22 +335,23 @@ public class GameQuest {
                                     ChapterStateOuterClass.ChapterState.CHAPTER_STATE_END));
         }
 
+        // Give items for completing the quest.
         this.getQuestData()
                 .getGainItems()
                 .forEach(item -> this.getOwner().getInventory().addItem(item, ActionReason.QuestItem));
 
         this.save();
         Grasscutter.getLogger().debug("Quest {} was completed.", subQuestId);
-
-        PrologueIntro.onQuestFinished(this);
     }
 
+    // TODO
     public void fail() {
-        this.state = QuestState.QUEST_STATE_FAILED;
+        setState(QuestState.QUEST_STATE_FAILED);
         this.finishTime = Utils.getCurrentSeconds();
 
         this.getOwner().sendPacket(new PacketQuestListUpdateNotify(this));
 
+        // Some subQuests have conditions that subQuests fail (even from different MainQuests)
         this.triggerStateEvents();
 
         this.getQuestData()
@@ -281,6 +367,7 @@ public class GameQuest {
         Grasscutter.getLogger().debug("Quest {} is failed", subQuestId);
     }
 
+    // Return true if it did the rewind
     public boolean rewind(boolean notifyDelete) {
         getMainQuest().getChildQuests().values().stream()
                 .filter(p -> p.getQuestData().getOrder() > this.getQuestData().getOrder())
@@ -293,7 +380,13 @@ public class GameQuest {
         return true;
     }
 
+    /**
+     * @return A list of dungeon IDs associated with the quest's 'QUEST_CONTENT_ENTER_DUNGEON'
+     *     triggers. The first element of the pair is the dungeon ID. The second element of the pair
+     *     is the dungeon's scene point.
+     */
     public List<IntIntImmutablePair> getDungeonIds() {
+        // Check if this quest is active.
         if (this.state != QuestState.QUEST_STATE_UNFINISHED) return List.of();
 
         return this.getQuestData().getFinishCond().stream()
@@ -301,6 +394,9 @@ public class GameQuest {
                 .map(
                         condition -> {
                             var params = condition.getParam();
+                            // The first parameter is the ID of the dungeon.
+                            // The second parameter is the dungeon entry's scene point.
+                            // ex. [1, 1] = dungeon ID 1, scene point 1 or 'KaeyaDungeon'.
                             return new IntIntImmutablePair(params[0], params[1]);
                         })
                 .toList();

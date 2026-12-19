@@ -1,163 +1,155 @@
 package emu.grasscutter.game.tps;
 
+import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.GameData;
-import emu.grasscutter.data.excels.ConstValueData;
 import emu.grasscutter.data.excels.scene.SceneData;
-import emu.grasscutter.data.excels.trial.TrialAvatarData;
 import emu.grasscutter.game.avatar.Avatar;
-import emu.grasscutter.game.dungeons.DungeonTrialTeam;
+import emu.grasscutter.game.inventory.GameItem;
+import emu.grasscutter.game.inventory.ItemType;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.world.Scene;
 import emu.grasscutter.net.proto.GrantReasonOuterClass.GrantReason;
+import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 import java.util.*;
-import javax.annotation.Nullable;
 
+/** Resource-backed borrowed travelers and loadouts for the scene allowlist. */
 public final class TpsAvatarSystem {
-    private static final String CONST_AVATAR_MALE = "CONST_VALUE_TPS_AVATAR_CONFIG_ID_MALE";
-    private static final String CONST_AVATAR_FEMALE = "CONST_VALUE_TPS_AVATAR_CONFIG_ID_FEMALE";
-    private static final String CONST_INIT_WEAPON = "CONST_VALUE_INIT_TPS_WEAPON_ID";
-    private static final String CONST_STAMINA_LIMIT = "CONST_VALUE_TPS_STAMINA_LIMIT";
-    private static final int STAMINA_SCALE = 100;
-    private static final String CONFIG_NAME_MALE = "AetherShadow";
-    private static final String CONFIG_NAME_FEMALE = "LumineShadow";
+    public static final int MALE = 10000134;
+    public static final int FEMALE = 10000135;
+    public static final int INITIAL_WEAPON = 224001;
 
     private TpsAvatarSystem() {}
 
-    public static int getMaleAvatarId() {
-        return ConstValueData.getInt(CONST_AVATAR_MALE, 0, 0);
+    public static boolean isTpsAvatar(int id) {
+        return id == MALE || id == FEMALE;
     }
 
-    public static int getFemaleAvatarId() {
-        return ConstValueData.getInt(CONST_AVATAR_FEMALE, 0, 0);
+    public static int getAvatarId(Player player) {
+        return player.getMainCharacterId() == 10000007 ? FEMALE : MALE;
     }
 
-    public static int getStaminaLimit() {
-        return ConstValueData.getInt(CONST_STAMINA_LIMIT, 0, 0) * STAMINA_SCALE;
+    public static boolean isTpsScene(SceneData data) {
+        return data != null
+                && data.getSpecifiedAvatarList() != null
+                && data.getSpecifiedAvatarList().stream().anyMatch(id -> id != null && isTpsAvatar(id));
     }
 
-    public static int getInitWeaponId() {
-        return ConstValueData.getInt(CONST_INIT_WEAPON, 0, 0);
-    }
-
-    public static boolean isTpsAvatar(int avatarId) {
-        return avatarId > 0 && (avatarId == getMaleAvatarId() || avatarId == getFemaleAvatarId());
-    }
-
-    public static boolean isTpsAvatar(@Nullable Avatar avatar) {
-        return avatar != null && isTpsAvatar(avatar.getAvatarId());
-    }
-
-    @Nullable public static String getConfigName(int avatarId) {
-        if (avatarId <= 0) return null;
-        if (avatarId == getMaleAvatarId()) return CONFIG_NAME_MALE;
-        if (avatarId == getFemaleAvatarId()) return CONFIG_NAME_FEMALE;
-        return null;
-    }
-
-    public static int getTpsAvatarId(Player player) {
-        var main = GameData.getAvatarDataMap().get(player.getMainCharacterId());
-        var female = GameData.getAvatarDataMap().get(getFemaleAvatarId());
-        boolean isFemale =
-                main != null
-                        && female != null
-                        && Objects.equals(main.getBodyType(), female.getBodyType());
-        return isFemale ? getFemaleAvatarId() : getMaleAvatarId();
-    }
-
-    public static boolean isTpsScene(@Nullable SceneData sceneData) {
-        if (sceneData == null || sceneData.getSpecifiedAvatarList() == null) return false;
-        return sceneData.getSpecifiedAvatarList().stream().anyMatch(TpsAvatarSystem::isTpsAvatar);
-    }
-
-    public static int getTrialAvatarId(Player player) {
-        int avatarId = getTpsAvatarId(player);
-        return GameData.getTrialAvatarDataMap().values().stream()
-                .filter(data -> data.getTrialAvatarParamList() != null)
-                .filter(data -> !data.getTrialAvatarParamList().isEmpty())
-                .filter(data -> data.getTrialAvatarParamList().get(0) == avatarId)
-                .mapToInt(TrialAvatarData::getTrialAvatarId)
-                .min()
+    /** Use the effective trial parameters; a custom override can change the avatar ID. */
+    public static int getTrialAvatarId(Player player, SceneData scene) {
+        int avatarId = getAvatarId(player);
+        if (!isTpsScene(scene) || !scene.getSpecifiedAvatarList().contains(avatarId)) return 0;
+        return GameData.getTrialAvatarDataMap().keySet().stream()
+                .mapToInt(id -> id)
+                .sorted()
+                .filter(
+                        id -> {
+                            var params = player.getTeamManager().getTrialAvatarParam(id);
+                            return params.size() >= 2
+                                    && params.get(0) == avatarId
+                                    && validTrialEquipment(id, avatarId);
+                        })
+                .findFirst()
                 .orElse(0);
     }
 
-    @Nullable public static DungeonTrialTeam getTrialTeam(Player player, @Nullable Scene scene) {
-        if (scene == null || !isTpsScene(scene.getSceneData())) return null;
-        int trialAvatarId = getTrialAvatarId(player);
-        if (trialAvatarId == 0) return null;
-        return new DungeonTrialTeam(
-                new ArrayList<>(List.of(trialAvatarId)), GrantReason.GRANT_REASON_BY_TRIAL_AVATAR_ACTIVITY);
-    }
-
-    public static boolean isTravelerActive(Player player) {
-        return player.getTeamManager().isUsingTrialTeam()
-                && player.getTeamManager().getTrialAvatars().values().stream()
-                        .anyMatch(TpsAvatarSystem::isTpsAvatar);
-    }
-
-    public static boolean enterTraveler(Player player) {
-        if (player.getTeamManager().isUsingTrialTeam()) return false;
-        int trialAvatarId = getTrialAvatarId(player);
-        if (trialAvatarId == 0) return false;
-        player.getTeamManager().addTrialAvatars(List.of(trialAvatarId));
-        return true;
-    }
-
-    public static boolean leaveTraveler(Player player) {
-        if (!isTravelerActive(player)) return false;
-        player.setTpsLoadoutPending(false);
-        player.getTeamManager().getTrialAvatars().values().stream()
-                .filter(TpsAvatarSystem::isTpsAvatar)
-                .forEach(TpsWeaponSystem::dropWeaponEntities);
-        player.getTeamManager().removeTrialAvatar();
-        return true;
-    }
-
-    public static void onTrialTeamReady(Player player) {
-        boolean hasTpsAvatar = false;
-        for (Avatar avatar : player.getTeamManager().getTrialAvatars().values()) {
-            if (!isTpsAvatar(avatar)) continue;
-            hasTpsAvatar = true;
-            TpsWeaponSystem.sendEquipChange(avatar);
-            if (!avatar.getTpsWeaponIds().equals(player.getTpsLoadout())) {
-                player.setTpsLoadoutPending(true);
+    private static boolean validTrialEquipment(int trialId, int avatarId) {
+        var data = GameData.getAvatarDataMap().get(avatarId);
+        if (data == null) return false;
+        int weaponId = data.getInitialWeapon();
+        var custom = GameData.getTrialAvatarCustomData().get(trialId);
+        if (custom == null) {
+            if (GameData.getItemDataMap().containsKey(weaponId + 100)) weaponId += 100;
+        } else {
+            var params = custom.getTrialAvatarParamList();
+            try {
+                if (params.size() >= 2) weaponId = Integer.parseInt(params.get(1).split(";")[0]);
+                if (params.size() >= 3)
+                    for (String relic : params.get(2).split(";")) Integer.parseInt(relic);
+            } catch (NumberFormatException
+                    | NullPointerException
+                    | ArrayIndexOutOfBoundsException ignored) {
+                return false;
             }
         }
-        if (hasTpsAvatar) TpsWeaponSystem.sendSceneAmmunition(player);
+        var weapon = GameData.getItemDataMap().get(weaponId);
+        return weapon != null && weapon.getItemType() == ItemType.ITEM_WEAPON;
     }
 
-    public static void onAbilityInitFinish(Player player) {
-        if (!player.isTpsLoadoutPending()) return;
-        var entity = player.getTeamManager().getCurrentAvatarEntity();
-        if (entity == null || !isTpsAvatar(entity.getAvatar())) return;
-
-        player.setTpsLoadoutPending(false);
-        var avatar = entity.getAvatar();
-        avatar.getTpsWeaponIds().clear();
-        avatar.getTpsWeaponIds().addAll(player.getTpsLoadout());
-        avatar.recalcStats();
-        TpsWeaponSystem.sendEquipChange(avatar);
-        TpsWeaponSystem.sendAmmunition(player);
+    /** Reject an unavailable forced party before the old scene is removed. */
+    public static boolean canEnter(Player player, SceneData scene) {
+        if (!isTpsScene(scene)) return true;
+        var data = GameData.getAvatarDataMap().get(getAvatarId(player));
+        var item = GameData.getItemDataMap().get(INITIAL_WEAPON);
+        return data != null
+                && data.getSkillDepot() != null
+                && GameData.getItemDataMap().containsKey(data.getInitialWeapon())
+                && getTrialAvatarId(player, scene) > 0
+                && item != null
+                && item.getItemType() == ItemType.ITEM_TPS_WEAPON
+                && GameData.getTpsWeaponDataMap().containsKey(INITIAL_WEAPON);
     }
 
-    public static void onTrialAvatarCreated(Avatar avatar) {
-        if (!isTpsAvatar(avatar) || avatar.getPlayer() == null) return;
-        var player = avatar.getPlayer();
-        var loadout = player.getTpsLoadout();
-
-        loadout.removeIf(itemId -> TpsWeaponSystem.findOwnedWeapon(player, itemId) == null);
-        if (loadout.isEmpty()) {
-            int initWeaponId = getInitWeaponId();
-            if (initWeaponId > 0 && TpsWeaponSystem.findOwnedWeapon(player, initWeaponId) == null) {
-                player.getInventory().addItem(initWeaponId);
-            }
-            if (TpsWeaponSystem.findOwnedWeapon(player, initWeaponId) != null) {
-                loadout.add(initWeaponId);
-            }
+    public static void prepareSceneTeam(Player player, Scene scene) {
+        if (!isTpsScene(scene.getSceneData())) {
+            player.getTeamManager().restoreTpsSelection();
+            return;
         }
+        synchronized (player.getInventory()) {
+            if (player.getTeamManager().getTpsSceneAvatar() != null) return;
+            if (!canEnter(player, scene.getSceneData()))
+                throw new IllegalStateException("TPS scene resources unavailable: " + scene.getId());
+            int trialId = getTrialAvatarId(player, scene.getSceneData());
+            var params = player.getTeamManager().getTrialAvatarParam(trialId);
+            var avatar = new Avatar(params.get(0));
+            avatar.setTrialAvatarInfo(
+                    params.get(1), trialId, GrantReason.GRANT_REASON_BY_TRIAL_AVATAR_ACTIVITY, 0);
+            avatar.setOwner(player);
+            avatar.equipTrialItems(false);
+            avatar.recalcStats(false, false);
 
-        avatar.getTpsWeaponIds().clear();
-        if (!loadout.isEmpty()) avatar.getTpsWeaponIds().add(loadout.get(0));
-        player.getTpsAmmunitionSent().clear();
-        player.setTpsLoadoutPending(false);
+            var loadout = normalizeLoadout(player);
+            if (!player.isTpsLoadoutInitialized() && loadout.isEmpty()) {
+                var weapon = TpsWeaponSystem.findOwnedWeapon(player, INITIAL_WEAPON);
+                if (weapon == null
+                        && player
+                                .getInventory()
+                                .addItem(new GameItem(INITIAL_WEAPON), false, player.hasSentLoginPackets()))
+                    weapon = TpsWeaponSystem.findOwnedWeapon(player, INITIAL_WEAPON);
+                if (weapon != null) loadout.add(weapon.getItemId());
+                else {
+                    Grasscutter.getLogger()
+                            .warn("Unable to grant initial TPS weapon to player {}", player.getUid());
+                    // Keep the first-entry flag unset so a full backpack can be retried later.
+                    player.getTeamManager().beginTpsSceneTeam(scene, avatar);
+                    player.save();
+                    return;
+                }
+            }
+            player.getTeamManager().beginTpsSceneTeam(scene, avatar);
+            var guids =
+                    loadout.stream()
+                            .map(id -> TpsWeaponSystem.findOwnedWeapon(player, id).getGuid())
+                            .toList();
+            if (TpsWeaponSystem.wear(player, avatar.getGuid(), guids, false) != Retcode.RET_SUCC_VALUE)
+                throw new IllegalStateException("Unable to restore validated TPS loadout");
+            player.save();
+        }
+    }
+
+    private static ArrayList<Integer> normalizeLoadout(Player player) {
+        var result = new ArrayList<Integer>();
+        var slots = new HashMap<Integer, Integer>();
+        for (Integer id : player.getTpsLoadout()) {
+            if (id == null || result.contains(id) || TpsWeaponSystem.findOwnedWeapon(player, id) == null)
+                continue;
+            var data = GameData.getTpsWeaponDataMap().get((int) id);
+            if (data == null) continue;
+            int slot = data.getWearSlotType();
+            int limit = slot == 1 ? 2 : slot == 2 ? 1 : 0;
+            if (slots.getOrDefault(slot, 0) >= limit) continue;
+            slots.merge(slot, 1, Integer::sum);
+            result.add(id);
+        }
+        return result;
     }
 }

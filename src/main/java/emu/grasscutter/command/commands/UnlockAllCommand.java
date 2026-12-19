@@ -27,6 +27,7 @@ public final class UnlockAllCommand implements CommandHandler {
                 targetPlayer.getOpenStates().put(state.getId(), 1);
             }
         }
+        // the whole map at once - a change notify pops a window per state, ~690 of them
         targetPlayer.sendPacket(new PacketOpenStateUpdateNotify(targetPlayer));
 
         GameData.getScenePointsPerScene().forEach((sceneId, scenePoints) -> {
@@ -49,6 +50,8 @@ public final class UnlockAllCommand implements CommandHandler {
         targetPlayer.sendPacket(new PacketSceneAreaUnlockNotify(
                 curScene, targetPlayer.getUnlockedSceneAreas(curScene)));
 
+        // straight onto the lists: addFlycloak/addTraceEffect pop a window each, and
+        // addTraceEffect saves the whole player every time
         GameData.getAvatarFlycloakDataMap()
                 .keySet()
                 .forEach(targetPlayer.getFlyCloakList()::add);
@@ -70,8 +73,11 @@ public final class UnlockAllCommand implements CommandHandler {
             }
             avatar.save();
         }
+        // carries the owned flycloak, costume and trace effect lists, so one refresh covers them
         targetPlayer.sendPacket(new PacketAvatarDataNotify(targetPlayer));
 
+        // Scene tags. New regions are routinely gated behind these - scene 3 alone ships 635 tags
+        // with only 194 valid by default, so leaving them out left a lot of the map switched off.
         GameData.getSceneTagDataMap()
                 .values()
                 .forEach(
@@ -82,14 +88,11 @@ public final class UnlockAllCommand implements CommandHandler {
                                         .add(tag.getId()));
         targetPlayer.sendPacket(new PacketPlayerWorldSceneInfoListNotify(targetPlayer));
 
+        // Region access is quest-gated, and a region released after this server's resource set was
+        // cut has no quest data here at all - so the quest system cannot finish it and the client
+        // keeps the barrier up. Telling the client directly is the only lever available.
         var quests = emu.grasscutter.game.quest.ForcedQuests.allMainQuests();
         emu.grasscutter.game.quest.ForcedQuests.apply(targetPlayer, quests);
-
-        for (var avatar : targetPlayer.getAvatars().getAvatars().values()) {
-            avatar.recalcStats(true);
-            avatar.save();
-        }
-        targetPlayer.sendPacket(new PacketAvatarDataNotify(targetPlayer));
 
         targetPlayer.save();
 

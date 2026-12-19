@@ -1,0 +1,10 @@
+// 7.1 client EPAGNKFMKHD writer, CmdId 5495.
+syntax = "proto3";
+
+package recovered.p_GetAllMailReq;
+option java_package = "emu.grasscutter.net.proto";
+option java_outer_classname = "GetAllMailReqOuterClass";
+
+message GetAllMailReq {
+  bool is_collected = 2;
+}

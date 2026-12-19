@@ -8,7 +8,9 @@ import emu.grasscutter.Grasscutter;
 import emu.grasscutter.Grasscutter.ServerRunMode;
 import emu.grasscutter.auth.AuthenticationSystem.AuthenticationRequest;
 import emu.grasscutter.database.DatabaseHelper;
+import emu.grasscutter.database.DatabaseManager;
 import emu.grasscutter.game.Account;
+import emu.grasscutter.game.AccountRemoteStorage;
 import emu.grasscutter.server.dispatch.*;
 import emu.grasscutter.server.http.objects.*;
 import emu.grasscutter.utils.*;
@@ -20,32 +22,61 @@ import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.concurrent.*;
 import javax.crypto.Cipher;
 
+/** A class containing default authenticators. */
 public final class DefaultAuthenticators {
 
+    private static String decodePassword(LoginAccountRequestJson data, boolean tryEncrypted) {
+        if (data.password == null) return null;
+        if (!data.is_crypto && !tryEncrypted) return data.password;
+        try {
+            byte[] key = FileUtils.readResource("/keys/auth_private-key.der");
+            var factory = KeyFactory.getInstance("RSA");
+            var privateKey = factory.generatePrivate(new PKCS8EncodedKeySpec(key));
+            var cipher = Cipher.getInstance("RSA/ECB/PKCS1Padding");
+            cipher.init(Cipher.DECRYPT_MODE, privateKey);
+            return new String(cipher.doFinal(Utils.base64Decode(data.password)), StandardCharsets.UTF_8);
+        } catch (Exception invalidEncryptedInput) {
+            return data.is_crypto ? null : data.password;
+        }
+    }
+
+    private static boolean passwordMatches(Account account, String provided) {
+        if (provided == null || account.getPassword() == null || account.getPassword().isEmpty()) return false;
+        try { return account.verifyPassword(provided); }
+        catch (IllegalArgumentException malformedStoredHash) { return false; }
+    }
+
+    /** Handles the authentication request from the username and password form. */
     public static class PasswordAuthenticator implements Authenticator<LoginResultJson> {
         @Override
         public LoginResultJson authenticate(AuthenticationRequest request) {
             var response = new LoginResultJson();
 
             var requestData = request.getPasswordRequest();
-            assert requestData != null;
+            assert requestData != null; // This should never be null.
 
             boolean successfulLogin = false;
             String address = Utils.address(request.getContext());
             String responseMessage = translate("messages.dispatch.account.username_error");
             String loggerMessage = "";
 
+            // Get account from database.
             Account account = DatabaseHelper.getAccountByName(requestData.account);
+            // Check if account exists.
             if (account == null && ACCOUNT.autoCreate) {
+                // This account has been created AUTOMATICALLY. There will be no permissions added.
                 account = DatabaseHelper.createAccountWithUid(requestData.account, 0);
 
+                // Check if the account was created successfully.
                 if (account == null) {
                     responseMessage = translate("messages.dispatch.account.username_create_error");
                     Grasscutter.getLogger()
                             .info(translate("messages.dispatch.account.account_login_create_error", address));
                 } else {
+                    // Continue with login.
                     successfulLogin = true;
 
+                    // Log the creation.
                     Grasscutter.getLogger()
                             .info(
                                     translate(
@@ -54,25 +85,17 @@ public final class DefaultAuthenticators {
                                             account.getId()));
                 }
             } else if (account != null) {
-                String rawPassword = requestData.password;
-                if ((account.getPassword() == null || account.getPassword().isEmpty())
-                        && rawPassword != null
-                        && !rawPassword.isEmpty()) {
-                    account.setPassword(
-                            BCrypt.withDefaults().hashToString(10, rawPassword.toCharArray()));
-                    account.save();
-                }
-                if (account.getPassword() == null
-                        || account.getPassword().isEmpty()
-                        || account.verifyPassword(rawPassword)) {
-                    successfulLogin = true;
-                } else {
+                // Resetting a password explicitly opts this account into credential checks.
+                successfulLogin = !account.isPasswordRequired()
+                        || passwordMatches(account, decodePassword(requestData, false));
+                if (!successfulLogin) {
                     responseMessage = translate("messages.dispatch.account.password_error");
                     loggerMessage = translate("messages.dispatch.account.login_password_error", address);
                 }
             } else
                 loggerMessage = translate("messages.dispatch.account.account_login_exist_error", address);
 
+            // Set response data.
             if (successfulLogin) {
                 response.message = "OK";
                 response.data.account.uid = account.getId();
@@ -97,30 +120,13 @@ public final class DefaultAuthenticators {
             var response = new LoginResultJson();
 
             var requestData = request.getPasswordRequest();
-            assert requestData != null;
+            assert requestData != null; // This should never be null.
 
             boolean successfulLogin = false;
             String address = Utils.address(request.getContext());
             String responseMessage = translate("messages.dispatch.account.username_error");
             String loggerMessage = "";
-            String decryptedPassword = "";
-            try {
-                byte[] key = FileUtils.readResource("/keys/auth_private-key.der");
-                PKCS8EncodedKeySpec keySpec = new PKCS8EncodedKeySpec(key);
-                KeyFactory keyFactory = KeyFactory.getInstance("RSA");
-                RSAPrivateKey private_key = (RSAPrivateKey) keyFactory.generatePrivate(keySpec);
-
-                Cipher cipher = Cipher.getInstance("RSA/ECB/PKCS1Padding");
-
-                cipher.init(Cipher.DECRYPT_MODE, private_key);
-
-                decryptedPassword =
-                        new String(
-                                cipher.doFinal(Utils.base64Decode(request.getPasswordRequest().password)),
-                                StandardCharsets.UTF_8);
-            } catch (Exception ignored) {
-                decryptedPassword = request.getPasswordRequest().password;
-            }
+            String decryptedPassword = decodePassword(requestData, true);
 
             if (decryptedPassword == null) {
                 successfulLogin = false;
@@ -128,21 +134,25 @@ public final class DefaultAuthenticators {
                 responseMessage = translate("messages.dispatch.account.password_error");
             }
 
+            // Get account from database.
             Account account = DatabaseHelper.getAccountByName(requestData.account);
+            // Check if account exists.
             if (account == null && ACCOUNT.autoCreate) {
-                if (decryptedPassword.length() >= 8) {
-                    account = DatabaseHelper.createAccountWithUid(requestData.account, 0);
-                    account.setPassword(
-                            BCrypt.withDefaults().hashToString(12, decryptedPassword.toCharArray()));
-                    account.save();
+                // This account has been created AUTOMATICALLY. There will be no permissions added.
+                if (decryptedPassword != null && decryptedPassword.length() >= 8) {
+                    account = DatabaseHelper.createAccountWithUid(requestData.account, 0,
+                            BCrypt.withDefaults().hashToString(12, decryptedPassword.toCharArray()), java.util.List.of());
 
+                    // Check if the account was created successfully.
                     if (account == null) {
                         responseMessage = translate("messages.dispatch.account.username_create_error");
                         loggerMessage =
                                 translate("messages.dispatch.account.account_login_create_error", address);
                     } else {
+                        // Continue with login.
                         successfulLogin = true;
 
+                        // Log the creation.
                         Grasscutter.getLogger()
                                 .info(
                                         translate(
@@ -157,9 +167,7 @@ public final class DefaultAuthenticators {
                 }
             } else if (account != null) {
                 if (account.getPassword() != null && !account.getPassword().isEmpty()) {
-                    if (BCrypt.verifyer()
-                            .verify(decryptedPassword.toCharArray(), account.getPassword())
-                            .verified) {
+                    if (passwordMatches(account, decryptedPassword)) {
                         successfulLogin = true;
                     } else {
                         successfulLogin = false;
@@ -167,6 +175,7 @@ public final class DefaultAuthenticators {
                         responseMessage = translate("messages.dispatch.account.password_error");
                     }
                 } else {
+                    // Empty password account: lock the entered password on first login.
                     if (decryptedPassword != null && !decryptedPassword.isEmpty()) {
                         account.setPassword(
                                 BCrypt.withDefaults()
@@ -184,6 +193,7 @@ public final class DefaultAuthenticators {
                 loggerMessage = translate("messages.dispatch.account.account_login_exist_error", address);
             }
 
+            // Set response data.
             if (successfulLogin) {
                 response.message = "OK";
                 response.data.account.uid = account.getId();
@@ -202,6 +212,7 @@ public final class DefaultAuthenticators {
         }
     }
 
+    /** Handles the authentication request from the game when using a registry token. */
     public static class TokenAuthenticator implements Authenticator<LoginResultJson> {
         @Override
         public LoginResultJson authenticate(AuthenticationRequest request) {
@@ -214,25 +225,31 @@ public final class DefaultAuthenticators {
             String address = Utils.address(request.getContext());
             String loggerMessage;
 
+            // Log the attempt.
             Grasscutter.getLogger()
                     .info(translate("messages.dispatch.account.login_token_attempt", address));
 
+            // Get account from database.
             Account account = DatabaseHelper.getAccountById(requestData.uid);
 
-            successfulLogin = account != null && account.getSessionKey().equals(requestData.token);
+            // Check if account exists/token is valid.
+            successfulLogin = account != null && account.matchesSessionKey(requestData.token);
 
+            // Set response data.
             if (successfulLogin) {
                 response.message = "OK";
                 response.data.account.uid = account.getId();
                 response.data.account.token = account.getSessionKey();
                 response.data.account.email = account.getEmail();
 
+                // Log the login.
                 loggerMessage =
                         translate("messages.dispatch.account.login_token_success", address, requestData.uid);
             } else {
                 response.retcode = -201;
                 response.message = translate("messages.dispatch.account.account_cache_error");
 
+                // Log the failure.
                 loggerMessage = translate("messages.dispatch.account.login_token_error", address);
             }
 
@@ -241,6 +258,7 @@ public final class DefaultAuthenticators {
         }
     }
 
+    /** Handles the authentication request from the game when using a combo token/session key. */
     public static class SessionKeyAuthenticator implements Authenticator<ComboTokenResJson> {
         @Override
         public ComboTokenResJson authenticate(AuthenticationRequest request) {
@@ -255,6 +273,7 @@ public final class DefaultAuthenticators {
             String address = Utils.address(request.getContext());
             String loggerMessage;
 
+            // Log the combo login attempt for diagnostics.
             String dbKey = "";
             Account account = DatabaseHelper.getAccountById(loginData.uid);
             if (account != null) {
@@ -268,7 +287,12 @@ public final class DefaultAuthenticators {
                             + " dbKey=" + dbKey
                             + " account=" + (account != null));
 
-            if (account != null) {
+            // Get account from database.
+            // Check if account exists/token is valid.
+            // Lenient mode for private servers: if the stored session key differs (e.g. the
+            // client cached a token from another server/play session), adopt the client's
+            // token so the combo login succeeds instead of failing with a "session key error".
+            if (account != null && (!account.isPasswordRequired() || account.matchesSessionKey(loginData.token))) {
                 var sk = account.getSessionKey();
                 if (sk == null || !sk.equals(loginData.token)) {
                     Grasscutter.getLogger().info(
@@ -285,18 +309,21 @@ public final class DefaultAuthenticators {
             }
             Grasscutter.getLogger().info("[Combo] verification=" + successfulLogin);
 
+            // Set response data.
             if (successfulLogin) {
                 response.message = "OK";
                 response.data.open_id = account.getId();
                 response.data.combo_id = "157795300";
                 response.data.combo_token = account.generateLoginToken();
 
+                // Log the login.
                 loggerMessage = translate("messages.dispatch.account.combo_token_success", address);
 
             } else {
                 response.retcode = -201;
                 response.message = translate("messages.dispatch.account.session_key_error");
 
+                // Log the failure.
                 loggerMessage = translate("messages.dispatch.account.combo_token_error", address);
             }
 
@@ -305,6 +332,7 @@ public final class DefaultAuthenticators {
         }
     }
 
+    /** Handles authentication requests from external sources. */
     public static class ExternalAuthentication implements ExternalAuthenticator {
         @Override
         public void handleLogin(AuthenticationRequest request) {
@@ -328,6 +356,7 @@ public final class DefaultAuthenticators {
         }
     }
 
+    /** Handles authentication requests from OAuth sources.Zenlith */
     public static class OAuthAuthentication implements OAuthAuthenticator {
         @Override
         public void handleLogin(AuthenticationRequest request) {
@@ -351,6 +380,7 @@ public final class DefaultAuthenticators {
         }
     }
 
+    /** Validates a session token during game login. */
     public static class SessionTokenValidator implements Authenticator<Account> {
         @Override
         public Account authenticate(AuthenticationRequest request) {
@@ -359,33 +389,28 @@ public final class DefaultAuthenticators {
                 Grasscutter.getLogger().warn("Invalid session token validator request.");
                 return null;
             }
+            if (tokenRequest.uid == null || tokenRequest.uid.isBlank()
+                    || tokenRequest.token == null || tokenRequest.token.isBlank()) return null;
 
+            // Prepare the request.
             var client = Grasscutter.getGameServer().getDispatchClient();
-            var future = new CompletableFuture<Account>();
-
-            client.registerCallback(
-                    PacketIds.TokenValidateRsp,
-                    packet -> {
+            var codec = DatabaseManager.getAccountDatastore();
+            var connection = client == null ? null : client.accountConnection();
+            if (connection == null) return null;
+            return client.await(IDispatcher.JSON.toJsonTree(tokenRequest).getAsJsonObject(),
+                    PacketIds.TokenValidateReq, PacketIds.TokenValidateRsp, packet -> {
                         var data = IDispatcher.decode(packet);
-
-                        var valid = data.get("valid").getAsBoolean();
-                        if (!valid) {
-                            future.complete(null);
-                            return;
-                        }
-
-                        future.complete(IDispatcher.decode(data.get("account"), Account.class));
+                        if (!data.get("valid").getAsBoolean()) return null;
+                        var account = IDispatcher.decode(data.get("account"), Account.class);
+                        return account != null && tokenRequest.uid.equals(account.getId())
+                                && account.matchesLoginToken(tokenRequest.token)
+                                && client.accountConnection() == connection
+                                ? AccountRemoteStorage.bind(account, codec, client, connection) : null;
                     });
-            client.sendMessage(PacketIds.TokenValidateReq, tokenRequest);
-
-            try {
-                return future.get(5, TimeUnit.SECONDS);
-            } catch (Exception ignored) {
-                return null;
-            }
         }
     }
 
+    /** Handles authentication for the web GM Handbook. */
     public static class HandbookAuthentication implements HandbookAuthenticator {
         private final String authPage;
 
@@ -402,10 +427,17 @@ public final class DefaultAuthenticators {
             var ctx = request.getContext();
             if (ctx == null) return;
 
+            // Check to see if an IP authentication can be performed.
             if (Grasscutter.getRunMode() == ServerRunMode.HYBRID) {
                 var player = Grasscutter.getGameServer().getPlayerByIpAddress(Utils.address(ctx));
                 if (player != null) {
-                    var sessionKey = player.getAccount().getSessionKey();
+                    // Get the player's session token.
+                    var sessionKey = player.getSessionKey();
+                    if (sessionKey == null || sessionKey.isBlank()) {
+                        ctx.contentType(ContentType.TEXT_HTML).result(this.authPage);
+                        return;
+                    }
+                    // Respond with the handbook auth page.
                     ctx.status(200)
                             .result(
                                     this.authPage
@@ -416,6 +448,7 @@ public final class DefaultAuthenticators {
                 }
             }
 
+            // Respond with the handbook auth page.
             ctx.contentType(ContentType.TEXT_HTML).result(this.authPage);
         }
 
@@ -424,17 +457,20 @@ public final class DefaultAuthenticators {
             var ctx = request.getContext();
             if (ctx == null) return null;
 
+            // Get the body data.
             var playerId = ctx.formParam("playerid");
             if (playerId == null) {
                 return Response.builder().status(400).body("Invalid player ID.").build();
             }
 
             try {
+                // Get the player's session token.
                 var sessionKey = DispatchUtils.fetchSessionKey(Integer.parseInt(playerId));
                 if (sessionKey == null) {
                     return Response.builder().status(400).body("Invalid player ID.").build();
                 }
 
+                // Check if the account is banned.
                 return Response.builder()
                         .status(200)
                         .body(

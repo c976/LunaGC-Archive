@@ -3,13 +3,18 @@ package emu.grasscutter.data.excels.tower;
 import com.google.gson.annotations.SerializedName;
 import emu.grasscutter.data.*;
 import java.util.List;
+import java.util.Objects;
 
 @ResourceType(name = "TowerScheduleExcelConfigData.json")
 public class TowerScheduleData extends GameResource {
     private int scheduleId;
     private List<Integer> entranceFloorId;
-    @SerializedName(value = "schedules", alternate = {"LHOGNLPBILP"})
+
+    @SerializedName(
+            value = "schedules",
+            alternate = {"LHOGNLPBILP"})
     private List<ScheduleDetail> schedules;
+
     private int monthlyLevelConfigId;
 
     @Override
@@ -20,14 +25,12 @@ public class TowerScheduleData extends GameResource {
     @Override
     public void onLoad() {
         super.onLoad();
-        if (this.schedules == null) {
-            this.schedules = List.of();
-            return;
-        }
         this.schedules =
-                this.schedules.stream()
-                        .filter(item -> item.getFloorList() != null && !item.getFloorList().isEmpty())
-                        .toList();
+                (this.schedules == null ? List.<ScheduleDetail>of() : this.schedules)
+                        .stream()
+                                .filter(Objects::nonNull)
+                                .filter(item -> item.getFloorList() != null && !item.getFloorList().isEmpty())
+                                .toList();
     }
 
     public int getScheduleId() {

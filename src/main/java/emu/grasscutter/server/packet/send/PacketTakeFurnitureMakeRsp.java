@@ -17,6 +17,9 @@ public class PacketTakeFurnitureMakeRsp extends BasePacket {
 
         proto.setRetcode(ret).setMakeId(makeId);
 
+        // The fingerprint-checked 7.1 consumer uses native field 12 for primary reward hints.
+        if (ret == 0 && output != null) proto.addAllOutputItemList(output);
+
         if (others != null) {
             proto.setFurnitureMakeSlot(
                     FurnitureMakeSlotOuterClass.FurnitureMakeSlot.newBuilder()

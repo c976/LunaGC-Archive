@@ -1,9 +1,16 @@
 package emu.grasscutter.game.shop;
 
+import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.common.ItemParamData;
 import emu.grasscutter.data.excels.ShopGoodsData;
-import java.util.*;
+import emu.grasscutter.data.excels.ShopRotateData;
+
 import lombok.*;
+
+import java.time.*;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
 
 public class ShopInfo {
     @Getter @Setter private int goodsId = 0;
@@ -18,15 +25,20 @@ public class ShopInfo {
     @Getter @Setter private int maxLevel = 61;
     @Getter @Setter private List<Integer> preGoodsIdList = new ArrayList<>();
     @Getter @Setter private int mcoin = 0;
+    @Getter @Setter private int beyondMcoin = 0;
     @Getter @Setter private int hcoin = 0;
     @Getter @Setter private int disableType = 0;
     @Getter @Setter private int secondarySheetId = 0;
+    @Getter @Setter private int rotateId = 0;
+    /** Generated artifact delivery policy; ordinary goods may use any numeric ID. */
+    @Getter @Setter private boolean artifactRoll;
 
     private String refreshType;
-    @Setter private transient ShopRefreshType shopRefreshType;
+    private transient ShopRefreshType shopRefreshType;
     @Getter @Setter private int shopRefreshParam;
 
     public ShopInfo() {
+        // Gson, and the goods the server builds itself
     }
 
     public ShopInfo(ShopGoodsData sgd) {
@@ -34,11 +46,15 @@ public class ShopInfo {
         this.goodsItem = new ItemParamData(sgd.getItemId(), sgd.getItemCount());
         this.scoin = sgd.getCostScoin();
         this.mcoin = sgd.getCostMcoin();
+        this.beyondMcoin = sgd.getCostBeyondMcoin();
         this.hcoin = sgd.getCostHcoin();
         this.buyLimit = sgd.getBuyLimit();
+        this.rotateId = sgd.getRotateId();
+        this.beginTime = resourceTime(sgd.getBeginTime(), 0);
+        this.endTime = resourceTime(sgd.getEndTime(), this.endTime);
 
         this.minLevel = sgd.getMinPlayerLevel();
-        this.maxLevel = sgd.getMaxPlayerLevel();
+        this.maxLevel = sgd.getMaxPlayerLevel() == 0 ? 61 : sgd.getMaxPlayerLevel();
         var costItems = sgd.getCostItems();
         this.costItemList =
                 costItems == null
@@ -47,9 +63,33 @@ public class ShopInfo {
                                 .filter(x -> x != null && x.getId() != 0)
                                 .map(x -> new ItemParamData(x.getId(), x.getCount()))
                                 .toList();
-        this.secondarySheetId = sgd.getSubTabId();
-        this.shopRefreshType = sgd.getRefreshType();
+        this.secondarySheetId = sgd.getSecondarySheetId();
+        setShopRefreshType(sgd.getRefreshType());
         this.shopRefreshParam = sgd.getRefreshParam();
+    }
+
+    private static int resourceTime(String value, int fallback) {
+        if (value == null || value.isBlank()) return fallback;
+        return Math.toIntExact(
+                LocalDateTime.parse(value, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
+                        .atZone(ZoneId.of("Asia/Shanghai"))
+                        .toEpochSecond());
+    }
+
+    /** Resolve the monthly resource rotation without changing the shared catalogue. */
+    public ItemParamData resolveGoodsItem(int timestamp) {
+        if (rotateId == 0) return goodsItem;
+        var rotation =
+                GameData.getShopRotateDataMap().values().stream()
+                        .filter(row -> row.getRotateId() == rotateId)
+                        .sorted(Comparator.comparingInt(ShopRotateData::getRotateOrder))
+                        .toList();
+        if (rotation.isEmpty()) return null;
+        var zone = ZoneId.of("Asia/Shanghai");
+        var start = YearMonth.from(Instant.ofEpochSecond(beginTime).atZone(zone));
+        var month = YearMonth.from(Instant.ofEpochSecond(timestamp).atZone(zone).minusHours(4));
+        int index = Math.floorMod(ChronoUnit.MONTHS.between(start, month), rotation.size());
+        return new ItemParamData(rotation.get(index).getItemId(), goodsItem.getCount());
     }
 
     public ShopRefreshType getShopRefreshType() {
@@ -60,6 +100,11 @@ public class ShopInfo {
             case "SHOP_REFRESH_MONTHLY" -> ShopInfo.ShopRefreshType.SHOP_REFRESH_MONTHLY;
             default -> ShopInfo.ShopRefreshType.NONE;
         };
+    }
+
+    public void setShopRefreshType(ShopRefreshType type) {
+        this.shopRefreshType = type;
+        this.refreshType = type == null ? "NONE" : type.name();
     }
 
     private boolean evaluateVirtualCost(ItemParamData item) {
@@ -77,7 +122,8 @@ public class ShopInfo {
     }
 
     public void removeVirtualCosts() {
-        if (this.costItemList != null) this.costItemList.removeIf(item -> evaluateVirtualCost(item));
+        if (this.costItemList != null)
+            this.costItemList.removeIf(item -> evaluateVirtualCost(item));
     }
 
     public enum ShopRefreshType {

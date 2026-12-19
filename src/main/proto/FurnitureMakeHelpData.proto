@@ -1,0 +1,11 @@
+// Fingerprint-checked 7.1 native type 78585; parser 0x14d595df0.
+// Scalar semantics remain unverified; retain native field names.
+syntax = "proto3";
+
+option java_package = "emu.grasscutter.net.proto";
+option java_outer_classname = "FurnitureMakeHelpDataOuterClass";
+
+message FurnitureMakeHelpData {
+  uint32 LJIIINKMNIE = 3;
+  uint32 IGLAIHPKGPP = 9;
+}

@@ -11,8 +11,11 @@ import emu.grasscutter.game.props.ActionReason;
 import emu.grasscutter.scripts.data.SceneMonster;
 import emu.grasscutter.server.game.*;
 import emu.grasscutter.server.packet.send.*;
+
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+
 import java.util.*;
+import java.util.function.IntUnaryOperator;
 
 public final class DropSystem extends BaseGameSystem {
     private final Int2ObjectMap<DropTableData> dropTable;
@@ -20,6 +23,7 @@ public final class DropSystem extends BaseGameSystem {
     private final Map<String, List<BaseDropData>> monsterDrop;
     private final Random rand;
 
+    // TODO: don't know how to determine boss level.Have to hard-code the data from wiki.
     private final int[] bossLevel = {36, 37, 41, 50, 62, 72, 83, 91, 93, 103};
 
     public DropSystem(GameServer server) {
@@ -40,7 +44,9 @@ public final class DropSystem extends BaseGameSystem {
             }
         } catch (Exception ignored) {
             Grasscutter.getLogger()
-                    .error("Unable to load chest drop data. Please place ChestDrop.json in data folder.");
+                    .error(
+                            "Unable to load chest drop data. Please place ChestDrop.json in data"
+                                + " folder.");
         }
 
         try {
@@ -53,7 +59,9 @@ public final class DropSystem extends BaseGameSystem {
             }
         } catch (Exception ignored) {
             Grasscutter.getLogger()
-                    .error("Unable to load monster drop data. Please place MonsterDrop.json in data folder.");
+                    .error(
+                            "Unable to load monster drop data. Please place MonsterDrop.json in"
+                                + " data folder.");
         }
     }
 
@@ -74,10 +82,16 @@ public final class DropSystem extends BaseGameSystem {
     }
 
     public List<GameItem> handleDungeonRewardDrop(int dropId, boolean doubleReward) {
+        return handleDungeonRewardDrop(dropId, doubleReward, IntUnaryOperator.identity());
+    }
+
+    /** Keep the roll tree and translate reward IDs before constructing their item instances. */
+    public List<GameItem> handleDungeonRewardDrop(
+            int dropId, boolean doubleReward, IntUnaryOperator itemIds) {
         if (!dropTable.containsKey(dropId)) return List.of();
         var dropData = dropTable.get(dropId);
         List<GameItem> items = new ArrayList<>();
-        processDrop(dropData, doubleReward ? 2 : 1, items);
+        processDrop(dropData, doubleReward ? 2 : 1, items, itemIds);
         return items;
     }
 
@@ -100,7 +114,11 @@ public final class DropSystem extends BaseGameSystem {
         processDrop(dropData, 1, items);
         if (dropData.isFallToGround()) {
             dropItems(
-                    items, ActionReason.MonsterDie, monster, monster.getScene().getPlayers().get(0), true);
+                    items,
+                    ActionReason.MonsterDie,
+                    monster,
+                    monster.getScene().getPlayers().get(0),
+                    true);
         } else {
             for (Player p : monster.getScene().getPlayers()) {
                 p.getInventory().addItems(items, ActionReason.MonsterDie);
@@ -115,7 +133,8 @@ public final class DropSystem extends BaseGameSystem {
         List<GameItem> items = new ArrayList<>();
         processDrop(dropData, dropCount, items);
         if (dropData.isFallToGround()) {
-            dropItems(items, ActionReason.OpenChest, bornFrom, bornFrom.getWorld().getHost(), false);
+            dropItems(
+                    items, ActionReason.OpenChest, bornFrom, bornFrom.getWorld().getHost(), false);
         } else {
             bornFrom.getWorld().getHost().getInventory().addItems(items, ActionReason.OpenChest);
         }
@@ -129,19 +148,51 @@ public final class DropSystem extends BaseGameSystem {
     }
 
     public boolean handleBossChestDrop(String dropTag, Player player) {
-        int dropId = queryDropData(dropTag, bossLevel[player.getWorldLevel()], chestReward);
-        if (!dropTable.containsKey(dropId)) return false;
-        var dropData = dropTable.get(dropId);
+        return handleBossChestDrop(dropTag, player, 0);
+    }
+
+    /** Build the complete roll and check its admission before charging this script boss claim. */
+    public boolean handleBossChestDrop(String dropTag, Player player, int resinCost) {
+        if (player == null || dropTag == null || dropTag.isBlank() || resinCost < 0) return false;
         List<GameItem> items = new ArrayList<>();
-        processDrop(dropData, 1, items);
-        player.getInventory().addItems(items, ActionReason.OpenWorldBossChest);
-        player.sendPacket(new PacketGadgetAutoPickDropInfoNotify(items));
+        try {
+            int worldLevel = Math.min(bossLevel.length - 1, Math.max(0, player.getWorldLevel()));
+            int dropId = queryDropData(dropTag, bossLevel[worldLevel], chestReward);
+            if (dropId == 0 || !dropTable.containsKey(dropId)) return false;
+            processDrop(dropTable.get(dropId), 1, items);
+        } catch (RuntimeException invalid) {
+            Grasscutter.getLogger()
+                    .warn("Cannot build boss chest rewards for tag {}", dropTag, invalid);
+            return false;
+        }
+        var inventory = player.getInventory();
+        synchronized (inventory) {
+            if (!RewardCapacity.canReceive(player, items, false)
+                    || resinCost > 0 && !player.getResinManager().useResin(resinCost)) return false;
+            inventory.addItems(items, ActionReason.OpenWorldBossChest);
+        }
+        try {
+            player.sendPacket(new PacketGadgetAutoPickDropInfoNotify(items));
+        } catch (RuntimeException notificationFailure) {
+            Grasscutter.getLogger()
+                    .warn(
+                            "Cannot notify boss chest pickup for player {}",
+                            player.getUid(),
+                            notificationFailure);
+        }
         return true;
     }
 
     private void processDrop(DropTableData dropData, int count, List<GameItem> items) {
+        processDrop(dropData, count, items, IntUnaryOperator.identity());
+    }
+
+    private void processDrop(
+            DropTableData dropData, int count, List<GameItem> items, IntUnaryOperator itemIds) {
+        // TODO:Not clear on the meaning of some fields,like "dropLevel".Will ignore them.
+        // TODO:solve drop limits,like everydayLimit.
         if (count > 1) {
-            for (int i = 0; i < count; i++) processDrop(dropData, 1, items);
+            for (int i = 0; i < count; i++) processDrop(dropData, 1, items, itemIds);
             return;
         }
         if (dropData.getRandomType() == 0) {
@@ -159,12 +210,13 @@ public final class DropSystem extends BaseGameSystem {
                 if (id == 0) continue;
                 sum += i.getWeight();
                 if (weight < sum) {
+                    // win the item
                     int amount = calculateDropAmount(i) * count;
                     if (amount <= 0) break;
                     if (dropTable.containsKey(id)) {
-                        processDrop(dropTable.get(id), amount, items);
+                        processDrop(dropTable.get(id), amount, items, itemIds);
                     } else {
-                        addDropped(items, id, amount);
+                        addDropItems(items, itemIds.applyAsInt(id), amount);
                     }
                     break;
                 }
@@ -177,30 +229,32 @@ public final class DropSystem extends BaseGameSystem {
                     int amount = calculateDropAmount(i) * count;
                     if (amount <= 0) continue;
                     if (dropTable.containsKey(id)) {
-                        processDrop(dropTable.get(id), amount, items);
+                        processDrop(dropTable.get(id), amount, items, itemIds);
                     } else {
-                        addDropped(items, id, amount);
+                        addDropItems(items, itemIds.applyAsInt(id), amount);
                     }
                 }
             }
         }
     }
 
-    private static void addDropped(List<GameItem> items, int id, int amount) {
-        var data = GameData.getItemDataMap().get(id);
-        if (data != null
-                && (data.getItemType() == ItemType.ITEM_RELIQUARY
-                        || data.getItemType() == ItemType.ITEM_WEAPON)) {
-            for (int n = 0; n < amount; n++) items.add(new GameItem(id, 1));
+    private void addDropItems(List<GameItem> items, int itemId, int amount) {
+        var data = GameData.getItemDataMap().get(itemId);
+        if (data == null) throw new IllegalArgumentException("Unknown drop item " + itemId);
+        if (data.isEquip() || data.getItemType() == ItemType.ITEM_TPS_WEAPON) {
+            for (int i = 0; i < amount; i++) items.add(new GameItem(data, 1));
             return;
         }
-        for (var item : items) {
-            if (item.getItemId() == id) {
-                item.setCount(item.getCount() + amount);
+        for (var existing : items) {
+            if (existing.getItemId() == itemId) {
+                existing.setCount(Math.addExact(existing.getCount(), amount));
                 return;
             }
         }
-        items.add(new GameItem(id, amount));
+        var item = new GameItem(data, amount);
+        // Do not truncate before the caller can validate capacity for the complete roll.
+        item.setCount(amount);
+        items.add(item);
     }
 
     private int calculateDropAmount(DropItemData i) {
@@ -218,6 +272,9 @@ public final class DropSystem extends BaseGameSystem {
         return amount;
     }
 
+    /**
+     * @param share Whether other players in the scene could see the drop items.
+     */
     private void dropItem(
             GameItem item, ActionReason reason, Player player, GameEntity bornFrom, boolean share) {
         DropMaterialData drop = GameData.getDropMaterialDataMap().get(item.getItemId());
@@ -226,6 +283,7 @@ public final class DropSystem extends BaseGameSystem {
                         && item.getItemData().getGadgetId() == 0)) {
             giveItem(item, reason, player, share);
         } else {
+            // TODO:solve share problem
             player.getScene().addDropEntity(item, bornFrom, player, share);
         }
     }
@@ -245,15 +303,19 @@ public final class DropSystem extends BaseGameSystem {
         if (share) {
             for (var p : player.getScene().getPlayers()) {
                 p.getInventory().addItem(item, reason);
-                p.sendPacket(new PacketDropHintNotify(item.getItemId(), player.getPosition().toProto()));
+                p.sendPacket(
+                        new PacketDropHintNotify(item.getItemId(), player.getPosition().toProto()));
             }
         } else {
             player.getInventory().addItem(item, reason);
-            player.sendPacket(new PacketDropHintNotify(item.getItemId(), player.getPosition().toProto()));
+            player.sendPacket(
+                    new PacketDropHintNotify(item.getItemId(), player.getPosition().toProto()));
         }
     }
 
-    private void giveItems(List<GameItem> items, ActionReason reason, Player player, boolean share) {
+    private void giveItems(
+            List<GameItem> items, ActionReason reason, Player player, boolean share) {
+        // don't know whether we need PacketDropHintNotify.
         if (share) {
             for (var p : player.getScene().getPlayers()) {
                 p.getInventory().addItems(items, reason);

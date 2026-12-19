@@ -27,6 +27,7 @@ public class BaseDungeonResult {
                         .setCloseTime(getCloseTime())
                         .setResult(success ? 1 : 0);
 
+        // TODO check
         if (dungeonData.getSettleShows() != null) {
             for (int i = 0; i < dungeonData.getSettleShows().size(); i++) {
                 var settle = dungeonData.getSettleShows().get(i);
@@ -48,6 +49,7 @@ public class BaseDungeonResult {
             }
         }
 
+        // TODO handle settle show
 
         onProto(builder);
 

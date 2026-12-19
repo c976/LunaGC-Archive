@@ -5,6 +5,8 @@ import com.google.gson.annotations.SerializedName;
 import emu.grasscutter.data.binout.AbilityModifier.AbilityModifierAction;
 import emu.grasscutter.utils.JsonAdapters;
 import emu.grasscutter.game.ability.AbilityLocalIdGenerator;
+import emu.grasscutter.game.ability.AbilityGlobalValueDispatch;
+import emu.grasscutter.game.ability.ShieldBarCallbacks;
 import emu.grasscutter.game.ability.AbilityLocalIdGenerator.ConfigAbilitySubContainerType;
 import java.util.*;
 
@@ -22,11 +24,8 @@ public class AbilityData {
     public AbilityModifierAction[] onRemoved;
     public AbilityModifierAction[] onAbilityStart;
     public AbilityModifierAction[] onKill;
-    @SerializedName(value = "onFieldEnter", alternate = {"PFJMEMFDGOH"})
     public AbilityModifierAction[] onFieldEnter;
-    @SerializedName(value = "onExit", alternate = {"BJFNHPKOOLF"})
     public AbilityModifierAction[] onExit;
-    @SerializedName(value = "onAttach", alternate = {"KHCFCFACICO"})
     public AbilityModifierAction[] onAttach;
     public AbilityModifierAction[] onDetach;
     public AbilityModifierAction[] onAvatarIn;
@@ -35,10 +34,19 @@ public class AbilityData {
     public AbilityModifierAction[] onVehicleIn;
     public AbilityModifierAction[] onVehicleOut;
 
+    // abilityMixins
     public AbilityMixinData[] abilityMixins;
 
     public final Map<Integer, AbilityModifierAction> localIdToAction = new HashMap<>();
     public final Map<Integer, AbilityMixinData> localIdToMixin = new HashMap<>();
+    public final transient Map<Integer, ShieldBarCallbacks.Callback> shieldBarCallbacks = new HashMap<>();
+
+    private final transient Set<AbilityModifierAction> globalValueModifierCallbacks =
+            Collections.newSetFromMap(new IdentityHashMap<>());
+
+    public boolean isGlobalValueModifierDescendant(AbilityModifierAction action) {
+        return globalValueModifierCallbacks.contains(action);
+    }
 
     private boolean _initialized = false;
 
@@ -91,6 +99,7 @@ public class AbilityData {
             generator.configIndex = 0;
 
             generator.initializeMixinsLocalIds(abilityMixins, localIdToMixin);
+            ShieldBarCallbacks.index(this, abilityMixins, null, 0);
         }
     }
 
@@ -100,6 +109,10 @@ public class AbilityData {
             return;
         }
 
+        // ModifierChange indexes and action local IDs use the same alphabetical order.
+        // Keep the map in that order too: JSON insertion order otherwise picks a different
+        // modifier when AbilityManager resolves a client modifierLocalId.
+        this.modifiers = new TreeMap<>(this.modifiers);
         var _modifiers =
                 modifiers.entrySet().stream()
                         .sorted(Map.Entry.comparingByKey())
@@ -108,6 +121,8 @@ public class AbilityData {
 
         var modifierIndex = 0;
         for (AbilityModifier abilityModifier : _modifiers) {
+            AbilityGlobalValueDispatch.collectModifierDescendants(abilityModifier.onAdded,globalValueModifierCallbacks);
+            AbilityGlobalValueDispatch.collectModifierDescendants(abilityModifier.onRemoved,globalValueModifierCallbacks);
             long configIndex = 0L;
             this.initializeActionSubCategory(
                     modifierIndex, configIndex++, abilityModifier.onAdded, localIdToAction);
@@ -152,6 +167,7 @@ public class AbilityData {
                 generator.configIndex = 0;
 
                 generator.initializeMixinsLocalIds(abilityModifier.modifierMixins, localIdToMixin);
+                ShieldBarCallbacks.index(this, abilityModifier.modifierMixins, abilityModifier, modifierIndex);
             }
 
             modifierIndex++;

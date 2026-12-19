@@ -4,6 +4,7 @@ import emu.grasscutter.game.player.Player;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.net.proto.*;
 import emu.grasscutter.net.proto.AllWidgetDataNotifyOuterClass.AllWidgetDataNotify;
+
 import java.util.List;
 
 public class PacketAllWidgetDataNotify extends BasePacket {
@@ -11,31 +12,18 @@ public class PacketAllWidgetDataNotify extends BasePacket {
     public PacketAllWidgetDataNotify(Player player) {
         super(PacketOpcodes.AllWidgetDataNotify);
 
+        // Persisted slots and food selections are authoritative.
 
         AllWidgetDataNotify.Builder proto =
                 AllWidgetDataNotify.newBuilder()
-                        .setLunchBoxData(LunchBoxDataOuterClass.LunchBoxData.newBuilder().build())
+                        .setLunchBoxData(player.getWidgets().lunchBox())
                         .addAllOneoffGatherPointDetectorDataList(List.of())
-                        .addAllCoolDownGroupDataList(List.of())
+                        .addAllCoolDownGroupDataList(player.getWidgets().placements().cooldowns())
                         .addAllAnchorPointList(List.of())
                         .addAllClientCollectorDataList(List.of())
                         .addAllNormalCoolDownDataList(List.of());
 
-        if (player.getWidgetId()
-                == 0) {
-            proto.addAllSlotList(List.of());
-        } else {
-            proto.addSlotList(
-                    WidgetSlotDataOuterClass.WidgetSlotData.newBuilder()
-                            .setIsActive(true)
-                            .setMaterialId(player.getWidgetId())
-                            .build());
-
-            proto.addSlotList(
-                    WidgetSlotDataOuterClass.WidgetSlotData.newBuilder()
-                            .setTag(WidgetSlotTagOuterClass.WidgetSlotTag.WidgetSlotTag_WIDGET_SLOT_ATTACH_AVATAR)
-                            .build());
-        }
+        proto.addAllSlotList(player.getWidgets().slots());
 
         AllWidgetDataNotify protoData = proto.build();
 

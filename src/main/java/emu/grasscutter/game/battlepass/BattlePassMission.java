@@ -13,7 +13,7 @@ public class BattlePassMission {
 
     @Transient private BattlePassMissionData data;
 
-    @Deprecated
+    @Deprecated // Morphia only
     public BattlePassMission() {}
 
     public BattlePassMission(int id) {

@@ -1,9 +1,11 @@
 package emu.grasscutter.data.excels;
 
 import com.google.gson.annotations.SerializedName;
+
 import emu.grasscutter.data.*;
 import emu.grasscutter.data.common.ItemParamData;
 import emu.grasscutter.game.shop.ShopInfo;
+
 import java.util.List;
 
 @ResourceType(name = "ShopGoodsExcelConfigData.json")
@@ -18,15 +20,33 @@ public class ShopGoodsData extends GameResource {
     private int costHcoin;
     private int costMcoin;
 
+    @SerializedName(
+            value = "costBeyondMcoin",
+            alternate = {"GJFKJNDOKBP", "GFHGKHKMIMA"})
+    private int costBeyondMcoin;
+
     private List<ItemParamData> costItems;
     private int minPlayerLevel;
     private int maxPlayerLevel;
 
     private int buyLimit;
+    private int rotateId;
+    private String beginTime;
+    private String endTime;
 
-    @SerializedName(
-            value = "subTabId",
-            alternate = {"secondarySheetId"})
+    public int getRotateId() {
+        return rotateId;
+    }
+
+    public String getBeginTime() {
+        return beginTime;
+    }
+
+    public String getEndTime() {
+        return endTime;
+    }
+
+    private int secondarySheetId;
     private int subTabId;
 
     private String refreshType;
@@ -36,6 +56,9 @@ public class ShopGoodsData extends GameResource {
 
     @Override
     public void onLoad() {
+        // Most rows ship no costItems at all, and ShopInfo streams this straight from the
+        // constructor - one null would throw out of loadShop's forEach and cost every
+        // remaining shop, not just this row.
         if (this.costItems == null) this.costItems = List.of();
 
         if (this.refreshType == null) this.refreshTypeEnum = ShopInfo.ShopRefreshType.NONE;
@@ -44,7 +67,8 @@ public class ShopGoodsData extends GameResource {
                     switch (this.refreshType) {
                         case "SHOP_REFRESH_DAILY" -> ShopInfo.ShopRefreshType.SHOP_REFRESH_DAILY;
                         case "SHOP_REFRESH_WEEKLY" -> ShopInfo.ShopRefreshType.SHOP_REFRESH_WEEKLY;
-                        case "SHOP_REFRESH_MONTHLY" -> ShopInfo.ShopRefreshType.SHOP_REFRESH_MONTHLY;
+                        case "SHOP_REFRESH_MONTHLY" -> ShopInfo.ShopRefreshType
+                                .SHOP_REFRESH_MONTHLY;
                         default -> ShopInfo.ShopRefreshType.NONE;
                     };
         }
@@ -83,6 +107,10 @@ public class ShopGoodsData extends GameResource {
         return costMcoin;
     }
 
+    public int getCostBeyondMcoin() {
+        return costBeyondMcoin;
+    }
+
     public List<ItemParamData> getCostItems() {
         return costItems;
     }
@@ -101,6 +129,10 @@ public class ShopGoodsData extends GameResource {
 
     public int getSubTabId() {
         return subTabId;
+    }
+
+    public int getSecondarySheetId() {
+        return secondarySheetId;
     }
 
     public ShopInfo.ShopRefreshType getRefreshType() {

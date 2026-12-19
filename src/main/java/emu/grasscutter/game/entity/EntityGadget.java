@@ -6,20 +6,24 @@ import emu.grasscutter.data.binout.config.ConfigEntityGadget;
 import emu.grasscutter.data.binout.config.fields.ConfigAbilityData;
 import emu.grasscutter.data.excels.GadgetData;
 import emu.grasscutter.data.excels.monster.MonsterCurveData;
+import emu.grasscutter.game.ability.QuartzOreCycle;
 import emu.grasscutter.game.entity.gadget.*;
 import emu.grasscutter.game.entity.gadget.platform.*;
 import emu.grasscutter.game.player.Player;
+import emu.grasscutter.game.activity.crucible.GadgetPlayState;
+import emu.grasscutter.game.activity.crucible.CrucibleSettlement;
 import emu.grasscutter.game.props.*;
 import emu.grasscutter.game.world.*;
 import emu.grasscutter.net.proto.*;
-import emu.grasscutter.net.proto.AbilitySyncStateInfoOuterClass.AbilitySyncStateInfo;
 import emu.grasscutter.net.proto.AnimatorParameterValueInfoPairOuterClass.AnimatorParameterValueInfoPair;
 import emu.grasscutter.net.proto.EntityAuthorityInfoOuterClass.EntityAuthorityInfo;
 import emu.grasscutter.net.proto.EntityClientDataOuterClass.EntityClientData;
 import emu.grasscutter.net.proto.EntityRendererChangedInfoOuterClass.EntityRendererChangedInfo;
 import emu.grasscutter.net.proto.GadgetInteractReqOuterClass.GadgetInteractReq;
+import emu.grasscutter.net.proto.GadgetPlayUidInfoOuterClass.GadgetPlayUidInfo;
 import emu.grasscutter.net.proto.MotionInfoOuterClass.MotionInfo;
 import emu.grasscutter.net.proto.PropPairOuterClass.PropPair;
+import emu.grasscutter.net.proto.ProfilePictureOuterClass.ProfilePicture;
 import emu.grasscutter.net.proto.ProtEntityTypeOuterClass.ProtEntityType;
 import emu.grasscutter.net.proto.SceneEntityAiInfoOuterClass.SceneEntityAiInfo;
 import emu.grasscutter.net.proto.SceneEntityInfoOuterClass.SceneEntityInfo;
@@ -32,12 +36,17 @@ import emu.grasscutter.server.packet.send.*;
 import emu.grasscutter.utils.helpers.ProtoHelper;
 import it.unimi.dsi.fastutil.ints.*;
 import java.util.*;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Function;
 import javax.annotation.Nullable;
 import lombok.*;
 
 @ToString(callSuper = true)
 public class EntityGadget extends EntityBaseGadget {
     @Getter private final GadgetData gadgetData;
+    @Getter private final QuartzOreCycle quartzOreCycle;
 
     @Getter(onMethod_ = @Override)
     @Setter
@@ -45,12 +54,20 @@ public class EntityGadget extends EntityBaseGadget {
 
     @Getter private final Position bornPos;
     @Getter private final Position bornRot;
-    @Getter @Setter private GameEntity owner = null;
+    @Getter private volatile GameEntity owner = null;
+    private volatile OwnerLifetime ownerLifetime;
+    /** Set only from the server's ability config; client gadget notifications cannot set it. */
+    @Getter @Setter private boolean abilityServerOwned;
     @Getter @Setter private List<GameEntity> children = new ArrayList<>();
 
     @Getter private int state;
     @Getter @Setter private int pointType;
     @Getter private GadgetContent content;
+    @Getter(lazy = true) private final GadgetPlayState gadgetPlayState = new GadgetPlayState();
+    @Getter(lazy = true) private final Queue<GadgetPlayState.Change> pendingPlayChanges = new ConcurrentLinkedQueue<>();
+    @Getter(lazy = true) private final Map<Integer, GadgetPlayUidInfo> playParticipantProfiles = new HashMap<>();
+    private final AtomicBoolean dispatchingPlayChanges = new AtomicBoolean();
+    private volatile Future<?> playStopCallback;
 
     @Getter(onMethod_ = @Override, lazy = true)
     private final Int2FloatMap fightProperties = new Int2FloatOpenHashMap();
@@ -59,11 +76,66 @@ public class EntityGadget extends EntityBaseGadget {
     @Nullable @Getter ConfigEntityGadget configGadget;
     @Getter @Setter private BaseRoute routeConfig;
 
-    @Getter @Setter private int stopValue = 0;
-    @Getter @Setter private int startValue = 0;
+    @Getter @Setter private int stopValue = 0; // Controller related, inited to zero
+    @Getter @Setter private int startValue = 0; // Controller related, inited to zero
     @Getter @Setter private int ticksSinceChange;
 
     @Getter private boolean interactEnabled = true;
+
+    public void setOwner(GameEntity owner) {
+        synchronized (getScene()) {
+            this.owner = owner;
+            if (ownerLifetime != null) ownerLifetime = OwnerLifetime.capture(owner);
+        }
+    }
+
+    public boolean isLifeByOwnerIsAlive() {
+        return ownerLifetime != null;
+    }
+
+    public void setLifeByOwnerIsAlive(boolean enabled) {
+        synchronized (getScene()) {
+            ownerLifetime = enabled ? OwnerLifetime.capture(owner) : null;
+        }
+    }
+
+    private record OwnerLifetime(
+            GameEntity entity, int entityId, long abilityVersion, long deathSequence, boolean alive) {
+        private static OwnerLifetime capture(GameEntity entity) {
+            // Read the sequence before alive: a death during capture cannot bind a new live owner.
+            return entity == null
+                    ? new OwnerLifetime(null, 0, 0, 0, false)
+                    : new OwnerLifetime(entity, entity.getId(), entity.getAbilityLifecycleVersion(),
+                            entity.getDeathSequence(), entity.isAlive());
+        }
+
+        private boolean isCurrent(Scene scene) {
+            if (entity == null || !alive || entity.getId() != entityId
+                    || !entity.isAlive() || entity.getDeathSequence() != deathSequence
+                    || !entity.isAbilityLifecycleCurrent(abilityVersion)) return false;
+            // World/team actors and offstage party members are not in the physical entity map.
+            if (entity instanceof EntityWorld world)
+                return world.getWorld() == scene.getWorld() && scene.getWorld().getEntity() == world;
+            if (entity.getScene() != scene) return false;
+            if (entity instanceof EntityScene) return scene.getSceneEntity() == entity;
+            if (entity instanceof EntityTeam team) {
+                var player = team.getPlayer();
+                return player != null && player.getScene() == scene
+                        && player.getWorld() == scene.getWorld()
+                        && player.getTeamManager().getEntity() == team;
+            }
+            if (entity instanceof EntityAvatar avatar) {
+                var player = avatar.getPlayer();
+                if (player == null || player.getScene() != scene
+                        || player.getWorld() != scene.getWorld()) return false;
+            }
+            var current = scene.getEntities().get(entityId);
+            if (current == null) current = scene.getWeaponEntities().get(entityId);
+            if (current == null) current = scene.getScenePlayBattleManager().getPlayTeamEntity(entityId);
+            if (current != null) return current == entity;
+            return entity instanceof EntityAvatar avatar && avatar.isInSceneParty();
+        }
+    }
 
     public EntityGadget(Scene scene, int gadgetId, Position pos) {
         this(scene, gadgetId, pos, null, null);
@@ -100,11 +172,19 @@ public class EntityGadget extends EntityBaseGadget {
 
         this.id = this.getScene().getWorld().getNextEntityId(EntityIdType.GADGET);
         this.gadgetId = gadgetId;
+        this.quartzOreCycle = gadgetId == QuartzOreCycle.GADGET ? new QuartzOreCycle(this) : null;
         this.content = content;
         this.bornPos = this.getPosition().clone();
         this.bornRot = this.getRotation().clone();
         this.fillFightProps(configGadget);
 
+        // Check if this gadget is the abyss defense objective's gadget.
+        // That doesn't have a level and defaults to having 5000 hp, so it dies in like 2 hits on 11-1.
+        // I'll forgive player skill issues and scale its hp up here.
+        // TODO: find out how its fight props are actually scaled
+        // A gadget the resources don't know (an ability summoning one from a newer dump, say) has no
+        // data at all, and this used to NPE the constructor - silently, since ability actions run on
+        // an executor whose Future nobody reads - so the summon never appeared.
         if (gadgetData != null
                 && "SceneObj_Gear_Operator_Mamolu_Entity".equals(gadgetData.getJsonName())) {
             MonsterCurveData curve = GameData.getMonsterCurveDataMap().get(11);
@@ -129,7 +209,7 @@ public class EntityGadget extends EntityBaseGadget {
             }
         }
 
-        this.initAbilities();
+        this.initAbilities(); // TODO: move this
     }
 
     private void addConfigAbility(ConfigAbilityData abilityData) {
@@ -140,6 +220,7 @@ public class EntityGadget extends EntityBaseGadget {
 
     @Override
     public void initAbilities() {
+        // TODO: handle pre-dynamic, static and dynamic here
         if (this.configGadget != null && this.configGadget.getAbilities() != null) {
             for (var ability : this.configGadget.getAbilities()) {
                 this.addConfigAbility(ability);
@@ -150,19 +231,184 @@ public class EntityGadget extends EntityBaseGadget {
     public void setInteractEnabled(boolean enable) {
         this.interactEnabled = enable;
         this.getScene()
-                .broadcastPacket(new PacketGadgetStateNotify(this, this.getState()));
+                .broadcastPacket(new PacketGadgetStateNotify(this, this.getState())); // Update the interact
+    }
+
+    public boolean startGadgetPlay() {
+        if (metaGadget == null || metaGadget.crucible_config == null) return false;
+        if (getScene().getCrucibleSceneController().owns(getGroupId())) {
+            synchronized (getScene()) { return startGadgetPlayRound(); }
+        }
+        return startGadgetPlayRound();
+    }
+
+    public boolean canStartGadgetPlay() {
+        return metaGadget != null && metaGadget.crucible_config != null && !getGadgetPlayState().isActive()
+                && !dispatchingPlayChanges.get() && getPendingPlayChanges().isEmpty()
+                && (playStopCallback == null || playStopCallback.isDone());
+    }
+
+    private boolean startGadgetPlayRound() {
+            if (!canStartGadgetPlay()) return false;
+            var activity = getScene().getCrucibleSceneController();
+            var round = activity.owns(getGroupId()) ? activity.captureRound(this) : GadgetPlayState.Round.NONE;
+            if (round == null || !getGadgetPlayState().start(metaGadget.crucible_config,
+                    System.currentTimeMillis() / 1000, round)) return false;
+            if (activity.owns(getGroupId())) activity.onRoundStarted();
+            var profiles = getPlayParticipantProfiles();
+            profiles.clear();
+            for (var player : getScene().getPlayers()) {
+                if (round.scheduleId() != 0 && !round.participantWorldLevels().containsKey(player.getUid())) continue;
+                profiles.put(player.getUid(), GadgetPlayUidInfo.newBuilder().setUid(player.getUid())
+                        .setNickname(player.getNickname()).setIcon(player.getHeadImage())
+                        .setProfilePicture(ProfilePicture.newBuilder().setAvatarId(player.getHeadImage())).build());
+            }
+            // The client adds start_cd itself, so announce the beginning of the countdown.
+            getScene().broadcastPacket(new PacketGadgetPlayStartNotify(getId(), getGadgetPlayState().getStartTime()));
+            getScene().getScriptManager().callEvent(new ScriptArgs(getGroupId(),
+                    EventType.EVENT_GADGET_PLAY_START_CD, getConfigId()));
+            updateGadgetPlay(state -> state.tick(System.currentTimeMillis() / 1000));
+            return true;
+    }
+
+    public void addGadgetPlayProgress(int delta) {
+        updateGadgetPlay(state -> state.addProgress(delta, System.currentTimeMillis() / 1000));
+    }
+
+    public void stopGadgetPlay() { updateGadgetPlay(GadgetPlayState::stop); }
+
+    /** Unloading invalidates the script ticket first; still tell clients the round was cancelled. */
+    public void cancelGadgetPlayForUnload() {
+        for (var change : getGadgetPlayState().stop())
+            getScene().broadcastPacket(new PacketGadgetPlayStopNotify(getId(), change, settlementMembers(change)));
+    }
+
+    public boolean gadgetPlayUidOp(List<Integer> uids, int op, String name, List<Integer> params) {
+        synchronized (getScene()) {
+            var play = getGadgetPlayState();
+            if (metaGadget == null || metaGadget.crucible_config == null
+                    || getScene().getEntities().get(getId()) != this
+                    || !play.acceptsUidOperation(op, name, System.currentTimeMillis() / 1000)) return false;
+            var members = play.getRound().participantWorldLevels();
+            var present = new HashSet<Integer>();
+            getScene().getPlayers().forEach(player -> present.add(player.getUid()));
+            var selected = uids.stream().filter(uid -> uid > 0 && present.contains(uid)
+                            && (play.getRound().scheduleId() == 0 || members.containsKey(uid)))
+                    .distinct().toList();
+            if (selected.isEmpty()) return false;
+            getScene().broadcastPacket(new PacketGadgetPlayUidOpNotify(getId(), selected, op, name, params));
+            return true;
+        }
+    }
+
+    private List<GadgetPlayUidInfo> settlementMembers(GadgetPlayState.Change change) {
+        return CrucibleSettlement.members(change,
+                getPlayParticipantProfiles(), GameData.getMpPlayWatcherDataMap().values());
+    }
+
+    private void updateGadgetPlay(Function<GadgetPlayState, List<GadgetPlayState.Change>> update) {
+        var play = getGadgetPlayState();
+        var pending = getPendingPlayChanges();
+        synchronized (play) { pending.addAll(update.apply(play)); }
+        // Lua may submit from different players concurrently. Keep callbacks in state order,
+        // and never hold the state monitor while entering the shared Lua controller.
+        do {
+            if (!dispatchingPlayChanges.compareAndSet(false, true)) return;
+            try {
+                GadgetPlayState.Change change;
+                while ((change = pending.poll()) != null) dispatchPlayChange(change);
+            } finally { dispatchingPlayChanges.set(false); }
+        } while (!pending.isEmpty());
+    }
+
+    private void dispatchPlayChange(GadgetPlayState.Change change) {
+        var activity = getScene().getCrucibleSceneController();
+        if (activity.owns(getGroupId())) {
+            activity.runIfCurrent(change.round().sceneTicket(), change.roundSerial(), () -> {
+                if (getScene().getEntities().get(getId()) != this) return;
+                activity.onPlayChange(change);
+                dispatchPlayCallback(change);
+            });
+        } else dispatchPlayCallback(change);
+    }
+
+    private void dispatchPlayCallback(GadgetPlayState.Change change) {
+        switch (change.type()) {
+            case SCORED -> { }
+            case PROGRESS_CHANGED -> getScene().broadcastPacket(new PacketGadgetPlayDataNotify(getId(), change.progress()));
+            case STARTED -> getScene().getScriptManager().callEvent(new ScriptArgs(getGroupId(),
+                    EventType.EVENT_GADGET_PLAY_START, getConfigId()));
+            case STAGE_CHANGED -> {
+                if (getEntityController() != null) getEntityController().onPlayStageChange(this,
+                        change.previousStage(), change.stage(), getGadgetPlayState().getFinalStage());
+            }
+            case SUCCEEDED, TIMED_OUT, CANCELLED -> {
+                getScene().broadcastPacket(new PacketGadgetPlayStopNotify(getId(), change, settlementMembers(change)));
+                playStopCallback = getScene().getScriptManager().callEvent(
+                        new ScriptArgs(getGroupId(), EventType.EVENT_GADGET_PLAY_STOP, getConfigId(), 1)
+                                .setParam3(change.type() == GadgetPlayState.ChangeType.SUCCEEDED ? 1 : 0));
+            }
+        }
+    }
+
+    @Override public void onTick(int sceneTime) {
+        getScene().getDungeonChallengeEntry().tick(this);
+        if (ownerLifetime == null) {
+            tickGadget(sceneTime);
+            return;
+        }
+        synchronized (getScene()) {
+            // A stale tick may run after a removal callback has installed a replacement.
+            if (getScene().getEntities().get(getId()) != this) return;
+            var lifetime = ownerLifetime;
+            if (lifetime != null && (lifetime.entity() == this || !lifetime.isCurrent(getScene()))) {
+                getScene().removeEntity(this, VisionTypeOuterClass.VisionType.VisionType_VISION_REMOVE);
+                return;
+            }
+        }
+        // Controllers acquire their own monitor and can call back into the scene.
+        tickGadget(sceneTime);
+    }
+
+    private void tickGadget(int sceneTime) {
+        super.onTick(sceneTime);
+        if (quartzOreCycle != null) quartzOreCycle.tick();
+        if (metaGadget != null && metaGadget.crucible_config != null)
+            updateGadgetPlay(state -> state.tick(System.currentTimeMillis() / 1000));
     }
 
     public void setState(int state) {
+        if (quartzOreCycle != null) {
+            synchronized (getScene()) { storeState(state); }
+        } else storeState(state);
+    }
+
+    private void storeState(int state) {
+        int oldState = this.state;
         this.state = state;
+        if (quartzOreCycle != null) quartzOreCycle.stateChanged(oldState, state);
+        // Cache the gadget state
         if (metaGadget != null && metaGadget.group != null) {
             var instance = getScene().getScriptManager().getGroupInstanceById(metaGadget.group.id);
             if (instance != null) instance.cacheGadgetState(metaGadget, state);
         }
     }
 
+    @Override
+    protected boolean blocksDirectHpLoss() {
+        return quartzOreCycle != null && quartzOreCycle.protectsHp()
+                || content instanceof GadgetChest
+                || gadgetData != null && gadgetData.getType() == EntityType.Chest;
+    }
+
     public void updateState(int state) {
-        if (state == this.getState()) return;
+        if (quartzOreCycle != null) {
+            synchronized (getScene()) { updateStateNow(state); }
+        } else updateStateNow(state);
+    }
+
+    private void updateStateNow(int state) {
+        if (state == this.getState()) return; // Don't triggers events
 
         var oldState = this.getState();
         this.setState(state);
@@ -179,11 +425,12 @@ public class EntityGadget extends EntityBaseGadget {
                                 .setParam3(oldState));
     }
 
-    @Deprecated(forRemoval = true)
+    @Deprecated(forRemoval = true) // Dont use!
     public void setContent(GadgetContent content) {
         this.content = this.content == null ? content : this.content;
     }
 
+    // TODO refactor
     public void buildContent() {
         if (this.getContent() != null
                 || this.getGadgetData() == null
@@ -197,6 +444,11 @@ public class EntityGadget extends EntityBaseGadget {
                     case GatherObject -> new GadgetGatherObject(this);
                     case Worktop, SealGadget -> new GadgetWorktop(this);
                     case RewardStatue -> new GadgetRewardStatue(this);
+                    case MpPlayRewardPoint -> new GadgetMpPlayReward(this);
+                    case GeneralRewardPoint -> getScene().getAsterMidSceneController().owns(getGroupId())
+                            ? new GadgetAsterReward(this)
+                            : getScene().getScenePlayBattleManager().getRewards().owns(this)
+                                    ? new GadgetScenePlayReward(this) : null;
                     case Chest -> new GadgetChest(this);
                     case Gadget -> new GadgetObject(this);
                     default -> null;
@@ -206,6 +458,10 @@ public class EntityGadget extends EntityBaseGadget {
     @Override
     public void onInteract(Player player, GadgetInteractReq interactReq) {
         if (!this.interactEnabled) return;
+        if (getScene().getAsterSceneController().owns(getGroupId())) {
+            getScene().getAsterSceneController().gather(player, this, interactReq);
+            return;
+        }
 
         if (this.getContent() == null) {
             return;
@@ -220,6 +476,7 @@ public class EntityGadget extends EntityBaseGadget {
 
     @Override
     public void onCreate() {
+        // Lua event
         getScene()
                 .getScriptManager()
                 .callEvent(
@@ -229,6 +486,7 @@ public class EntityGadget extends EntityBaseGadget {
     @Override
     public void onRemoved() {
         super.onRemoved();
+        if (quartzOreCycle != null) quartzOreCycle.clear();
         if (!children.isEmpty()) {
             getScene().removeEntities(children, VisionTypeOuterClass.VisionType.VisionType_VISION_REMOVE);
             children.clear();
@@ -236,8 +494,20 @@ public class EntityGadget extends EntityBaseGadget {
     }
 
     @Override
+    public boolean dropSubfield(String name) {
+        return quartzOreCycle != null && QuartzOreCycle.SUBFIELD.equals(name)
+                ? quartzOreCycle.drop(() -> super.dropSubfield(name)) : super.dropSubfield(name);
+    }
+
+    @Override
+    public int onClientExecuteRequest(int p1, int p2, int p3) {
+        return quartzOreCycle == null ? super.onClientExecuteRequest(p1, p2, p3)
+                : quartzOreCycle.clientExecute(p1, p2, p3, () -> super.onClientExecuteRequest(p1, p2, p3));
+    }
+
+    @Override
     public void onDeath(int killerId) {
-        super.onDeath(killerId);
+        super.onDeath(killerId); // Invoke super class's onDeath() method.
 
         if (this.getSpawnEntry() != null) {
             this.getScene().getDeadSpawnedEntities().add(getSpawnEntry());
@@ -269,6 +539,14 @@ public class EntityGadget extends EntityBaseGadget {
             var route = this.getScene().getSceneRouteById(configRoute.getRouteId());
             if (route != null) {
                 var points = route.getPoints();
+                if (points == null || points.length == 0) {
+                    Grasscutter.getLogger()
+                            .warn(
+                                    "Route {} ({}) has no route points; startPlatform skipped",
+                                    configRoute.getRouteId(),
+                                    route.getName());
+                    return false;
+                }
                 if (configRoute.getStartIndex() == points.length - 1) {
                     configRoute.setStartIndex(0);
                 }
@@ -359,7 +637,7 @@ public class EntityGadget extends EntityBaseGadget {
     public SceneEntityInfo toProto() {
         EntityAuthorityInfo authority =
                 EntityAuthorityInfo.newBuilder()
-                        .setAbilityInfo(AbilitySyncStateInfo.newBuilder())
+                        .setAbilityInfo(getAbilityRoots().toSyncState())
                         .setRendererChangedInfo(EntityRendererChangedInfo.newBuilder())
                         .setAiInfo(
                                 SceneEntityAiInfo.newBuilder().setIsAiOpen(true))
@@ -387,6 +665,8 @@ public class EntityGadget extends EntityBaseGadget {
                         .build();
         entityInfo.addPropList(pair);
 
+        // We do not use the getter to null check because the getter will create a fight prop map if it
+        // is null
         if (this.fightProperties != null) {
             addAllFightPropsToEntityInfo(entityInfo);
         }
@@ -402,6 +682,12 @@ public class EntityGadget extends EntityBaseGadget {
 
         if (this.metaGadget != null) {
             gadgetInfo.setDraftId(this.metaGadget.draft_id);
+            if (metaGadget.crucible_config != null) {
+                var playInfo = getGadgetPlayState().toProto(metaGadget.crucible_config).toBuilder();
+                playInfo.setCrucibleInfo(playInfo.getCrucibleInfo().toBuilder()
+                        .setPrepareEndTime(getScene().getCrucibleSceneController().prepareEndTime(this)));
+                gadgetInfo.setPlayInfo(playInfo);
+            }
         }
 
         if (owner != null) {

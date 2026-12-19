@@ -1,19 +1,20 @@
 package emu.grasscutter.game.entity;
 
 import emu.grasscutter.*;
+import emu.grasscutter.config.Configuration;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.excels.avatar.*;
+import emu.grasscutter.game.ability.AbilityAvatarSkillInfo;
 import emu.grasscutter.game.avatar.Avatar;
 import emu.grasscutter.game.inventory.*;
 import emu.grasscutter.game.player.Player;
-import emu.grasscutter.game.props.*;
 import emu.grasscutter.game.tps.TpsWeaponSystem;
+import emu.grasscutter.game.props.*;
 import emu.grasscutter.game.quest.enums.QuestContent;
 import emu.grasscutter.game.world.*;
 import emu.grasscutter.net.proto.AbilityControlBlockOuterClass.AbilityControlBlock;
 import emu.grasscutter.net.proto.AbilityEmbryoOuterClass.AbilityEmbryo;
 import emu.grasscutter.net.proto.AbilitySyncStateInfoOuterClass.AbilitySyncStateInfo;
-import emu.grasscutter.net.proto.AbilityAppliedAbilityOuterClass.AbilityAppliedAbility;
 import emu.grasscutter.net.proto.AnimatorParameterValueInfoPairOuterClass.AnimatorParameterValueInfoPair;
 import emu.grasscutter.net.proto.ChangeEnergyReasonOuterClass.ChangeEnergyReason;
 import emu.grasscutter.net.proto.ChangeHpReasonOuterClass.ChangeHpReason;
@@ -37,6 +38,9 @@ import lombok.*;
 
 public class EntityAvatar extends GameEntity {
     @Getter private final Avatar avatar;
+    @Getter private final AbilityAvatarSkillInfo abilityAvatarSkillInfo = new AbilityAvatarSkillInfo(this);
+    @Getter private final emu.grasscutter.game.ability.AbilityPlayMode abilityPlayMode =
+            new emu.grasscutter.game.ability.AbilityPlayMode(this);
     private static long lastExecutionTime = 0;
     public static final long COOLDOWN = 14000;
 
@@ -59,34 +63,38 @@ public class EntityAvatar extends GameEntity {
 
             var weapon = this.getAvatar().getWeapon();
             if (weapon != null) {
-                if (!(weapon.getWeaponEntity() != null && weapon.getWeaponEntity().getScene() == scene)) {
+                if (!(weapon.getWeaponEntity() != null && weapon.getWeaponEntity().getScene() == scene
+                        && weapon.getWeaponEntity().getCasterAvatar() == avatar)) {
+                    TpsWeaponSystem.removeWeaponEntity(weapon);
                     weapon.setWeaponEntity(
-                            new EntityWeapon(this.getPlayer().getScene(), weapon.getItemData().getGadgetId()));
+                            new EntityWeapon(this.getPlayer().getScene(), weapon.getItemData().getGadgetId(), avatar));
                     scene.getWeaponEntities().put(weapon.getWeaponEntity().getId(), weapon.getWeaponEntity());
                 }
             }
-            TpsWeaponSystem.ensureWeaponEntities(this.getAvatar(), scene);
         } else {
             Grasscutter.getLogger()
                     .error("Unable to create EntityAvatar instance; provided scene is null.");
         }
 
         this.initAbilities();
+        TpsWeaponSystem.ensureWeaponEntities(avatar, scene);
 
         this.checkIfDead();
     }
+
     public long getLastExecutionTime() {
         return this.lastExecutionTime;
     }
+
     @Override
-        public float getNyxValue() {
-            if (this.getGlobalAbilityValues().containsKey("NyxValue")) {
-                return this.getGlobalAbilityValues().get("NyxValue");
-            } else {
-                Grasscutter.getLogger().debug("NyxValue from entityavatar not found");
-                return 0f;
-            }
+    public float getNyxValue() {
+        if (this.getGlobalAbilityValues().containsKey("NyxValue")) {
+            return this.getGlobalAbilityValues().get("NyxValue");
+        } else {
+            Grasscutter.getLogger().debug("NyxValue from entityavatar not found");
+            return 0f;
         }
+    }
 
     public void setLastExecutionTime(long time) {
         this.lastExecutionTime = time;
@@ -99,6 +107,13 @@ public class EntityAvatar extends GameEntity {
 
     public Player getPlayer() {
         return this.avatar.getPlayer();
+    }
+
+    /** A hidden party member still belongs to this scene until removed or transferred. */
+    public boolean isInSceneParty() {
+        var player = getPlayer();
+        return getScene() != null && player != null && player.getScene() == getScene()
+                && player.getTeamManager().getActiveTeam().contains(this);
     }
 
     @Override
@@ -150,41 +165,94 @@ public class EntityAvatar extends GameEntity {
             this.getScene().getWorld().getHost().getAbilityManager().addAbilityToEntity(this, data);
     }
 
-    @Override
-    public float heal(float amount, boolean mute) {
-
-        var currentHp = this.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP);
-        if (currentHp <= 0) {
-            return 0f;
+    /**
+     * Restores a dead avatar before publishing its health and life state. Ordinary healing cannot
+     * revive.
+     */
+    public synchronized boolean revive(float amount) {
+        float maxHp = getFightProperty(FightProperty.FIGHT_PROP_MAX_HP);
+        if ((isAlive() && getFightProperty(FightProperty.FIGHT_PROP_CUR_HP) > 0f)
+                || !Float.isFinite(amount)
+                || amount <= 0f
+                || !Float.isFinite(maxHp)
+                || maxHp <= 0f) {
+            return false;
         }
 
-        if (currentHp > 0 && this.isDead()) {
-            this.setDead(false);
-            mute = false;
+        setFightProperty(FightProperty.FIGHT_PROP_CUR_HP, Math.min(maxHp, amount));
+        setDead(false);
+        getPlayer().getTeamManager().getQuestTeamWipe().revived(this);
+        killedType = PlayerDieType.PlayerDieType_PLAYER_DIE_NONE;
+        killedBy = 0;
+
+        getPlayer()
+                .sendPacket(new PacketAvatarFightPropUpdateNotify(avatar, FightProperty.FIGHT_PROP_CUR_HP));
+        var state = new PacketAvatarLifeStateChangeNotify(avatar);
+        if (getScene() != null) {
+            getScene()
+                    .broadcastPacket(
+                            new PacketEntityFightPropUpdateNotify(this, FightProperty.FIGHT_PROP_CUR_HP));
+            getWorld().broadcastPacket(state);
+        } else {
+            getPlayer().sendPacket(state);
+        }
+        return true;
+    }
+
+    @Override
+    public synchronized float heal(float amount, boolean mute) {
+
+        var currentHp = this.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP);
+        if (!isAlive() || currentHp <= 0) {
+            return 0f;
         }
 
         float healed = super.heal(amount, mute);
         if (healed > 0f) {
-            getScene()
-                    .broadcastPacket(
-                            new PacketEntityFightPropChangeReasonNotify(
-                                    this,
-                                    FightProperty.FIGHT_PROP_CUR_HP,
-                                    healed,
-                                    mute
-                                            ? PropChangeReason.PropChangeReason_PROP_CHANGE_NONE
-                                            : PropChangeReason.PropChangeReason_PROP_CHANGE_ABILITY,
-                                    ChangeHpReason.ChangeHpReason_CHANGE_HP_SUB_ABILITY));
+            getPlayer()
+                    .sendPacket(
+                            new PacketAvatarFightPropUpdateNotify(avatar, FightProperty.FIGHT_PROP_CUR_HP));
+            if (getScene() != null)
+                getScene()
+                        .broadcastPacket(
+                                new PacketEntityFightPropChangeReasonNotify(
+                                        this,
+                                        FightProperty.FIGHT_PROP_CUR_HP,
+                                        healed,
+                                        mute
+                                                ? PropChangeReason.PropChangeReason_PROP_CHANGE_NONE
+                                                : PropChangeReason.PropChangeReason_PROP_CHANGE_ABILITY,
+                                        ChangeHpReason.ChangeHpReason_CHANGE_HP_ADD_ABILITY));
         }
 
         return healed;
+    }
+
+    public synchronized void restoreChamberHealth(float hp, float debt) {
+        float maximum = getFightProperty(FightProperty.FIGHT_PROP_MAX_HP);
+        if (!Float.isFinite(hp)
+                || hp < 0
+                || !Float.isFinite(debt)
+                || debt < 0
+                || !Float.isFinite(maximum)
+                || maximum <= 0) return;
+        hp = Math.min(hp, maximum);
+        avatar.setCurrentHp(hp);
+        setFightProperty(FightProperty.FIGHT_PROP_CUR_HP, hp);
+        setFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS, debt);
+        setDead(hp <= 0);
+        killedType = PlayerDieType.PlayerDieType_PLAYER_DIE_NONE;
+        killedBy = 0;
     }
 
     @Override
     public float heal(float amount) {
         return this.heal(amount, false);
     }
-        public FightProperty GetEnergyProp(Avatar avatar) {
+
+    public FightProperty GetEnergyProp(Avatar avatar) {
+        // A depot without an energy skill leaves energySkillData null - the element-less Traveler
+        // has one - and this used to dereference it straight away.
         val energySkill = avatar.getSkillDepot().getEnergySkillData();
         if (energySkill != null && energySkill.getSpecialEnergyMin() > 0) {
             return FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY;
@@ -211,14 +279,7 @@ public class EntityAvatar extends GameEntity {
     }
 
     public boolean addEnergy(float amount) {
-        var curEnergyProp = this.getAvatar().getSkillDepot().getElementType().getCurEnergyProp();
-        var curEnergy = this.getFightProperty(curEnergyProp);
-        if (curEnergy == amount) return false;
-
-        this.getAvatar().setCurrentEnergy(curEnergyProp, curEnergy + amount);
-
-        this.getScene().broadcastPacket(new PacketEntityFightPropUpdateNotify(this, curEnergyProp));
-        return true;
+        return applyElementalEnergy(amount,null,true);
     }
 
     public void addEnergy(float amount, PropChangeReason reason) {
@@ -226,28 +287,29 @@ public class EntityAvatar extends GameEntity {
     }
 
     public void addEnergy(float amount, PropChangeReason reason, boolean isFlat) {
+        applyElementalEnergy(amount,reason,isFlat);
+    }
 
-        val elementType = this.getAvatar().getSkillDepot().getElementType();
-        val curEnergyProp = elementType.getCurEnergyProp();
-        val maxEnergyProp = elementType.getMaxEnergyProp();
-
-        float curEnergy = this.getFightProperty(curEnergyProp);
-        float maxEnergy = this.getFightProperty(maxEnergyProp);
-
-        if (!isFlat) {
-            amount *= this.getFightProperty(FightProperty.FIGHT_PROP_CHARGE_EFFICIENCY);
-        }
-
-        float newEnergy = Math.min(curEnergy + amount, maxEnergy);
-
-        if (newEnergy != curEnergy) {
-            this.avatar.setCurrentEnergy(curEnergyProp, newEnergy);
-
-            this.getScene()
-                    .broadcastPacket(new PacketAvatarFightPropUpdateNotify(this.getAvatar(), curEnergyProp));
-            this.getScene()
-                    .broadcastPacket(
-                            new PacketEntityFightPropChangeReasonNotify(this, curEnergyProp, newEnergy, reason));
+    private boolean applyElementalEnergy(float amount,PropChangeReason reason,boolean isFlat) {
+        if (!Configuration.GAME_OPTIONS.energyUsage || !Float.isFinite(amount) || getScene()==null) return false;
+        var depot=avatar.getSkillDepot();
+        if (depot==null || depot.getElementType()==null) return false;
+        var element=depot.getElementType();
+        var property=element.getCurEnergyProp();
+        synchronized(getFightProperties()) {
+            float current=getFightProperty(property),maximum=getFightProperty(element.getMaxEnergyProp());
+            double gain=amount;
+            if (!isFlat) gain*=getFightProperty(FightProperty.FIGHT_PROP_CHARGE_EFFICIENCY);
+            if (!Double.isFinite(gain) || !Float.isFinite(current) || !Float.isFinite(maximum) || maximum<0) return false;
+            float next=(float)Math.max(0,Math.min(maximum,(double)current+gain));
+            if (next==current) return false;
+            avatar.setCurrentEnergy(property,next);
+            if (reason==null) getScene().broadcastPacket(new PacketEntityFightPropUpdateNotify(this,property));
+            else {
+                getScene().broadcastPacket(new PacketAvatarFightPropUpdateNotify(avatar,property));
+                getScene().broadcastPacket(new PacketEntityFightPropChangeReasonNotify(this,property,next-current,reason));
+            }
+            return true;
         }
     }
 
@@ -270,7 +332,9 @@ public class EntityAvatar extends GameEntity {
                         .setWearingFlycloakId(avatar.getFlyCloak())
                         .setCostumeId(avatar.getCostume())
                         .setTraceEffectId(avatar.getTraceEffect())
-                        .setBornTime(avatar.getBornTime());
+                        .setWeaponSkinId(avatar.getWeaponSkin())
+                        .setBornTime(avatar.getBornTime())
+                        .addAllTpsWeaponList(TpsWeaponSystem.getSceneWeaponInfos(avatar));
 
         for (GameItem item : avatar.getEquips().values()) {
             if (item.getItemData().getEquipType() == EquipType.EQUIP_WEAPON) {
@@ -280,7 +344,6 @@ public class EntityAvatar extends GameEntity {
             }
             avatarInfo.addEquipIdList(item.getItemId());
         }
-        avatarInfo.addAllTpsWeaponList(TpsWeaponSystem.getSceneWeaponInfos(avatar));
 
         return avatarInfo.build();
     }
@@ -289,10 +352,9 @@ public class EntityAvatar extends GameEntity {
     public SceneEntityInfo toProto() {
         EntityAuthorityInfo authority =
                 EntityAuthorityInfo.newBuilder()
-                        .setAbilityInfo(AbilitySyncStateInfo.newBuilder())
+                        .setAbilityInfo(getAbilityRoots().toSyncState())
                         .setRendererChangedInfo(EntityRendererChangedInfo.newBuilder())
-                        .setAiInfo(
-                                SceneEntityAiInfo.newBuilder().setIsAiOpen(true))
+                        .setAiInfo(SceneEntityAiInfo.newBuilder().setIsAiOpen(true))
                         .setBornPos(Vector.newBuilder())
                         .build();
 
@@ -344,10 +406,7 @@ public class EntityAvatar extends GameEntity {
             }
         }
 
-        boolean inNatlan = this.getPlayer().getScene() != null && this.getPlayer().getScene().getId() == 101;
-        int phlogistonHash = Utils.abilityHash("DynamicAbility_Phlogiston");
-        for (int id : GameConstants.DEFAULT_ABILITY_HASHES) {
-            if (id == phlogistonHash && !inNatlan) continue;
+        for (int id : GameConstants.defaultAbilityHashes()) {
             AbilityEmbryo emb =
                     AbilityEmbryo.newBuilder()
                             .setAbilityId(++embryoId)

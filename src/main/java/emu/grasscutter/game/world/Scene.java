@@ -11,6 +11,12 @@ import emu.grasscutter.data.excels.monster.MonsterData;
 import emu.grasscutter.data.excels.scene.SceneData;
 import emu.grasscutter.data.excels.world.WorldLevelData;
 import emu.grasscutter.data.server.Grid;
+import emu.grasscutter.game.activity.crucible.CrucibleSceneController;
+import emu.grasscutter.game.activity.salesman.SalesmanSceneController;
+import emu.grasscutter.game.activity.salesman.SalesmanNpcScene;
+import emu.grasscutter.game.activity.aster.AsterSceneController;
+import emu.grasscutter.game.ability.IneffaSummons;
+import emu.grasscutter.game.ability.ClientSkillObjects;
 import emu.grasscutter.game.avatar.Avatar;
 import emu.grasscutter.game.dungeons.DungeonManager;
 import emu.grasscutter.game.dungeons.DungeonSettleListener;
@@ -29,6 +35,7 @@ import emu.grasscutter.net.packet.BasePacket;
 import emu.grasscutter.net.proto.*;
 import emu.grasscutter.net.proto.AttackResultOuterClass.AttackResult;
 import emu.grasscutter.net.proto.ChangeHpDebtsReasonOuterClass;
+import emu.grasscutter.net.proto.ChangeHpReasonOuterClass.ChangeHpReason;
 import emu.grasscutter.net.proto.PropChangeReasonOuterClass;
 import emu.grasscutter.net.proto.VisionTypeOuterClass.VisionType;
 import emu.grasscutter.scripts.SceneIndexManager;
@@ -45,6 +52,7 @@ import emu.grasscutter.utils.algorithms.KahnsSort;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
@@ -53,6 +61,13 @@ import lombok.*;
 import static emu.grasscutter.GameConstants.ENTITY_ID_BIT_SHIFT;
 
 public class Scene {
+    private SceneBuildingManager buildingManager;
+
+    public synchronized SceneBuildingManager getBuildingManager() {
+        if (buildingManager == null) buildingManager = new SceneBuildingManager(this);
+        return buildingManager;
+    }
+
     @Getter private final World world;
     @Getter private final SceneData sceneData;
     @Getter private final List<Player> players;
@@ -66,29 +81,50 @@ public class Scene {
     private final HashSet<Integer> unlockedForces;
     private final long startWorldTime;
     @Getter @Setter DungeonManager dungeonManager;
+    @Getter private final emu.grasscutter.game.dungeons.DungeonChallengeEntry dungeonChallengeEntry =
+            new emu.grasscutter.game.dungeons.DungeonChallengeEntry(this);
+
+    public void setDungeonManager(DungeonManager manager) {
+        dungeonManager = manager;
+        dungeonChallengeEntry.armExisting();
+    }
+    @Getter private final emu.grasscutter.game.dungeons.DungeonBossCleanup dungeonBossCleanup =
+            new emu.grasscutter.game.dungeons.DungeonBossCleanup(this);
     @Getter Int2ObjectMap<Route> sceneRoutes;
     private Set<SpawnDataEntry.GridBlockId> loadedGridBlocks;
     @Getter @Setter private boolean dontDestroyWhenEmpty;
     @Getter private final SceneScriptManager scriptManager;
+    @Getter private final CrucibleSceneController crucibleSceneController;
+    @Getter private final SalesmanSceneController salesmanSceneController;
+    @Getter private final AsterSceneController asterSceneController;
+    @Getter private final emu.grasscutter.game.activity.aster.AsterMidSceneController asterMidSceneController;
+    @Getter private final emu.grasscutter.game.activity.aster.AsterBigSceneController asterBigSceneController;
+    @Getter private final emu.grasscutter.game.world.seal.SealBattleManager sealBattleManager;
+    @Getter private final emu.grasscutter.game.world.sceneplay.ScenePlayBattleManager scenePlayBattleManager;
     @Getter @Setter private WorldChallenge challenge;
     @Getter private List<DungeonSettleListener> dungeonSettleListeners;
     @Getter @Setter private int prevScene;
     @Getter @Setter private int prevScenePoint;
     @Getter @Setter private int killedMonsterCount;
     private Set<SceneNpcBornEntry> npcBornEntrySet;
-    @Getter private boolean finishedLoading = false;
+    @Getter private volatile boolean finishedLoading = false;
     @Getter protected int tickCount = 0;
     private long lastTimeNotify = 0;
     private long lastStreamCheck = 0;
     @Getter private boolean isPaused = false;
 
     private final List<Runnable> afterLoadedCallbacks = new ArrayList<>();
-    private final List<Runnable> afterHostInitCallbacks = new ArrayList<>();
+    private final Map<Player, List<Runnable>> afterPlayerEntryCallbacks = new IdentityHashMap<>();
+    private final Queue<Runnable> afterHostInitCallbacks = new ConcurrentLinkedQueue<>();
 
     @Getter private GameEntity sceneEntity;
     @Getter private final ServerTaskScheduler scheduler;
 
     public Scene(World world, SceneData sceneData) {
+        this(world, sceneData, true);
+    }
+
+    public Scene(World world, SceneData sceneData, boolean persistentGroups) {
         this.world = world;
         this.sceneData = sceneData;
         this.players = new CopyOnWriteArrayList<>();
@@ -106,11 +142,21 @@ public class Scene {
         this.loadedGroups = ConcurrentHashMap.newKeySet();
         this.loadedGridBlocks = new HashSet<>();
         this.npcBornEntrySet = ConcurrentHashMap.newKeySet();
-        this.scriptManager = new SceneScriptManager(this);
+        this.scheduler = new ServerTaskScheduler();
+        this.crucibleSceneController = new CrucibleSceneController(this);
+        this.salesmanSceneController = new SalesmanSceneController(this);
+        this.asterSceneController = new AsterSceneController(this);
+        this.asterMidSceneController =
+                new emu.grasscutter.game.activity.aster.AsterMidSceneController(this);
+        this.asterBigSceneController =
+                new emu.grasscutter.game.activity.aster.AsterBigSceneController(this);
+        this.sealBattleManager = new emu.grasscutter.game.world.seal.SealBattleManager(this);
+        this.scenePlayBattleManager =
+                new emu.grasscutter.game.world.sceneplay.ScenePlayBattleManager(this);
+        this.scriptManager = new SceneScriptManager(this, persistentGroups);
         this.blossomManager = new BlossomManager(this);
         this.unlockedForces = new HashSet<>();
         this.sceneEntity = new EntityScene(this);
-        this.scheduler = new ServerTaskScheduler();
     }
 
     public int getId() {
@@ -134,12 +180,16 @@ public class Scene {
         if (id == 0x13800001) return this.sceneEntity;
         else if (id == this.getWorld().getLevelEntityId()) return this.getWorld().getEntity();
 
-        var teamEntityPlayer =
-                players.stream().filter(p -> p.getTeamManager().getEntity().getId() == id).findAny();
-        if (teamEntityPlayer.isPresent()) return teamEntityPlayer.get().getTeamManager().getEntity();
+        var teamEntity = players.stream()
+                .map(p -> p.getTeamManager().getEntity())
+                .filter(Objects::nonNull)
+                .filter(team -> team.getId() == id)
+                .findAny();
+        if (teamEntity.isPresent()) return teamEntity.get();
 
         var entity = this.entities.get(id);
         if (entity == null) entity = this.weaponEntities.get(id);
+        if (entity == null) entity = this.scenePlayBattleManager.getPlayTeamEntity(id);
         if (entity == null && (id >> ENTITY_ID_BIT_SHIFT) == EntityIdType.AVATAR.getId()) {
             for (var player : getPlayers()) {
                 for (var avatar : player.getTeamManager().getActiveTeam()) {
@@ -209,50 +259,104 @@ public class Scene {
         return this.entities.containsKey(entity.getId());
     }
 
-    public synchronized void addPlayer(Player player) {
+    public void addPlayer(Player player) {
+        final List<Runnable> arrived;
+        synchronized (player.getSceneTransferLock()) {
+            if (getPlayers().contains(player)) return;
 
-        if (getPlayers().contains(player)) {
-            return;
+            // Validate before leaving so an unavailable TPS scene preserves the current party.
+            if (!emu.grasscutter.game.tps.TpsAvatarSystem.canEnter(player, this.getSceneData()))
+                throw new IllegalStateException("TPS scene resources unavailable: " + this.getId());
+
+            // Never hold the destination monitor while waiting for the source scene.
+            var previous = player.getScene();
+            if (previous != null && previous != this) previous.removePlayer(player);
+
+            synchronized (this) {
+                if (getPlayers().contains(player)) return;
+                getPlayers().add(player);
+                player.setSceneId(this.getId());
+                player.setScene(this);
+
+                emu.grasscutter.game.tps.TpsAvatarSystem.prepareSceneTeam(player, this);
+                this.setupPlayerAvatars(player);
+                if (player.hasSentLoginPackets()) {
+                    var borrowed = player.getTeamManager().getTpsSceneAvatar();
+                    if (borrowed != null)
+                        player.sendPacket(new PacketAvatarAddNotify(borrowed, false));
+                    player.sendPacket(new PacketAvatarTeamUpdateNotify(player));
+                }
+                arrived = afterPlayerEntryCallbacks.remove(player);
+                dungeonChallengeEntry.armExisting();
+            }
         }
-
-        if (player.getScene() != null) {
-            player.getScene().removePlayer(player);
-        }
-
-        getPlayers().add(player);
-        player.setSceneId(this.getId());
-        player.setScene(this);
-
-        this.setupPlayerAvatars(player);
+        if (arrived != null) arrived.forEach(this::invokeSceneCallback);
     }
 
-    public synchronized void removePlayer(Player player) {
-
-        if (this.getChallenge() != null && this.getChallenge().inProgress()) {
-            player.sendPacket(new PacketDungeonChallengeFinishNotify(this.getChallenge()));
+    /** Wait for this live player object to join; a saved scene ID is not proof of arrival. */
+    public void runWhenPlayerEnters(Player player, Runnable callback) {
+        if (player == null || callback == null) return;
+        synchronized (this) {
+            if (scriptManager.isDestroyed() || player.getWorld() != world) return;
+            if (player.getScene() != this
+                    || players.stream().noneMatch(member -> member == player)) {
+                afterPlayerEntryCallbacks
+                        .computeIfAbsent(player, ignored -> new ArrayList<>())
+                        .add(callback);
+                return;
+            }
         }
+        invokeSceneCallback(callback);
+    }
 
-        getPlayers().remove(player);
-        player.setScene(null);
+    public void removePlayer(Player player) {
+        synchronized (player.getSceneTransferLock()) {
+            synchronized (this) {
+                if (getPlayers().stream().noneMatch(member -> member == player)) return;
 
-        this.removePlayerAvatars(player);
+                if (this.getChallenge() != null && this.getChallenge().inProgress()) {
+                    player.sendPacket(new PacketDungeonChallengeFinishNotify(this.getChallenge()));
+                }
 
-        for (EntityBaseGadget gadget : player.getTeamManager().getGadgets()) {
-            this.removeEntity(gadget);
+                this.crucibleSceneController.onPlayerLeaving(player);
+                this.salesmanSceneController.onPlayerLeaving(player);
+                this.asterBigSceneController.onPlayerLeaving(player);
+                this.sealBattleManager.onPlayerLeaving(player);
+                this.scenePlayBattleManager.onPlayerLeaving(player);
+                emu.grasscutter.game.ability.NatsaurusVehicleHelper.takeAway(player);
+                getPlayers().remove(player);
+                player.setScene(null);
+
+                this.removePlayerAvatars(player);
+
+                for (EntityBaseGadget gadget : new ArrayList<>(player.getTeamManager().getGadgets())) {
+                    this.removeEntity(gadget);
+                }
+
+                this.getEntities().values().stream()
+                        .filter(gameEntity -> gameEntity instanceof EntityVehicle)
+                        .map(gameEntity -> (EntityVehicle) gameEntity)
+                        .filter(entityVehicle -> entityVehicle.getOwner().equals(player))
+                        .forEach(
+                                entityVehicle ->
+                                        this.removeEntity(
+                                                entityVehicle,
+                                                VisionType.VisionType_VISION_REMOVE));
+
+                if (this.getPlayerCount() <= 0 && !this.dontDestroyWhenEmpty) {
+                    afterPlayerEntryCallbacks.clear();
+                    this.crucibleSceneController.close();
+                    this.salesmanSceneController.close();
+                    this.asterSceneController.close();
+                    this.asterMidSceneController.close();
+                    this.asterBigSceneController.close();
+                    this.getScriptManager().onDestroy();
+                    this.getWorld().deregisterScene(this);
+                }
+
+                this.saveGroups();
+            }
         }
-
-        this.getEntities().values().stream()
-                .filter(gameEntity -> gameEntity instanceof EntityVehicle)
-                .map(gameEntity -> (EntityVehicle) gameEntity)
-                .filter(entityVehicle -> entityVehicle.getOwner().equals(player))
-                .forEach(entityVehicle -> this.removeEntity(entityVehicle, VisionType.VisionType_VISION_REMOVE));
-
-        if (this.getPlayerCount() <= 0 && !this.dontDestroyWhenEmpty) {
-            this.getScriptManager().onDestroy();
-            this.getWorld().deregisterScene(this);
-        }
-
-        this.saveGroups();
     }
 
     private void setupPlayerAvatars(Player player) {
@@ -261,13 +365,8 @@ public class Scene {
 
         TeamInfo teamInfo = player.getTeamManager().getCurrentTeamInfo();
         for (int avatarId : teamInfo.getAvatars()) {
-            Avatar avatar = player.getAvatars().getAvatarById(avatarId);
-            if (avatar == null) {
-                if (player.getTeamManager().isUsingTrialTeam()) {
-                    avatar = player.getTeamManager().getTrialAvatars().get(avatarId);
-                }
-                if (avatar == null) continue;
-            }
+            Avatar avatar = player.getTeamManager().getAvatarForTeam(avatarId);
+            if (avatar == null) continue;
             player
                     .getTeamManager()
                     .getActiveTeam()
@@ -283,15 +382,23 @@ public class Scene {
                 || player.getTeamManager().getCurrentCharacterIndex() < 0) {
             player
                     .getTeamManager()
-                    .setCurrentCharacterIndex(player.getTeamManager().getCurrentCharacterIndex() - 1);
+                    .setCurrentCharacterIndex(0);
         }
+        player.getTeamManager().refreshTeamSkillLevelBonuses(false);
+        player.getTeamManager().refreshTeamResonances(false);
     }
 
     private synchronized void removePlayerAvatars(Player player) {
+        emu.grasscutter.game.tps.TpsWeaponSystem.releaseSceneWeapons(player, this);
         var team = player.getTeamManager().getActiveTeam();
 
-        team.forEach(e -> removeEntity(e, VisionType.VisionType_VISION_REMOVE));
+        // Lifecycle callbacks acquire Player, while player ticks acquire the active-team list.
+        // Release the list monitor before callbacks to avoid reversing that lock order.
+        for (var entity : player.getTeamManager().getActiveTeamSnapshot()) {
+            removeEntity(entity, VisionType.VisionType_VISION_REMOVE);
+        }
         team.clear();
+        if (player.getTeamManager().endTpsSceneTeam(this)) player.save();
     }
 
     public void spawnPlayer(Player player) {
@@ -312,19 +419,74 @@ public class Scene {
                 .forEach(Avatar::sendSkillExtraChargeMap);
     }
 
-    private void addEntityDirectly(GameEntity entity) {
-        getEntities().put(entity.getId(), entity);
+    private synchronized boolean addEntityDirectly(GameEntity entity) {
+        if (dungeonBossCleanup.rejectLateMonster(entity)) return false;
+        var previous = getEntities().put(entity.getId(), entity);
+        if (previous != null && previous != entity) previous.invalidateAbilityLifecycle();
+        entity.activateAbilityLifecycle();
+        if (entity instanceof EntityClientGadget gadget) getWorld().getDamageLog().trackGadget(gadget);
         entity.onCreate();
+        if (entity instanceof EntityGadget gadget) dungeonChallengeEntry.tick(gadget);
+        return true;
     }
 
     public synchronized void addEntity(GameEntity entity) {
-        this.addEntityDirectly(entity);
+        if (!this.addEntityDirectly(entity)) return;
         this.broadcastPacket(new PacketSceneEntityAppearNotify(entity));
     }
 
     public synchronized void addEntityToSingleClient(Player player, GameEntity entity) {
-        this.addEntityDirectly(entity);
+        if (!this.addEntityDirectly(entity)) return;
         player.sendPacket(new PacketSceneEntityAppearNotify(entity));
+    }
+
+    /** A Lua position change keeps scene membership, group state and party instances. */
+    public synchronized boolean canRelocatePlayer(Player player) {
+        if (player == null
+                || player.getScene() != this
+                || player.getWorld() != world
+                || getWorld().getScenes().get(getId()) != this
+                || getScriptManager().isDestroyed()
+                || players.stream().noneMatch(member -> member == player)) return false;
+        var team = player.getTeamManager().getActiveTeam();
+        if (team == null
+                || team.isEmpty()
+                || team.stream()
+                        .anyMatch(
+                                avatar ->
+                                        avatar == null
+                                                || avatar.getScene() != this
+                                                || avatar.getPlayer() != player)) return false;
+        var current = player.getTeamManager().getCurrentAvatarEntity();
+        return current != null && entities.get(current.getId()) == current;
+    }
+
+    public synchronized boolean relocatePlayer(
+            Player player, Position position, Position rotation) {
+        if (!canRelocatePlayer(player)
+                || !finitePosition(position)
+                || rotation != null && !finitePosition(rotation)) return false;
+        var visible =
+                player.getTeamManager().getActiveTeam().stream()
+                        .filter(avatar -> entities.get(avatar.getId()) == avatar)
+                        .map(avatar -> (GameEntity) avatar)
+                        .toList();
+        player.getPosition().set(position);
+        if (rotation != null) player.getRotation().set(rotation);
+        // Refresh only registered avatars; inactive party members share the player's position.
+        broadcastPacket(
+                new PacketSceneEntityDisappearNotify(visible, VisionType.VisionType_VISION_REMOVE));
+        broadcastPacket(
+                new PacketSceneEntityAppearNotify(visible, VisionType.VisionType_VISION_BORN));
+        player.sendPacket(new PacketScenePlayerLocationNotify(this));
+        return true;
+    }
+
+    private static boolean finitePosition(Position position) {
+        return position != null
+                && Float.isFinite(position.getX())
+                && Float.isFinite(position.getY())
+                && Float.isFinite(position.getZ());
     }
 
     public void addDropEntity(GameItem item, GameEntity bornForm, Player player, boolean share) {
@@ -378,17 +540,19 @@ public class Scene {
             return;
         }
 
-        for (var entity : entities) {
-            this.addEntityDirectly(entity);
-        }
-
-        for (var l : chopped(new ArrayList<>(entities), 100)) {
+        var added = new ArrayList<GameEntity>();
+        for (var entity : entities) if (this.addEntityDirectly(entity)) added.add(entity);
+        for (var l : chopped(added, 100)) {
             this.broadcastPacket(new PacketSceneEntityAppearNotify(l, visionType));
         }
     }
 
     private GameEntity removeEntityDirectly(GameEntity entity) {
-        var removed = getEntities().remove(entity.getId());
+        // Party avatars can be removed before their first appearance packet registers them.
+        if (entity.getScene() == this) entity.invalidateAbilityLifecycle();
+        if (!getEntities().remove(entity.getId(), entity)) return null;
+        this.sealBattleManager.onEntityRemoved(entity);
+        var removed = entity;
         if (removed != null) {
             removed.onRemoved();
         }
@@ -401,25 +565,32 @@ public class Scene {
 
     public synchronized void removeEntity(GameEntity entity, VisionType visionType) {
         GameEntity removed = this.removeEntityDirectly(entity);
-        if (removed != null) {
+        if (removed != null && getEntities().get(removed.getId()) == null) {
             this.broadcastPacket(new PacketSceneEntityDisappearNotify(removed, visionType));
         }
     }
 
-    public void removeEntities(List<GameEntity> entity, VisionType visionType) {
+    public synchronized void removeEntities(List<GameEntity> entity, VisionType visionType) {
         var toRemove =
                 entity.stream()
                         .filter(Objects::nonNull)
                         .map(this::removeEntityDirectly)
                         .filter(Objects::nonNull)
                         .toList();
-        if (!toRemove.isEmpty()) {
-            this.broadcastPacket(new PacketSceneEntityDisappearNotify(toRemove, visionType));
+        // A later removal callback can register a replacement for an earlier list entry.
+        var visibleRemovals = toRemove.stream()
+                .filter(removed -> getEntities().get(removed.getId()) == null).toList();
+        if (!visibleRemovals.isEmpty()) {
+            this.broadcastPacket(new PacketSceneEntityDisappearNotify(visibleRemovals, visionType));
         }
     }
 
     public synchronized void replaceEntity(EntityAvatar oldEntity, EntityAvatar newEntity) {
-        this.removeEntityDirectly(oldEntity);
+        if (oldEntity.getPlayer() == newEntity.getPlayer() && oldEntity.isInSceneParty()
+                && newEntity.isInSceneParty()) {
+            // Switching visible avatars does not end either party member's ability lifetime.
+            this.getEntities().remove(oldEntity.getId(), oldEntity);
+        } else this.removeEntityDirectly(oldEntity);
         this.addEntityDirectly(newEntity);
         this.broadcastPacket(
                 new PacketSceneEntityDisappearNotify(oldEntity, VisionType.VisionType_VISION_REPLACE));
@@ -439,6 +610,7 @@ public class Scene {
                         .toList();
 
         player.sendPacket(new PacketSceneEntityAppearNotify(entities, VisionType.VisionType_VISION_MEET));
+        this.sealBattleManager.sendTo(player);
     }
 
     public void handleAttack(AttackResult result) {
@@ -446,6 +618,8 @@ public class Scene {
         ElementType attackType = ElementType.getTypeByValue(result.getElementType());
 
         if (target == null) {
+            // 6000 lines of this in a single session, each one dumping a proto for a hit that was
+            // going nowhere anyway. Behind isDebugEnabled so the dump is not built when unwanted.
             var logger = Grasscutter.getLogger();
             if (logger.isDebugEnabled()) {
                 logger.debug(
@@ -464,6 +638,7 @@ public class Scene {
         }
 
         GameEntity attacker = getEntityById(result.getAttackerId());
+        if (emu.grasscutter.game.ability.ScarletQuartz.trySmash(this, attacker, target, result.getDamage())) return;
         if (attacker instanceof EntityClientGadget && target instanceof EntityAvatar) {
             if (target.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS) > 0f) return;
             float curHp = target.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP);
@@ -472,71 +647,14 @@ public class Scene {
             return;
         }
 
-        if (target instanceof EntityAvatar avatar) {
-            if (avatar.getPlayer()
-            .getAbilityManager()
-            .isAbilityInvulnerable()) {
-                return;
-            }
-        }
-
         target.damage(result.getDamage(), result.getAttackerId(), attackType);
 
-        if (attacker instanceof EntityAvatar arlecAttacker
-                && arlecAttacker.getAvatar().getAvatarId() == 10000096
-                && !(target instanceof EntityAvatar)) {
-            synchronized (arlecAttacker) {
-                reduceArlecchinoBoL(arlecAttacker);
-            }
-        }
+        // Arlecchino's 0.03s unique FireAttack modifier consumes Bond through ReduceHPDebts.
+        // Paying again for every combat packet also consumed Bond on skills, charged attacks
+        // and each target of the same hit, before her burst could snapshot it for healing.
 
-        if (attacker instanceof EntityAvatar clorindeAttacker
-                && clorindeAttacker.getAvatar().getAvatarId() == 10000098
-                && !(target instanceof EntityAvatar)) {
-            synchronized (clorindeAttacker) {
-                reduceClorindeBoL(clorindeAttacker);
-            }
-        }
-    }
-
-    private void reduceClorindeBoL(EntityAvatar clorinde) {
-        float curDebt = clorinde.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS);
-        if (curDebt <= 0f) return;
-        float reduction = curDebt * 0.015f;
-        float newDebt = Math.max(0f, curDebt - reduction);
-        float change = newDebt - curDebt;
-        clorinde.setFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS, newDebt);
-        broadcastPacket(new PacketEntityFightPropUpdateNotify(clorinde, FightProperty.FIGHT_PROP_CUR_HP_DEBTS));
-        var debtsReason = newDebt <= 0f
-            ? ChangeHpDebtsReasonOuterClass.ChangeHpDebtsReason.CHANGE_HP_DEBTS_REASON_CHANGE_HP_DEBTS_PAY_FINISH
-            : ChangeHpDebtsReasonOuterClass.ChangeHpDebtsReason.CHANGE_HP_DEBTS_REASON_CHANGE_HP_DEBTS_PAY;
-        broadcastPacket(new PacketEntityFightPropChangeReasonNotify(
-            clorinde,
-            FightProperty.FIGHT_PROP_CUR_HP_DEBTS,
-            change,
-            PropChangeReasonOuterClass.PropChangeReason.PropChangeReason_PROP_CHANGE_ABILITY,
-            debtsReason
-        ));
-    }
-
-    private void reduceArlecchinoBoL(EntityAvatar arlecchino) {
-        float curDebt = arlecchino.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS);
-        if (curDebt <= 0f) return;
-        float reduction = curDebt * 0.024f;
-        float newDebt = Math.max(0f, curDebt - reduction);
-        float change = newDebt - curDebt;
-        arlecchino.setFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS, newDebt);
-        broadcastPacket(new PacketEntityFightPropUpdateNotify(arlecchino, FightProperty.FIGHT_PROP_CUR_HP_DEBTS));
-        var debtsReason = newDebt <= 0f
-            ? ChangeHpDebtsReasonOuterClass.ChangeHpDebtsReason.CHANGE_HP_DEBTS_REASON_CHANGE_HP_DEBTS_PAY_FINISH
-            : ChangeHpDebtsReasonOuterClass.ChangeHpDebtsReason.CHANGE_HP_DEBTS_REASON_CHANGE_HP_DEBTS_PAY;
-        broadcastPacket(new PacketEntityFightPropChangeReasonNotify(
-            arlecchino,
-            FightProperty.FIGHT_PROP_CUR_HP_DEBTS,
-            change,
-            PropChangeReasonOuterClass.PropChangeReason.PropChangeReason_PROP_CHANGE_ABILITY,
-            debtsReason
-        ));
+        // Clorinde's gunshot and Impale already add/pay Bond through resource actions.
+        // A hit must not charge a second, invented 1.5% payment.
     }
 
     public void killEntity(GameEntity target) {
@@ -544,10 +662,29 @@ public class Scene {
     }
 
     public void killEntity(GameEntity target, int attackerId) {
-        GameEntity attacker = null;
+        killEntity(target, attackerId, ChangeHpReason.ChangeHpReason_CHANGE_HP_NONE);
+    }
 
-        if (attackerId > 0) {
-            attacker = getEntityById(attackerId);
+    public void killEntity(GameEntity target, int attackerId, ChangeHpReason reason) {
+        GameEntity attacker = null;
+        synchronized (this) {
+            if (target == null || target.getScene() != this) return;
+            // Ability self-destruction and lethal hits can arrive together or repeat after removal.
+            if (!(target instanceof EntityAvatar) && entities.get(target.getId()) != target) return;
+            if (!target.tryBeginDeath()) return;
+            if (attackerId > 0) attacker = getEntityById(attackerId);
+            if (target instanceof EntityMonster monster) {
+                dungeonBossCleanup.rememberDeath(monster);
+                var owner = attacker == null ? null : attacker.getTrueOwner();
+                int uid = owner instanceof EntityAvatar avatar ? avatar.getPlayer().getUid() : 0;
+                getScriptManager()
+                        .onMonsterDieBeforeLeaveScene(
+                                monster,
+                                uid,
+                                reason == null || reason == ChangeHpReason.UNRECOGNIZED
+                                        ? 0
+                                        : reason.getNumber());
+            }
         }
 
         if (attacker != null) {
@@ -568,26 +705,44 @@ public class Scene {
             }
         }
 
-        var echoOwner = target instanceof EntityClientGadget cg ? cg.getOwner() : null;
-        this.broadcastPacketToOthers(echoOwner, new PacketLifeStateChangeNotify(attackerId, target, LifeState.LIFE_DEAD));
+        this.broadcastPacket(
+                new PacketLifeStateChangeNotify(attackerId, target, LifeState.LIFE_DEAD));
 
+        boolean deathSettled = false;
+        if (target instanceof EntityAvatar avatar) {
+            var revival = emu.grasscutter.game.ability.AbilityAutomaticRevival.prepare(avatar);
+            if (revival != null) {
+                avatar.onDeath(attackerId);
+                deathSettled = true;
+                // Keep the current entity registered when its offstage teammate rescues it.
+                if (revival.revive() || avatar.isAlive()) return;
+            }
+        }
+
+        // Activity watchers count kills. The attacker may be a summon or a client gadget, so credit
+        // the avatar that actually owns it rather than the entity that landed the hit.
         if (target instanceof EntityMonster killed
                 && (attacker != null ? attacker.getTrueOwner() : null)
                         instanceof EntityAvatar avatarAttacker) {
             var monsterId = String.valueOf(killed.getMonsterData().getId());
             var activityManager = avatarAttacker.getPlayer().getActivityManager();
-            activityManager.triggerWatcher(WatcherTriggerType.TRIGGER_BATTLE_FOR_MONSTER_DIE_OR, monsterId);
+            activityManager.triggerWatcher(
+                    WatcherTriggerType.TRIGGER_BATTLE_FOR_MONSTER_DIE_OR, monsterId);
             activityManager.triggerWatcher(
                     WatcherTriggerType.TRIGGER_KILL_MONSTERS_WITHOUT_VEHICLE, monsterId);
+            getCrucibleSceneController().onMonsterKilled(killed, avatarAttacker.getPlayer());
+            this.sealBattleManager.onMonsterKilled(killed, avatarAttacker.getPlayer());
         }
 
         var world = this.getWorld();
-        if (target instanceof EntityMonster monster && this.getSceneType() != SceneType.SCENE_DUNGEON) {
+        if (target instanceof EntityMonster monster
+                && this.getSceneType() != SceneType.SCENE_DUNGEON) {
             if (monster.getMetaMonster() != null
                     && !world.getServer().getDropSystem().handleMonsterDrop(monster)) {
                 Grasscutter.getLogger()
                         .debug(
-                                "Can not solve monster drop: drop_id = {}, drop_tag = {}. Falling back to legacy drop system.",
+                                "Can not solve monster drop: drop_id = {}, drop_tag = {}. Falling"
+                                    + " back to legacy drop system.",
                                 monster.getMetaMonster().drop_id,
                                 monster.getMetaMonster().drop_tag);
                 world.getServer().getDropSystemLegacy().callDrop(monster);
@@ -596,29 +751,31 @@ public class Scene {
 
         if (target instanceof EntityGadget gadget) {
             if (gadget.getMetaGadget() != null) {
-                world
-                        .getServer()
+                world.getServer()
                         .getDropSystem()
                         .handleChestDrop(
-                                gadget.getMetaGadget().drop_id, gadget.getMetaGadget().drop_count, gadget);
+                                gadget.getMetaGadget().drop_id,
+                                gadget.getMetaGadget().drop_count,
+                                gadget);
             }
         }
 
-        if (echoOwner != null) {
-            if (this.removeEntityDirectly(target) != null) {
-                this.broadcastPacketToOthers(
-                        echoOwner, new PacketSceneEntityDisappearNotify(target, VisionType.VisionType_VISION_DIE));
-            }
-        } else {
-            this.removeEntity(target);
-        }
+        if (target instanceof EntityVehicle vehicle
+                && emu.grasscutter.game.ability.NatsaurusVehicleHelper.isNatsaurusMount(vehicle))
+            removeNatsaurusAfterDeath(vehicle);
+        else if (!(target instanceof EntityMonster monster
+                && dungeonBossCleanup.removeAfterDeath(monster))) this.removeEntity(target);
 
         if (target instanceof EntityClientGadget cg && cg.getOwner() != null) {
             cg.getOwner().getTeamManager().getGadgets().remove(cg);
         }
 
-        target.onDeath(attackerId);
+        if (!deathSettled) target.onDeath(attackerId);
 
+        if (target instanceof EntityAvatar avatar && avatar.getPlayer() != null)
+            avatar.getPlayer().getTeamManager().getQuestTeamWipe().settled(avatar);
+
+        // A commission that asks for kills counts them here, by the group the monster belongs to.
         if (target instanceof EntityMonster monster) {
             var host = this.getWorld().getHost();
             if (host != null && host.getDailyTaskManager() != null) {
@@ -630,6 +787,20 @@ public class Scene {
                 DungeonPassConditionType.DUNGEON_COND_KILL_MONSTER_COUNT, ++killedMonsterCount);
     }
 
+    private void removeNatsaurusAfterDeath(EntityVehicle vehicle) {
+        var combat=vehicle.getConfigGadget()==null?null:vehicle.getConfigGadget().getCombat();
+        var die=combat==null?null:combat.getDie();
+        double seconds=die==null || !die.isHasAnimatorDie()?0:die.getDieEndTime();
+        removeEntity(vehicle,VisionType.VisionType_VISION_DIE);
+        if(!Double.isFinite(seconds) || seconds<=0) return;
+        int ticks=(int)Math.min(Integer.MAX_VALUE,
+                Math.ceil(seconds*1000/Math.max(1,emu.grasscutter.config.Configuration.GAME_INFO.tickRateMs)));
+        scheduler.scheduleDelayedTask(() -> {
+            if(getWorld().getScenes().get(getId())==this && getEntityById(vehicle.getId())==null)
+                broadcastPacket(new PacketSceneEntityDisappearNotify(vehicle,VisionType.VisionType_VISION_REMOVE));
+        },ticks);
+    }
+
     public void onTick() {
 
         if (this.getSceneType() == SceneType.SCENE_HOME_WORLD
@@ -638,15 +809,39 @@ public class Scene {
             return;
         }
 
+        // Every stage stands on its own. A scene whose scripts are incomplete used to throw on the
+        // way in and never reach the entity loop below, so nothing in the scene moved, died or
+        // despawned - and the player was left in a world that had quietly stopped.
         if (!isPaused) stage("the scheduler", () -> this.getScheduler().runTasks());
+        if (!isPaused) stage("the group timers", this.getScriptManager()::tickGroupTimers);
+        if (!isPaused) stage("the seal battles", this.sealBattleManager::tick);
+        if (!isPaused) stage("the scene play battles", this.scenePlayBattleManager::tick);
+        if (!isPaused) stage("the monster tides", this.getScriptManager()::tickMonsterTides);
 
+        // Streaming does not need the full tick rate - it answers "which groups are near the
+        // player", and a player cannot outrun half a second of it. The timers and triggers below
+        // do need it, which is why only this part is throttled.
         var nowMs = System.currentTimeMillis();
         if (nowMs - this.lastStreamCheck >= 500L) {
             this.lastStreamCheck = nowMs;
+            stage("the Salesman NPC suites", () -> this.salesmanSceneController.update(nowMs));
             stage(
                 "loading groups",
                 () -> {
-                    if (this.getScriptManager().isInit()) this.checkGroups();
+                    // checkSpawns is the fallback for scenes that have no scripts, so it must not
+                    // run while the scripts are merely still loading - init() runs on its own
+                    // thread, and every spawn in Spawns.json/GadgetSpawns.json belongs to a scene
+                    // that does have scripts. Spawning during that window duplicated those
+                    // monsters and gadgets against the scripted copies, and nothing cleaned the
+                    // extras up: checkSpawns owns the removal pass, and it stops running the
+                    // moment checkGroups takes over.
+                    if (this.getScriptManager().isInit()) {
+                        this.crucibleSceneController.update(nowMs);
+                        this.asterSceneController.update(nowMs);
+                        this.asterMidSceneController.update(nowMs);
+                        this.asterBigSceneController.update(nowMs);
+                        this.checkGroups();
+                    }
                     else if (this.getScriptManager().isInitAttempted()) this.checkSpawns();
                 });
         }
@@ -656,22 +851,48 @@ public class Scene {
         if (challenge != null) stage("the challenge timer", () -> challenge.onCheckTimeOut());
 
         var sceneTime = getSceneTimeSeconds();
+        Set<EntityAvatar> tickedAvatars = Collections.newSetFromMap(new IdentityHashMap<>());
 
+        // getEntities() is already concurrent, so it is iterated in place rather than copied
+        // wholesale every tick - at a 200ms tick that copy was the scene's largest allocation.
         this.getEntities()
                 .forEach(
                         (eid, e) ->
                                 stage(
                                         "an entity's tick",
                                         () -> {
-                                            if (!e.isAlive()) this.getEntities().remove(eid);
+                                            if (e instanceof EntityAvatar avatar) tickedAvatars.add(avatar);
+                                            if (!e.isAlive()) {
+                                                if (this.getEntities().remove(eid, e)) {
+                                                    e.invalidateAbilityLifecycle();
+                                                    this.sealBattleManager.onEntityRemoved(e);
+                                                }
+                                            }
                                             else e.onTick(sceneTime);
                                         }));
+
+        for (var player : getPlayers()) {
+            if (player.getScene() != this) continue;
+            var team = player.getTeamManager().getEntity();
+            if (team != null && team.getPlayer() == player && team.getScene() == this
+                    && player.getWorld() == getWorld())
+                stage("a team's abilities", team::onAbilityTick);
+            for (var avatar : player.getTeamManager().getActiveTeamSnapshot()) {
+                if (tickedAvatars.contains(avatar) || avatar.getScene() != this
+                        || getEntities().get(avatar.getId()) != null) continue;
+                stage("an offstage avatar's abilities", () -> {
+                    if (!avatar.isAlive()) avatar.invalidateAbilityLifecycle();
+                    else if (avatar.isInSceneParty()) avatar.onAbilityTick();
+                });
+            }
+        }
 
         stage("the blossoms", () -> blossomManager.onTick());
 
         stage(
                 "the tower",
                 () -> {
+                    // Ticked with nobody here this used to walk off the end of an empty list.
                     var host = this.players.isEmpty() ? null : this.players.get(0);
                     var towerManager = host != null ? host.getTowerManager() : null;
                     if (towerManager != null && towerManager.isInProgress()) towerManager.onTick();
@@ -689,8 +910,15 @@ public class Scene {
         }
     }
 
+    /** Stages of a tick already reported as failing, so the log says each one once. */
     private final Set<String> reportedStages = ConcurrentHashMap.newKeySet();
 
+    /**
+     * Runs one stage of the tick, keeping a failure in it from stopping the others.
+     *
+     * <p>Reported once per stage per scene: a scene that throws does it every second, and the log is
+     * more useful with one copy of the reason than three thousand.
+     */
     private void stage(String name, Runnable body) {
         try {
             body.run();
@@ -769,28 +997,41 @@ public class Scene {
     }
 
     public void finishLoading() {
-        if (this.finishedLoading) return;
-
-        this.finishedLoading = true;
-        this.afterLoadedCallbacks.forEach(Runnable::run);
-        this.afterLoadedCallbacks.clear();
+        final List<Runnable> ready;
+        synchronized (afterLoadedCallbacks) {
+            if (finishedLoading) return;
+            finishedLoading = true;
+            ready = new ArrayList<>(afterLoadedCallbacks);
+            afterLoadedCallbacks.clear();
+        }
+        ready.forEach(this::invokeSceneCallback);
     }
 
     public void runWhenFinished(Runnable runnable) {
-        if (this.isFinishedLoading()) {
-            runnable.run();
-            return;
+        if (runnable == null) return;
+        synchronized (afterLoadedCallbacks) {
+            if (!finishedLoading) {
+                afterLoadedCallbacks.add(runnable);
+                return;
+            }
         }
+        invokeSceneCallback(runnable);
+    }
 
-        this.afterLoadedCallbacks.add(runnable);
+    private void invokeSceneCallback(Runnable callback) {
+        try {
+            callback.run();
+        } catch (RuntimeException error) {
+            Grasscutter.getLogger().error("Scene {} callback failed", getId(), error);
+        }
     }
 
     public void playerSceneInitialized(Player player) {
-
+        this.scenePlayBattleManager.sendTo(player);
         if (!player.equals(this.getHost())) return;
 
-        this.afterHostInitCallbacks.forEach(Runnable::run);
-        this.afterHostInitCallbacks.clear();
+        Runnable callback;
+        while ((callback = this.afterHostInitCallbacks.poll()) != null) callback.run();
     }
 
     public void runWhenHostInitialized(Runnable runnable) {
@@ -800,6 +1041,8 @@ public class Scene {
         }
 
         this.afterHostInitCallbacks.add(runnable);
+        // Initialization can finish between the first check and the enqueue.
+        if (this.isFinishedLoading() && this.afterHostInitCallbacks.remove(runnable)) runnable.run();
     }
 
     public int getEntityLevel(int baseLevel, int worldLevelOverride) {
@@ -844,10 +1087,10 @@ public class Scene {
         Set<SpawnDataEntry.GridBlockId> leavingBlocks = new HashSet<>(this.loadedGridBlocks);
         leavingBlocks.removeAll(loadedGridBlocks);
         if (!leavingBlocks.isEmpty()) {
-            this.getDeadSpawnedEntities().removeIf(entry -> leavingBlocks.contains(entry.getBlockId()));
+            this.getDeadSpawnedEntities()
+                    .removeIf(entry -> leavingBlocks.contains(entry.getBlockId()));
         }
-        if (this.loadedGridBlocks.containsAll(
-                loadedGridBlocks)) {
+        if (this.loadedGridBlocks.containsAll(loadedGridBlocks)) {
             return;
         }
         this.loadedGridBlocks = loadedGridBlocks;
@@ -860,7 +1103,8 @@ public class Scene {
             }
         }
 
-        WorldLevelData worldLevelData = GameData.getWorldLevelDataMap().get(getWorld().getWorldLevel());
+        WorldLevelData worldLevelData =
+                GameData.getWorldLevelDataMap().get(getWorld().getWorldLevel());
         int worldLevelOverride = 0;
 
         if (worldLevelData != null) {
@@ -872,7 +1116,8 @@ public class Scene {
         var spawnedEntities = this.getSpawnedEntities();
         for (SpawnDataEntry entry : visible) {
 
-            if (!spawnedEntities.contains(entry) && !this.getDeadSpawnedEntities().contains(entry)) {
+            if (!spawnedEntities.contains(entry)
+                    && !this.getDeadSpawnedEntities().contains(entry)) {
 
                 GameEntity entity = null;
 
@@ -892,7 +1137,8 @@ public class Scene {
                     entity = monster;
                 } else if (entry.getGadgetId() > 0) {
                     EntityGadget gadget =
-                            new EntityGadget(this, entry.getGadgetId(), entry.getPos(), entry.getRot());
+                            new EntityGadget(
+                                    this, entry.getGadgetId(), entry.getPos(), entry.getRot());
                     gadget.setGroupId(entry.getGroup().getGroupId());
                     gadget.setConfigId(entry.getConfigId());
                     gadget.setSpawnEntry(entry);
@@ -902,9 +1148,12 @@ public class Scene {
                     }
                     gadget.buildContent();
 
-                    gadget.setFightProperty(FightProperty.FIGHT_PROP_BASE_HP, Float.POSITIVE_INFINITY);
-                    gadget.setFightProperty(FightProperty.FIGHT_PROP_CUR_HP, Float.POSITIVE_INFINITY);
-                    gadget.setFightProperty(FightProperty.FIGHT_PROP_MAX_HP, Float.POSITIVE_INFINITY);
+                    gadget.setFightProperty(
+                            FightProperty.FIGHT_PROP_BASE_HP, Float.POSITIVE_INFINITY);
+                    gadget.setFightProperty(
+                            FightProperty.FIGHT_PROP_CUR_HP, Float.POSITIVE_INFINITY);
+                    gadget.setFightProperty(
+                            FightProperty.FIGHT_PROP_MAX_HP, Float.POSITIVE_INFINITY);
 
                     entity = gadget;
                     blossomManager.initBlossom(gadget);
@@ -928,14 +1177,18 @@ public class Scene {
         }
 
         if (toAdd.size() > 0) {
-            toAdd.forEach(this::addEntityDirectly);
-            this.broadcastPacket(new PacketSceneEntityAppearNotify(toAdd, VisionType.VisionType_VISION_BORN));
+            var added = toAdd.stream().filter(this::addEntityDirectly).toList();
+            if (!added.isEmpty())
+                this.broadcastPacket(
+                        new PacketSceneEntityAppearNotify(
+                                added, VisionType.VisionType_VISION_BORN));
         }
 
         if (toRemove.size() > 0) {
             toRemove.forEach(this::removeEntityDirectly);
             this.broadcastPacket(
-                    new PacketSceneEntityDisappearNotify(toRemove, VisionType.VisionType_VISION_REMOVE));
+                    new PacketSceneEntityDisappearNotify(
+                            toRemove, VisionType.VisionType_VISION_REMOVE));
             blossomManager.recycleGadgetEntity(toRemove);
         }
     }
@@ -974,10 +1227,14 @@ public class Scene {
                 this.players.stream()
                         .map(this::getPlayerActiveGroups)
                         .flatMap(Collection::stream)
+                        .filter(id -> !crucibleSceneController.owns(id))
+                        .filter(id -> !asterMidSceneController.owns(id))
+                        .filter(id -> !asterBigSceneController.owns(id))
                         .collect(Collectors.toSet());
 
         for (var group : this.loadedGroups) {
-            if (!visible.contains(group.id) && !group.dynamic_load && !group.dontUnload)
+            if (!visible.contains(group.id) && !group.dynamic_load && !group.dontUnload
+                    && !crucibleSceneController.owns(group.id))
                 unloadGroup(scriptManager.getBlocks().get(group.block_id), group.id);
         }
 
@@ -1003,7 +1260,7 @@ public class Scene {
 
     public void onLoadBlock(SceneBlock block, List<Player> players) {
         this.getScriptManager().loadBlockFromScript(block);
-        scriptManager.getLoadedGroupSetPerBlock().put(block.id, new HashSet<>());
+        scriptManager.getLoadedGroupSetPerBlock().computeIfAbsent(block.id, id -> ConcurrentHashMap.newKeySet());
 
         Grasscutter.getLogger().trace("Scene {} block {} loaded.", this.getId(), block.id);
     }
@@ -1099,12 +1356,14 @@ public class Scene {
                 .forEach(getScriptManager()::registerRegion);
     }
 
-    public void onLoadGroup(List<SceneGroup> groups) {
+    public synchronized void onLoadGroup(List<SceneGroup> groups) {
         if (groups == null || groups.isEmpty()) {
             return;
         }
 
         for (var group : groups) {
+            if (!crucibleSceneController.allows(group.id)) continue;
+            if (!asterBigSceneController.allows(group.id)) continue;
             if (this.loadedGroups.contains(group)) continue;
 
             this.getScriptManager().loadGroupFromScript(group);
@@ -1115,6 +1374,8 @@ public class Scene {
 
         var entities = new ArrayList<GameEntity>();
         for (var group : groups) {
+            if (!crucibleSceneController.allows(group.id)) continue;
+            if (!asterBigSceneController.allows(group.id)) continue;
             if (this.loadedGroups.contains(group)) continue;
 
             if (group.init_config == null) {
@@ -1141,7 +1402,16 @@ public class Scene {
         Grasscutter.getLogger().trace("Scene {} loaded {} group(s)", this.getId(), groups.size());
     }
 
-    public void unloadGroup(SceneBlock block, int group_id) {
+    public synchronized void unloadGroup(SceneBlock block, int group_id) {
+        var group = loadedGroups.stream().filter(item -> item.id == group_id).findFirst().orElse(null);
+        if (group == null && block != null && block.groups != null) group = block.groups.get(group_id);
+        if (group != null) unloadGroup(block, group);
+    }
+
+    public synchronized void unloadGroup(SceneBlock block, SceneGroup group) {
+        int group_id = group.id;
+        // Callers resolve the block via getBlocks().get(...), which yields null for a group whose
+        // block was never loaded (dynamic groups in particular). Nothing below can run without it.
         if (block == null) {
             Grasscutter.getLogger()
                     .debug("unloadGroup: no block for group {} in scene {}", group_id, this.getId());
@@ -1159,12 +1429,7 @@ public class Scene {
                     new PacketSceneEntityDisappearNotify(toRemove, VisionType.VisionType_VISION_REMOVE));
         }
 
-        var group = block.groups == null ? null : block.groups.get(group_id);
-        if (group == null) {
-            Grasscutter.getLogger()
-                    .debug("unloadGroup: group {} is not part of block {}", group_id, block.id);
-            return;
-        }
+        getScriptManager().cancelGroupTimers(group_id);
         if (group.triggers != null) {
             group.triggers.values().forEach(getScriptManager()::deregisterTrigger);
         }
@@ -1175,6 +1440,8 @@ public class Scene {
             challenge.fail();
         }
 
+        // The per-block set is dropped from the map once it empties (below), so a later unload
+        // targeting the same block finds no entry at all.
         var blockGroups = scriptManager.getLoadedGroupSetPerBlock().get(block.id);
         if (blockGroups != null) {
             blockGroups.remove(group);
@@ -1189,11 +1456,25 @@ public class Scene {
         this.scriptManager.unregisterGroup(group);
     }
 
-    public void onPlayerCreateGadget(EntityClientGadget gadget) {
+    /** Wire notifications cannot replace existing entities or register after the sender leaves. */
+    public synchronized void onPlayerCreateGadget(Player sender, EntityClientGadget gadget) {
+        if (sender == null || gadget.getOwner() != sender || sender.getScene() != this || gadget.getScene() != this
+                || getEntities().containsKey(gadget.getId())) return;
+        onPlayerCreateGadget(gadget);
+    }
+
+    public synchronized void onPlayerCreateGadget(EntityClientGadget gadget) {
         var owner = gadget.getOwner();
 
-        this.addEntityDirectly(gadget);
+        if (!this.addEntityDirectly(gadget)) return;
         owner.getTeamManager().getGadgets().add(gadget);
+        if (dungeonBossCleanup.removeLateGadget(gadget)) return;
+        ClientSkillObjects.created(this, gadget);
+        if (getEntities().get(gadget.getId()) == gadget) IneffaSummons.created(this, gadget);
+        if (getEntities().get(gadget.getId()) != gadget) {
+            owner.getTeamManager().getGadgets().remove(gadget);
+            return;
+        }
 
         for (var player : this.getPlayers()) {
             if (player != owner) {
@@ -1202,7 +1483,14 @@ public class Scene {
         }
     }
 
-    public void onPlayerDestroyGadget(int entityId) {
+    /** A client may remove only the gadget registered to this exact player session. */
+    public synchronized void onPlayerDestroyGadget(Player sender, int entityId) {
+        if (sender == null || sender.getScene() != this) return;
+        if (getEntities().get(entityId) instanceof EntityClientGadget gadget
+                && gadget.getOwner() == sender) onPlayerDestroyGadget(entityId);
+    }
+
+    public synchronized void onPlayerDestroyGadget(int entityId) {
         GameEntity entity = getEntities().get(entityId);
 
         if (!(entity instanceof EntityClientGadget gadget)) {
@@ -1212,17 +1500,14 @@ public class Scene {
             return;
         }
 
-        this.removeEntityDirectly(gadget);
+        IneffaSummons.destroying(this, gadget);
+        var removed = this.removeEntityDirectly(gadget);
 
         var owner = gadget.getOwner();
         owner.getTeamManager().getGadgets().remove(gadget);
 
-        for (var player : this.getPlayers()) {
-            if (player != owner) {
-                player.getSession()
-                        .send(new PacketSceneEntityDisappearNotify(gadget, VisionType.VisionType_VISION_DIE));
-            }
-        }
+        if (removed != null && getEntities().get(entityId) == null) this.broadcastPacket(
+                new PacketSceneEntityDisappearNotify(gadget, VisionType.VisionType_VISION_DIE));
     }
 
     public void broadcastPacket(BasePacket packet) {
@@ -1268,6 +1553,7 @@ public class Scene {
     }
 
     public void loadNpcForPlayerEnter(Player player) {
+        this.salesmanSceneController.updatePlayer(player, System.currentTimeMillis());
         this.npcBornEntrySet.addAll(loadNpcForPlayer(player));
     }
 
@@ -1285,7 +1571,8 @@ public class Scene {
                         Grasscutter.getConfig().server.game.loadEntitiesForPlayerRange);
 
         var sceneNpcBornCanidates =
-                npcList.stream().filter(i -> !this.npcBornEntrySet.contains(i)).toList();
+                npcList.stream().filter(i -> i.getGroupId() != SalesmanNpcScene.GROUP_ID)
+                        .filter(i -> !this.npcBornEntrySet.contains(i)).toList();
 
         List<SceneNpcBornEntry> sceneNpcBornEntries = new ArrayList<>();
         sceneNpcBornCanidates.forEach(

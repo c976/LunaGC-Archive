@@ -8,10 +8,12 @@ import emu.grasscutter.data.common.ItemParamData;
 import emu.grasscutter.data.excels.ItemData;
 import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.avatar.*;
+import emu.grasscutter.game.activity.ActivityCurrencies;
 import emu.grasscutter.game.player.*;
 import emu.grasscutter.game.props.*;
 import emu.grasscutter.game.props.ItemUseAction.UseItemParams;
 import emu.grasscutter.game.quest.enums.QuestContent;
+import emu.grasscutter.game.shop.BeyondCurrency;
 import emu.grasscutter.game.tps.TpsWeaponSystem;
 import emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam;
 import emu.grasscutter.server.event.player.PlayerObtainItemEvent;
@@ -40,8 +42,8 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
                 ItemType.ITEM_MATERIAL, new MaterialInventoryTab(INVENTORY_LIMITS.materials));
         this.createInventoryTab(
                 ItemType.ITEM_FURNITURE, new MaterialInventoryTab(INVENTORY_LIMITS.furniture));
-        this.createInventoryTab(
-                ItemType.ITEM_TPS_WEAPON, new EquipInventoryTab(TpsWeaponSystem.getItemLimit()));
+        this.createInventoryTab(ItemType.ITEM_TPS_WEAPON,
+                new MaterialInventoryTab(TpsWeaponSystem.TPS_WEAPON_ITEM_LIMIT));
     }
 
     public AvatarStorage getAvatarStorage() {
@@ -64,6 +66,12 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
         this.getInventoryTypes().put(type.getValue(), tab);
     }
 
+    /**
+     * Finds the first item in the inventory with the given item id.
+     *
+     * @param itemId The item id to search for.
+     * @return The first item found with the given item id, or null if no item was
+     */
     public GameItem getFirstItem(int itemId) {
         return this.getItems().values().stream()
                 .filter(item -> item.getItemId() == itemId)
@@ -89,6 +97,9 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
     }
 
     public int getItemCountById(int itemId) {
+        var itemData = GameData.getItemDataMap().get(itemId);
+        if (itemData != null && itemData.getItemType() == ItemType.ITEM_VIRTUAL)
+            return this.getVirtualItemCount(itemId);
         val inventoryTab = this.getInventoryTabByItemId(itemId);
         return inventoryTab != null ? inventoryTab.getItemCountById(itemId) : 0;
     }
@@ -114,12 +125,43 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
     }
 
     public boolean addItem(GameItem item) {
-        GameItem result = putItem(item);
+        return addItem(item, false);
+    }
+
+    /**
+     * Adds an item, optionally bypassing the use-on-gain interception.
+     *
+     * @param item The item to add.
+     * @param skipUseOnGain Items flagged useOnGain are consumed by putItem() and never reach the bag,
+     *     which is right for a dropped bundle but wrong for one that was bought and paid for. Passing
+     *     true puts the item in the store like any other, so the player actually receives it and can
+     *     open it themselves.
+     * @return True if the item was stored or its immediate effect was accepted.
+     */
+    public boolean addItem(GameItem item, boolean skipUseOnGain) {
+        return addItem(item, skipUseOnGain, true);
+    }
+
+    /** Login initialization is announced later by PlayerStoreNotify. */
+    public boolean addItem(GameItem item, boolean skipUseOnGain, boolean notify) {
+        var book = skipUseOnGain ? null : BookUnlocks.definition(item.getItemData());
+        if (book != null && (item.getCount() != 1 || BookUnlocks.owned(player, item.getItemId())))
+            return false;
+        var admission = putItem(item, skipUseOnGain);
+        GameItem result = admission.stored();
 
         if (result != null) {
+            TpsWeaponSystem.onMaterialsChanged(this.player, List.of(result.getItemId()), notify);
             this.triggerAddItemEvents(result);
-            getPlayer().sendPacket(new PacketStoreItemChangeNotify(result));
+            if (notify) getPlayer().sendPacket(new PacketStoreItemChangeNotify(result));
 
+            // Call PlayerObtainItemEvent.
+            new PlayerObtainItemEvent(this.getPlayer(), item).call();
+            return true;
+        }
+
+        if (admission.accepted() || book != null && BookUnlocks.owned(player, item.getItemId())) {
+            this.triggerAddItemEvents(item);
             new PlayerObtainItemEvent(this.getPlayer(), item).call();
             return true;
         }
@@ -132,8 +174,14 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
     }
 
     public boolean addItem(GameItem item, ActionReason reason, boolean forceNotify) {
-        boolean result = addItem(item);
+        return addItem(item, reason, forceNotify, false);
+    }
 
+    public boolean addItem(
+            GameItem item, ActionReason reason, boolean forceNotify, boolean skipUseOnGain) {
+        boolean result = addItem(item, skipUseOnGain);
+
+        // putItem() bails out on a null itemData, so an unknown item id gets this far with none.
         var itemData = item.getItemData();
         if (itemData != null && itemData.getMaterialType() == MaterialType.MATERIAL_AVATAR) {
             getPlayer()
@@ -164,30 +212,57 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
 
     public void addItems(Collection<GameItem> items, ActionReason reason) {
         List<GameItem> changedItems = new ArrayList<>();
+        List<GameItem> acquiredItems = new ArrayList<>();
         for (var item : items) {
             if (item.getItemId() == 0) continue;
-            GameItem result = null;
-
-            result = putItem(item);
+            var admission = putItem(item, false);
+            GameItem result = admission.stored();
 
             if (result != null) {
                 this.triggerAddItemEvents(result);
                 changedItems.add(result);
+                acquiredItems.add(result);
+            } else if (admission.accepted()) {
+                this.triggerAddItemEvents(item);
+                acquiredItems.add(item);
             }
         }
-        if (changedItems.size() == 0) {
-            return;
+        if (!changedItems.isEmpty()) {
+            TpsWeaponSystem.onMaterialsChanged(
+                    this.player,
+                    changedItems.stream()
+                            .map(GameItem::getItemId)
+                            .collect(java.util.stream.Collectors.toSet()),
+                    true);
+            getPlayer().sendPacket(new PacketStoreItemChangeNotify(changedItems));
         }
-        getPlayer().sendPacket(new PacketStoreItemChangeNotify(changedItems));
-        if (reason != null) {
-            getPlayer().sendPacket(new PacketItemAddHintNotify(items, reason));
+        if (reason != null && !acquiredItems.isEmpty()) {
+            // Include accepted immediate effects, while stored stacks use their actual merged item.
+            getPlayer().sendPacket(new PacketItemAddHintNotify(acquiredItems, reason));
         }
     }
 
+    /**
+     * Checks to see if the player has the item in their inventory. This will succeed if the player
+     * has at least the minimum count of the item.
+     *
+     * @param itemId The item id to check for.
+     * @param minCount The minimum count of the item to check for.
+     * @return True if the player has the item, false otherwise.
+     */
     public boolean hasItem(int itemId, int minCount) {
         return hasItem(itemId, minCount, false);
     }
 
+    /**
+     * Checks to see if the player has the item in their inventory.
+     *
+     * @param itemId The item id to check for.
+     * @param count The count of the item to check for.
+     * @param enforce If true, the player must have the exact amount. If false, the player must have
+     *     at least the amount.
+     * @return True if the player has the item, false otherwise.
+     */
     public boolean hasItem(int itemId, int count, boolean enforce) {
         var item = this.getFirstItem(itemId);
         if (item == null) return false;
@@ -195,6 +270,12 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
         return enforce ? item.getCount() == count : item.getCount() >= count;
     }
 
+    /**
+     * Checks to see if the player has the item in their inventory. This is not exact.
+     *
+     * @param items A map of item game IDs to their count.
+     * @return True if the player has the items, false otherwise.
+     */
     public boolean hasAllItems(Collection<ItemParam> items) {
         for (var item : items) {
             if (!this.hasItem(item.getItemId(), item.getCount(), false)) return false;
@@ -255,83 +336,102 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
                 reason);
     }
 
-    private synchronized GameItem putItem(GameItem item) {
+    private record ItemAdmission(GameItem stored, boolean accepted) {
+        private static final ItemAdmission REJECTED = new ItemAdmission(null, false);
+
+        static ItemAdmission stored(GameItem item) {
+            return new ItemAdmission(item, true);
+        }
+    }
+
+    private synchronized ItemAdmission putItem(GameItem item, boolean skipUseOnGain) {
+        // Dont add items that dont have a valid item definition.
         var data = item.getItemData();
-        if (data == null) return null;
+        if (data == null) return ItemAdmission.REJECTED;
+        if (data.getItemType() == ItemType.ITEM_VIRTUAL && ActivityCurrencies.contains(item.getItemId())
+                && !ActivityCurrencies.canCredit(player, item.getItemId(), item.getCount())) return ItemAdmission.REJECTED;
+        if (data.getItemType() == ItemType.ITEM_TPS_WEAPON
+                && getInventoryTab(ItemType.ITEM_TPS_WEAPON).getItemById(item.getItemId()) != null) return ItemAdmission.REJECTED;
         try {
             this.player.getProgressManager().addItemObtainedHistory(item.getItemId(), item.getCount());
         } catch (Exception e) {
             Grasscutter.getLogger().debug("addItemObtainedHistory failed", e);
         }
 
-        if (data.isUseOnGain()) {
+        if (!skipUseOnGain && data.isUseOnGain()) {
             var params = new UseItemParams(this.player, data.getUseTarget());
             params.usedItemId = data.getId();
-            this.player.getServer().getInventorySystem().useItemDirect(data, params);
-            return null;
+            boolean accepted = this.player.getServer().getInventorySystem().useItemDirect(data, params);
+            // Replaying the drop must not repeat an effect already applied by a partial recipe.
+            return new ItemAdmission(null, accepted || params.anyActionApplied);
         }
 
+        // Add item to inventory store
         ItemType type = item.getItemData().getItemType();
         InventoryTab tab = getInventoryTab(type);
 
+        // Add
         switch (type) {
+            case ITEM_TPS_WEAPON:
+                if (tab.getSize() >= tab.getMaxCapacity()) return ItemAdmission.REJECTED;
+                item.setCount(1);
+                this.putItem(item, tab);
+                TpsWeaponSystem.reconcileAccessories(this.player, item);
+                item.save();
+                return ItemAdmission.stored(item);
             case ITEM_WEAPON:
             case ITEM_RELIQUARY:
                 if (tab.getSize() >= tab.getMaxCapacity()) {
-                    return null;
+                    return ItemAdmission.REJECTED;
                 }
+                // Duplicates cause problems
                 item.setCount(Math.max(item.getCount(), 1));
+                // Adds to inventory
                 this.putItem(item, tab);
+                // Set ownership and save to db
                 item.save();
-                return item;
-            case ITEM_TPS_WEAPON:
-                var ownedTpsWeapon = TpsWeaponSystem.findOwnedWeapon(this.player, item.getItemId());
-                if (ownedTpsWeapon != null) {
-                    return ownedTpsWeapon;
-                }
-                if (tab.getSize() >= tab.getMaxCapacity()) {
-                    return null;
-                }
-                item.setCount(1);
-                this.putItem(item, tab);
-                TpsWeaponSystem.refreshAccessories(this.player, item, false);
-                item.save();
-                return item;
+                return ItemAdmission.stored(item);
             case ITEM_VIRTUAL:
-                this.addVirtualItem(item.getItemId(), item.getCount());
-                return item;
+                // Handle
+                return this.addVirtualItem(item.getItemId(), item.getCount())
+                        ? ItemAdmission.stored(item) : ItemAdmission.REJECTED;
             default:
                 switch (item.getItemData().getMaterialType()) {
                     case MATERIAL_AVATAR:
                     case MATERIAL_FLYCLOAK:
                     case MATERIAL_COSTUME:
                     case MATERIAL_NAMECARD:
+                    case MATERIAL_AVATAR_TRACE:
+                    case MATERIAL_WEAPON_SKIN:
                         Grasscutter.getLogger()
                                 .warn(
                                         "Attempted to add a "
                                                 + item.getItemData().getMaterialType().name()
                                                 + " to inventory, but item definition lacks isUseOnGain. This indicates a Resources error.");
-                        return null;
+                        return ItemAdmission.REJECTED;
                     default:
                         if (tab == null) {
-                            return null;
+                            return ItemAdmission.REJECTED;
                         }
                         GameItem existingItem = tab.getItemById(item.getItemId());
                         if (existingItem == null) {
+                            // Item type didnt exist before, we will add it to main inventory map if there is
+                            // enough space
                             if (tab.getSize() >= tab.getMaxCapacity()) {
-                                return null;
+                                return ItemAdmission.REJECTED;
                             }
                             this.putItem(item, tab);
+                            // Set ownership and save to db
                             item.save();
-                            TpsWeaponSystem.onMaterialChanged(this.player, item.getItemId());
-                            return item;
+                            return ItemAdmission.stored(item);
                         } else {
+                            // Add count
                             existingItem.setCount(
                                     Math.min(
                                             existingItem.getCount() + item.getCount(),
                                             item.getItemData().getStackLimit()));
                             existingItem.save();
-                            return existingItem;
+                            return ItemAdmission.stored(existingItem);
                         }
                 }
         }
@@ -339,17 +439,26 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
 
     private synchronized void putItem(GameItem item, InventoryTab tab) {
         this.player.getCodex().checkAddedItem(item);
+        // Set owner and guid FIRST!
         item.setOwner(this.player);
         item.checkIsNew(this);
+        // Put in item store
         getItems().put(item.getGuid(), item);
         if (tab != null) {
             tab.onAddItem(item);
         }
     }
 
-    private void addVirtualItem(int itemId, int count) {
+    private boolean addVirtualItem(int itemId, int count) {
+        var beyondProperty = BeyondCurrency.propertyForItem(itemId);
+        if (beyondProperty != null) {
+            this.player.setProperty(
+                    beyondProperty, Math.addExact(this.player.getProperty(beyondProperty), count));
+            return true;
+        }
+        if (ActivityCurrencies.contains(itemId)) return ActivityCurrencies.credit(player, itemId, count);
         switch (itemId) {
-            case 101 ->
+            case 101 -> // Character exp
             this.player.getTeamManager().getActiveTeam().stream()
                     .map(e -> e.getAvatar())
                     .forEach(
@@ -358,9 +467,9 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
                                             .getServer()
                                             .getInventorySystem()
                                             .upgradeAvatar(this.player, avatar, count));
-            case 102 ->
+            case 102 -> // Adventure exp
             this.player.addExpDirectly(count);
-            case 105 ->
+            case 105 -> // Companionship exp
             this.player.getTeamManager().getActiveTeam().stream()
                     .map(e -> e.getAvatar())
                     .forEach(
@@ -370,37 +479,57 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
                                             .getInventorySystem()
                                             .upgradeAvatarFetterLevel(
                                                     this.player, avatar, count * (this.player.isInMultiplayer() ? 2 : 1)));
-            case 106 ->
+            case 106 -> // Resin
             this.player.getResinManager().addResin(count);
-            case 107 ->
+            case 107 -> // Legendary Key
             this.player.addLegendaryKey(count);
-            case 121 ->
+            case 121 -> // Home exp
             this.player.getHome().addExp(this.player, count);
-            case 201 ->
+            case 201 -> // Primogem
             this.player.setPrimogems(this.player.getPrimogems() + count);
-            case 202 ->
+            case 202 -> // Mora
             this.player.setMora(this.player.getMora() + count);
-            case 203 ->
+            case 203 -> // Genesis Crystals
             this.player.setCrystals(this.player.getCrystals() + count);
-            case 204 ->
+            case 204 -> // Home Coin
             this.player.setHomeCoin(this.player.getHomeCoin() + count);
+            case 207 -> this.player.setProperty(
+                    PlayerProperty.PROP_PLAYER_MUSIC_GAME_BOOK_COIN,
+                    Math.addExact(
+                            this.player.getProperties().getOrDefault(
+                                    PlayerProperty.PROP_PLAYER_MUSIC_GAME_BOOK_COIN.getId(), 0),
+                            count));
+            default -> { return false; }
         }
+        return true;
     }
 
     private GameItem payVirtualItem(int itemId, int count) {
+        var beyondProperty = BeyondCurrency.propertyForItem(itemId);
+        if (beyondProperty != null) {
+            this.player.setProperty(
+                    beyondProperty, Math.subtractExact(this.player.getProperty(beyondProperty), count));
+            return null;
+        }
         switch (itemId) {
-            case 201 ->
+            case 201 -> // Primogem
             player.setPrimogems(player.getPrimogems() - count);
-            case 202 ->
+            case 202 -> // Mora
             player.setMora(player.getMora() - count);
-            case 203 ->
+            case 203 -> // Genesis Crystals
             player.setCrystals(player.getCrystals() - count);
-            case 106 ->
+            case 106 -> // Resin
             player.getResinManager().useResin(count);
-            case 107 ->
+            case 107 -> // LegendaryKey
             player.useLegendaryKey(count);
-            case 204 ->
+            case 204 -> // Home Coin
             player.setHomeCoin(player.getHomeCoin() - count);
+            case 207 -> player.setProperty(
+                    PlayerProperty.PROP_PLAYER_MUSIC_GAME_BOOK_COIN,
+                    Math.subtractExact(
+                            player.getProperties().getOrDefault(
+                                    PlayerProperty.PROP_PLAYER_MUSIC_GAME_BOOK_COIN.getId(), 0),
+                            count));
             default -> {
                 var gameItem = getInventoryTab(ItemType.ITEM_MATERIAL).getItemById(itemId);
                 removeItem(gameItem, count);
@@ -411,29 +540,38 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
     }
 
     private int getVirtualItemCount(int itemId) {
+        var beyondProperty = BeyondCurrency.propertyForItem(itemId);
+        if (beyondProperty != null) return this.player.getProperty(beyondProperty);
+        if (ActivityCurrencies.contains(itemId)) return ActivityCurrencies.balance(player, itemId);
         switch (itemId) {
-            case 201:
+            case 201: // Primogem
                 return this.player.getPrimogems();
-            case 202:
+            case 202: // Mora
                 return this.player.getMora();
-            case 203:
+            case 203: // Genesis Crystals
                 return this.player.getCrystals();
-            case 106:
+            case 106: // Resin
                 return this.player.getProperty(PlayerProperty.PROP_PLAYER_RESIN);
-            case 107:
+            case 107: // Legendary Key
                 return this.player.getProperty(PlayerProperty.PROP_PLAYER_LEGENDARY_KEY);
-            case 204:
+            case 204: // Home Coin
                 return this.player.getHomeCoin();
+            case 207:
+                return this.player.getProperties().getOrDefault(
+                        PlayerProperty.PROP_PLAYER_MUSIC_GAME_BOOK_COIN.getId(), 0);
             default:
                 GameItem item =
                         getInventoryTab(ItemType.ITEM_MATERIAL)
                                 .getItemById(
-                                        itemId);
+                                        itemId); // What if we ever want to operate on weapons/relics/furniture? :S
                 return (item == null) ? 0 : item.getCount();
         }
     }
 
     public synchronized boolean payItem(int id, int count) {
+        if (count < 0) return false;
+        if (count == 0) return true;
+        if (ActivityCurrencies.contains(id)) return ActivityCurrencies.pay(player, Map.of(id, count));
         if (this.getVirtualItemCount(id) < count) return false;
         this.payVirtualItem(id, count);
         return true;
@@ -453,15 +591,7 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
 
     public synchronized boolean payItems(
             ItemParamData[] costItems, int quantity, ActionReason reason) {
-        for (ItemParamData cost : costItems)
-            if (this.getVirtualItemCount(cost.getId()) < (cost.getCount() * quantity)) return false;
-        for (ItemParamData cost : costItems) {
-            this.payVirtualItem(cost.getId(), cost.getCount() * quantity);
-        }
-
-        if (reason != null) {
-        }
-        return true;
+        return costItems != null && this.payItems(Arrays.asList(costItems), quantity, reason);
     }
 
     public boolean payItems(Iterable<ItemParamData> costItems) {
@@ -474,18 +604,44 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
 
     public synchronized boolean payItems(
             Iterable<ItemParamData> costItems, int quantity, ActionReason reason) {
-        for (ItemParamData cost : costItems)
-            if (getVirtualItemCount(cost.getId()) < (cost.getCount() * quantity)) return false;
-        costItems.forEach(cost -> this.payVirtualItem(cost.getId(), cost.getCount() * quantity));
+        if (costItems == null || quantity <= 0) return false;
+        // Snapshot once, combine duplicate IDs and finish every arithmetic/balance check first.
+        // This also supports an Iterable backed by a single-use iterator.
+        var totals = new Int2IntLinkedOpenHashMap();
+        try {
+            for (var cost : costItems) {
+                if (cost == null || cost.getCount() < 0) return false;
+                if (cost.getCount() == 0) continue;
+                if (cost.getId() <= 0) return false;
+                int required = Math.multiplyExact(cost.getCount(), quantity);
+                totals.put(cost.getId(), Math.addExact(totals.get(cost.getId()), required));
+            }
+        } catch (ArithmeticException invalidCost) {
+            return false;
+        }
+        for (var cost : totals.int2IntEntrySet())
+            if (getVirtualItemCount(cost.getIntKey()) < cost.getIntValue()) return false;
+        var activityCosts = new HashMap<Integer, Integer>();
+        for (var cost : totals.int2IntEntrySet())
+            if (ActivityCurrencies.contains(cost.getIntKey())) activityCosts.put(cost.getIntKey(), cost.getIntValue());
+        if (!ActivityCurrencies.pay(player, activityCosts)) return false;
+        for (var cost : totals.int2IntEntrySet())
+            if (!activityCosts.containsKey(cost.getIntKey())) this.payVirtualItem(cost.getIntKey(), cost.getIntValue());
         return true;
     }
 
     public void removeItems(List<GameItem> items) {
+        // TODO Bulk delete
         for (GameItem item : items) {
             this.removeItem(item, item.getCount());
         }
     }
 
+    /**
+     * Performs a bulk delete of items.
+     *
+     * @param items A map of item game IDs to the amount of items to remove.
+     */
     public void removeItems(Collection<ItemParam> items) {
         for (var entry : items) {
             this.removeItem(entry.getItemId(), entry.getCount());
@@ -496,9 +652,18 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
         return removeItem(guid, 1);
     }
 
+    /**
+     * Removes an item from the player's inventory. This uses the item ID to find the first stack of
+     * the item's type.
+     *
+     * @param itemId The ID of the item to remove.
+     * @param count The amount of items to remove.
+     * @return True if the item was removed, false otherwise.
+     */
     public synchronized boolean removeItem(int itemId, int count) {
         var item = this.getItems().values().stream().filter(i -> i.getItemId() == itemId).findFirst();
 
+        // Check if the item is in the player's inventory.
         return item.filter(gameItem -> this.removeItem(gameItem, count)).isPresent();
     }
 
@@ -512,9 +677,17 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
         return removeItem(item, count);
     }
 
+    /**
+     * Removes an item by its item ID.
+     *
+     * @param itemId The ID of the item to remove.
+     * @param count The amount of items to remove.
+     * @return True if the item was removed, false otherwise.
+     */
     public synchronized boolean removeItemById(int itemId, int count) {
         var item = this.getItems().values().stream().filter(i -> i.getItemId() == itemId).findFirst();
 
+        // Check if the item is in the player's inventory.
         return item.filter(gameItem -> this.removeItem(gameItem, count)).isPresent();
     }
 
@@ -523,9 +696,14 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
     }
 
     public synchronized boolean removeItem(GameItem item, int count) {
+        // Sanity check
         if (count <= 0 || item == null) {
             return false;
         }
+        if (item.getItemType() == ItemType.ITEM_RELIQUARY
+                && getPlayer().getArtifactTransmuter().hasReshapeCandidate(item)) return false;
+        if (TpsWeaponSystem.isTpsWeapon(item)
+                && getPlayer().getTpsReportTransaction().isPending()) return false;
 
         int countBefore = item.getCount();
 
@@ -536,23 +714,78 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
         }
 
         if (item.getCount() <= 0) {
+            // Remove from inventory tab too
             InventoryTab tab = null;
             if (item.getItemData() != null) {
                 tab = getInventoryTab(item.getItemData().getItemType());
             }
+            // Remove if less than 0
             deleteItem(item, tab);
+            //
             getPlayer().sendPacket(new PacketStoreItemDelNotify(item));
-            TpsWeaponSystem.onItemRemoved(getPlayer(), item);
         } else {
             getPlayer().sendPacket(new PacketStoreItemChangeNotify(item));
         }
 
+        // Battle pass trigger
+        // Must be measured against the count from before the removal, otherwise this reports the
+        // leftover stack size (or a negative number) instead of how many were actually taken.
         int removeCount = Math.min(count, countBefore);
         this.triggerRemItemEvents(item, removeCount);
 
+        // Update in db
         item.save();
+        TpsWeaponSystem.onMaterialsChanged(this.player, List.of(item.getItemId()), true);
+        if (item.getCount() <= 0 && (this.player.getWidgetId() == item.getItemId()
+                || this.player.getWidgetPetId() == item.getItemId())) this.player.getWidgets().refresh();
 
+        // Returns true on success
         return true;
+    }
+
+    /** Reserve owned food quietly; effects and cost watchers must wait for acknowledged payment. */
+    protected synchronized boolean reserveForUse(GameItem item, int count) {
+        if (item == null || count <= 0 || item.getCount() < count || item.getOwnerId() != player.getUid()
+                || getItemByGuid(item.getGuid()) != item || item.getItemData() == null
+                || item.getItemData().getId() != item.getItemId()
+                || !FoodItemUse.isFood(item.getItemData())) return false;
+        var tab = getInventoryTab(ItemType.ITEM_MATERIAL);
+        if (tab == null || tab.getItemById(item.getItemId()) != item) return false;
+        item.setCount(item.getCount() - count);
+        if (item.getCount() == 0) deleteItem(item, tab);
+        return true;
+    }
+
+    /** A rejected food action restores the original identity without obtain/cost watcher events. */
+    synchronized boolean restoreUseReservation(GameItem item, int before, int count) {
+        if (item == null || count <= 0 || before < count || item.getCount() != before - count
+                || item.getOwnerId() != player.getUid()) return false;
+        var tab = getInventoryTab(ItemType.ITEM_MATERIAL);
+        if (tab == null) return false;
+        if (item.getCount() == 0) {
+            if (getItemByGuid(item.getGuid()) != null || tab.getItemById(item.getItemId()) != null
+                    || tab.getSize() >= tab.getMaxCapacity()) return false;
+            item.getSaveGuard().authorizeFoodRefund(player,before,count);
+            item.setCount(before);
+            getItems().put(item.getGuid(), item);
+            tab.onAddItem(item);
+        } else {
+            if (getItemByGuid(item.getGuid()) != item || tab.getItemById(item.getItemId()) != item)
+                return false;
+            item.getSaveGuard().authorizeFoodRefund(player,before,count);
+            item.setCount(before);
+        }
+        return true;
+    }
+
+    synchronized void announceUseReservation(GameItem item, int before, int count) {
+        if (item.getCount() != before - count
+                || (item.getCount() > 0 ? getItemByGuid(item.getGuid()) != item
+                                      : getItemByGuid(item.getGuid()) != null))
+            throw new IllegalStateException("Food stack changed during effects");
+        if (item.getCount() == 0) player.sendPacket(new PacketStoreItemDelNotify(item));
+        else player.sendPacket(new PacketStoreItemChangeNotify(item));
+        triggerRemItemEvents(item, count);
     }
 
     private void deleteItem(GameItem item, InventoryTab tab) {
@@ -560,6 +793,7 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
         if (tab != null) {
             tab.onRemoveItem(item);
         }
+        if (TpsWeaponSystem.isTpsWeapon(item)) TpsWeaponSystem.onWeaponRemoved(this.player, item);
     }
 
     public boolean equipItem(long avatarGuid, long equipGuid) {
@@ -591,11 +825,13 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
     public void loadFromDatabase() {
         if (this.isLoaded()) return;
 
+        // Wait for avatars to load.
         Utils.waitFor(this.getPlayer().getAvatars()::isLoaded);
 
         List<GameItem> items = DatabaseHelper.getInventoryItems(getPlayer());
 
         for (GameItem item : items) {
+            // Should never happen
             if (item.getObjectId() == null) {
                 continue;
             }
@@ -607,21 +843,22 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
 
             item.setItemData(itemData);
 
-            if (TpsWeaponSystem.isTpsWeapon(item)
-                    && TpsWeaponSystem.findOwnedWeapon(this.getPlayer(), item.getItemId()) != null) {
-                item.setCount(0);
-                item.save();
-                continue;
-            }
-
             InventoryTab tab = null;
             if (item.getItemData() != null) {
                 tab = getInventoryTab(item.getItemData().getItemType());
             }
 
+            if (item.getItemType() == ItemType.ITEM_TPS_WEAPON) {
+                if (tab.getItemById(item.getItemId()) != null) {
+                    Grasscutter.getLogger().warn("Duplicate TPS weapon {} in player {} inventory", item.getItemId(), player.getUid());
+                    continue;
+                }
+                item.setCount(1);
+            }
             this.putItem(item, tab);
 
-            if (item.isEquipped()) {
+            // Equip to a character if possible
+            if (item.isEquipped() && item.getItemType() != ItemType.ITEM_TPS_WEAPON) {
                 Avatar avatar = getPlayer().getAvatars().getAvatarById(item.getEquipCharacter());
                 boolean hasEquipped = false;
 
@@ -636,6 +873,9 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
             }
         }
 
+        TpsWeaponSystem.restoreAccessories(this.player);
+
+        // Load avatars after inventory.
         this.getPlayer().getAvatars().postLoad();
         this.setLoaded(true);
     }

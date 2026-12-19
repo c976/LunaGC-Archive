@@ -1,10 +1,11 @@
 syntax = "proto3";
-
 option java_package = "emu.grasscutter.net.proto";
 option java_outer_classname = "TpsAmmunitionChangeNotifyOuterClass";
-
-import "TpsAmmunitionCount.proto";
-
+// ONMCNLDIGJK / BOOHJPLDHBO: signed deltas applied to the client's total ammunition map.
 message TpsAmmunitionChangeNotify {
-	repeated TpsAmmunitionCount ammunition_list = 6;
+  repeated TpsAmmunitionChangeNotifyEntry ammunition_list = 6;
+}
+message TpsAmmunitionChangeNotifyEntry {
+  int32 change_count = 4;
+  uint32 ammunition_config_id = 8;
 }

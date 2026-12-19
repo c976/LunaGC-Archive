@@ -2,6 +2,7 @@ package emu.grasscutter.server.dispatch;
 
 import emu.grasscutter.net.packet.PacketOpcodes;
 
+/* Packet IDs for the dispatch server. */
 public interface PacketIds {
     int LoginNotify = 1;
     int TokenValidateReq = 2;
@@ -17,4 +18,8 @@ public interface PacketIds {
     int GetPlayerByAccountReq = 10;
     int GetPlayerByAccountRsp = 11;
     int ServerMessageNotify = 12;
+    int AccountStorageReq = 13;
+    int AccountStorageRsp = 14;
+    int CredentialRevokeReq = 15;
+    int CredentialRevokeRsp = 16;
 }

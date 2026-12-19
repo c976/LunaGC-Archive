@@ -1,0 +1,13 @@
+// 7.1 NEHBIICNOHP: parser 0x153c2da50, command 29904.
+syntax = "proto3";
+
+package recovered.p_AvatarWeaponSkinDataNotify;
+option java_package = "emu.grasscutter.net.proto";
+option java_outer_classname = "AvatarWeaponSkinDataNotifyOuterClass";
+import "AvatarWeaponSkin.proto";
+
+message AvatarWeaponSkinDataNotify {
+  repeated .recovered.p_AvatarWeaponSkin.AvatarWeaponSkin weapon_skin_list = 1;
+  repeated uint32 weapon_skin_id_list = 2;
+  uint64 reset_time = 13;
+}

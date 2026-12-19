@@ -1,38 +1,27 @@
 package emu.grasscutter.server.packet.recv;
 
-import emu.grasscutter.Grasscutter;
-import emu.grasscutter.game.inventory.*;
-import emu.grasscutter.game.player.Player;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.net.proto.QuickUseWidgetRspOuterClass.QuickUseWidgetRsp;
+import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 import emu.grasscutter.server.game.GameSession;
 
 @Opcodes(PacketOpcodes.QuickUseWidgetReq)
 public class HandlerQuickUseWidgetReq extends PacketHandler {
     @Override
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
-        QuickUseWidgetRsp.Builder proto = QuickUseWidgetRsp.newBuilder();
-        Player pl = session.getPlayer();
-        synchronized (pl) {
-            int materialId = pl.getWidgetId();
-            Inventory inventory = session.getPlayer().getInventory();
-            InventoryTab inventoryTab = inventory.getInventoryTab(ItemType.ITEM_MATERIAL);
-            GameItem item = inventoryTab.getItemById(materialId);
-            int remain = item.getCount();
-            if (remain > 0) {
-                remain--;
-                if (remain <= 0) {
-                    proto.setRetcode(1);
-                } else {
-                    proto.setRetcode(0);
-                }
-                proto.setMaterialId(materialId);
-                inventory.removeItem(item, 1);
-                BasePacket rsp = new BasePacket(PacketOpcodes.QuickUseWidgetRsp);
-                rsp.setData(proto);
-                session.send(rsp);
-                Grasscutter.getLogger().warn("class has no effects in the game, feel free to implement it");
-            }
-        }
+        var player = session.getPlayer();
+        player.getWidgets().refresh();
+        int id = player.getWidgetId();
+        var item = player.getInventory().getItemById(id);
+        int code =
+                id == 0
+                        ? Retcode.RET_WIDGET_NOT_SET_QUICK_USE.getNumber()
+                        : item == null || item.getCount() <= 0
+                                ? Retcode.RET_ITEM_NOT_EXIST.getNumber()
+                                : Retcode.RET_INVALID_QUICK_USE_WIDGET.getNumber();
+        // An unimplemented effect must fail without consuming the reusable or consumable item.
+        var response = new BasePacket(PacketOpcodes.QuickUseWidgetRsp);
+        response.setData(QuickUseWidgetRsp.newBuilder().setMaterialId(id).setRetcode(code));
+        session.send(response);
     }
 }

@@ -46,14 +46,25 @@ public class AbilityLocalIdGenerator {
             var id = GetLocalId();
             localIdToAction.put((int) id, actions[i]);
 
-            if (actions[i].actions != null)
+            if (actions[i].type == AbilityModifierAction.Type.TPSAmmoBoxDispatch) {
+                if(actions[i].tpsAmmoBoxGroups!=null) for(var group:actions[i].tpsAmmoBoxGroups)
+                    if(group!=null) this.initializeActionLocalIds(group.actionList,localIdToAction,true);
+            } else if (actions[i].type == AbilityModifierAction.Type.DoActionByGlobalValue) {
+                if (actions[i].actionSteps != null)
+                    for (var group : actions[i].actionSteps)
+                        this.initializeActionLocalIds(group,localIdToAction,true);
+                this.initializeActionLocalIds(actions[i].defaultActions,localIdToAction,true);
+            } else if (actions[i].type == AbilityModifierAction.Type.RandomAction && actions[i].randomQueue != null) {
+                for (var group : actions[i].randomQueue)
+                    if (group != null) this.initializeActionLocalIds(group.actionQueue,localIdToAction,true);
+            } else if (actions[i].actions != null)
                 this.initializeActionLocalIds(actions[i].actions, localIdToAction, true);
             else {
                 if (actions[i].successActions != null)
                     this.initializeActionLocalIds(
                             actions[i].successActions,
                             localIdToAction,
-                            true);
+                            true); // Need to check this specific order
                 if (actions[i].failActions != null)
                     this.initializeActionLocalIds(actions[i].failActions, localIdToAction, true);
             }

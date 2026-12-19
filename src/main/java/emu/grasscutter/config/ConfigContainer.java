@@ -11,13 +11,41 @@ import java.util.*;
 
 import static emu.grasscutter.Grasscutter.*;
 
+/**
+ * *when your JVM fails*
+ */
 public class ConfigContainer {
+    /*
+     * Configuration changes:
+     * Version  5 - 'questing' has been changed from a boolean
+     *              to a container of options ('questOptions').
+     *              This field will be removed in future versions.
+     * Version  6 - 'questing' has been fully replaced with 'questOptions'.
+     *              The field for 'legacyResources' has been removed.
+     * Version  7 - 'regionKey' is being added for authentication
+     *              with the new dispatch server.
+     * Version  8 - 'server' is being added for enforcing handbook server
+     *              addresses.
+     * Version  9 - 'limits' was added for handbook requests.
+     * Version 10 - 'trialCostumes' was added for enabling costumes
+     *              on trial avatars.
+     * Version 11 - 'server.fastRequire' was added for disabling the new
+     *              Lua script require system if performance is a concern.
+     * Version 12 - 'http.startImmediately' was added to control whether the
+     *              HTTP server should start immediately.
+     * Version 13 - 'game.useUniquePacketKey' was added to control whether the
+     *              encryption key used for packets is a constant or randomly generated.
+     * Version 14 - 'gameOptions.unlockAllOpenStatesOnLogin' controls optional feature unlocks.
+     */
     private static int version() {
-        return 13;
+        return 14;
     }
 
+    /**
+     * Attempts to update the server's existing configuration.
+     */
     public static void updateConfig() {
-        try {
+        try { // Check if the server is using a legacy config.
             var configObject = JsonUtils.loadToClass(Grasscutter.configFile.toPath(), JsonObject.class);
             if (!configObject.has("version")) {
                 Grasscutter.getLogger().info("Updating legacy config...");
@@ -31,7 +59,9 @@ public class ConfigContainer {
         if (existing == latest)
             return;
 
+        // Create a new configuration instance.
         var updated = new ConfigContainer();
+        // Update all configuration fields.
         var fields = ConfigContainer.class.getDeclaredFields();
         Arrays.stream(fields).forEach(field -> {
             try {
@@ -41,7 +71,7 @@ public class ConfigContainer {
             }
         }); updated.version = version();
 
-        try {
+        try { // Save configuration and reload.
             Grasscutter.saveConfig(updated);
             Grasscutter.loadConfig();
         } catch (Exception exception) {
@@ -55,12 +85,60 @@ public class ConfigContainer {
     public Account account = new Account();
     public Server server = new Server();
 
+    // DO NOT. TOUCH. THE VERSION NUMBER.
     public int version = version();
 
+    /** Uses a machine-local resource checkout when one is configured. */
+    public void applyResourceDirectoryOverride(String resourceDirectory) {
+        if (resourceDirectory != null && !resourceDirectory.isBlank()) {
+            folderStructure.resources = resourceDirectory.trim();
+        }
+    }
+
+    /** Points both datastores at the MongoDB service used by the runtime. */
+    public void applyDatabaseUriOverride(String databaseUri) {
+        if (databaseUri != null && !databaseUri.isBlank()) {
+            var uri = databaseUri.trim();
+            databaseInfo.server.connectionUri = uri;
+            databaseInfo.game.connectionUri = uri;
+        }
+    }
+
+    /** Advertises an address reachable by clients outside the container. */
+    public void applyPublicAddressOverride(String publicAddress) {
+        if (publicAddress != null && !publicAddress.isBlank()) {
+            var address = publicAddress.trim();
+            server.http.accessAddress = address;
+            server.game.accessAddress = address;
+        }
+    }
+
+    /* Option containers. */
 
     public static class Database {
         public DataStore server = new DataStore();
         public DataStore game = new DataStore();
+        public AsyncWrites asyncWrites = new AsyncWrites();
+
+        public static class AsyncWrites {
+            public Pool defaults = new Pool(2, 1024);
+            public Pool accounts = new Pool(1, 256);
+            public Pool items = new Pool(2, 2048);
+            public Pool groups = new Pool(1, 1024);
+            public int shutdownTimeoutSeconds = 30;
+        }
+
+        public static class Pool {
+            public int threads;
+            public int capacity;
+
+            public Pool() { this(1, 1024); }
+
+            public Pool(int threads, int capacity) {
+                this.threads = threads;
+                this.capacity = capacity;
+            }
+        }
 
         public static class DataStore {
             public String connectionUri = "mongodb://localhost:27017";
@@ -76,6 +154,8 @@ public class ConfigContainer {
         public String plugins = "./plugins/";
         public String cache = "./cache/";
 
+        // UNUSED (potentially added later?)
+        // public String dumps = "./dumps/";
     }
 
     public static class Server {
@@ -84,6 +164,10 @@ public class ConfigContainer {
         public ServerRunMode runMode = ServerRunMode.HYBRID;
         public boolean logCommands = false;
 
+        /**
+         * If enabled, the 'require' Lua function will load the script's compiled varient into the context. (faster; doesn't work as well)
+         * If disabled, all 'require' calls will be replaced with the referenced script's source. (slower; works better)
+         */
         public boolean fastRequire = true;
 
         public HTTP http = new HTTP();
@@ -91,6 +175,28 @@ public class ConfigContainer {
 
         public Dispatch dispatch = new Dispatch();
         public DebugMode debugMode = new DebugMode();
+        public GM gm = new GM();
+    }
+
+    /*
+     * The web GM console. Mounted on the dispatch HTTP server under /gm, so it inherits that
+     * server's bind address and does not open a second port of its own -- a separate port buys no
+     * isolation on one machine, and the console's own guard is the token below.
+     *
+     * The shipped default is empty, which refuses every request: a server that has never been told
+     * a token has not consented to a remote command line, and /gm answers nothing until one is set.
+     */
+    public static class GM {
+        /** Secret required by every /gm route. Empty disables the console entirely (403). */
+        public String accessToken = "";
+
+        /**
+         * Binds the console to the loopback interface only, so that only the machine running the
+         * server can reach it. Off by default to match the dispatch server, which LAN players reach
+         * over 0.0.0.0 -- turn this on when the token is the only thing standing between /gm and the
+         * internet.
+         */
+        public boolean loopbackOnly = false;
     }
 
     public static class Language {
@@ -103,17 +209,22 @@ public class ConfigContainer {
         public boolean autoCreate = false;
         public boolean EXPERIMENTAL_RealPassword = false;
         public String[] defaultPermissions = {};
+        public String playerEmail = "grasscutter.io"; // shown in-game; upstream 402226788
         public int maxPlayer = -1;
     }
 
+    /* Server options. */
 
     public static class HTTP {
+        /* This starts the HTTP server before the game server. */
         public boolean startImmediately = false;
 
         public String bindAddress = "0.0.0.0";
         public int bindPort = 8088;
 
+        /* This is the address used in URLs. */
         public String accessAddress = "127.0.0.1";
+        /* This is the port used in URLs. */
         public int accessPort = 0;
 
         public Encryption encryption = new Encryption();
@@ -125,22 +236,39 @@ public class ConfigContainer {
         public String bindAddress = "0.0.0.0";
         public int bindPort = 22101;
 
+        /* This is the address used in the default region. */
         public String accessAddress = "127.0.0.1";
+        /* This is the port used in the default region. */
         public int accessPort = 0;
 
+        /* Enabling this will generate a unique packet encryption key for each player. */
         public boolean useUniquePacketKey = true;
 
         public boolean useXorEncryption = true;
 
+        /* Entities within a certain range will be loaded for the player */
         public int loadEntitiesForPlayerRange = 300;
+        /* Start in 'unstable-quests', Lua scripts will be enabled by default. */
         public boolean enableScriptInBigWorld = true;
         public boolean enableConsole = true;
 
+        /*
+         * How often the world is ticked, in milliseconds.
+         *
+         * This is the resolution of everything the server drives itself: region triggers, challenge
+         * and domain timers, respawns, script waits. At 1000 a domain timer can be a whole second
+         * out and walking into a trigger volume takes up to a second to register. Lower is closer
+         * to the real thing; the tick is cheap, but every scene with players in it runs on it.
+         */
         public int tickRateMs = 200;
 
+        /* Kcp internal work interval (milliseconds) */
         public int kcpInterval = 20;
+        /* Controls whether packets should be logged in console or not */
         public ServerDebugMode logPackets = ServerDebugMode.NONE;
+        /* Show packet payload in console or no (in any case the payload is shown in encrypted view) */
         public boolean isShowPacketPayload = false;
+        /* Show annoying loop packets or no */
         public boolean isShowLoopPackets = false;
 
         public boolean cacheSceneEntitiesEveryRun = false;
@@ -159,36 +287,52 @@ public class ConfigContainer {
         };
     }
 
+    /* Data containers. */
 
     public static class Dispatch {
+        /* An array of servers. */
         public List<Region> regions = List.of();
 
+        /* The URL used to make HTTP requests to the dispatch server. */
         public String dispatchUrl = "ws://127.0.0.1:1111";
+        /* A unique key used for encryption. */
         public byte[] encryptionKey = Crypto.createSessionKey(32);
+        /* A unique key used for authentication. */
         public String dispatchKey = Utils.base64Encode(
             Crypto.createSessionKey(32));
 
         public String defaultName = "Grasscutter";
 
+        /* Controls whether http requests should be logged in console or not */
         public ServerDebugMode logRequests = ServerDebugMode.NONE;
     }
 
+    /* Debug options container, used when jar launch argument is -debug | -debugall and override default values
+     *  (see StartupArguments.enableDebug) */
     public static class DebugMode {
+        /* Log level of the main server code (works only with -debug arg) */
         public Level serverLoggerLevel = Level.DEBUG;
 
+        /* Log level of the third-party services (works only with -debug arg):
+           javalin, quartz, reflections, jetty, mongodb.driver */
         public Level servicesLoggersLevel = Level.INFO;
 
+        /* Controls whether packets should be logged in console or not */
         public ServerDebugMode logPackets = ServerDebugMode.ALL;
 
+        /* Show packet payload in console or no (in any case the payload is shown in encrypted view) */
         public boolean isShowPacketPayload = false;
 
+        /* Show annoying loop packets or no */
         public boolean isShowLoopPackets = false;
 
+        /* Controls whether http requests should be logged in console or not */
         public ServerDebugMode logRequests = ServerDebugMode.ALL;
     }
 
     public static class Encryption {
         public boolean useEncryption = false;
+        /* Should 'https' be appended to URLs? */
         public boolean useInRouting = false;
         public String keystore = "./keystore.p12";
         public String keystorePassword = "123456";
@@ -203,56 +347,127 @@ public class ConfigContainer {
         }
     }
 
+    /** Local rolling schedule from the reference server; not an official version calendar. */
+    public static class ArtifactTransmuterOptions {
+        public int scheduleId = 700;
+        public long cycleDurationSeconds = 3 * 24 * 3600;
+    }
+
     public static class GameOptions {
         public InventoryLimits inventoryLimits = new InventoryLimits();
         public AvatarLimits avatarLimits = new AvatarLimits();
-        public int sceneEntityLimit = 1000;
+        public int sceneEntityLimit = 1000; // Unenforced. TODO: Implement.
 
+        /**
+         * Caps entity loading to 500m around the player, in both the group grid and the spawn
+         * blocks.
+         *
+         * <p>Without it a coarse grid cell - some are 1000m wide - hands back everything it holds,
+         * so walking into a new block can burst thousands of distant entities at the client in one
+         * scene sync. That is the shape of the (1,1,2) disconnect. Turn it off to get the stock
+         * behaviour back.
+         */
         public boolean isPreventEntityError = true;
 
         public boolean watchGachaConfig = false;
-        public boolean enableShopItems = false;
+        public boolean enableShopItems = true;
+        /** Explicit sandbox option; normal progression uses resource prerequisites. */
+        public boolean unlockAllOpenStatesOnLogin = false;
+
         public ArtifactShopOptions artifactShop = new ArtifactShopOptions();
+        public ArtifactTransmuterOptions artifactTransmuter = new ArtifactTransmuterOptions();
         public boolean staminaUsage = true;
         public boolean energyUsage = true;
         public boolean fishhookTeleport = true;
         public boolean trialCostumes = false;
 
+        /** Cutscene played once, the first time an account reaches a scene. 0 disables it. */
         public int firstLoginCutscene = 0;
 
+        /**
+         * Stops the server sending any cutscene at all - the login one and the ones scene scripts
+         * ask for alike. The /cutscene command still works, since that is asked for explicitly.
+         *
+         * <p>The client also plays cutscenes off its own quest state, which no server setting can
+         * reach. This only guarantees none of them came from here.
+         */
         public boolean disableCutscenes = false;
 
+        /**
+         * Marks every main quest finished on the client at login, as {@code /quest forcefinish all}
+         * does by hand.
+         *
+         * <p>The client decides on its own to replay the opening cutscene while it believes the
+         * prologue is unplayed, and no cutscene setting reaches that - the only lever the server has
+         * is telling it the quests are done. It also opens quest-gated region barriers, so this is
+         * the sandbox answer rather than the faithful one.
+         */
         public boolean forceFinishMainQuestsOnLogin = false;
 
+        /**
+         * Lists every official 5-star artifact piece in a shop. Buying one rolls it the way an
+         * artifact domain would - a main stat out of the slot's real pool and substats out of the
+         * excel affix table - only with the odds leaning towards crit and damage.
+         */
         public static class ArtifactShopOptions {
             public boolean enabled = true;
 
+            /**
+             * Where the pieces are listed. 1004 is the general goods store - Blanche's Second Life,
+             * in Mondstadt - which is where this server already keeps its custom goods. 1001 is
+             * Paimon's Bargains, reachable from the shop menu without walking anywhere.
+             */
             public int shopId = 1004;
 
             public int costMora = 20000;
             public int costPrimogems = 0;
+            /** An item to charge on top of the currencies above, e.g. 220007 for Sanctifying Unction. */
             public int costItemId = 0;
             public int costItemCount = 0;
+            /** How many of each piece one player may buy. 0 for unlimited. */
             public int buyLimit = 0;
 
+            /** The upgrade level the piece arrives at, 0 to 20. 20 is a fully levelled artifact. */
             public int artifactLevel = 20;
+
+            /** Weight multiplier for CRIT Rate and CRIT DMG. 1 rolls them as the game does. */
+            public double critWeight = 8;
+            /** Weight multiplier for ATK%, Elemental Mastery and the DMG bonuses. */
+            public double damageWeight = 3;
+            /**
+             * How hard each stat leans towards the top of its four possible values. 0 picks between
+             * them evenly, the way the game does.
+             */
+            public double highRollBias = 3;
         }
 
         public NewAccountIntro newAccountIntro = new NewAccountIntro();
 
+        /**
+         * Hands a brand new account to the client's own character creation - the twin stars, the
+         * fight, and the choice of Traveler - instead of silently making one Lumine.
+         *
+         * <p>Off by default because two of the three packets in that handshake have no known 7.0
+         * CmdId. They are both sent EMPTY, so only the numbers are missing: fill them in below and
+         * the flow completes. At 0 they are not sent at all, which is still worth trying first -
+         * the client may open creation on its own once the server stops pre-empting it.
+         */
         public static class NewAccountIntro {
             public boolean enabled = false;
             public int doSetPlayerBornDataNotify = 0;
             public int setPlayerBornDataRsp = 0;
 
+            /** Seconds to wait for creation before making the Traveler anyway. 0 waits forever. */
             public int fallbackSeconds = 15;
-            public boolean meetPaimon = true;
         }
 
         @SerializedName(value = "questing", alternate = "questOptions")
         public Questing questing = new Questing();
         public ResinOptions resinOptions = new ResinOptions();
         public Rates rates = new Rates();
+        public DungeonRewardOptions dungeonRewards = new DungeonRewardOptions();
+        public StatueRewardOptions statueRewards = new StatueRewardOptions();
+        public StatueRecoveryOptions statueRecovery = new StatueRecoveryOptions();
         public TowerOptions tower = new TowerOptions();
 
         public HandbookOptions handbook = new HandbookOptions();
@@ -278,42 +493,122 @@ public class ConfigContainer {
             public float leyLines = 1.0f;
         }
 
+        public static class DungeonRewardOptions {
+            /** Use the audited optional reference distributions before the ordinary reward route. */
+            public boolean referenceDropTables = false;
+            /** Positive integers; 1 preserves the original material quantities. */
+            public int talentMaterialMultiplier = 1;
+            public int weaponMaterialMultiplier = 1;
+            /** Optional reference bonus: 6-12 essence and 7-10 unction per relic claim. */
+            public boolean relicEnhancementBonus = false;
+        }
+
+        public static class StatueRewardOptions {
+            /** Opt in to AstaPS's per-city reward multipliers. Costs and stamina stay in resources. */
+            public boolean referenceMultipliers = false;
+            public boolean evenlyDistribute = true;
+            /** City ID -> item ID -> positive integer multiplier; 1 retains the original level row. */
+            public Map<Integer, Map<Integer, Integer>> cityItemMultipliers = new LinkedHashMap<>();
+        }
+
+        public static class StatueRecoveryOptions {
+            public boolean enabled = true;
+            /** Optional reference policy: heal without a spring budget and display a full pool. */
+            public boolean freeHealing = false;
+            /** Reference proximity radius; client region notifications are not required. */
+            public double radius = 15.0;
+        }
+
+        /** Spiral Abyss. */
         public static class TowerOptions {
+            /**
+             * Which rotation to serve, or 0 to rotate on the 1st and the 16th like the game does.
+             *
+             * <p>Only rotations this server can actually build are ever chosen: a rotation whose
+             * floors point at dungeon scenes with no group scripts would open onto empty rooms, so
+             * those are skipped. Setting an id here serves it whether or not it passes that check.
+             */
             public int scheduleId = 0;
 
+            /**
+             * Cycle through rotations on the 1st and the 16th instead of always serving the newest.
+             *
+             * <p>Off by default: the newest rotation this server can build is the closest it gets to
+             * the live game, and rotating only ever moves backwards from it.
+             */
             public boolean rotate = false;
 
+            /** How many of the newest playable rotations to cycle through. 0 uses every one. */
             public int rotationPool = 12;
 
+            /** Hand floors 1-8 over already cleared. Off plays the corridor for real. */
             public boolean skipEntranceFloors = true;
         }
 
         public static class ResinOptions {
             public boolean resinUsage = false;
+            /* Increased to 200 in version 4.8 */
             public int cap = 200;
             public int rechargeTime = 480;
         }
 
         public static class Questing {
-            public boolean enabled = false;
+            /* Should questing behavior be used?
+             *
+             * On by default: with it off, PacketQuestListNotify and PacketFinishedParentQuestNotify
+             * drop every quest that isn't already FINISHED, and a brand-new account has no saved
+             * quest state at all -- so the client's quest log opens empty and the beginner chain
+             * (main quest 351, sub 35104, accept cond QUEST_COND_NONE) never appears. enableQuests()
+             * accepts it on login, and the quest then drives the opening Paimon talk, gliding and
+             * stamina unlocks, and the first statue.
+             *
+             * Flipping it on for an account that only ever played with it off is safe: it has no
+             * unfinished sub-quests stored, so there is nothing for the client to replay. The
+             * cutscene-replay bug is the other direction -- off after on, on an account that has
+             * saved progress. */
+            public boolean enabled = true;
         }
 
         public static class WatermarkOptions {
-            public boolean enabled = false;
+            /* Replace the client's beta watermark text for everyone on this server. */
+            public boolean enabled = true;
+            /* Text to show. Capped at 254 bytes by the payload format; longer values are ignored. */
             public String text = "CapyGC";
+            /* Colour as hex (#RRGGBB or #RGB). Leave blank to keep the client's default white. */
             public String color = "#FFFFFF";
+            /* Set to fade from "color" to this one across the text. Blank means a flat colour.
+             * A gradient costs ~24 bytes per character, so it fits roughly 10 characters. */
             public String gradientTo = "#6032a8";
+            /* CmdId to send the wind seed notify under. 0 uses PacketOpcodes.WindSeedType1Notify,
+             * which the 7.1 dump gives as 29056. Set to -1 to send nothing at all.
+             *
+             * If the client ever starts crashing a second or two after login, set this to -1 first:
+             * this is the one packet whose payload the client EXECUTES as Lua, so a payload it does
+             * not accept takes the game down instead of being ignored. It did exactly that once,
+             * when area_notify was sent with its two uint32s left at zero. */
             public int cmdId = 0;
+            /* Protobuf field number the Lua payload is written to, flat at the top level.
+             * 0 uses the built-in default (5, which is `payload` on 7.1's message). */
             public int payloadField = 0;
+            /* Try several candidates in one login instead of one per restart. Each entry is
+             * "cmdId:payloadField"; the watermark is sent once under each. The client ignores a
+             * CmdId it does not know, so the wrong ones are inert - if the text appears, bisect
+             * this list to find which one landed. Empty means just use cmdId/payloadField above.
+             * Never put 4026 or 3713 in here: those are PlayerLoginRsp and GetPlayerTokenRsp, and
+             * a Lua payload sent under them breaks login rather than the watermark. */
+            public String[] sweep = {};
         }
 
         public static class BirthdayMailOptions {
+            /* Should players receive a mail with a gift on their in-game birthday? */
             public boolean enabled = true;
+            /* How many days the birthday mail stays claimable before it expires. */
             public int expireDays = 7;
+            /* The items attached to the birthday mail. Defaults to Mora and Primogems. */
             public GiftItem[] gifts =
                     new GiftItem[] {
-                        new GiftItem(202, 10000000),
-                        new GiftItem(201, 600000)
+                        new GiftItem(202, 10000000), // Mora
+                        new GiftItem(201, 600000) // Primogem
                     };
 
             public static class GiftItem {
@@ -339,17 +634,25 @@ public class ConfigContainer {
             public Server server = new Server();
 
             public static class Limits {
+                /* Are rate limits checked? */
                 public boolean enabled = false;
+                /* The time for limits to expire. */
                 public int interval = 3;
 
+                /* The maximum amount of normal requests. */
                 public int maxRequests = 10;
+                /* The maximum amount of entities to be spawned in one request. */
                 public int maxEntities = 25;
             }
 
             public static class Server {
+                /* Are the server settings sent to the handbook? */
                 public boolean enforced = false;
+                /* The default server address for the handbook's authentication. */
                 public String address = "127.0.0.1";
+                /* The default server port for the handbook's authentication. */
                 public int port = 443;
+                /* Should the defaults be enforced? */
                 public boolean canChange = true;
             }
         }
@@ -369,11 +672,11 @@ public class ConfigContainer {
 
     public static class JoinOptions {
         public int[] welcomeEmotes = {2007, 1002, 4010};
-        public String welcomeMessage = "Welcome to LunaGC {version}";
+        public String welcomeMessage = "Welcome to LunaGC 6.6.0";
         public JoinOptions.Mail welcomeMail = new JoinOptions.Mail();
 
         public static class Mail {
-            public String title = "Welcome to LunaGC {version}";
+            public String title = "Welcome to LunaGC 6.6.0";
             public String content = """
                     Hi there!\r\nWelcome to LunaGC!
                     """;
@@ -398,6 +701,7 @@ public class ConfigContainer {
         public String errorFile = "./404.html";
     }
 
+    /* Objects. */
 
     @NoArgsConstructor
     public static class Region {
@@ -405,6 +709,9 @@ public class ConfigContainer {
         public String Title = "Grasscutter";
         public String Ip = "127.0.0.1";
         public int Port = 22102;
+        // RegionInfo.game_biz (proto field 36, new in 7.0). The CN SDK fails region
+        // dispatch with "GameBiz==Null" (error 5000) when this is empty.
+        public String GameBiz = "hk4e_cn";
 
         public Region(
             String name, String title,

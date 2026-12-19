@@ -75,6 +75,8 @@ jobs:
         Automatic build of \`$BRANCH\` at $SHA.
 
         Download: [\`$JAR_NAME.jar\`](https://github.com/$REPO/releases/latest/download/$JAR_NAME.jar)
+
+        Resources are not bundled - clone the LunaGC repository with its \`resources/\` submodule and Git LFS, or put a populated \`resources/\` directory next to the jar.
         EOF
         gh release delete latest --yes --cleanup-tag || true
         gh release create latest "$JAR_PATH" \

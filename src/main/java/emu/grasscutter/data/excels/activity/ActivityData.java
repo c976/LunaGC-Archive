@@ -12,10 +12,12 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ActivityData extends GameResource {
     int activityId;
+    long nameTextMapHash;
     String activityType;
     List<Integer> condGroupId;
     List<Integer> watcherId;
     List<ActivityWatcherData> watcherDataList;
+    List<Integer> activityCoinIdList = List.of();
 
     @Override
     public int getId() {
@@ -24,14 +26,12 @@ public class ActivityData extends GameResource {
 
     @Override
     public void onLoad() {
-        if (watcherId == null) {
-            this.watcherDataList = List.of();
-            return;
-        }
         this.watcherDataList =
-                watcherId.stream()
-                        .map(item -> GameData.getActivityWatcherDataMap().get(item.intValue()))
-                        .filter(Objects::nonNull)
-                        .toList();
+                (watcherId == null ? List.<Integer>of() : watcherId)
+                        .stream()
+                                .filter(Objects::nonNull)
+                                .map(item -> GameData.getActivityWatcherDataMap().get(item.intValue()))
+                                .filter(Objects::nonNull)
+                                .toList();
     }
 }

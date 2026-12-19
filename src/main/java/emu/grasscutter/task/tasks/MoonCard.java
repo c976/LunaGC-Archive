@@ -4,7 +4,8 @@ import emu.grasscutter.Grasscutter;
 import emu.grasscutter.task.*;
 import org.quartz.*;
 
-@Task(taskName = "MoonCard", taskCronExpression = "0 0 0 * * ?", triggerName = "MoonCardTrigger")
+@Task(taskName = "MoonCard", taskCronExpression = "0 0 * * * ?", triggerName = "MoonCardTrigger")
+// Hourly idempotent check; Player uses the 04:00 Asia/Shanghai day boundary.
 public final class MoonCard extends TaskHandler {
 
     @Override

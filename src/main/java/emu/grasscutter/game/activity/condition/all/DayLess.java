@@ -10,6 +10,17 @@ public class DayLess extends ActivityConditionBaseHandler {
     @Override
     public boolean execute(
             PlayerActivityData activityData, ActivityConfigItem activityConfig, int... params) {
-        return true;
+        return executeAt(activityData, activityConfig, System.currentTimeMillis(), params);
+    }
+
+    @Override
+    public boolean executeAt(
+            PlayerActivityData activityData,
+            ActivityConfigItem activityConfig,
+            long now,
+            int... params) {
+        if (params == null || params.length == 0 || params[0] < 1) return false;
+        long day = ActivityDayCalendar.dayIndex(activityConfig, now);
+        return day > 0 && day < params[0];
     }
 }

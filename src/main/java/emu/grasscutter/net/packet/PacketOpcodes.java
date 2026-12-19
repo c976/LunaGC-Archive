@@ -2,8 +2,20 @@ package emu.grasscutter.net.packet;
 
 import java.util.HashSet;
 
+/** 7.1 CmdIds from the upstream protocol table. Negative values are unresolved messages. */
 public final class PacketOpcodes {
     public static final int NONE = 0;
+    // Verified 7.1 artifact transmuter packet getters; retain the opaque aliases below.
+    public static final int ReliquaryOfferExtractReq = 1781;
+    public static final int ReliquaryOfferExtractRsp = 24;
+    public static final int ReliquaryOfferDefineReq = 22095;
+    public static final int ReliquaryOfferDefineRsp = 3259;
+    public static final int ReliquaryOfferDataNotify = 24434;
+    public static final int ReliquaryOfferCompanionNotify = 228;
+    public static final int ReliquaryDustReq = 9185;
+    public static final int ReliquaryDustRsp = 9807;
+    public static final int ReliquaryDustSelectReq = 28022;
+    public static final int ReliquaryDustSelectRsp = 4210;
     public static final int GetPlayerTokenReq = 23252;
     public static final int GetPlayerTokenRsp = 3713;
     public static final int PingReq = 20324;
@@ -28,6 +40,8 @@ public final class PacketOpcodes {
     public static final int CombatInvocationsNotify = 6930;
     public static final int SceneTeamUpdateNotify = 29245;
     public static final int AvatarDataNotify = 27799;
+    // Native type 46070 (HPHDHDJHCGO); purpose alias for selection-cache initialization.
+    public static final int AvatarSelectionDataNotify = 21136;
     public static final int PlayerDataNotify = 3272;
     public static final int SceneEntityAppearNotify = 27685;
     public static final int SceneEntityDisappearNotify = 6253;
@@ -107,7 +121,7 @@ public final class PacketOpcodes {
     public static final int TeamHexenzirkelChangeNotify = -6;
     public static final int AvatarDieAnimationEndReq = 29784;
     public static final int AvatarDieAnimationEndRsp = 26739;
-    public static final int PersonalSceneJumpReq = 13;
+    public static final int PersonalSceneJumpReq = 13; // client EJKBEPMLFBH getter 0x14bcffb60
     public static final int VehicleStaminaNotify = 22099;
     public static final int ServerBuffChangeNotify = 20465;
     public static final int VehicleInteractReq = 22285;
@@ -116,7 +130,7 @@ public final class PacketOpcodes {
     public static final int PlayerPropChangeReasonNotify = 20925;
     public static final int PlayerPropNotify = 21436;
     public static final int AchievementAllDataNotify = 24317;
-    public static final int GetActivityInfoReq = -8;
+    public static final int GetActivityInfoReq = 186;
     public static final int GetActivityInfoRsp = 1056;
     public static final int ChangeGameTimeReq = 847;
     public static final int ChangeGameTimeRsp = 6474;
@@ -165,7 +179,9 @@ public final class PacketOpcodes {
     public static final int DoGachaReq = 26017;
     public static final int DoGachaRsp = 21670;
     public static final int UnlockNameCardNotify = 3626;
-    public static final int GetAllUnlockNameCardReq = -14;
+    public static final int GetAllUnlockNameCardReq = 5683;
+    public static final int GetAllUnlockProfileDataReq = 4179;
+    public static final int GetAllUnlockProfileDataRsp = 22477;
     public static final int GetAllUnlockNameCardRsp = 4400;
     public static final int SetNameCardReq = 2661;
     public static final int SetNameCardRsp = 20885;
@@ -244,13 +260,13 @@ public final class PacketOpcodes {
     public static final int SetUpLunchBoxWidgetReq = 23773;
     public static final int SetUpLunchBoxWidgetRsp = 29400;
     public static final int WidgetDoBagReq = 27964;
-    public static final int WidgetDoBagRsp = -26;
+    public static final int WidgetDoBagRsp = 21894;
     public static final int WidgetCoolDownNotify = 3761;
     public static final int AllWidgetDataNotify = 599;
     public static final int WidgetGadgetDataNotify = 1325;
-    public static final int DoSetPlayerBornDataNotify = 22899;
+    public static final int DoSetPlayerBornDataNotify = -27;
     public static final int SetPlayerBornDataReq = 26105;
-    public static final int SetPlayerBornDataRsp = 4385;
+    public static final int SetPlayerBornDataRsp = -28;
     public static final int ScenePlayerLocationNotify = 26016;
     public static final int WorldPlayerLocationNotify = 7988;
     public static final int SetPlayerPropReq = 26049;
@@ -279,7 +295,7 @@ public final class PacketOpcodes {
     public static final int EnterTransPointRegionNotify = -35;
     public static final int ExitTransPointRegionNotify = -36;
     public static final int CombineFormulaDataNotify = 9365;
-    public static final int VehiclePhlogistonPointsNotify = -37;
+    public static final int VehiclePhlogistonPointsNotify = 7926; // Legacy name for VehiclePhlogistonNotify.
     public static final int EntityAnimatorPairValueInfoNotify = -38;
     public static final int WeaponAwakenReq = 4226;
     public static final int WeaponAwakenRsp = 23006;
@@ -295,7 +311,7 @@ public final class PacketOpcodes {
     public static final int WorldChestOpenNotify = 28616;
     public static final int ForgeFormulaDataNotify = 28203;
     public static final int ForgeStartReq = 21223;
-    public static final int ForgeStartRsp = -42;
+    public static final int ForgeStartRsp = 7643; // 7.1 native type 33210, forge-start event 0x247.
     public static final int BlossomBriefInfoNotify = -43;
     public static final int GetShopReqNew = -44;
     public static final int GetShopRspNew = -45;
@@ -316,7 +332,7 @@ public final class PacketOpcodes {
     public static final int PlayerCompoundMaterialRsp = 28111;
     public static final int CompoundDataNotify = 4170;
     public static final int CoopDataNotify = 25775;
-    public static final int DelTeamEntityNotify = -47;
+    public static final int DelTeamEntityNotify = 2050;
     public static final int UpdateAbilityCreatedMovingPlatformNotify = 9036;
     public static final int EnterTrialAvatarActivityDungeonRsp = -48;
     public static final int EvtAvatarEnterFocusNotify = 8782;
@@ -325,7 +341,10 @@ public final class PacketOpcodes {
     public static final int ForgeDataNotify = 22647;
     public static final int ForgeGetQueueDataRsp = 6800;
     public static final int ForgeQueueDataNotify = 8557;
-    public static final int FurnitureMakeStartRsp = -50;
+    // Native 7.1 slot response 30904 dispatches furniture refresh reason 1; UI role awaits live validation.
+    public static final int FurnitureMakeStartRsp = 21056;
+    public static final int FurnitureMakeStartBatchReq = 871;
+    public static final int FurnitureMakeStartBatchRsp = 9832;
     public static final int GetAuthkeyReq = 23630;
     public static final int GetAuthkeyRsp = 9681;
     public static final int GetCompoundDataReq = -51;
@@ -333,7 +352,7 @@ public final class PacketOpcodes {
     public static final int GivingRecordNotify = 3314;
     public static final int GmTalkRsp = 3904;
     public static final int ExecuteGadgetLuaReq = 26835;
-    public static final int ExecuteGadgetLuaRsp = -52;
+    public static final int ExecuteGadgetLuaRsp = 302;
     public static final int LevelupCityReq = 8352;
     public static final int LevelupCityRsp = 26402;
     public static final int MassiveEntityElementOpBatchNotify = 28227;
@@ -373,12 +392,12 @@ public final class PacketOpcodes {
     public static final int TakeAchievementGoalRewardRsp = -66;
     public static final int TakeAchievementRewardReq = -67;
     public static final int TakeAchievementRewardRsp = -68;
-    public static final int TakeBattlePassMissionPointReq = -69;
+    public static final int TakeBattlePassMissionPointReq = 23648;
     public static final int TakeBattlePassRewardReq = 9892;
     public static final int TakeBattlePassRewardRsp = 2848;
     public static final int TakeFurnitureMakeReq = 4563;
     public static final int TakeFurnitureMakeRsp = 29002;
-    public static final int TakePlayerLevelRewardReq = -70;
+    public static final int TakePlayerLevelRewardReq = 7321;
     public static final int TakePlayerLevelRewardRsp = 4616;
     public static final int UnlockPersonalLineReq = -71;
     public static final int UnlockPersonalLineRsp = 28128;
@@ -440,7 +459,7 @@ public final class PacketOpcodes {
     public static final int DungeonDieOptionReq = 873;
     public static final int DungeonDieOptionRsp = 22925;
     public static final int DungeonEntryToBeExploreNotify = 26609;
-    public static final int DungeonRestartReq = -89;
+    public static final int DungeonRestartReq = 9381;
     public static final int DungeonRestartRsp = 25275;
     public static final int DungeonWayPointNotify = 1222;
     public static final int GetDailyDungeonEntryInfoReq = -90;
@@ -467,8 +486,8 @@ public final class PacketOpcodes {
     public static final int SetPlayerNameRsp = 20824;
     public static final int SetPlayerSignatureReq = 493;
     public static final int SetPlayerSignatureRsp = 23734;
-    public static final int SetPlayerHeadImageReq = -98;
-    public static final int SetPlayerHeadImageRsp = -99;
+    public static final int SetPlayerHeadImageReq = 6969;
+    public static final int SetPlayerHeadImageRsp = 1191;
     public static final int SetPlayerBirthdayReq = 27497;
     public static final int SetPlayerBirthdayRsp = 29394;
     public static final int AvatarExpeditionDataNotify = 4867;
@@ -485,7 +504,7 @@ public final class PacketOpcodes {
     public static final int GetFriendShowAvatarInfoRsp = 22730;
     public static final int FurnitureCurModuleArrangeCountNotify = 4138;
     public static final int CodexDataFullNotify = 3723;
-    public static final int GetAllMailNotify = -101;
+    public static final int GetAllMailNotify = 28960;
     public static final int PlayerApplyEnterMpResultNotify = 28155;
     public static final int PlayerApplyEnterMpNotify = 6425;
     public static final int PlayerApplyEnterMpReq = -102;
@@ -506,12 +525,12 @@ public final class PacketOpcodes {
     public static final int GetWorldMpInfoReq = -107;
     public static final int GetWorldMpInfoRsp = 9016;
     public static final int ResinChangeNotify = 8226;
-    public static final int GetMailItemReq = -108;
+    public static final int GetMailItemReq = 3404;
     public static final int GetMailItemRsp = 22901;
     public static final int MailChangeNotify = 23925;
-    public static final int ReadMailNotify = -109;
+    public static final int ReadMailNotify = 8592;
     public static final int ChangeMailStarNotify = 8766;
-    public static final int DelMailReq = -110;
+    public static final int DelMailReq = 3042;
     public static final int DelMailRsp = 28591;
     public static final int HitTreeNotify = 2874;
     public static final int TheaterLobbySceneJumpReq = -111;
@@ -522,7 +541,7 @@ public final class PacketOpcodes {
     public static final int GetRegionSearchReq = -113;
     public static final int RegionSearchNotify = 25227;
     public static final int GetFurnitureCurModuleArrangeCountReq = -114;
-    public static final int FurnitureMakeReq = -115;
+    public static final int FurnitureMakeReq = 20116;
     public static final int ChangeTeamNameReq = 27436;
     public static final int ChangeTeamNameRsp = 6702;
     public static final int WorldPlayerRTTNotify = 25508;
@@ -532,9 +551,9 @@ public final class PacketOpcodes {
     public static final int WorldPlayerInfoNotify = 2076;
     public static final int WeaponPromoteReq = 26071;
     public static final int WeaponPromoteRsp = 23948;
-    public static final int WeaponUpgradeReq = -117;
+    public static final int WeaponUpgradeReq = 21801;
     public static final int WeaponUpgradeRsp = 25465;
-    public static final int CalcWeaponUpgradeReturnItemsReq = -118;
+    public static final int CalcWeaponUpgradeReturnItemsReq = 7145;
     public static final int CalcWeaponUpgradeReturnItemsRsp = 5849;
     public static final int SetEquipLockStateReq = 8042;
     public static final int SetEquipLockStateRsp = 20595;
@@ -542,7 +561,7 @@ public final class PacketOpcodes {
     public static final int AvatarUpgradeRsp = 9873;
     public static final int QueryPathReq = 2328;
     public static final int QueryPathRsp = 2343;
-    public static final int UnlockTransPointReq = 9369;
+    public static final int UnlockTransPointReq = 9369; // client DMMJNICDOHM getter 0x14c898520
     public static final int UnlockTransPointRsp = -120;
     public static final int PlayerEnterChildMapLayerNotify = -121;
     public static final int PlayerEnterMapLayerNotify = -122;
@@ -595,7 +614,7 @@ public final class PacketOpcodes {
     public static final int CheckUgcUpdateRsp = 29580;
     public static final int ClientLockGameTimeNotify = -143;
     public static final int CloseCommonTipsNotify = -144;
-    public static final int CombineDataNotify = -145;
+    public static final int CombineDataNotify = 28314; // 7.1 native type 82833.
     public static final int CookDataNotify = 29512;
     public static final int CookRecipeDataNotify = 666;
     public static final int DeleteFriendNotify = -146;
@@ -607,7 +626,7 @@ public final class PacketOpcodes {
     public static final int EvtBulletMoveNotify = 8146;
     public static final int FireworksLaunchDataNotify = 26777;
     public static final int FireworksReformDataNotify = 8597;
-    public static final int ForgeGetQueueDataReq = -152;
+    public static final int ForgeGetQueueDataReq = 26968; // 7.1 forge-page request, native type 34384.
     public static final int ForgeQueueManipulateReq = 2573;
     public static final int ForgeQueueManipulateRsp = 22232;
     public static final int FurnitureMakeStartReq = 22221;
@@ -744,6 +763,7 @@ public final class PacketOpcodes {
     public static final int AssociateInferenceWordRsp = 27812;
     public static final int AsterLargeInfoNotify = 5937;
     public static final int AsterLittleInfoNotify = 20608;
+    public static final int AsterMiscInfoNotify = 24878;
     public static final int AsterMidCampInfoNotify = 9033;
     public static final int AsterMidInfoNotify = 7830;
     public static final int AsterProgressInfoNotify = 23543;
@@ -862,7 +882,7 @@ public final class PacketOpcodes {
     public static final int DataResVersionNotify = 29521;
     public static final int DeathZoneInfoNotify = 21541;
     public static final int DeathZoneObserveNotify = 26031;
-    public static final int DelScenePlayTeamEntityNotify = -209;
+    public static final int DelScenePlayTeamEntityNotify = 26830;
     public static final int DeshretObeliskChestInfoNotify = 29346;
     public static final int DigActivityMarkPointChangeNotify = 8255;
     public static final int DoRoguelikeDungeonCardGachaRsp = 24062;
@@ -1057,7 +1077,7 @@ public final class PacketOpcodes {
     public static final int GearActivityFinishPlayPictureRsp = 24010;
     public static final int GetActivityScheduleRsp = 22111;
     public static final int GetAllH5ActivityInfoRsp = 25724;
-    public static final int GetAllMailReq = -220;
+    public static final int GetAllMailReq = 5495;
     public static final int GetAllMailRsp = 29682;
     public static final int GetBattlePassProductReq = 29251;
     public static final int GetBattlePassProductRsp = 20122;
@@ -1221,8 +1241,10 @@ public final class PacketOpcodes {
     public static final int MpPlayGuestReplyInviteRsp = 2563;
     public static final int MpPlayGuestReplyNotify = 21009;
     public static final int MpPlayInviteResultNotify = 22704;
+    public static final int MpPlayOwnerCheckReq = 6899;
     public static final int MpPlayOwnerCheckRsp = 8829;
     public static final int MpPlayOwnerInviteNotify = 25124;
+    public static final int MpPlayOwnerStartInviteReq = 28718;
     public static final int MpPlayOwnerStartInviteRsp = 8056;
     public static final int MpPlayPrepareInterruptNotify = 7851;
     public static final int MpPlayPrepareNotify = 21654;
@@ -1253,6 +1275,12 @@ public final class PacketOpcodes {
     public static final int PlayerApplyEnterMpAfterMatchAgreedNotify = 3244;
     public static final int PlayerCancelMatchReq = 7618;
     public static final int PlayerCancelMatchRsp = 24288;
+    // Supplied 7.1 native getters and owner/guest dispatch; see docs/CRUCIBLE_PROTOCOL.md.
+    public static final int PlayerConfirmMatchReq = 3359;
+    public static final int PlayerConfirmMatchRsp = 2735;
+    public static final int PlayerGuestConfirmMatchReq = 21621;
+    public static final int PlayerGuestConfirmMatchRsp = 27953;
+    public static final int PlayerAllowEnterMpAfterAgreeMatchNotify = 24608;
     public static final int PlayerCompoundMaterialBoostRsp = 21535;
     public static final int PlayerDeathZoneNotify = -245;
     public static final int PlayerEyePointStateNotify = 4530;
@@ -1275,7 +1303,7 @@ public final class PacketOpcodes {
     public static final int PlayerOfferingRsp = 582;
     public static final int PlayerQuitFromMpNotify = 20318;
     public static final int PlayerRandomCookReq = 22279;
-    public static final int PlayerRechargeDataNotify = -247;
+    public static final int PlayerRechargeDataNotify = 9913;
     public static final int PlayerReportReq = 28427;
     public static final int PlayerReportRsp = 4177;
     public static final int PlayerRoutineDataNotify = 29465;
@@ -1337,6 +1365,8 @@ public final class PacketOpcodes {
     public static final int RoguelikeRuneRecordUpdateNotify = 7720;
     public static final int RoguelikeSelectAvatarAndEnterDungeonReq = 22085;
     public static final int SalesmanTakeRewardReq = 21130;
+    public static final int SalesmanDeliverItemReq = 988;
+    public static final int SalesmanDeliverItemRsp = 28807;
     public static final int SalesmanTakeRewardRsp = 29368;
     public static final int SalvageEscortSettleNotify = 28358;
     public static final int SalvagePreventSettleNotify = 22683;
@@ -1438,9 +1468,9 @@ public final class PacketOpcodes {
     public static final int TakeEffigyFirstPassRewardRsp = 26022;
     public static final int TakeHuntingOfferReq = -260;
     public static final int TakeHuntingOfferRsp = -261;
-    public static final int TakeInvestigationRewardReq = -262;
+    public static final int TakeInvestigationRewardReq = 8841;
     public static final int TakeInvestigationRewardRsp = 27528;
-    public static final int TakeInvestigationTargetRewardReq = -263;
+    public static final int TakeInvestigationTargetRewardReq = 2703;
     public static final int TakeInvestigationTargetRewardRsp = 22263;
     public static final int TakeMaterialDeleteReturnReq = 4228;
     public static final int TakeMaterialDeleteReturnRsp = -264;
@@ -1774,8 +1804,8 @@ public final class PacketOpcodes {
     public static final int _SeekerDetectorDataNotify = 20875;
     public static final int _SetFoodStarStateReq = 3838;
     public static final int _SetFoodStarStateRsp = 28754;
-    public static final int _SetPlayerHeadFrameReq = -301;
-    public static final int _SetPlayerHeadFrameRsp = -302;
+    public static final int _SetPlayerHeadFrameReq = 21517;
+    public static final int _SetPlayerHeadFrameRsp = 9314;
     public static final int _SetReliquaryStarStateReq = 5672;
     public static final int _SetReliquaryStarStateRsp = 7536;
     public static final int _SetWidgetQuickSlotListReq = 21516;
@@ -1852,7 +1882,7 @@ public final class PacketOpcodes {
     public static final int _WispCageTakeRewardRsp = -311;
     public static final int _WitchNicoleRoomInfoNotify = 21662;
     public static final int _WorldOwnerPlayerDataNotify = 3396;
-    public static final int _WorldWatcherAllDataNotify = -312;
+    public static final int _WorldWatcherAllDataNotify = 22528;
     public static final int _WorldWatcherInfoUpdateNotify = -313;
     public static final int ActivityClientPlayBeginReq = 25353;
     public static final int ActivityClientPlayBeginRsp = 8494;
@@ -2035,6 +2065,11 @@ public final class PacketOpcodes {
     public static final int MusicGameBookSettleRsp = 24067;
     public static final int MusicGameBookStartReq = 27235;
     public static final int MusicGameBookStartRsp = 29833;
+    public static final int MusicGameBookSaveSettingsReq = 25611;
+    public static final int MusicGameBookSaveSettingsRsp = 7502;
+    public static final int MusicGameBookSaveModsReq = 5759;
+    public static final int MusicGameBookSaveModsRsp = 238;
+    public static final int MusicGameThemeUnlockNotify = 22198;
     public static final int PenumbraAdventureFlightGearSettleNotify = 6586;
     public static final int PenumbraAdventureTargetShootingSettleNotify = 25042;
     public static final int PlayerApplyHomeCreateBlueprintResultNotify = 1738;
@@ -2069,8 +2104,8 @@ public final class PacketOpcodes {
     public static final int SeekerDetectorDataNotify = 20875;
     public static final int SetFoodStarStateReq = 3838;
     public static final int SetFoodStarStateRsp = 28754;
-    public static final int SetPlayerHeadFrameReq = -341;
-    public static final int SetPlayerHeadFrameRsp = -342;
+    public static final int SetPlayerHeadFrameReq = 21517;
+    public static final int SetPlayerHeadFrameRsp = 9314;
     public static final int SetReliquaryStarStateReq = 5672;
     public static final int SetReliquaryStarStateRsp = 7536;
     public static final int SetWidgetQuickSlotListReq = 21516;
@@ -2087,6 +2122,7 @@ public final class PacketOpcodes {
     public static final int StrangerChatReq = 29262;
     public static final int StrangerChatRsp = 4567;
     public static final int TakeAllForgeOutputRsp = 3416;
+    public static final int TakeAllForgeOutputReq = 28982; // 7.1 native empty type 74103.
     public static final int TakeBeyondBattlePassMissionPointReq = -344;
     public static final int TakeBeyondBattlePassMissionPointRsp = 6601;
     public static final int TakeBeyondBattlePassRewardReq = 27251;
@@ -2139,7 +2175,7 @@ public final class PacketOpcodes {
     public static final int WispCageTakeRewardRsp = -349;
     public static final int WitchNicoleRoomInfoNotify = 21662;
     public static final int WorldOwnerPlayerDataNotify = 3396;
-    public static final int WorldWatcherAllDataNotify = -350;
+    public static final int WorldWatcherAllDataNotify = 22528;
     public static final int WorldWatcherInfoUpdateNotify = -351;
     public static final int BonusActivityInfoReq = -352;
     public static final int FlowerLandReputationDataNotify = 24486;
@@ -2904,8 +2940,8 @@ public final class PacketOpcodes {
     public static final int TpsEquipChangeNotify = 21312;
     public static final int WearTpsEquipReq = 20756;
     public static final int WearTpsEquipRsp = 25902;
-    public static final int TpsRegionalPlaySupplyInfoNotify = 6579;
     public static final int TpsAmmunitionChangeNotify = 24371;
+    public static final int TpsRegionalPlaySupplyInfoNotify = 6579;
     public static final int PJJNBFBOGCN = 6936;
     public static final int PJKDLDPHGMA = 21650;
     public static final int PJMNDBADAOM = 26157;
@@ -3212,62 +3248,49 @@ public final class PacketOpcodes {
     public static final int _WeaponAwakenPointReq = 21891;
     public static final int _WeaponAwakenPointRsp = 4399;
 
+    // Names retained for local 7.0 handlers that have no verified 7.1 CmdId.
+    // Distinct negative values keep those handlers inactive without colliding with live packets.
+    public static final int AddCustomTeamReq = -100001;
+    public static final int AddCustomTeamRsp = -100002;
+    public static final int CustomTeamListNotify = -100003;
+    public static final int MusicGameCreateBeatmapReq = -100004;
+    public static final int MusicGameCreateBeatmapRsp = -100005;
+    public static final int MusicGameGetBeatmapReq = -100006;
+    public static final int MusicGameGetBeatmapRsp = -100007;
+    public static final int MusicGameSearchBeatmapReq = -100008;
+    public static final int MusicGameSearchBeatmapRsp = -100009;
+    public static final int MusicGameStartToPlayOthersBeatmapReq = -100010;
+    public static final int MusicGameStartToPlayOthersBeatmapRsp = -100011;
+    public static final int PathfindingPingNotify = -100012;
+    public static final int RemoveCustomTeamReq = -100013;
+    public static final int RemoveCustomTeamRsp = -100014;
+    public static final int ToTheMoonPingNotify = -100015;
+    public static final int Unk2700_ACILPONNGGK_ClientReq = -100016;
+    public static final int Unk2700_BEDLIGJANCJ_ClientReq = -100017;
+    public static final int Unk2700_FJEHHCPCBLG_ServerNotify = -100018;
+    public static final int Unk2700_JDMPECKFGIG_ServerNotify = -100019;
+    public static final int Unk2700_KIIOGMKFNNP_ServerRsp = -100020;
+    public static final int Unk2700_LOHBMOKOPLH_ServerNotify = -100021;
+    public static final int Unk2700_MEBFPBDNPGO_ServerNotify = -100022;
+    public static final int Unk2700_OGHMHELMBNN_ServerRsp = -100023;
+    public static final int UnnamedOpcode21870 = -100024;
+    public static final int UnnamedOpcode24410 = -100025;
+    public static final int UnnamedOpcode25136 = -100026;
+    public static final int UnnamedOpcode25248 = -100027;
+    public static final int UnnamedOpcode26079 = -100028;
+    public static final int UnnamedOpcode26587 = -100029;
+    public static final int UnnamedOpcode2819 = -100030;
+    public static final int UnnamedOpcode4599 = -100031;
+    public static final int UnnamedOpcode98 = -100032;
+    public static final int UnnamedOpcode9980 = -100033;
+    public static final int UseWidgetCreateGadgetRsp = 7173;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    public static final HashSet<Integer> BANNED_PACKETS = new HashSet<>() {
-        {
-            add(PacketOpcodes.WorldOwnerBlossomScheduleInfoNotify);
-            add(PacketOpcodes.SceneEntityDrownReq);
-            add(PacketOpcodes.SetEntityClientDataNotify);
-        }
-    };
+    public static final HashSet<Integer> BANNED_PACKETS =
+            new HashSet<>() {
+                {
+                    add(PacketOpcodes.WorldOwnerBlossomScheduleInfoNotify);
+                    add(PacketOpcodes.SceneEntityDrownReq);
+                    add(PacketOpcodes.SetEntityClientDataNotify);
+                }
+            };
 }

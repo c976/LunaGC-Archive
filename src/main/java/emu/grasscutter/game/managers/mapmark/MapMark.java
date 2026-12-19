@@ -1,6 +1,7 @@
 package emu.grasscutter.game.managers.mapmark;
 
 import dev.morphia.annotations.Entity;
+
 import emu.grasscutter.game.world.Position;
 import emu.grasscutter.net.proto.MapMarkFromTypeOuterClass.MapMarkFromType;
 import emu.grasscutter.net.proto.MapMarkPointOuterClass.MapMarkPoint;
@@ -15,8 +16,34 @@ public class MapMark {
     private int monsterId;
     private MapMarkFromType mapMarkFromType;
     private int questId;
+    private int trackingItemId;
 
-    @Deprecated
+    public int getTrackingItemId() {
+        return trackingItemId;
+    }
+
+    public static MapMark materialPoint(int sceneId, Position position, int itemId, String name) {
+        if (sceneId <= 0
+                || itemId <= 0
+                || position == null
+                || !Float.isFinite(position.getX())
+                || !Float.isFinite(position.getY())
+                || !Float.isFinite(position.getZ()))
+            throw new IllegalArgumentException("Invalid material map point");
+        var mark =
+                new MapMark(
+                        MapMarkPoint.newBuilder()
+                                .setSceneId(sceneId)
+                                .setName(name)
+                                .setPos(position.toProto())
+                                .setPointType(MapMarkPointType.MapMarkPointType_COLLECTION)
+                                .setFromType(MapMarkFromType.MapMarkFromType_NOE)
+                                .build());
+        mark.trackingItemId = itemId;
+        return mark;
+    }
+
+    @Deprecated // Morhpia
     public MapMark() {
         this.mapMarkPointType = MapMarkPointType.MapMarkPointType_MONSTER;
         this.mapMarkFromType = MapMarkFromType.MapMarkFromType_MONSTER;

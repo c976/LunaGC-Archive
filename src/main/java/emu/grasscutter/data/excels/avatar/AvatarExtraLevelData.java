@@ -1,44 +1,54 @@
 package emu.grasscutter.data.excels.avatar;
 
 import com.google.gson.annotations.SerializedName;
-import emu.grasscutter.Grasscutter;
-import emu.grasscutter.data.*;
+import emu.grasscutter.data.GameResource;
+import emu.grasscutter.data.ResourceType;
 import emu.grasscutter.data.common.ItemParamData;
-import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import lombok.Getter;
 
 @ResourceType(name = "AvatarExtraLevelExcelConfigData.json")
 @Getter
 public class AvatarExtraLevelData extends GameResource {
-    @SerializedName(value = "requireLevel", alternate = {"DEJBOJMHHJB"})
+    @SerializedName(
+            value = "requireLevel",
+            alternate = {"fromLevel", "DEJBOJMHHJB", "GGCNFKENPPB", "LFKJOBPEIKM"})
     private int requireLevel;
 
-    @SerializedName(value = "maxLevel", alternate = {"BBPEGJLEEEC"})
+    @SerializedName(
+            value = "maxLevel",
+            alternate = {"toLevel", "BBPEGJLEEEC", "LCBMNGNFOCE", "DKLMGPLCDGG"})
     private int maxLevel;
 
     private ItemParamData[] costItems;
+    private transient boolean valid;
 
     @Override
     public int getId() {
-        return this.requireLevel;
+        return requireLevel;
     }
 
     @Override
     public void onLoad() {
-        this.costItems =
-                this.costItems == null
-                        ? new ItemParamData[0]
-                        : Arrays.stream(this.costItems)
-                                .filter(item -> item.getId() > 0)
-                                .toArray(ItemParamData[]::new);
-
-        if (this.requireLevel <= 0 || this.maxLevel <= this.requireLevel) {
-            Grasscutter.getLogger()
-                    .warn(
-                            "AvatarExtraLevelExcelConfigData row has requireLevel {} and maxLevel {} - its"
-                                    + " level keys were probably renamed",
-                            this.requireLevel,
-                            this.maxLevel);
+        valid = false;
+        if (requireLevel < 90 || maxLevel <= requireLevel || costItems == null) return;
+        Map<Integer, Integer> costs = new LinkedHashMap<>();
+        for (var cost : costItems) {
+            if (cost == null) return;
+            if (cost.getId() == 0 && cost.getCount() == 0) continue;
+            if (cost.getId() <= 0 || cost.getCount() <= 0) return;
+            try {
+                costs.merge(cost.getId(), cost.getCount(), Math::addExact);
+            } catch (ArithmeticException overflow) {
+                return;
+            }
         }
+        if (costs.isEmpty()) return;
+        costItems =
+                costs.entrySet().stream()
+                        .map(entry -> new ItemParamData(entry.getKey(), entry.getValue()))
+                        .toArray(ItemParamData[]::new);
+        valid = true;
     }
 }

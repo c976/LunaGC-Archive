@@ -1,15 +1,19 @@
 package emu.grasscutter.data.excels;
 
 import com.google.gson.annotations.SerializedName;
+
 import emu.grasscutter.data.*;
 import emu.grasscutter.data.common.ItemUseData;
 import emu.grasscutter.game.home.SpecialFurnitureType;
 import emu.grasscutter.game.inventory.*;
 import emu.grasscutter.game.props.*;
 import emu.grasscutter.game.props.ItemUseAction.ItemUseAction;
+
 import it.unimi.dsi.fastutil.ints.*;
-import java.util.*;
+
 import lombok.Getter;
+
+import java.util.*;
 
 @ResourceType(
         name = {
@@ -21,12 +25,14 @@ import lombok.Getter;
         })
 @Getter
 public class ItemData extends GameResource {
+    // Main
     @Getter(onMethod_ = @Override)
     private int id;
 
     private int stackLimit = 1;
     private int maxUseCount;
     private int rankLevel;
+    private boolean dropable;
     private String effectName;
     private int rank;
     private int weight;
@@ -36,41 +42,64 @@ public class ItemData extends GameResource {
     private int[] destroyReturnMaterial;
     private int[] destroyReturnMaterialCount;
 
+    // Enums
     private ItemType itemType = ItemType.ITEM_NONE;
     private MaterialType materialType = MaterialType.MATERIAL_NONE;
     private EquipType equipType = EquipType.EQUIP_NONE;
     private String effectType;
     private String destroyRule;
 
+    // Food
     private String foodQuality;
+    private String foodEffect;
+    @SerializedName("PANBBKJOBOL") private String currentFoodEffect;
+    @SerializedName("KNOIOAPAFIH") private String legacyFoodEffect;
     private int[] satiationParams;
+    private int cdGroup;
+    private float cdTime;
 
+    public String getFoodEffect() {
+        return foodEffect != null ? foodEffect
+                : currentFoodEffect != null ? currentFoodEffect : legacyFoodEffect;
+    }
+
+    // Usable item
     private ItemUseTarget useTarget = ItemUseTarget.ITEM_USE_TARGET_NONE;
     private List<ItemUseData> itemUse;
     private List<ItemUseAction> itemUseActions;
     private boolean useOnGain = false;
 
+    // Relic
     private int mainPropDepotId;
     private int appendPropDepotId;
     private int appendPropNum;
+
     @SerializedName(value = "setId", alternate = "setID")
     private int setId;
+
     private int[] addPropLevels;
     private int baseConvExp;
     private int maxLevel;
 
+    // Weapon
     private int weaponPromoteId;
     private int weaponBaseExp;
-    @SerializedName(value = "storyId", alternate = {"LAJDDBLOPIO"})
+
+    @SerializedName(
+            value = "storyId",
+            alternate = {"LAJDDBLOPIO"})
     private int storyId;
+
     private int avatarPromoteId;
     private int awakenMaterial;
     private int[] awakenCosts;
     private int[] skillAffix;
     private WeaponProperty[] weaponProp;
 
+    // Hash
     private long nameTextMapHash;
 
+    // Furniture
     private int comfort;
     private List<Integer> furnType;
     private List<Integer> furnitureGadgetID;
@@ -88,6 +117,7 @@ public class ItemData extends GameResource {
             })
     private int roomSceneId;
 
+    // Custom
     private transient IntSet addPropLevelSet;
 
     public WeaponProperty[] getWeaponProperties() {
@@ -128,7 +158,9 @@ public class ItemData extends GameResource {
             this.furnitureGadgetID = this.furnitureGadgetID.stream().filter(x -> x > 0).toList();
         }
 
-        this.materialType = this.materialType == null ? MaterialType.MATERIAL_NONE : this.materialType;
+        // Prevent material type from being null
+        this.materialType =
+                this.materialType == null ? MaterialType.MATERIAL_NONE : this.materialType;
 
         if (this.itemUse != null && !this.itemUse.isEmpty()) {
             this.itemUseActions =
@@ -137,6 +169,17 @@ public class ItemData extends GameResource {
                             .map(ItemUseAction::fromItemUseData)
                             .filter(Objects::nonNull)
                             .toList();
+            // 7.1 particle rows omit useOnGain. Only infer it for supported energy pickups.
+            if (this.materialType == MaterialType.MATERIAL_ADSORBATE
+                    && this.itemUseActions.stream()
+                            .anyMatch(
+                                    action ->
+                                            action.getItemUseOp()
+                                                            == ItemUseOp.ITEM_USE_ADD_ELEM_ENERGY
+                                                    || action.getItemUseOp()
+                                                            == ItemUseOp.ITEM_USE_ADD_ALL_ENERGY)) {
+                this.useOnGain = true;
+            }
         }
     }
 

@@ -31,7 +31,18 @@ public class WorldChallenge {
     private boolean success;
     private int startedAt;
     private int finishedTime;
+    private volatile long startSerial;
 
+    /**
+     * @param scene The scene the challenge is in.
+     * @param group The group the challenge is in.
+     * @param challengeId The challenge's id.
+     * @param challengeIndex The challenge's index.
+     * @param paramList The challenge's parameters.
+     * @param timeLimit The challenge's time limit.
+     * @param goal The challenge's goal.
+     * @param challengeTriggers The challenge's triggers.
+     */
     public WorldChallenge(
             Scene scene,
             SceneGroup group,
@@ -72,6 +83,7 @@ public class WorldChallenge {
             Grasscutter.getLogger().debug("Could not start a in progress challenge.");
             return;
         }
+        this.startSerial++;
         this.progress = true;
         this.startedAt = getScene().getSceneTimeSeconds();
         getScene().broadcastPacket(new PacketDungeonChallengeBeginNotify(this));
@@ -86,30 +98,70 @@ public class WorldChallenge {
     }
 
     public void done() {
-        if (!this.inProgress()) return;
-        this.finish(true);
+        final long serial;
+        synchronized (scene) {
+            if (!this.inProgress()) return;
+            this.finish(true);
+            serial = startSerial;
+        }
 
         var scene = this.getScene();
         var scriptManager = scene.getScriptManager();
         var dungeonManager = scene.getDungeonManager();
         if (dungeonManager != null && dungeonManager.getDungeonData() != null) {
-            scene
-                    .getPlayers()
+            scene.getPlayers()
                     .forEach(
                             p ->
                                     p.getActivityManager()
                                             .triggerWatcher(
                                                     WatcherTriggerType.TRIGGER_FINISH_CHALLENGE,
-                                                    String.valueOf(dungeonManager.getDungeonData().getId()),
+                                                    String.valueOf(
+                                                            dungeonManager
+                                                                    .getDungeonData()
+                                                                    .getId()),
                                                     String.valueOf(this.getGroup().id),
                                                     String.valueOf(this.getChallengeId())));
         }
 
-        scriptManager.callEvent(
+        int eventTime = finishedTime;
+        if (dungeonManager != null && dungeonManager.isTowerDungeon() && timeLimit > 0) {
+            eventTime = (int) Math.max(0L, (long) timeLimit - Math.max(0, finishedTime));
+            var players = scene.getPlayers();
+            if (players.size() == 1)
+                players.get(0).getTowerManager().recordHalfTime(this, eventTime);
+        }
+        var event =
                 new ScriptArgs(this.getGroup().id, EventType.EVENT_CHALLENGE_SUCCESS)
-                        .setParam2(finishedTime)
-                        .setEventSource(this.getChallengeIndex()));
+                        .setParam2(eventTime)
+                        .setEventSource(this.getChallengeIndex());
+        if (dungeonManager != null && dungeonManager.isTowerDungeon()) {
+            var owner = scene.getPlayers().stream().findFirst().orElse(null);
+            var context = dungeonManager.towerCompletionCurrent(this, owner);
+            java.util.function.BooleanSupplier current =
+                    () -> startSerial == serial && context.getAsBoolean();
+            if (!current.getAsBoolean()) return;
+            try {
+                scriptManager.callEvent(
+                        event,
+                        current,
+                        false,
+                        () -> {
+                            synchronized (owner.getSceneTransferLock()) {
+                                synchronized (scene) {
+                                    if (current.getAsBoolean()) finishChallenge();
+                                }
+                            }
+                        });
+            } catch (java.util.concurrent.RejectedExecutionException error) {
+                Grasscutter.getLogger().warn("Tower challenge success event was rejected", error);
+            }
+        } else {
+            scriptManager.callEvent(event);
+            finishChallenge();
+        }
+    }
 
+    private void finishChallenge() {
         this.getScene()
                 .triggerDungeonEvent(
                         DungeonPassConditionType.DUNGEON_COND_FINISH_CHALLENGE,
@@ -123,6 +175,7 @@ public class WorldChallenge {
         if (!this.inProgress()) return;
         this.finish(false);
 
+        // TODO: Set 'eventSource' in script arguments.
         var scriptManager = this.getScene().getScriptManager();
         scriptManager.callEvent(
                 new ScriptArgs(this.getGroup().id, EventType.EVENT_CHALLENGE_FAIL)
@@ -135,6 +188,7 @@ public class WorldChallenge {
         this.success = success;
         this.finishedTime = (int) ((this.scene.getSceneTimeSeconds() - this.startedAt));
 
+        // Despawn all leftover mobs in this challenge's SceneGroup
         getScene().getScriptManager().removeMonstersInGroup(group);
 
         getScene().broadcastPacket(new PacketDungeonChallengeFinishNotify(this));
@@ -155,6 +209,8 @@ public class WorldChallenge {
         var curHp = guardEntity.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP);
         var maxHp = guardEntity.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP);
         if (maxHp <= 0f) {
+            // No usable max hp to scale against - treat the entity as undamaged rather than
+            // reporting 0% and instantly failing the challenge.
             return 100;
         }
         return (int) (curHp * 100 / maxHp);

@@ -8,7 +8,7 @@ import lombok.experimental.FieldDefaults;
 
 @ResourceType(name = "PersonalLineExcelConfigData.json")
 @Getter
-@Setter
+@Setter // TODO: remove setters next API break
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class PersonalLineData extends GameResource {
     @Getter(onMethod_ = @Override)

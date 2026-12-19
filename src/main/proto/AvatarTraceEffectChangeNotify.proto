@@ -1,0 +1,11 @@
+// 7.1 CEOGMKOJDBL: parser 0x1479df650, command 9539.
+syntax = "proto3";
+
+package recovered.p_AvatarTraceEffectChangeNotify;
+option java_package = "emu.grasscutter.net.proto";
+option java_outer_classname = "AvatarTraceEffectChangeNotifyOuterClass";
+import "SceneEntityInfo.proto";
+
+message AvatarTraceEffectChangeNotify {
+  .SceneEntityInfo entity_info = 1;
+}

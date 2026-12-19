@@ -9,12 +9,13 @@ import emu.grasscutter.net.proto.*;
 import java.util.*;
 
 public class DeforestationManager extends BasePlayerManager {
-    static final int RECORD_EXPIRED_SECONDS = 60 * 5;
-    static final int RECORD_MAX_TIMES = 3;
-    static final int RECORD_MAX_TIMES_OTHER_HIT_TREE = 10;
+    static final int RECORD_EXPIRED_SECONDS = 60 * 5; // 5 min
+    static final int RECORD_MAX_TIMES = 3; // max number of wood
+    static final int RECORD_MAX_TIMES_OTHER_HIT_TREE = 10; // if hit 10 times other trees, reset wood
     private static final HashMap<Integer, Integer> ColliderTypeToWoodItemID = new HashMap<>();
 
     static {
+        /* define wood types which reflected to item id*/
         ColliderTypeToWoodItemID.put(1, 101301);
         ColliderTypeToWoodItemID.put(2, 101302);
         ColliderTypeToWoodItemID.put(3, 101303);
@@ -49,9 +50,10 @@ public class DeforestationManager extends BasePlayerManager {
 
     public void onDeforestationInvoke(HitTreeNotifyOuterClass.HitTreeNotify hit) {
         synchronized (currentRecord) {
+            // Grasscutter.getLogger().info("onDeforestationInvoke! Wood records {}", currentRecord);
             VectorOuterClass.Vector hitPosition = hit.getTreePos();
             int woodType = hit.getTreeType();
-            if (ColliderTypeToWoodItemID.containsKey(woodType)) {
+            if (ColliderTypeToWoodItemID.containsKey(woodType)) { // is a available wood type
                 Scene scene = player.getScene();
                 int itemId = ColliderTypeToWoodItemID.get(woodType);
                 int positionHash = hitPosition.hashCode();
@@ -59,7 +61,7 @@ public class DeforestationManager extends BasePlayerManager {
                 if (record == null) {
                     record = new HitTreeRecord(positionHash);
                 } else {
-                    currentRecord.remove(record);
+                    currentRecord.remove(record); // move it to last position
                 }
                 currentRecord.add(record);
                 if (currentRecord.size() > RECORD_MAX_TIMES_OTHER_HIT_TREE) {
@@ -76,10 +78,12 @@ public class DeforestationManager extends BasePlayerManager {
                                     false);
                     scene.addEntity(entity);
                 }
+                // record.record()=false : too many wood they have deforested, no more wood dropped!
             } else {
                 Grasscutter.getLogger().warn("No wood type {} found.", woodType);
             }
         }
+        // unknown wood type
     }
 
     private HitTreeRecord searchRecord(int id) {

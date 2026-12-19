@@ -11,6 +11,7 @@ import lombok.val;
 public class KillMonsterInTimeChallengeFactoryHandler implements ChallengeFactoryHandler {
     @Override
     public boolean isThisType(ChallengeType challengeType) {
+        // ActiveChallenge with 180, 72, 240, 133220161, 133220161, 0
         return challengeType == ChallengeType.CHALLENGE_KILL_MONSTER_IN_TIME;
     }
 
@@ -28,11 +29,11 @@ public class KillMonsterInTimeChallengeFactoryHandler implements ChallengeFactor
         return new WorldChallenge(
                 scene,
                 realGroup,
-                challengeId,
-                challengeIndex,
+                challengeId, // Id
+                challengeIndex, // Index
                 List.of(timeLimit),
-                timeLimit,
-                0,
+                timeLimit, // Limit
+                0, // Goal
                 List.of(new KillMonsterTrigger(targetCfgId), new InTimeTrigger()));
     }
 }

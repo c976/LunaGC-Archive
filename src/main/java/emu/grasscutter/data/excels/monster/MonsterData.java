@@ -67,10 +67,11 @@ public class MonsterData extends GameResource {
     private long nameTextMapHash;
     private int campID;
 
+    // Transient
     private int weaponId;
     private MonsterDescribeData describeData;
 
-    private int specialNameId;
+    private int specialNameId; // will only be set if describe data is available
 
     @Override
     public void onLoad() {

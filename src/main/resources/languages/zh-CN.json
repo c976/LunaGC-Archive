@@ -71,6 +71,21 @@
     }
   },
   "commands": {
+    "furniture": {
+      "description": "协助当前拜访的好友家园制作摆设。\n\t用法：furniture help",
+      "help_success": "摆设制作协助已完成。",
+      "visit_required": "请先进入好友的尘歌壶，再进行协助。",
+      "daily_limit": "今天已经协助过这位好友。",
+      "acceleration_limit": "这些制作任务已经达到协助减时上限。",
+      "no_jobs": "当前没有可以协助的未完成摆设。",
+      "help_error": "协助暂时未能确认，请稍后再试。"
+    },
+    "aster": {
+      "description": "查看或领取未归的熄星菲谢尔奖励，要求完成原始三个条件",
+      "ready": "菲谢尔活动奖励条件已满足，可以使用 aster take 领取。",
+      "taken": "菲谢尔活动奖励已领取并保存。",
+      "rejected": "菲谢尔活动奖励未领取：%s（状态码 %s）。"
+    },
     "generic": {
       "not_specified": "未指定命令。",
       "unknown_command": "未知命令：%s",
@@ -271,6 +286,12 @@
     },
     "sound": {
       "description": "播放声音"
+    },
+    "transmuter": {
+      "description": "查询并核对未完成的萃取、制作或重塑，按操作 ID 继续或取消未扣费预留。"
+    },
+    "statue": {
+      "description": "查询神像、锁定或解锁入口，以及管理供奉等级"
     },
     "reload": {
       "reload_start": "正在重载配置文件和数据...",

@@ -3,7 +3,10 @@ package emu.grasscutter.database;
 import static com.mongodb.client.model.Filters.eq;
 
 import com.mongodb.MongoWriteException;
-
+import com.mongodb.WriteConcern;
+import dev.morphia.DeleteOptions;
+import dev.morphia.Datastore;
+import dev.morphia.InsertOneOptions;
 import dev.morphia.query.*;
 import dev.morphia.query.experimental.filters.Filters;
 import emu.grasscutter.*;
@@ -22,7 +25,8 @@ import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.quest.GameMainQuest;
 import emu.grasscutter.game.world.SceneGroupInstance;
 import emu.grasscutter.utils.objects.Returnable;
-import io.netty.util.concurrent.FastThreadLocalThread;
+import emu.grasscutter.config.ConfigContainer.Database.Pool;
+import java.time.Duration;
 import java.util.ConcurrentModificationException;
 import java.util.List;
 import java.util.concurrent.*;
@@ -31,68 +35,177 @@ import javax.annotation.Nullable;
 import lombok.Getter;
 
 public final class DatabaseHelper {
-    @Getter
-    private static final ExecutorService eventExecutor =
-            new ThreadPoolExecutor(
-                    6,
-                    6,
-                    60,
-                    TimeUnit.SECONDS,
-                    new LinkedBlockingDeque<>(),
-                    FastThreadLocalThread::new,
-                    new ThreadPoolExecutor.AbortPolicy());
+    private static volatile boolean mailCounterInitialized;
 
+    private static final emu.grasscutter.config.ConfigContainer.Database.AsyncWrites queueConfig =
+            Grasscutter.getConfig().databaseInfo.asyncWrites;
+    @Getter private static final DatabaseWriteQueue eventExecutor = queue("default", queueConfig.defaults);
+    @Getter private static final DatabaseWriteQueue eventExecutorAccount = queue("account", queueConfig.accounts);
+    @Getter private static final DatabaseWriteQueue eventExecutorItem = queue("item", queueConfig.items);
+    @Getter private static final DatabaseWriteQueue eventExecutorGroup = queue("group", queueConfig.groups);
+    private static final List<DatabaseWriteQueue> queues =
+            List.of(eventExecutor, eventExecutorAccount, eventExecutorItem, eventExecutorGroup);
+
+    private static DatabaseWriteQueue queue(String name, Pool settings) {
+        return new DatabaseWriteQueue(name, settings.threads, settings.capacity);
+    }
+
+    public static List<DatabaseWriteQueue.Snapshot> queueStatus() {
+        return queues.stream().map(DatabaseWriteQueue::snapshot).toList();
+    }
+
+    /** Quiescence check for callers that have stopped producing database work. */
+    public static boolean awaitIdle(Duration timeout) throws InterruptedException {
+        long deadline = System.nanoTime() + timeout.toNanos();
+        for (var queue : queues) {
+            if (!queue.awaitIdle(Duration.ofNanos(Math.max(0, deadline - System.nanoTime())))) return false;
+        }
+        return DatabaseWriteBarrier.awaitIdle(Duration.ofNanos(Math.max(0, deadline - System.nanoTime())));
+    }
+
+    /** Stop every pool together, then drain accepted work without discarding queued writes. */
+    public static boolean shutdown() throws InterruptedException {
+        queues.forEach(DatabaseWriteQueue::shutdown);
+        boolean drained = awaitIdle(Duration.ofSeconds(Math.max(1, queueConfig.shutdownTimeoutSeconds)));
+        if (!drained) Grasscutter.getLogger().error("Database shutdown timed out with unfinished writes: {}", queueStatus());
+        return drained;
+    }
+
+    /**
+     * Saves an object on the account datastore.
+     *
+     * @param object The object to save.
+     */
     public static void saveAccountAsync(Object object) {
-        DatabaseHelper.eventExecutor.submit(() -> DatabaseManager.getAccountDatastore().save(object));
+        var datastore = DatabaseManager.getAccountDatastore();
+        eventExecutorAccount.saveSnapshot(object, datastore, () -> {
+            synchronized (object) {
+                if (object instanceof Account account) account.getSaveGuard().save(datastore);
+                else datastore.save(object);
+            }
+        });
     }
 
+    public static void saveAccountSync(Account account) {
+        var datastore = DatabaseManager.getAccountDatastore();
+        account.getSaveGuard().save(datastore);
+    }
+
+    /**
+     * Saves an object on the game datastore.
+     *
+     * @param object The object to save.
+     */
     public static void saveGameAsync(Object object) {
-        DatabaseHelper.eventExecutor.submit(() -> saveWithRetry(object));
+        var datastore = DatabaseManager.getGameDatastore();
+        var queue = object instanceof GameItem ? eventExecutorItem
+                : object instanceof SceneGroupInstance ? eventExecutorGroup
+                : object instanceof Account ? eventExecutorAccount : eventExecutor;
+        queue.saveSnapshot(object, datastore,
+                () -> {
+                    synchronized (object) {
+                        saveWithRetry(datastore, object);
+                    }
+                });
     }
 
-    private static void saveWithRetry(Object object) {
-        var name = object.getClass().getSimpleName();
-        try {
-            DatabaseManager.getGameDatastore().save(object);
-        } catch (MongoWriteException e) {
-            if (e.getError() == null || e.getError().getCode() != 11000) {
-                Grasscutter.getLogger().error("Failed to save {}.", name, e);
+    /** Acknowledged writes for economic reservations; errors must reach the caller. */
+    public static void saveGameSync(Object object) {
+        var datastore = DatabaseManager.getGameDatastore();
+        DatabaseWriteBarrier.run(() -> {
+        synchronized (object) {
+            if (object instanceof Account account) {
+                account.getSaveGuard().save(datastore);
                 return;
             }
+            if (object instanceof GameItem item) {
+                item.getSaveGuard().save(datastore);
+                return;
+            }
+            if (object instanceof Player player) {
+                player.getSaveGuard().save(datastore);
+                return;
+            }
+            if (object instanceof PlayerActivityData activity) {
+                activity.getSaveGuard().save(datastore);
+                return;
+            }
+            var concern = WriteConcern.MAJORITY.withJournal(true);
+            datastore.save(object, new InsertOneOptions().writeConcern(concern));
+        }
+        });
+    }
+
+    /**
+     * Saves on the executor, retrying the two failures that are races rather than real errors.
+     *
+     * <p>An unguarded save swallows both: a duplicate key means something else inserted the entity
+     * first, and a ConcurrentModificationException means a player collection was being mutated on
+     * another thread while Morphia walked it - typically during login. Both used to lose the write
+     * silently, so progress simply disappeared. Guarded document duplicate keys are conflicts and
+     * must never be retried as unguarded replacements.
+     */
+    private static void saveWithRetry(Datastore datastore, Object object) {
+        var name = object.getClass().getSimpleName();
+        try {
+            saveGameObject(datastore, object);
+        } catch (MongoWriteException e) {
+            if (object instanceof Account || object instanceof Player || object instanceof PlayerActivityData || object instanceof GameItem
+                    || e.getError() == null || e.getError().getCode() != 11000) {
+                throw e;
+            }
+            // The id is reflected back onto the object by the failed insert, so the retry
+            // becomes a replace.
             try {
-                DatabaseManager.getGameDatastore().save(object);
-            } catch (Throwable t) {
-                Grasscutter.getLogger().error("Failed to save {} after a duplicate key.", name, t);
+                datastore.save(object);
+            } catch (RuntimeException t) {
+                throw new IllegalStateException("Failed to save " + name + " after a duplicate key", t);
             }
         } catch (ConcurrentModificationException e) {
             for (var attempt = 0; attempt < 8; attempt++) {
                 try {
                     Thread.sleep(100);
-                    DatabaseManager.getGameDatastore().save(object);
+                    saveGameObject(datastore, object);
                     return;
                 } catch (ConcurrentModificationException ignored) {
+                    // The other thread has not settled yet.
                 } catch (InterruptedException interrupted) {
                     Thread.currentThread().interrupt();
-                    return;
-                } catch (Throwable t) {
-                    Grasscutter.getLogger().error("Failed to save {}.", name, t);
-                    return;
+                    throw new IllegalStateException("Interrupted while saving " + name, interrupted);
                 }
             }
-            Grasscutter.getLogger().error("Failed to save {} - it kept being modified.", name, e);
-        } catch (Throwable t) {
-            Grasscutter.getLogger().error("Failed to save {}.", name, t);
+            throw new IllegalStateException("Failed to save " + name + " - it kept being modified", e);
         }
     }
 
+    private static void saveGameObject(Datastore datastore, Object object) {
+        if (object instanceof Account account) account.getSaveGuard().save(datastore);
+        else if (object instanceof Player player) player.getSaveGuard().save(datastore);
+        else if (object instanceof PlayerActivityData activity) activity.getSaveGuard().save(datastore);
+        else if (object instanceof GameItem item) item.getSaveGuard().save(datastore);
+        else datastore.save(object);
+    }
+
+    /**
+     * Runs a runnable on the event executor. Should be limited to database-related operations.
+     *
+     * @param runnable The runnable to run.
+     */
     public static void asyncOperation(Runnable runnable) {
         DatabaseHelper.eventExecutor.submit(runnable);
     }
 
+    /**
+     * Fetches an object asynchronously.
+     *
+     * @param task The task to run.
+     * @return The future.
+     */
     public static <T> CompletableFuture<T> fetchAsync(Returnable<T> task) {
         var future = new CompletableFuture<T>();
 
-        DatabaseHelper.eventExecutor.submit(
+        // Run the task on the event executor.
+        try { DatabaseHelper.eventExecutor.submit(
                 () -> {
                     try {
                         future.complete(task.invoke());
@@ -100,6 +213,9 @@ public final class DatabaseHelper {
                         future.completeExceptionally(e);
                     }
                 });
+        } catch (RejectedExecutionException exception) {
+            future.completeExceptionally(exception);
+        }
 
         return future;
     }
@@ -109,50 +225,20 @@ public final class DatabaseHelper {
     }
 
     public static Account createAccountWithUid(String username, int reservedUid) {
-        if (DatabaseHelper.checkIfAccountExists(username)) {
-            return null;
-        }
+        return createAccountWithUid(username, reservedUid, null, List.of());
+    }
 
-        if (reservedUid > 0) {
-            if (reservedUid == GameConstants.SERVER_CONSOLE_UID) {
-                return null;
-            }
-
-            if (DatabaseHelper.checkIfAccountExists(reservedUid)) {
-                return null;
-            }
-
-            if (DatabaseHelper.checkIfPlayerExists(reservedUid)) {
-                return null;
-            }
-        }
-
-        @SuppressWarnings("deprecation")
-        Account account = new Account();
-        account.setUsername(username);
-        account.setId(Integer.toString(DatabaseManager.getNextId(account)));
-
-        if (reservedUid > 0) {
-            account.setReservedPlayerUid(reservedUid);
-        }
-
-        DatabaseHelper.saveAccount(account);
-        return account;
+    /** Insert initial credentials and permissions together. The caller supplies the password hash. */
+    public static Account createAccountWithUid(String username, int reservedUid, String password,
+            List<String> permissions) {
+        var game = DatabaseManager.getGameDatastore();
+        var accounts = DatabaseManager.getAccountDatastore();
+        return DatabaseWriteBarrier.call(() -> AccountCreationService.create(game, accounts, username, reservedUid, password, permissions));
     }
 
     @Deprecated
     public static Account createAccountWithPassword(String username, String password) {
-        Account exists = DatabaseHelper.getAccountByName(username);
-        if (exists != null) {
-            return null;
-        }
-
-        Account account = new Account();
-        account.setId(Integer.toString(DatabaseManager.getNextId(account)));
-        account.setUsername(username);
-        account.setPassword(password);
-        DatabaseHelper.saveAccount(account);
-        return account;
+        return createAccountWithUid(username, 0, password, List.of());
     }
 
     public static void saveAccount(Account account) {
@@ -212,50 +298,8 @@ public final class DatabaseHelper {
                 > 0;
     }
 
-    public static synchronized void deleteAccount(Account target) {
-        Player player = Grasscutter.getGameServer().getPlayerByAccountId(target.getId());
-
-        if (player != null) {
-            player.getSession().close();
-        } else {
-            player = getPlayerByAccount(target);
-            if (player == null) return;
-        }
-        int uid = player.getUid();
-
-        DatabaseHelper.asyncOperation(
-                () -> {
-                    DatabaseManager.getGameDatabase()
-                            .getCollection("achievements")
-                            .deleteMany(eq("uid", uid));
-                    DatabaseManager.getGameDatabase().getCollection("activities").deleteMany(eq("uid", uid));
-                    DatabaseManager.getGameDatabase().getCollection("homes").deleteMany(eq("ownerUid", uid));
-                    DatabaseManager.getGameDatabase().getCollection("mail").deleteMany(eq("ownerUid", uid));
-                    DatabaseManager.getGameDatabase().getCollection("avatars").deleteMany(eq("ownerId", uid));
-                    DatabaseManager.getGameDatabase().getCollection("gachas").deleteMany(eq("ownerId", uid));
-                    DatabaseManager.getGameDatabase().getCollection("items").deleteMany(eq("ownerId", uid));
-                    DatabaseManager.getGameDatabase().getCollection("quests").deleteMany(eq("ownerUid", uid));
-                    DatabaseManager.getGameDatabase()
-                            .getCollection("battlepass")
-                            .deleteMany(eq("ownerUid", uid));
-
-                    DatabaseManager.getGameDatabase()
-                            .getCollection("friendships")
-                            .deleteMany(eq("ownerId", uid));
-                    DatabaseManager.getGameDatabase()
-                            .getCollection("friendships")
-                            .deleteMany(eq("friendId", uid));
-
-                    DatabaseManager.getGameDatastore()
-                            .find(Player.class)
-                            .filter(Filters.eq("id", uid))
-                            .delete();
-
-                    DatabaseManager.getAccountDatastore()
-                            .find(Account.class)
-                            .filter(Filters.eq("id", target.getId()))
-                            .delete();
-                });
+    public static void deleteAccount(Account target) {
+        AccountDeletionService.delete(target);
     }
 
     public static <T> Stream<T> getByGameClass(Class<T> classType) {
@@ -289,6 +333,13 @@ public final class DatabaseHelper {
                 .first();
     }
 
+    /**
+     * Use {@link DatabaseHelper#getPlayerByAccount(Account, Class)} for creating a real player. This
+     * method is used for fetching the player's data.
+     *
+     * @param accountId The account's ID.
+     * @return The player.
+     */
     public static Player getPlayerByAccount(String accountId) {
         return DatabaseManager.getGameDatastore()
                 .find(Player.class)
@@ -304,31 +355,18 @@ public final class DatabaseHelper {
                 > 0;
     }
 
-    public static synchronized void generatePlayerUid(Player character, int reservedId) {
-        int id;
-        if (reservedId > 0 && !checkIfPlayerExists(reservedId)) {
-            id = reservedId;
-            character.setUid(id);
-        } else {
-            do {
-                id = DatabaseManager.getNextId(character);
-            } while (checkIfPlayerExists(id));
-            character.setUid(id);
-        }
-
-        DatabaseHelper.saveGameAsync(character);
+    public static void generatePlayerUid(Player character, int reservedId) {
+        PlayerUidAllocator.assignLegacy(character, reservedId);
     }
 
-    public static synchronized int getNextPlayerId(int reservedId) {
-        int id;
-        if (reservedId > 0 && !checkIfPlayerExists(reservedId)) {
-            id = reservedId;
-        } else {
-            do {
-                id = DatabaseManager.getNextId(Player.class);
-            } while (checkIfPlayerExists(id));
-        }
-        return id;
+    /** Legacy unbound allocation. Login must use the account-owned creation entry below. */
+    public static int getNextPlayerId(int reservedId) {
+        return PlayerUidAllocator.anonymous(reservedId);
+    }
+
+    public static Player getOrCreatePlayer(Account account, Class<? extends Player> type,
+            java.util.function.Supplier<? extends Player> factory) {
+        return PlayerUidAllocator.createOrLoad(PlayerUidAllocator.reserve(account), type, factory);
     }
 
     public static void savePlayer(Player character) {
@@ -336,13 +374,22 @@ public final class DatabaseHelper {
     }
 
     public static void saveAvatar(Avatar avatar) {
+        if (avatar.getTrialAvatarId() != 0) return;
         DatabaseHelper.saveGameAsync(avatar);
     }
 
-    public static void deleteAvatar(Avatar avatar) {
+    public static void deleteTrialAvatar(Avatar avatar) {
+        if (avatar.getTrialAvatarId() == 0 || avatar.getObjectId() == null)
+            throw new IllegalArgumentException("Only a persisted trial avatar can be deleted here.");
         DatabaseManager.getGameDatastore().delete(avatar);
     }
 
+    /**
+     * Fetches all avatars of a player.
+     *
+     * @param player The player.
+     * @return The list of avatars.
+     */
     public static List<Avatar> getAvatars(Player player) {
         return DatabaseManager.getGameDatastore()
                 .find(Avatar.class)
@@ -356,13 +403,25 @@ public final class DatabaseHelper {
     }
 
     public static void deleteItem(GameItem item) {
-        DatabaseHelper.asyncOperation(() -> DatabaseManager.getGameDatastore().delete(item));
+        var datastore = DatabaseManager.getGameDatastore();
+        eventExecutorItem.submit(
+                () -> {
+                    synchronized (item) {
+                        item.getSaveGuard().delete(datastore);
+                    }
+                });
     }
 
+    /**
+     * Fetches all items of a player.
+     *
+     * @param player The player.
+     * @return The list of items.
+     */
     public static List<GameItem> getInventoryItems(Player player) {
         return DatabaseManager.getGameDatastore()
                 .find(GameItem.class)
-                .filter(Filters.eq("ownerId", player.getUid()))
+                .filter(Filters.eq("ownerId", player.getUid()), Filters.ne("deleted", true), Filters.gt("count", 0))
                 .stream()
                 .toList();
     }
@@ -388,7 +447,8 @@ public final class DatabaseHelper {
     }
 
     public static void deleteFriendship(Friendship friendship) {
-        DatabaseHelper.asyncOperation(() -> DatabaseManager.getGameDatastore().delete(friendship));
+        var datastore = DatabaseManager.getGameDatastore();
+        DatabaseHelper.asyncOperation(() -> datastore.delete(friendship));
     }
 
     public static Friendship getReverseFriendship(Friendship friendship) {
@@ -443,12 +503,80 @@ public final class DatabaseHelper {
                 .toList();
     }
 
+    /** Atomic across offline deliveries and live sessions; IDs never depend on mailbox positions. */
+    public static int nextMailId() {
+        var counters =
+                DatabaseManager.getGameDatabase()
+                        .getCollection("mailCounters")
+                        .withWriteConcern(WriteConcern.MAJORITY.withJournal(true));
+        if (!mailCounterInitialized)
+            synchronized (DatabaseHelper.class) {
+                if (!mailCounterInitialized) {
+                    var highest =
+                            DatabaseManager.getGameDatabase()
+                                    .getCollection("mail")
+                                    .find()
+                                    .sort(com.mongodb.client.model.Sorts.descending("mailId"))
+                                    .limit(1)
+                                    .first();
+                    long max =
+                            highest != null && highest.get("mailId") instanceof Number number
+                                    ? number.longValue()
+                                    : 0;
+                    counters.updateOne(
+                            eq("_id", "sequence"),
+                            new org.bson.Document("$max", new org.bson.Document("value", max)),
+                            new com.mongodb.client.model.UpdateOptions().upsert(true));
+                    mailCounterInitialized = true;
+                }
+            }
+        var result =
+                counters.findOneAndUpdate(
+                        eq("_id", "sequence"),
+                        new org.bson.Document("$inc", new org.bson.Document("value", 1L)),
+                        new com.mongodb.client.model.FindOneAndUpdateOptions()
+                                .upsert(true)
+                                .returnDocument(com.mongodb.client.model.ReturnDocument.AFTER));
+        long value = ((Number) result.get("value")).longValue();
+        if (value <= 0 || value > Integer.MAX_VALUE)
+            throw new IllegalStateException("Mail ID sequence exhausted");
+        return (int) value;
+    }
+
+    public static Mail getMailByDeliveryKey(String key) {
+        return DatabaseManager.getGameDatastore()
+                .find(Mail.class)
+                .filter(Filters.eq("deliveryKey", key))
+                .first();
+    }
+
+    public static int assignLegacyMailId(Mail message, int proposed) {
+        var collection =
+                DatabaseManager.getGameDatabase()
+                        .getCollection("mail")
+                        .withWriteConcern(WriteConcern.MAJORITY.withJournal(true));
+        var changed =
+                collection.findOneAndUpdate(
+                        com.mongodb.client.model.Filters.and(
+                                eq("_id", message.getId()),
+                                com.mongodb.client.model.Filters.or(
+                                        eq("mailId", 0), com.mongodb.client.model.Filters.exists("mailId", false))),
+                        new org.bson.Document("$set", new org.bson.Document("mailId", proposed)),
+                        new com.mongodb.client.model.FindOneAndUpdateOptions()
+                                .returnDocument(com.mongodb.client.model.ReturnDocument.AFTER));
+        if (changed == null) changed = collection.find(eq("_id", message.getId())).first();
+        if (changed == null || !(changed.get("mailId") instanceof Number))
+            throw new IllegalStateException("Legacy mail disappeared while assigning its ID");
+        return ((Number) changed.get("mailId")).intValue();
+    }
+
     public static void saveMail(Mail mail) {
         DatabaseHelper.saveGameAsync(mail);
     }
 
     public static void deleteMail(Mail mail) {
-        DatabaseHelper.asyncOperation(() -> DatabaseManager.getGameDatastore().delete(mail));
+        var datastore = DatabaseManager.getGameDatastore();
+        DatabaseHelper.asyncOperation(() -> datastore.delete(mail));
     }
 
     public static List<GameMainQuest> getAllQuests(Player player) {
@@ -464,7 +592,8 @@ public final class DatabaseHelper {
     }
 
     public static void deleteQuest(GameMainQuest quest) {
-        DatabaseHelper.asyncOperation(() -> DatabaseManager.getGameDatastore().delete(quest));
+        var datastore = DatabaseManager.getGameDatastore();
+        DatabaseHelper.asyncOperation(() -> datastore.delete(quest));
     }
 
     public static GameHome getHomeByUid(int id) {
@@ -478,7 +607,8 @@ public final class DatabaseHelper {
         DatabaseHelper.saveGameAsync(gameHome);
     }
 
-    public static emu.grasscutter.game.dailytask.DailyTaskManager loadDailyTaskManager(Player player) {
+    public static emu.grasscutter.game.dailytask.DailyTaskManager loadDailyTaskManager(
+            Player player) {
         var manager =
                 DatabaseManager.getGameDatastore()
                         .find(emu.grasscutter.game.dailytask.DailyTaskManager.class)

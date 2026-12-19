@@ -1,26 +1,28 @@
 package emu.grasscutter.game.battlepass;
 
 import dev.morphia.annotations.*;
+
 import emu.grasscutter.*;
 import emu.grasscutter.data.GameData;
-import emu.grasscutter.data.excels.BattlePassScheduleData;
-import emu.grasscutter.data.common.ItemParamData;
 import emu.grasscutter.data.excels.*;
+import emu.grasscutter.data.excels.BattlePassScheduleData;
 import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.inventory.*;
 import emu.grasscutter.game.player.*;
 import emu.grasscutter.game.props.*;
 import emu.grasscutter.net.proto.BattlePassCycleOuterClass.BattlePassCycle;
-import emu.grasscutter.net.proto.BattlePassRewardPlanOptionOuterClass.BattlePassRewardPlanOption;
 import emu.grasscutter.net.proto.BattlePassRewardTakeOptionOuterClass.BattlePassRewardTakeOption;
 import emu.grasscutter.net.proto.BattlePassScheduleOuterClass.BattlePassSchedule;
 import emu.grasscutter.net.proto.BattlePassUnlockStatusOuterClass.BattlePassUnlockStatus;
 import emu.grasscutter.server.packet.send.*;
-import java.time.*;
-import java.time.temporal.TemporalAdjusters;
-import java.util.*;
+import emu.grasscutter.utils.GameCalendar;
+
 import lombok.Getter;
+
 import org.bson.types.ObjectId;
+
+import java.time.*;
+import java.util.*;
 
 @Entity(value = "battlepass", useDiscriminator = false)
 public class BattlePassManager extends BasePlayerDataManager {
@@ -28,17 +30,19 @@ public class BattlePassManager extends BasePlayerDataManager {
 
     @Indexed private int ownerUid;
     @Getter private int point;
-    @Getter private int cyclePoints;
+    @Getter private int cyclePoints; // Weekly maximum cap
     @Getter private int level;
 
     @Getter private boolean viewed;
     private boolean paid;
-    private int rewardPlan;
+    @Getter private boolean extraPaidRewardTaken;
+    private int scheduleId;
+    private long lastMissionRefreshDay;
 
     private Map<Integer, BattlePassMission> missions;
     private Map<Integer, BattlePassReward> takenRewards;
 
-    @Deprecated
+    @Deprecated // Morphia only
     public BattlePassManager() {}
 
     public BattlePassManager(Player player) {
@@ -51,20 +55,25 @@ public class BattlePassManager extends BasePlayerDataManager {
         this.ownerUid = player.getUid();
     }
 
-    public int getRewardPlan() {
-        return this.rewardPlan != 0 ? this.rewardPlan : BattlePassRewardPlanData.defaultPlan();
-    }
-
-    public void setRewardPlan(int plan) {
-        if (GameData.getBattlePassRewardPlanDataMap().containsKey(plan)) {
-            this.rewardPlan = plan;
-            this.save();
-        }
-    }
-
     public void updateViewed() {
         this.viewed = true;
-        this.save();
+    }
+
+    /** Older saves have no schedule ID; keep their progress when first assigning it. */
+    public synchronized void synchronizeSchedule() {
+        int current = BattlePassScheduleData.currentId();
+        if (scheduleId != 0 && scheduleId != current) {
+            paid = false;
+            extraPaidRewardTaken = false;
+            viewed = false;
+            level = 0;
+            point = 0;
+            cyclePoints = 0;
+            getMissions().clear();
+            getTakenRewards().clear();
+            lastMissionRefreshDay = 0;
+        }
+        scheduleId = current;
     }
 
     public boolean setLevel(int level) {
@@ -96,17 +105,20 @@ public class BattlePassManager extends BasePlayerDataManager {
         }
 
         this.point += amount;
-        this.cyclePoints += amount;
+        if (isWeekly) this.cyclePoints += amount;
 
         if (this.point >= GameConstants.BATTLE_PASS_POINT_PER_LEVEL
                 && this.getLevel() < GameConstants.BATTLE_PASS_MAX_LEVEL) {
             int levelups = Math.floorDiv(this.point, GameConstants.BATTLE_PASS_POINT_PER_LEVEL);
 
-            levelups = Math.min(levelups, GameConstants.BATTLE_PASS_MAX_LEVEL - levelups);
+            // Make sure player cant go above max BP level
+            levelups = Math.min(levelups, GameConstants.BATTLE_PASS_MAX_LEVEL - this.level);
 
+            // Set new points after level up
             this.point = this.point - (levelups * GameConstants.BATTLE_PASS_POINT_PER_LEVEL);
             this.level += levelups;
         }
+        if (this.level == GameConstants.BATTLE_PASS_MAX_LEVEL) this.point = 0;
     }
 
     public Map<Integer, BattlePassMission> getMissions() {
@@ -114,6 +126,7 @@ public class BattlePassManager extends BasePlayerDataManager {
         return this.missions;
     }
 
+    // Will return a new empty mission if the mission id is not found
     public BattlePassMission loadMissionById(int id) {
         return getMissions().computeIfAbsent(id, i -> new BattlePassMission(i));
     }
@@ -123,6 +136,41 @@ public class BattlePassManager extends BasePlayerDataManager {
     }
 
     public boolean isPaid() {
+        // Preserve earned premium access on saves produced by the old always-paid implementation.
+        return paid || getTakenRewards().values().stream().anyMatch(BattlePassReward::isPaid);
+    }
+
+    public boolean unlockPaid(boolean extra) {
+        // Inventory deductions can trigger missions while holding their transaction monitor.
+        // Reward delivery must take these monitors in the same order.
+        synchronized (getPlayer().getInventory()) {
+            return unlockPaidLocked(extra);
+        }
+    }
+
+    private synchronized boolean unlockPaidLocked(boolean extra) {
+        if (extra ? extraPaidRewardTaken : isPaid()) return false;
+        var schedule =
+                GameData.getBattlePassScheduleDataMap().get(BattlePassScheduleData.currentId());
+        if (extra
+                && (schedule == null
+                        || GameData.getRewardDataMap().get(schedule.getExtraPaidRewardId())
+                                == null)) throw new IllegalArgumentException("当前纪行的珍珠之歌奖励资源不完整。");
+        if (extra) {
+            var reward = GameData.getRewardDataMap().get(schedule.getExtraPaidRewardId());
+            var items = new ArrayList<GameItem>();
+            for (var item : reward.getRewardItemList()) {
+                if (!GameData.getItemDataMap().containsKey(item.getItemId()))
+                    throw new IllegalArgumentException("纪行奖励物品资源缺失：" + item.getItemId());
+                items.add(new GameItem(item.getItemId(), item.getItemCount()));
+            }
+            getPlayer().getInventory().addItems(items, ActionReason.BattlePassPaidReward);
+            addPointsDirectly(schedule.getExtraPaidAddPoint(), false);
+            extraPaidRewardTaken = true;
+        }
+        this.paid = true;
+        save();
+        getPlayer().sendPacket(new PacketBattlePassCurScheduleUpdateNotify(getPlayer()));
         return true;
     }
 
@@ -131,6 +179,7 @@ public class BattlePassManager extends BasePlayerDataManager {
         return this.takenRewards;
     }
 
+    // Mission triggers
     public void triggerMission(WatcherTriggerType triggerType) {
         getPlayer().getServer().getBattlePassSystem().triggerMission(getPlayer(), triggerType);
     }
@@ -142,27 +191,40 @@ public class BattlePassManager extends BasePlayerDataManager {
                 .triggerMission(getPlayer(), triggerType, param, progress);
     }
 
-    public void takeMissionPoint(List<Integer> missionIdList) {
+    public void triggerMission(String triggerName, int param, int progress) {
+        getPlayer()
+                .getServer()
+                .getBattlePassSystem()
+                .triggerMission(getPlayer(), triggerName, param, progress);
+    }
+
+    // Handlers
+    public synchronized List<Integer> takeMissionPoint(List<Integer> missionIdList) {
+        refreshMissions();
+        // Obvious exploit check
         if (missionIdList.size() > GameData.getBattlePassMissionDataMap().size()) {
-            return;
+            return List.of();
         }
 
         List<BattlePassMission> updatedMissions = new ArrayList<>(missionIdList.size());
 
         for (int id : missionIdList) {
+            // Skip if we dont have this mission
             if (!this.hasMission(id)) {
                 continue;
             }
 
             BattlePassMission mission = this.loadMissionById(id);
 
-            if (mission.getData() == null) {
+            if (mission.getData() == null || !mission.getData().isValidRefreshType()) {
                 this.getMissions().remove(mission.getId());
                 continue;
             }
 
+            // Take reward
             if (mission.getStatus() == BattlePassMissionStatus.MISSION_STATUS_FINISHED) {
-                this.addPointsDirectly(mission.getData().getAddPoint(), mission.getData().isCycleRefresh());
+                this.addPointsDirectly(
+                        mission.getData().getAddPoint(), mission.getData().isCycleRefresh());
                 mission.setStatus(BattlePassMissionStatus.MISSION_STATUS_POINT_TAKEN);
 
                 updatedMissions.add(mission);
@@ -170,117 +232,126 @@ public class BattlePassManager extends BasePlayerDataManager {
         }
 
         if (!updatedMissions.isEmpty()) {
+            // Save to db
             this.save();
 
+            // Packet
             getPlayer().sendPacket(new PacketBattlePassMissionUpdateNotify(updatedMissions));
             getPlayer().sendPacket(new PacketBattlePassCurScheduleUpdateNotify(getPlayer()));
         }
+        return updatedMissions.stream().map(BattlePassMission::getId).toList();
     }
 
-    private void takeRewardsFromSelectChest(
-            ItemData rewardItemData, int index, ItemParamData entry, List<GameItem> rewardItems) {
-        if (rewardItemData.getItemUse().size() < 1) {
-            return;
+    private void resolveRewardItems(
+            RewardData reward, int index, int multiplier, List<GameItem> items) {
+        if (reward == null || reward.getRewardItemList() == null) {
+            throw new IllegalArgumentException("纪行奖励资源缺失");
         }
-
-        String[] choices = rewardItemData.getItemUse().get(0).getUseParam()[0].split(",");
-        if (choices.length < index) {
-            return;
-        }
-
-        int chosenId = Integer.parseInt(choices[index - 1]);
-
-        if (rewardItemData.getItemUse().get(0).getUseOp() == ItemUseOp.ITEM_USE_ADD_SELECT_ITEM) {
-            GameItem rewardItem =
-                    new GameItem(GameData.getItemDataMap().get(chosenId), entry.getItemCount());
-            rewardItems.add(rewardItem);
-        }
-        else if (rewardItemData.getItemUse().get(0).getUseOp()
-                == ItemUseOp.ITEM_USE_GRANT_SELECT_REWARD) {
-            RewardData selectedReward = GameData.getRewardDataMap().get(chosenId);
-
-            for (var r : selectedReward.getRewardItemList()) {
-                GameItem rewardItem =
-                        new GameItem(GameData.getItemDataMap().get(r.getItemId()), r.getItemCount());
-                rewardItems.add(rewardItem);
+        for (var entry : reward.getRewardItemList()) {
+            var data = GameData.getItemDataMap().get(entry.getItemId());
+            if (data == null) throw new IllegalArgumentException("纪行奖励物品缺失: " + entry.getItemId());
+            int count = Math.multiplyExact(entry.getItemCount(), multiplier);
+            if (data.getMaterialType() != MaterialType.MATERIAL_SELECTABLE_CHEST) {
+                items.add(new GameItem(data, count));
+                continue;
             }
-        } else {
-            Grasscutter.getLogger().error("Invalid chest type for BP reward.");
+            if (data.getItemUse() == null
+                    || data.getItemUse().isEmpty()
+                    || data.getItemUse().get(0).getUseParam().length == 0) {
+                throw new IllegalArgumentException("纪行自选奖励资源缺失");
+            }
+            var use = data.getItemUse().get(0);
+            var choices = use.getUseParam()[0].split(",");
+            if (index < 1 || index > choices.length)
+                throw new IllegalArgumentException("纪行自选奖励选项无效");
+            int chosen = Integer.parseInt(choices[index - 1]);
+            if (use.getUseOp() == ItemUseOp.ITEM_USE_ADD_SELECT_ITEM) {
+                if (!GameData.getItemDataMap().containsKey(chosen))
+                    throw new IllegalArgumentException("自选物品缺失");
+                items.add(new GameItem(chosen, count));
+            } else if (use.getUseOp() == ItemUseOp.ITEM_USE_GRANT_SELECT_REWARD) {
+                var selected = GameData.getRewardDataMap().get(chosen);
+                if (selected == null || selected.getRewardItemList() == null)
+                    throw new IllegalArgumentException("自选奖励缺失");
+                for (var choice : selected.getRewardItemList()) {
+                    if (!GameData.getItemDataMap().containsKey(choice.getItemId()))
+                        throw new IllegalArgumentException("自选物品缺失");
+                    items.add(
+                            new GameItem(
+                                    choice.getItemId(),
+                                    Math.multiplyExact(choice.getItemCount(), count)));
+                }
+            } else throw new IllegalArgumentException("纪行自选奖励类型无效");
         }
     }
 
-    public void takeReward(List<BattlePassRewardTakeOption> takeOptionList) {
-        List<BattlePassRewardTakeOption> rewardList = new ArrayList<>();
-
-        for (BattlePassRewardTakeOption option : takeOptionList) {
-            if (option.getTag().getRewardId() == 0
-                    || getTakenRewards().containsKey(option.getTag().getRewardId())) {
-                continue;
-            }
-
-            if (option.getTag().getLevel() > this.getLevel()) {
-                continue;
-            }
-
-            BattlePassRewardData rewardData =
-                    GameData.getBattlePassRewardDataMap()
-                            .get(this.getRewardPlan() * 100 + option.getTag().getLevel());
-
-            if (rewardData.getFreeRewardIdList().contains(option.getTag().getRewardId())) {
-                rewardList.add(option);
-            } else if (this.isPaid()
-                    && rewardData.getPaidRewardIdList().contains(option.getTag().getRewardId())) {
-                rewardList.add(option);
-            } else {
-                Grasscutter.getLogger().info("Not in rewards list: {}", option.getTag().getRewardId());
-            }
+    public List<BattlePassRewardTakeOption> takeReward(
+            List<BattlePassRewardTakeOption> options) {
+        synchronized (getPlayer().getInventory()) {
+            return takeRewardLocked(options);
         }
+    }
 
-        List<GameItem> rewardItems = null;
-
-        if (!rewardList.isEmpty()) {
-            rewardItems = new ArrayList<>();
-
-            for (var option : rewardList) {
-                var tag = option.getTag();
-                int index = option.getOptionIdx();
-
-                RewardData reward = GameData.getRewardDataMap().get(tag.getRewardId());
-                if (reward == null) {
-                    continue;
-                }
-
-                for (var entry : reward.getRewardItemList()) {
-                    ItemData rewardItemData = GameData.getItemDataMap().get(entry.getItemId());
-
-                    if (rewardItemData.getMaterialType() == MaterialType.MATERIAL_SELECTABLE_CHEST) {
-                        this.takeRewardsFromSelectChest(rewardItemData, index, entry, rewardItems);
-                    }
-                    else {
-                        GameItem rewardItem = new GameItem(rewardItemData, entry.getItemCount());
-                        rewardItems.add(rewardItem);
-                    }
-                }
-
-                BattlePassReward bpReward =
-                        new BattlePassReward(
-                                tag.getLevel(),
-                                tag.getRewardId(),
-                                tag.getUnlockStatus() == BattlePassUnlockStatus.BattlePassUnlockSTATUS_BATTLE_PASS_UNLOCK_PAID);
-                this.getTakenRewards().put(bpReward.getRewardId(), bpReward);
+    private synchronized List<BattlePassRewardTakeOption> takeRewardLocked(
+            List<BattlePassRewardTakeOption> options) {
+        synchronizeSchedule();
+        var claimed = new ArrayList<BattlePassRewardTakeOption>();
+        var items = new ArrayList<GameItem>();
+        var schedule =
+                GameData.getBattlePassScheduleDataMap().get(BattlePassScheduleData.currentId());
+        int index =
+                schedule != null && schedule.getLevelRewardIndexId() > 0
+                        ? schedule.getLevelRewardIndexId()
+                        : GameConstants.BATTLE_PASS_CURRENT_INDEX;
+        for (var option : options) {
+            var tag = option.getTag();
+            int id = tag.getRewardId();
+            if (id == 0
+                    || getTakenRewards().containsKey(id)
+                    || tag.getLevel() < 1
+                    || tag.getLevel() > level) continue;
+            var data = GameData.getBattlePassRewardDataMap().get(index * 100 + tag.getLevel());
+            if (data == null) continue;
+            boolean premium =
+                    tag.getUnlockStatus()
+                            == BattlePassUnlockStatus
+                                    .BattlePassUnlockSTATUS_BATTLE_PASS_UNLOCK_PAID;
+            boolean free =
+                    tag.getUnlockStatus()
+                            == BattlePassUnlockStatus
+                                    .BattlePassUnlockSTATUS_BATTLE_PASS_UNLOCK_FREE;
+            if (!(free && data.getFreeRewardIdList().contains(id))
+                    && !(premium && isPaid() && data.getPaidRewardIdList().contains(id))) continue;
+            var resolved = new ArrayList<GameItem>();
+            try {
+                resolveRewardItems(
+                        GameData.getRewardDataMap().get(id), option.getOptionIdx(), 1, resolved);
+            } catch (IllegalArgumentException | ArithmeticException e) {
+                Grasscutter.getLogger()
+                        .warn("Battle pass reward {} rejected: {}", id, e.getMessage());
+                continue;
             }
-
-            this.save();
-
-            getPlayer().getInventory().addItems(rewardItems);
+            getPlayer().getInventory().addItems(resolved, ActionReason.BattlePassLevelReward);
+            getTakenRewards().put(id, new BattlePassReward(tag.getLevel(), id, premium));
+            claimed.add(option);
+            items.addAll(resolved);
+        }
+        if (!claimed.isEmpty()) {
+            save();
             getPlayer().sendPacket(new PacketBattlePassCurScheduleUpdateNotify(getPlayer()));
         }
-
-        getPlayer().sendPacket(new PacketTakeBattlePassRewardRsp(takeOptionList, rewardItems));
+        getPlayer().sendPacket(new PacketTakeBattlePassRewardRsp(claimed, items));
+        return List.copyOf(claimed);
     }
 
     public int buyLevels(int buyLevel) {
-        int boughtLevels = Math.min(buyLevel, GameConstants.BATTLE_PASS_MAX_LEVEL - buyLevel);
+        synchronized (getPlayer().getInventory()) {
+            return buyLevelsLocked(buyLevel);
+        }
+    }
+
+    private synchronized int buyLevelsLocked(int buyLevel) {
+        int boughtLevels = Math.min(buyLevel, GameConstants.BATTLE_PASS_MAX_LEVEL - this.level);
 
         if (boughtLevels > 0) {
             int price = GameConstants.BATTLE_PASS_LEVEL_PRICE * boughtLevels;
@@ -289,6 +360,7 @@ public class BattlePassManager extends BasePlayerDataManager {
                 return 0;
             }
 
+            getPlayer().setPrimogems(getPlayer().getPrimogems() - price);
             this.level += boughtLevels;
             this.save();
 
@@ -298,78 +370,117 @@ public class BattlePassManager extends BasePlayerDataManager {
         return boughtLevels;
     }
 
-    public void resetDailyMissions() {
-        var resetMissions = new ArrayList<BattlePassMission>();
-
-        for (var mission : this.missions.values()) {
-            if (mission.getData().getRefreshType() == null
-                    || mission.getData().getRefreshType()
-                            == BattlePassMissionRefreshType.BATTLE_PASS_MISSION_REFRESH_DAILY) {
-                mission.setStatus(BattlePassMissionStatus.MISSION_STATUS_UNFINISHED);
-                mission.setProgress(0);
-
-                resetMissions.add(mission);
-            }
-        }
-
-        this.getPlayer().sendPacket(new PacketBattlePassMissionUpdateNotify(resetMissions));
-        this.getPlayer().sendPacket(new PacketBattlePassCurScheduleUpdateNotify(this.getPlayer()));
+    protected Instant missionNow() {
+        return Instant.now();
     }
 
-    public void resetWeeklyMissions() {
-        var resetMissions = new ArrayList<BattlePassMission>();
-
-        for (var mission : this.missions.values()) {
-            if (mission.getData().getRefreshType()
-                    == BattlePassMissionRefreshType.BATTLE_PASS_MISSION_REFRESH_CYCLE_CROSS_SCHEDULE) {
-                mission.setStatus(BattlePassMissionStatus.MISSION_STATUS_UNFINISHED);
-                mission.setProgress(0);
-
-                resetMissions.add(mission);
-            }
-        }
-
-        this.getPlayer().sendPacket(new PacketBattlePassMissionUpdateNotify(resetMissions));
-        this.getPlayer().sendPacket(new PacketBattlePassCurScheduleUpdateNotify(this.getPlayer()));
+    private LocalDate missionDay() {
+        return GameCalendar.resetDay(missionNow());
     }
 
+    private static LocalDate weekStart(LocalDate day) {
+        return GameCalendar.weekStart(day);
+    }
+
+    /**
+     * First assignment preserves legacy progress; subsequent refreshes also catch missed Mondays.
+     */
+    public synchronized boolean refreshMissions() {
+        return refreshMissions(missionNow());
+    }
+
+    public synchronized boolean refreshMissions(Instant now) {
+        synchronizeSchedule();
+        var day = GameCalendar.resetDay(now);
+        if (lastMissionRefreshDay >= day.toEpochDay()) return false;
+        boolean dailyReset = lastMissionRefreshDay != 0;
+        boolean weeklyReset =
+                dailyReset
+                        && weekStart(day)
+                                .isAfter(weekStart(LocalDate.ofEpochDay(lastMissionRefreshDay)));
+        lastMissionRefreshDay = day.toEpochDay();
+        getMissions()
+                .values()
+                .removeIf(m -> m.getData() == null || !m.getData().isValidRefreshType());
+        if (dailyReset) resetDailyMissions();
+        if (weeklyReset) resetWeeklyMissions();
+        save();
+        return dailyReset;
+    }
+
+    private void resetMissions(boolean daily) {
+        var changed = new ArrayList<BattlePassMission>();
+        for (var mission : getMissions().values()) {
+            var data = mission.getData();
+            if (data == null) continue;
+            var type = data.getRefreshType();
+            boolean matches =
+                    daily
+                            ? type == null
+                                    || type
+                                            == BattlePassMissionRefreshType
+                                                    .BATTLE_PASS_MISSION_REFRESH_DAILY
+                            : type
+                                            == BattlePassMissionRefreshType
+                                                    .BATTLE_PASS_MISSION_REFRESH_CYCLE_CROSS_SCHEDULE
+                                    || type
+                                            == BattlePassMissionRefreshType
+                                                    .BATTLE_PASS_MISSION_REFRESH_CYCLE;
+            if (!matches) continue;
+            mission.setProgress(0);
+            mission.setStatus(BattlePassMissionStatus.MISSION_STATUS_UNFINISHED);
+            changed.add(mission);
+        }
+        if (!daily) cyclePoints = 0;
+        save();
+        getPlayer().sendPacket(new PacketBattlePassMissionUpdateNotify(changed));
+        getPlayer().sendPacket(new PacketBattlePassCurScheduleUpdateNotify(getPlayer()));
+    }
+
+    public synchronized void resetDailyMissions() {
+        resetMissions(true);
+    }
+
+    public synchronized void resetWeeklyMissions() {
+        resetMissions(false);
+    }
+
+    //
     public BattlePassSchedule getScheduleProto() {
-        var currentDate = LocalDate.now();
-        var nextSundayDate =
-                (currentDate.getDayOfWeek() == DayOfWeek.SUNDAY)
-                        ? currentDate
-                        : LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.SUNDAY));
-        var nextSundayTime =
-                LocalDateTime.of(
-                        nextSundayDate.getYear(),
-                        nextSundayDate.getMonthValue(),
-                        nextSundayDate.getDayOfMonth(),
-                        23,
-                        59,
-                        59);
+        var monday = weekStart(missionDay());
+        int begin =
+                (int)
+                        monday.atTime(GameCalendar.RESET_HOUR, 0)
+                                .atZone(GameCalendar.SERVER_ZONE)
+                                .toEpochSecond();
+        int end =
+                (int)
+                        monday.plusWeeks(1)
+                                .atTime(GameCalendar.RESET_HOUR, 0)
+                                .atZone(GameCalendar.SERVER_ZONE)
+                                .toEpochSecond();
 
         BattlePassSchedule.Builder schedule =
                 BattlePassSchedule.newBuilder()
                         .setScheduleId(BattlePassScheduleData.currentId())
                         .setLevel(this.getLevel())
                         .setPoint(this.getPoint())
-                        .setIsViewed(this.isViewed())
+                        .setCurCyclePoints(this.cyclePoints)
+                        .setIsViewed(this.viewed)
+                        .setIsExtraPaidRewardTaken(this.extraPaidRewardTaken)
                         .setBeginTime(0)
                         .setEndTime(2059483200)
                         .setUnlockStatus(
                                 this.isPaid()
-                                        ? BattlePassUnlockStatus.BattlePassUnlockSTATUS_BATTLE_PASS_UNLOCK_PAID
-                                        : BattlePassUnlockStatus.BattlePassUnlockSTATUS_BATTLE_PASS_UNLOCK_FREE)
+                                        ? BattlePassUnlockStatus
+                                                .BattlePassUnlockSTATUS_BATTLE_PASS_UNLOCK_PAID
+                                        : BattlePassUnlockStatus
+                                                .BattlePassUnlockSTATUS_BATTLE_PASS_UNLOCK_FREE)
                         .setCurCycle(
                                 BattlePassCycle.newBuilder()
-                                        .setBeginTime(0)
-                                        .setEndTime((int) nextSundayTime.atZone(ZoneId.systemDefault()).toEpochSecond())
+                                        .setBeginTime(begin)
+                                        .setEndTime(end)
                                         .setCycleIdx(3));
-
-        for (int plan : GameData.getBattlePassRewardPlanDataMap().keySet()) {
-            schedule.addRewardPlanOptionList(
-                    BattlePassRewardPlanOption.newBuilder().setBattlePassPlan(plan).setBajoajbladk(true));
-        }
 
         for (BattlePassReward reward : getTakenRewards().values()) {
             schedule.addRewardTakenList(reward.toProto());

@@ -33,12 +33,12 @@ public class GameMainQuest {
     @Getter private long[] timeVar;
     @Getter private ParentQuestState state;
     @Getter private boolean isFinished;
-    @Getter List<QuestGroupSuite> questGroupSuites;
+    private List<QuestGroupSuite> questGroupSuites;
 
     @Getter int[] suggestTrackMainQuestList;
     @Getter private Map<Integer, TalkData> talks;
 
-    @Deprecated
+    @Deprecated // Morphia only. Do not use.
     public GameMainQuest() {}
 
     public GameMainQuest(Player player, int parentQuestId) {
@@ -48,9 +48,10 @@ public class GameMainQuest {
         this.parentQuestId = parentQuestId;
         this.childQuests = new HashMap<>();
         this.talks = new HashMap<>();
+        // official server always has a list of 5 questVars, with default value 0
         this.questVars = new int[] {0, 0, 0, 0, 0};
         this.timeVar =
-                new long[] {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
+                new long[] {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1}; // theoretically max is 10 here
         this.state = ParentQuestState.PARENT_QUEST_STATE_NONE;
         this.questGroupSuites = new ArrayList<>();
         addAllChildQuests();
@@ -81,9 +82,16 @@ public class GameMainQuest {
                 .toList();
     }
 
+    /** Older saves can omit an empty list or store null; later suite actions need a mutable list. */
+    public synchronized List<QuestGroupSuite> getQuestGroupSuites() {
+        if (questGroupSuites == null) questGroupSuites = new ArrayList<>();
+        return questGroupSuites;
+    }
+
     public void setOwner(Player player) {
         if (player.getUid() != this.getOwnerUid()) return;
         this.owner = player;
+        this.questManager = player.getQuestManager();
     }
 
     public int getQuestVar(int i) {
@@ -153,6 +161,8 @@ public class GameMainQuest {
     }
 
     public void finish() {
+        // Avoid recursion from child finish() in GameQuest
+        // when auto finishing all child quests with QUEST_STATE_UNFINISHED (below)
         synchronized (this) {
             if (this.isFinished || this.state == ParentQuestState.PARENT_QUEST_STATE_FINISHED) {
                 Grasscutter.getLogger()
@@ -166,11 +176,13 @@ public class GameMainQuest {
             this.state = ParentQuestState.PARENT_QUEST_STATE_FINISHED;
         }
 
+        this.getOwner().getTeamManager().removeQuestTrialAvatars(this.getParentQuestId());
         this.getOwner().getSession().send(new PacketFinishedParentQuestUpdateNotify(this));
         this.getOwner().getSession().send(new PacketCodexDataUpdateNotify(this));
 
         this.save();
 
+        // Add rewards
         MainQuestData mainQuestData = GameData.getMainQuestDataMap().get(this.getParentQuestId());
         if (mainQuestData.getRewardIdList() != null) {
             for (int rewardId : mainQuestData.getRewardIdList()) {
@@ -184,16 +196,14 @@ public class GameMainQuest {
                         .addItemParamDatas(rewardData.getRewardItemList(), ActionReason.QuestReward);
             }
         }
-    }
 
-    public void finishWithoutRewards() {
-        synchronized (this) {
-            this.isFinished = true;
-            this.state = ParentQuestState.PARENT_QUEST_STATE_FINISHED;
-        }
-        this.save();
+        // handoff main quest
+        // if (mainQuestData.getSuggestTrackMainQuestList() != null) {
+        //     Arrays.stream(mainQuestData.getSuggestTrackMainQuestList())
+        //         .forEach(getQuestManager()::startMainQuest);
+        // }
     }
-
+    // TODO
     public void fail() {}
 
     public void cancel() {}
@@ -202,6 +212,10 @@ public class GameMainQuest {
         if (targetQuest == null || !targetQuest.rewind(notifyDelete)) {
             return null;
         }
+
+        // if(rewindPositions.isEmpty()){
+        //     this.addRewindPoints();
+        // }
 
         List<Position> posAndRot = new ArrayList<>();
         if (hasRewindPosition(targetQuest.getSubQuestId(), posAndRot)) {
@@ -227,6 +241,8 @@ public class GameMainQuest {
         return null;
     }
 
+    // Rewinds to the last finished/unfinished rewind quest, and returns the avatar rewind position
+    // (if it exists)
     public List<Position> rewind() {
         if (this.questManager == null) {
             this.questManager = getOwner().getQuestManager();
@@ -247,9 +263,13 @@ public class GameMainQuest {
                                                     && q.getState().getValue() != QuestState.FINISHED.getValue())
                             .min(Comparator.comparingInt(a -> a.getQuestData().getOrder()));
             if (firstUnstarted.isEmpty()) {
+                // all quests are probably finished, do don't rewind and maybe also set the mainquest to
+                // finished?
                 return null;
             }
             highestActiveQuest = firstUnstarted.get();
+            // todo maybe try to accept quests if there is no active quest and no rewind target?
+            // tryAcceptSubQuests(QuestTrigger.QUEST_COND_NONE, "", 0);
         }
 
         var highestOrder = highestActiveQuest.getQuestData().getOrder();
@@ -291,13 +311,22 @@ public class GameMainQuest {
         if (avatarPosPos == null) return false;
 
         posAndRot.add(
-                0, new Position(avatarPosPos.get(0), avatarPosPos.get(1), avatarPosPos.get(2)));
+                0, new Position(avatarPosPos.get(0), avatarPosPos.get(1), avatarPosPos.get(2))); // position
         posAndRot.add(
-                1, new Position(avatarPosRot.get(0), avatarPosRot.get(1), avatarPosRot.get(2)));
+                1, new Position(avatarPosRot.get(0), avatarPosRot.get(1), avatarPosRot.get(2))); // rotation
         Grasscutter.getLogger().debug("Successfully loaded rewind data for quest {}.", subId);
         return true;
     }
 
+    /**
+     * Checks if the quest has a teleport position. Returns true if it does and adds the target
+     * position and rotation to the list.
+     *
+     * @param subId The sub-quest ID.
+     * @param posAndRot A list which will contain the position and rotation if the quest has a
+     *     teleport.
+     * @return True if the quest has a teleport position. False otherwise.
+     */
     public boolean hasTeleportPosition(int subId, List<Position> posAndRot) {
         TeleportData questTransmit = GameData.getTeleportDataMap().get(subId);
         if (questTransmit == null) return false;
@@ -328,11 +357,11 @@ public class GameMainQuest {
         posAndRot.add(
                 0,
                 new Position(
-                        transmitPosPos.get(0), transmitPosPos.get(1), transmitPosPos.get(2)));
+                        transmitPosPos.get(0), transmitPosPos.get(1), transmitPosPos.get(2))); // position
         posAndRot.add(
                 1,
                 new Position(
-                        transmitPosRot.get(0), transmitPosRot.get(1), transmitPosRot.get(2)));
+                        transmitPosRot.get(0), transmitPosRot.get(1), transmitPosRot.get(2))); // rotation
         Grasscutter.getLogger().debug("Successfully loaded teleport data for sub-quest {}.", subId);
         return true;
     }
@@ -346,10 +375,15 @@ public class GameMainQuest {
     }
 
     public void tryFailSubQuests(QuestContent condType, String paramStr, int... params) {
+        boolean updated = false;
         try {
             List<GameQuest> subQuestsWithCond =
                     getChildQuests().values().stream()
-                            .filter(p -> p.getState() == QuestState.QUEST_STATE_UNFINISHED)
+                            .filter(
+                                    p ->
+                                            p.getState() == QuestState.QUEST_STATE_UNFINISHED
+                                                    && p.getQuestData() != null
+                                                    && p.getQuestData().getFailCond() != null)
                             .filter(
                                     p ->
                                             p.getQuestData().getFailCond().stream()
@@ -359,42 +393,50 @@ public class GameMainQuest {
             for (GameQuest subQuestWithCond : subQuestsWithCond) {
                 val failCond = subQuestWithCond.getQuestData().getFailCond();
 
-                for (int i = 0; i < failCond.size(); i++) {
-                    val condition = failCond.get(i);
-                    if (condition.getType() == condType) {
-                        boolean result =
-                                this.getOwner()
-                                        .getServer()
-                                        .getQuestSystem()
-                                        .triggerContent(subQuestWithCond, condition, paramStr, params);
-                        subQuestWithCond.setFailProgress(i, result ? 1 : 0);
-                        if (result) {
-                            getOwner().getSession().send(new PacketQuestProgressUpdateNotify(subQuestWithCond));
-                        }
-                    }
+                boolean changed =
+                        updateContentProgress(
+                                subQuestWithCond,
+                                failCond,
+                                subQuestWithCond.getFailProgressList(),
+                                condType,
+                                paramStr,
+                                params);
+                updated |= changed;
+                if (changed) {
+                    getOwner()
+                            .getSession()
+                            .send(new PacketQuestProgressUpdateNotify(subQuestWithCond));
                 }
 
                 boolean shouldFail =
-                        LogicType.calculate(
+                        QuestContentProgress.isSatisfied(
                                 subQuestWithCond.getQuestData().getFailCondComb(),
+                                failCond,
                                 subQuestWithCond.getFailProgressList());
 
-                if (shouldFail) subQuestWithCond.fail();
+                if (shouldFail) {
+                    subQuestWithCond.fail();
+                    updated = true;
+                }
             }
 
         } catch (Exception e) {
             Grasscutter.getLogger().error("An error occurred while trying to fail quest.", e);
+        } finally {
+            if (updated) save();
         }
     }
 
     public void tryFinishSubQuests(QuestContent condType, String paramStr, int... params) {
+        boolean updated = false;
         try {
             List<GameQuest> subQuestsWithCond =
                     getChildQuests().values().stream()
                             .filter(
                                     p ->
                                             p.getState() == QuestState.QUEST_STATE_UNFINISHED
-                                                    && p.getQuestData().getAcceptCond() != null)
+                                                    && p.getQuestData() != null
+                                                    && p.getQuestData().getFinishCond() != null)
                             .filter(
                                     p ->
                                             p.getQuestData().getFinishCond().stream()
@@ -404,32 +446,36 @@ public class GameMainQuest {
             for (GameQuest subQuestWithCond : subQuestsWithCond) {
                 val finishCond = subQuestWithCond.getQuestData().getFinishCond();
 
-                for (int i = 0; i < finishCond.size(); i++) {
-                    val condition = finishCond.get(i);
-                    if (condition.getType() == condType) {
-                        boolean result =
-                                this.getOwner()
-                                        .getServer()
-                                        .getQuestSystem()
-                                        .triggerContent(subQuestWithCond, condition, paramStr, params);
-                        subQuestWithCond.setFinishProgress(i, result ? 1 : 0);
-                        if (result) {
-                            getOwner().getSession().send(new PacketQuestProgressUpdateNotify(subQuestWithCond));
-                        }
-                    }
+                boolean changed =
+                        updateContentProgress(
+                                subQuestWithCond,
+                                finishCond,
+                                subQuestWithCond.getFinishProgressList(),
+                                condType,
+                                paramStr,
+                                params);
+                updated |= changed;
+                if (changed) {
+                    getOwner()
+                            .getSession()
+                            .send(new PacketQuestProgressUpdateNotify(subQuestWithCond));
                 }
 
                 boolean shouldFinish =
-                        LogicType.calculate(
+                        QuestContentProgress.isSatisfied(
                                 subQuestWithCond.getQuestData().getFinishCondComb(),
+                                finishCond,
                                 subQuestWithCond.getFinishProgressList());
 
                 var questManager = this.getQuestManager();
                 if (questManager != null
-                        && questManager.getLoggedQuests().contains(subQuestWithCond.getSubQuestId())) {
+                        && questManager
+                                .getLoggedQuests()
+                                .contains(subQuestWithCond.getSubQuestId())) {
                     Grasscutter.getLogger()
                             .debug(
-                                    ">>> Quest {} will be {} as a result of content trigger {} ({}, {}).",
+                                    ">>> Quest {} will be {} as a result of content trigger {} ({},"
+                                        + " {}).",
                                     subQuestWithCond.getSubQuestId(),
                                     shouldFinish ? "finished" : "not finished",
                                     condType.name(),
@@ -443,7 +489,34 @@ public class GameMainQuest {
             }
         } catch (Exception e) {
             Grasscutter.getLogger().debug("An error occurred while trying to finish quest.", e);
+        } finally {
+            if (updated) save();
         }
+    }
+
+    private boolean updateContentProgress(
+            GameQuest quest,
+            List<QuestData.QuestContentCondition> conditions,
+            int[] progress,
+            QuestContent type,
+            String paramStr,
+            int... params) {
+        if (progress == null || progress.length != conditions.size()) return false;
+        boolean changed = false;
+        for (int i = 0; i < conditions.size(); i++) {
+            var condition = conditions.get(i);
+            if (condition.getType() != type) continue;
+            int next =
+                    getOwner()
+                            .getServer()
+                            .getQuestSystem()
+                            .getContentProgress(quest, condition, progress[i], paramStr, params);
+            if (progress[i] != next) {
+                progress[i] = next;
+                changed = true;
+            }
+        }
+        return changed;
     }
 
     public void save() {
@@ -483,6 +556,7 @@ public class GameMainQuest {
         return proto.build();
     }
 
+    // TimeVar handling TODO check if in-game or irl time
     public boolean initTimeVar(int index) {
         if (index >= this.timeVar.length) {
             Grasscutter.getLogger()

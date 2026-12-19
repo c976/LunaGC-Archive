@@ -56,6 +56,7 @@ public final class AnnouncementTask extends TaskHandler {
         Grasscutter.getLogger()
                 .trace("Broadcast {} announcement(s) to all online players", toSend.size());
 
+        // clear the interval count
         toSend.forEach(i -> intervalMap.put(i.getTemplateId(), 0));
     }
 }

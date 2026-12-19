@@ -5,6 +5,7 @@ import emu.grasscutter.data.*;
 import java.util.List;
 import lombok.Getter;
 
+/** TpsWeaponAccessoryExcelConfigData: unlockable parts that add an affix to one TPS weapon. */
 @Getter
 @ResourceType(name = "TpsWeaponAccessoryExcelConfigData.json")
 public final class TpsWeaponAccessoryData extends GameResource {
@@ -12,11 +13,13 @@ public final class TpsWeaponAccessoryData extends GameResource {
     private int id;
 
     private int tpsWeaponId;
-    private List<Integer> tpsWeaponBaseAffix = List.of();
+    private List<Integer> tpsWeaponBaseAffix;
 
+    /** EquipAffixExcelConfigData affixId of the accessory affix (affix id * 10 + level). */
     @SerializedName(value = "equipAffixId", alternate = "PIHHHIMPCAM")
     private int equipAffixId;
 
+    /** The MATERIAL_TPS_ACCESSORY item that unlocks this accessory. */
     @SerializedName(value = "unlockMaterialId", alternate = "KOHCBGDKMPG")
     private int unlockMaterialId;
 }

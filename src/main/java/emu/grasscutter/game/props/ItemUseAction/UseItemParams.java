@@ -3,15 +3,23 @@ package emu.grasscutter.game.props.ItemUseAction;
 import emu.grasscutter.game.avatar.Avatar;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.ItemUseTarget;
+import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
+
+import java.util.List;
 
 public class UseItemParams {
+    // Don't want to change 40 method signatures when this gets extended!
     public Player player;
     public ItemUseTarget itemUseTarget;
     public Avatar targetAvatar = null;
     public int count = 1;
     public int optionId = 0;
+    public List<Integer> optionIds = List.of();
     public boolean isEnterMpDungeonTeam = false;
     public int usedItemId = 0;
+    public Retcode failureRetcode;
+    // Known successful actions survive a later exception; do not refund their food satiation.
+    public boolean anyActionApplied;
 
     public UseItemParams(
             Player player,

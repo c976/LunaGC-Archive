@@ -1,6 +1,7 @@
 package emu.grasscutter.game.activity;
 
 import emu.grasscutter.data.excels.activity.ActivityWatcherData;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -14,14 +15,22 @@ public abstract class ActivityWatcher {
 
     protected abstract boolean isMeet(String... param);
 
+    /**
+     * Progress increment contributed by a single matching trigger. Defaults to 1; subclasses that
+     * track a quantity (e.g. materials obtained) override this with the amount from the params.
+     */
     protected int getProgressDelta(String... param) {
         return 1;
+    }
+
+    /** Rebuild a state-based condition during loading; the caller saves changed data. */
+    public boolean refreshProgress(PlayerActivityData data) {
+        return false;
     }
 
     public void trigger(PlayerActivityData playerActivityData, String... param) {
         if (isMeet(param)) {
             playerActivityData.addWatcherProgress(watcherId, getProgressDelta(param));
-            playerActivityData.save();
         }
     }
 }

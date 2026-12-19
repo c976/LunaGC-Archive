@@ -13,7 +13,7 @@ public enum BattlePassMissionStatus {
 
     BattlePassMissionStatus(int value, MissionStatus missionStatus) {
         this.value = value;
-        this.missionStatus = missionStatus;
+        this.missionStatus = missionStatus; // In case proto enum values change later
     }
 
     public int getValue() {

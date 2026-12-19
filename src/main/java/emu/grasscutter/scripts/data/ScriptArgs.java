@@ -7,11 +7,14 @@ public class ScriptArgs {
     public int param1;
     public int param2;
     public int param3;
-    public int source_eid;
+    public int param4;
+    public int source_eid; // Source entity
     public int target_eid;
+    public int uid;
     public int group_id;
-    public String source;
-    public int type;
+    public String source; // source string, used for timers
+    public String source_name; // Lua time-axis and timer callbacks use this field.
+    public int type; // lua event type, used by scripts and the ScriptManager
 
     public ScriptArgs(int groupId, int eventType) {
         this(groupId, eventType, 0, 0);
@@ -30,6 +33,11 @@ public class ScriptArgs {
 
     public int getParam1() {
         return param1;
+    }
+
+    public ScriptArgs setUid(int uid) {
+        this.uid = uid;
+        return this;
     }
 
     public ScriptArgs setParam1(int param1) {
@@ -53,6 +61,10 @@ public class ScriptArgs {
     public ScriptArgs setParam3(int param3) {
         this.param3 = param3;
         return this;
+    }
+
+    public int getParam4() {
+        return param4;
     }
 
     public int getSourceEntityId() {
@@ -79,12 +91,12 @@ public class ScriptArgs {
 
     public ScriptArgs setEventSource(String source) {
         this.source = source;
+        this.source_name = source;
         return this;
     }
 
     public ScriptArgs setEventSource(int source) {
-        this.source = Integer.toString(source);
-        return this;
+        return setEventSource(Integer.toString(source));
     }
 
     public int getGroupId() {

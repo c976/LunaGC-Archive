@@ -1,5 +1,7 @@
 package emu.grasscutter.game.entity;
 
+import emu.grasscutter.Grasscutter;
+
 import static emu.grasscutter.scripts.constants.EventType.EVENT_SPECIFIC_MONSTER_HP_CHANGE;
 
 import emu.grasscutter.data.GameData;
@@ -58,6 +60,18 @@ public class EntityMonster extends GameEntity {
 
     @Getter private List<Player> playerOnBattle;
     @Nullable @Getter @Setter private SceneMonster metaMonster;
+    private volatile java.util.function.BooleanSupplier scenePlayDeathScope = () -> false;
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        scenePlayDeathScope = getScene().getScenePlayBattleManager()
+                .captureMonsterDeathScope(getGroupId());
+    }
+
+    public boolean isMonsterDeathScopeCurrent() {
+        return scenePlayDeathScope.getAsBoolean();
+    }
 
     public EntityMonster(
             Scene scene, MonsterData monsterData, Position pos, Position rot, int level) {
@@ -94,9 +108,11 @@ public class EntityMonster extends GameEntity {
                     .forEach(t -> this.summonTagMap.put(t.getSummonTag(), null));
         }
 
+        // Monster weapon
         if (getMonsterWeaponId() > 0) {
             this.weaponEntity = new EntityWeapon(scene, getMonsterWeaponId());
             scene.getWeaponEntities().put(this.weaponEntity.getId(), this.weaponEntity);
+            // this.weaponEntityId = getWorld().getNextEntityId(EntityIdType.WEAPON);
         }
 
         this.recalcStats();
@@ -112,6 +128,7 @@ public class EntityMonster extends GameEntity {
 
     @Override
     public void initAbilities() {
+        // Affix abilities
         var optionalGroup =
                 this.getScene().getLoadedGroups().stream().filter(g -> g.id == this.getGroupId()).findAny();
         List<Integer> affixes = null;
@@ -123,6 +140,7 @@ public class EntityMonster extends GameEntity {
         }
 
         if (monsterData != null) {
+            // TODO: Research if group affixes goes first
             if (affixes == null) affixes = monsterData.getAffix();
             else affixes.addAll(monsterData.getAffix());
         }
@@ -132,12 +150,14 @@ public class EntityMonster extends GameEntity {
                 var affix = GameData.getMonsterAffixDataMap().get(affixId.intValue());
                 if (!affix.isPreAdd()) continue;
 
+                // Add the ability
                 for (var name : affix.getAbilityName()) {
                     this.addConfigAbility(name);
                 }
             }
         }
 
+        // TODO: Research if any monster is non humanoid
         for (var ability :
                 GameData.getConfigGlobalCombat().getDefaultAbilities().getNonHumanoidMoveAbilities()) {
             this.addConfigAbility(ability);
@@ -163,6 +183,7 @@ public class EntityMonster extends GameEntity {
                 var affix = GameData.getMonsterAffixDataMap().get(affixId.intValue());
                 if (affix.isPreAdd()) continue;
 
+                // Add the ability
                 for (var name : affix.getAbilityName()) {
                     this.addConfigAbility(name);
                 }
@@ -218,6 +239,7 @@ public class EntityMonster extends GameEntity {
     public void onTick(int sceneTime) {
         super.onTick(sceneTime);
 
+        // Lua event
         getScene()
                 .getScriptManager()
                 .callEvent(
@@ -227,12 +249,16 @@ public class EntityMonster extends GameEntity {
 
     @Override
     public void damage(float amount, int killerId, ElementType attackType) {
+        // Get HP before damage.
         float hpBeforeDamage = this.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP);
 
+        // Apply damage.
         super.damage(amount, killerId, attackType);
 
+        // Get HP after damage.
         float hpAfterDamage = this.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP);
 
+        // Invoke energy drop logic.
         for (Player player : this.getScene().getPlayers()) {
             player.getEnergyManager().handleMonsterEnergyDrop(this, hpBeforeDamage, hpAfterDamage);
         }
@@ -250,35 +276,64 @@ public class EntityMonster extends GameEntity {
                                         getConfigId(),
                                         monsterData.getId())
                                 .setSourceEntityId(getId())
-                                .setParam3((int) this.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP))
+                                .setParam3(getHpPercent())
                                 .setEventSource(getConfigId()));
+    }
+
+    /**
+     * Lua reads {@code evt.param3} of {@link EventType#EVENT_SPECIFIC_MONSTER_HP_CHANGE} as a
+     * whole-number HP *percentage*, never as raw HP. The stock scripts compare it against
+     * thresholds like {@code evt.param3 > 20} with the comment "判断指定configid的怪物的血量小于%20时触发",
+     * and the Stormterror fight (group 220020001) gates quest 35722 击退风魔龙 on exactly that check.
+     *
+     * <p>Sending absolute HP made the value astronomically larger than any threshold, so the trigger
+     * never fired, {@code AddQuestProgress} never ran, and the dragon quest dead-ended the moment
+     * the player entered the domain. Percent is 0-100, rounded; a dead or uninitialised monster is
+     * 0, which every stock threshold treats as "below".
+     */
+    public int getHpPercent() {
+        return toHpPercent(
+                this.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP),
+                this.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP));
+    }
+
+    /** Visible for tests; the math is what is being asserted, not the entity plumbing. */
+    public static int toHpPercent(float curHp, float maxHp) {
+        if (!(maxHp > 0f)) return 0;
+        return Math.round(Math.max(0f, Math.min(1f, curHp / maxHp)) * 100f);
     }
 
     @Override
     public void onDeath(int killerId) {
-        super.onDeath(killerId);
+        super.onDeath(killerId); // Invoke super class's onDeath() method.
         var scene = this.getScene();
         var challenge = Optional.ofNullable(scene.getChallenge());
         var scriptManager = scene.getScriptManager();
 
         Optional.ofNullable(this.getSpawnEntry()).ifPresent(scene.getDeadSpawnedEntities()::add);
 
+        // first set the challenge data
         challenge.ifPresent(c -> c.onMonsterDeath(this));
 
         if (scriptManager.isInit() && this.getGroupId() > 0) {
             Optional.ofNullable(scriptManager.getScriptMonsterSpawnService())
                     .ifPresent(s -> s.onMonsterDead(this));
 
+            // Wait for ordinary death callbacks; cleanup inside a scene-locked Lua action must
+            // leave the callback queued until that action releases the monitor.
             var future =
                     scriptManager.callEvent(
                             new ScriptArgs(
                                     this.getGroupId(), EventType.EVENT_ANY_MONSTER_DIE, this.getConfigId()));
             try {
-                future.get();
-            } catch (Exception e) {
-                e.printStackTrace();
+                emu.grasscutter.scripts.SceneEventCompletion.await(future, scene);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (java.util.concurrent.ExecutionException e) {
+                Grasscutter.getLogger().error("Monster death script failed for group {}", getGroupId(), e);
             }
         }
+        // Battle Pass trigger
         scene
                 .getPlayers()
                 .forEach(
@@ -319,25 +374,38 @@ public class EntityMonster extends GameEntity {
         scene.triggerDungeonEvent(
                 DungeonPassConditionType.DUNGEON_COND_KILL_MONSTER, this.getMonsterId());
 
+        // If this entity spawned servants, kill those too.
         summonTagMap.values().stream()
                 .filter(Objects::nonNull)
                 .forEach(entity -> scene.killEntity(entity, killerId));
     }
 
     public void recalcStats() {
+        synchronized (getInstancedModifiers()) {
+            recalcStatProperties();
+            getAbilityHpModifier().afterStatRecalc();
+        }
+    }
+
+    private void recalcStatProperties() {
+        // Monster data
         MonsterData data = this.getMonsterData();
 
+        // Get hp percent, set to 100% if none
         float hpPercent =
                 this.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP) <= 0
                         ? 1f
                         : this.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP)
                                 / this.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP);
 
+        // Clear properties
         this.getFightProperties().clear();
 
+        // Base stats
         MonsterData.definedFightProperties.forEach(
                 prop -> this.setFightProperty(prop, data.getFightProperty(prop)));
 
+        // Level curve
         MonsterCurveData curve = GameData.getMonsterCurveDataMap().get(this.getLevel());
         if (curve != null) {
             for (PropGrowCurve growCurve : data.getPropGrowCurves()) {
@@ -347,6 +415,7 @@ public class EntityMonster extends GameEntity {
             }
         }
 
+        // Set % stats
         FightProperty.forEachCompoundProperty(
                 c ->
                         this.setFightProperty(
@@ -355,7 +424,14 @@ public class EntityMonster extends GameEntity {
                                         + (this.getFightProperty(c.getBase())
                                                 * (1f + this.getFightProperty(c.getPercent())))));
 
+        // If in tower, scale max hp by
+        //   +50%: Floors 3 – 7
+        //  +100%: Floors 8 – 11
+        //  +150%: Floor 12
         var dungeonManager = getScene().getDungeonManager();
+        // recalcStats() runs from the constructor, so a monster can be built while the scene has no
+        // players yet (scene setup, or the teardown window in DungeonSystem.restartDungeon).
+        // Resolve the tower manager lazily so an empty player list can't blow up an ordinary spawn.
         var players = getScene().getPlayers();
         var towerManager = players.isEmpty() ? null : players.get(0).getTowerManager();
         if (dungeonManager != null && dungeonManager.isTowerDungeon() && towerManager != null) {
@@ -374,6 +450,7 @@ public class EntityMonster extends GameEntity {
                     this.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP) * (1 + additionalScaleFactor));
         }
 
+        // Set current hp
         this.setFightProperty(
                 FightProperty.FIGHT_PROP_CUR_HP,
                 this.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP) * hpPercent);
@@ -391,7 +468,7 @@ public class EntityMonster extends GameEntity {
 
         var authority =
                 EntityAuthorityInfo.newBuilder()
-                        .setAbilityInfo(AbilitySyncStateInfo.newBuilder())
+                        .setAbilityInfo(getAbilityRoots().toSyncState())
                         .setRendererChangedInfo(EntityRendererChangedInfo.newBuilder())
                         .setAiInfo(aiInfo)
                         .setBornPos(this.getBornPos().toProto())
@@ -447,7 +524,10 @@ public class EntityMonster extends GameEntity {
                     SceneWeaponInfo.newBuilder()
                             .setEntityId(this.getWeaponEntity() != null ? this.getWeaponEntity().getId() : 0)
                             .setGadgetId(this.getMonsterWeaponId())
-                            .setAbilityInfo(AbilitySyncStateInfo.newBuilder())
+                            .setAbilityInfo(
+                                    getWeaponEntity() == null
+                                            ? AbilitySyncStateInfo.getDefaultInstance()
+                                            : getWeaponEntity().getAbilityRoots().toSyncState())
                             .build();
 
             monsterInfo.addWeaponList(weaponInfo);

@@ -6,6 +6,7 @@ import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.EntityIdType;
 import emu.grasscutter.game.world.*;
 import emu.grasscutter.net.proto.SceneEntityInfoOuterClass.SceneEntityInfo;
+
 import it.unimi.dsi.fastutil.ints.*;
 
 public class EntityTeam extends GameEntity {
@@ -13,15 +14,15 @@ public class EntityTeam extends GameEntity {
     private Player player;
 
     public EntityTeam(Player player) {
-        super(player.getScene());        
+        super(player.getScene());
         this.player = player;
         initAbilities();
         this.id = player.getWorld().getNextEntityId(EntityIdType.TEAM);
     }
 
-
     @Override
     public void initAbilities() {
+        // Load abilities from levelElementAbilities
         var defaultAbilities = GameData.getConfigGlobalCombat().getDefaultAbilities();
         if (defaultAbilities.getDefaultTeamAbilities() != null)
             for (var ability : defaultAbilities.getDefaultTeamAbilities()) {
@@ -37,17 +38,34 @@ public class EntityTeam extends GameEntity {
     }
 
     @Override
+    public Scene getScene() {
+        return player == null ? super.getScene() : player.getScene();
+    }
+
+    public Player getPlayer() {
+        return player;
+    }
+
+    @Override
+    public void invalidateAbilityLifecycle() {
+        super.invalidateAbilityLifecycle();
+        emu.grasscutter.game.ability.AbilityPartyAura.clearTeam(this);
+    }
+
+    @Override
     public int getEntityTypeId() {
         return EntityIdType.TEAM.getId();
     }
 
     @Override
     public Int2FloatMap getFightProperties() {
+        // TODO
         return new Int2FloatArrayMap();
     }
 
     @Override
     public Position getPosition() {
+        // TODO Auto-generated method stub
         return new Position(0, 0, 0);
     }
 

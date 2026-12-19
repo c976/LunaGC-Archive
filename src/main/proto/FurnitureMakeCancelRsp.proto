@@ -1,0 +1,13 @@
+// Verified 7.1 native type 54600: parser 0x149d82e90; opcode 8571.
+syntax = "proto3";
+
+package recovered.p_FurnitureMakeCancelRsp;
+option java_package = "emu.grasscutter.net.proto";
+option java_outer_classname = "FurnitureMakeCancelRspOuterClass";
+import "FurnitureMakeSlot.proto";
+
+message FurnitureMakeCancelRsp {
+  .FurnitureMakeSlot furniture_make_slot = 6;
+  int32 retcode = 3;
+  uint32 make_id = 15;
+}

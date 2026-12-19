@@ -6,7 +6,6 @@ import emu.grasscutter.game.player.Player;
 import emu.grasscutter.net.proto.FriendBriefOuterClass.FriendBrief;
 import emu.grasscutter.net.proto.FriendOnlineStateOuterClass.FriendOnlineState;
 import emu.grasscutter.net.proto.PlatformTypeOuterClass;
-import emu.grasscutter.net.proto.ProfilePictureOuterClass.ProfilePicture;
 import org.bson.types.ObjectId;
 
 @Entity(value = "friendships", useDiscriminator = false)
@@ -22,7 +21,7 @@ public class Friendship {
 
     private PlayerProfile profile;
 
-    @Deprecated
+    @Deprecated // Morphia use only
     public Friendship() {}
 
     public Friendship(Player owner, Player friend, Player asker) {
@@ -87,14 +86,13 @@ public class Friendship {
     }
 
     public FriendBrief toProto() {
-        var player = this.getFriendProfile().getPlayer();
+        var player = this.getFriendProfile().getPlayer(); // get latest player and sync.
 
         return FriendBrief.newBuilder()
                 .setUid(getFriendProfile().getUid())
                 .setNickname(getFriendProfile().getName())
                 .setLevel(getFriendProfile().getPlayerLevel())
-                .setProfilePicture(
-                        ProfilePicture.newBuilder().setAvatarId(getFriendProfile().getAvatarId()))
+                .setProfilePicture(getFriendProfile().toProfilePictureProto())
                 .setWorldLevel(getFriendProfile().getWorldLevel())
                 .setSignature(getFriendProfile().getSignature())
                 .setOnlineState(

@@ -28,11 +28,11 @@ public class KillMonsterCountInTimeIncChallengeFactoryHandler implements Challen
         return new WorldChallenge(
                 scene,
                 realGroup,
-                challengeId,
-                challengeIndex,
+                challengeId, // Id
+                challengeIndex, // Index
                 List.of(monsterCount, timeLimit, timeInc),
-                timeLimit,
-                monsterCount,
+                timeLimit, // Limit
+                monsterCount, // Goal
                 List.of(
                         new KillMonsterCountTrigger(),
                         new InTimeTrigger(),

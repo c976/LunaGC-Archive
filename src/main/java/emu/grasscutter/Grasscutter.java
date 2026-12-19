@@ -7,7 +7,6 @@ import ch.qos.logback.classic.*;
 import emu.grasscutter.auth.*;
 import emu.grasscutter.command.*;
 import emu.grasscutter.config.ConfigContainer;
-import emu.grasscutter.data.NameIndex;
 import emu.grasscutter.data.ResourceLoader;
 import emu.grasscutter.database.*;
 import emu.grasscutter.plugin.PluginManager;
@@ -43,7 +42,7 @@ public final class Grasscutter {
     @Getter @Setter private static String preferredLanguage;
 
     @Getter private static int currentDayOfWeek;
-    @Setter private static ServerRunMode runModeOverride = null;
+    @Setter private static ServerRunMode runModeOverride = null; // Config override for run mode
     @Setter private static boolean noConsole = false;
 
     @Getter private static HttpServer httpServer;
@@ -69,51 +68,77 @@ public final class Grasscutter {
                     new ThreadPoolExecutor.AbortPolicy());
 
     static {
+        // Declare logback configuration.
         System.setProperty("logback.configurationFile", "src/main/resources/logback.xml");
 
+        // Disable the MongoDB logger.
         var mongoLogger = (Logger) LoggerFactory.getLogger("org.mongodb.driver");
         mongoLogger.setLevel(Level.OFF);
 
+        // Load server configuration.
         Grasscutter.loadConfig();
+        // Attempt to update configuration.
         ConfigContainer.updateConfig();
+
+        // Apply environment overrides after config migration, which may reload config.json.
+        config.applyResourceDirectoryOverride(System.getenv("LUNAGC_RESOURCES_DIR"));
+        config.applyDatabaseUriOverride(System.getenv("LUNAGC_MONGO_URI"));
+        config.applyPublicAddressOverride(System.getenv("LUNAGC_PUBLIC_ADDRESS"));
 
         Grasscutter.getLogger().info("Loading Grasscutter...");
 
+        // Load translation files.
         Grasscutter.loadLanguage();
 
+        // Check server structure.
         Utils.startupCheck();
     }
 
     public static void main(String[] args) throws Exception {
-        Crypto.loadKeys();
+        Crypto.loadKeys(); // Load keys from buffers.
 
+        // Parse start-up arguments.
         if (StartupArguments.parse(args)) {
-            System.exit(0);
+            System.exit(0); // Exit early.
         }
 
+        // Get the server run mode.
         var runMode = Grasscutter.getRunMode();
 
+        // Create command map.
         commandMap = new CommandMap(true);
 
+        // Initialize server.
         logger.info(translate("messages.status.starting"));
         logger.info(translate("messages.status.game_version", GameConstants.VERSION));
-        logger.info(translate("messages.status.version", GameConstants.VERSION, "capy"));
+        logger.info(translate("messages.status.version", "7.0.0", "capy"));
 
+        // Initialize database.
         DatabaseManager.initialize();
 
+        // Initialize the default systems.
         authenticationSystem = new DefaultAuthentication();
         permissionHandler = new DefaultPermissionHandler();
 
+        // Create server instances.
         if (runMode == ServerRunMode.HYBRID || runMode == ServerRunMode.GAME_ONLY)
             Grasscutter.gameServer = new GameServer();
         if (runMode == ServerRunMode.HYBRID || runMode == ServerRunMode.DISPATCH_ONLY)
             Grasscutter.httpServer = new HttpServer();
 
+        // Create a server hook instance with both servers.
         new ServerHelper(gameServer, httpServer);
 
+        // Create plugin manager instance.
         pluginManager = new PluginManager();
 
+        // The event bus only exists once the plugin manager does, so this is the earliest the
+        // server's own listener can hook onto it. '-dev' is what armed the flag; the listener
+        // itself checks it, so a non-dev start does nothing here.
+        emu.grasscutter.server.dev.UnimplementedRequestReporter.register();
+
         if (runMode != ServerRunMode.GAME_ONLY) {
+            // Add HTTP routes after loading plugins.
             httpServer.addRouter(HttpServer.UnhandledRequestRouter.class);
             httpServer.addRouter(HttpServer.DefaultRequestRouter.class);
             httpServer.addRouter(RegionHandler.class);
@@ -124,8 +149,10 @@ public final class Grasscutter {
             httpServer.addRouter(GachaHandler.class);
             httpServer.addRouter(DocumentationServerHandler.class);
             httpServer.addRouter(HandbookHandler.class);
+            httpServer.addRouter(emu.grasscutter.server.http.handlers.GmHandler.class);
         }
 
+        // Check if the HTTP server should start.
         var started = config.server.http.startImmediately;
         if (started) {
             Grasscutter.getLogger().info("HTTP server is starting...");
@@ -134,17 +161,26 @@ public final class Grasscutter {
             Grasscutter.getLogger().info("Game server is starting...");
         }
 
+        // Load resources.
         if (runMode != ServerRunMode.DISPATCH_ONLY) {
+            // Load all resources.
             Grasscutter.updateDayOfWeek();
             ResourceLoader.loadAll();
 
-            if (gameServer != null) gameServer.getShopSystem().loadArtifactShop();
-            NameIndex.warmUpInBackground();
+            // The game server, and with it the shop system, is built before the resources are, so
+            // the shops that come out of the game data are listed now.
+            if (gameServer != null) {
+                gameServer.getShopSystem().load();
+                gameServer.getBattlePassSystem().reload();
+            }
 
+            // Generate handbooks.
             Tools.createGmHandbooks(false);
+            // Generate gacha mappings.
             Tools.generateGachaMappings();
         }
 
+        // Start servers.
         if (runMode == ServerRunMode.HYBRID) {
             if (!started) Grasscutter.startDispatch();
             gameServer.start();
@@ -159,48 +195,69 @@ public final class Grasscutter {
             System.exit(1);
         }
 
+        // Enable all plugins.
         pluginManager.enablePlugins();
 
+        // Hook into shutdown event.
         Runtime.getRuntime().addShutdownHook(new Thread(Grasscutter::onShutdown));
 
+        // Open console.
         Grasscutter.startConsole();
     }
 
+    /** Server shutdown event. */
     private static void onShutdown() {
+        // Disable all plugins.
         if (pluginManager != null) pluginManager.disablePlugins();
+        // Shutdown the game server.
         if (gameServer != null) gameServer.onServerShutdown();
 
         try {
+            // Wait for Grasscutter's thread pool to finish.
             var executor = Grasscutter.getThreadPool();
             executor.shutdown();
             if (!executor.awaitTermination(5, TimeUnit.SECONDS)) {
                 executor.shutdownNow();
             }
 
-            var dbExecutor = DatabaseHelper.getEventExecutor();
-            dbExecutor.shutdown();
-            if (!dbExecutor.awaitTermination(5, TimeUnit.SECONDS)) {
-                dbExecutor.shutdownNow();
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        } finally {
+            try {
+                DatabaseHelper.shutdown();
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                logger.error("Interrupted while draining database writes.", interrupted);
             }
-        } catch (InterruptedException ignored) {
         }
     }
 
+    /** Utility method for starting the: - SDK server - Dispatch server */
     public static void startDispatch() throws Exception {
-        httpServer.start();
+        httpServer.start(); // Start the SDK/HTTP server.
 
         if (Grasscutter.getRunMode() == ServerRunMode.DISPATCH_ONLY) {
-            dispatchServer = new DispatchServer("0.0.0.0", 1111);
-            dispatchServer.start();
+            dispatchServer = new DispatchServer("0.0.0.0", 1111); // Create the dispatch server.
+            dispatchServer.start(); // Start the dispatch server.
         }
     }
+
+    /*
+     * Methods for the language system component.
+     */
 
     public static void loadLanguage() {
         var locale = config.language.language;
         language = Language.getLanguage(Utils.getLanguageCode(locale));
     }
 
+    /*
+     * Methods for the configuration system component.
+     */
+
+    /** Attempts to load the configuration from a file. */
     public static void loadConfig() {
+        // Check if config.json exists. If not, we generate a new config.
         if (!configFile.exists()) {
             getLogger().info("config.json could not be found. Generating a default configuration ...");
             config = new ConfigContainer();
@@ -208,6 +265,7 @@ public final class Grasscutter {
             return;
         }
 
+        // If the file already exists, we attempt to load it.
         try {
             config = JsonUtils.loadToClass(configFile.toPath(), ConfigContainer.class);
         } catch (Exception exception) {
@@ -218,6 +276,11 @@ public final class Grasscutter {
         }
     }
 
+    /**
+     * Saves the provided server configuration.
+     *
+     * @param config The configuration to save, or null for a new one.
+     */
     public static void saveConfig(@Nullable ConfigContainer config) {
         if (config == null) config = new ConfigContainer();
 
@@ -229,6 +292,10 @@ public final class Grasscutter {
             logger.error("Unable to save config file.", e);
         }
     }
+
+    /*
+     * Getters for the various server components.
+     */
 
     public static Language getLanguage(String langCode) {
         return Language.getLanguage(langCode);
@@ -245,16 +312,23 @@ public final class Grasscutter {
                 terminal = TerminalBuilder.builder().jna(true).build();
             } catch (Exception e) {
                 try {
+                    // Fallback to a dumb jline terminal.
                     terminal = TerminalBuilder.builder().dumb(true).build();
                 } catch (Exception ignored) {
+                    // When dumb is true, build() never throws.
                 }
             }
 
-            consoleLineReader = LineReaderBuilder.builder().terminal(terminal).build();
+            consoleLineReader = LineReaderBuilder.builder().terminal(terminal)
+                    .completer(new ConsoleCommandCompleter()).build();
         }
 
         return consoleLineReader;
     }
+
+    /*
+     * Utility methods.
+     */
 
     public static void updateDayOfWeek() {
         Calendar calendar = Calendar.getInstance();
@@ -263,6 +337,7 @@ public final class Grasscutter {
     }
 
     public static void startConsole() {
+        // Console should not start in dispatch only mode.
         if (Grasscutter.getRunMode() == ServerRunMode.DISPATCH_ONLY && Grasscutter.noConsole) {
             logger.info(translate("messages.dispatch.no_commands_error"));
             return;
@@ -284,6 +359,9 @@ public final class Grasscutter {
                     Runtime.getRuntime().exit(0);
                 }
             } catch (EndOfFileException e) {
+                // Nothing is attached to stdin - a redirect, a service, a background launch. Asking
+                // again just returns EOF again, so the loop span the CPU and filled the log with its
+                // own complaints. Stop reading; the server's own threads keep it running.
                 logger.info("No console attached, running without commands.");
                 return;
             } catch (IOError e) {
@@ -300,6 +378,10 @@ public final class Grasscutter {
             }
         }
     }
+
+    /*
+     * Enums for the configuration.
+     */
 
     public enum ServerRunMode {
         HYBRID,

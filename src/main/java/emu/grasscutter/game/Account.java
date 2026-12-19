@@ -3,29 +3,92 @@ package emu.grasscutter.game;
 import static emu.grasscutter.config.Configuration.*;
 
 import at.favre.lib.crypto.bcrypt.BCrypt;
+
+import dev.morphia.Datastore;
 import dev.morphia.annotations.*;
-import emu.grasscutter.Grasscutter;
+
 import emu.grasscutter.database.DatabaseHelper;
+import emu.grasscutter.database.DatabaseManager;
 import emu.grasscutter.utils.*;
+
+import org.bson.Document;
+
 import java.util.*;
 import java.util.stream.Stream;
-import org.bson.Document;
 
 @Entity(value = "accounts", useDiscriminator = false)
 public class Account {
     @Id private String id;
+
+    private AccountSaveStamp saveStamp;
+    @Transient private transient AccountSaveGuard saveGuard;
+
+    public synchronized AccountSaveGuard getSaveGuard() {
+        if (saveGuard == null) saveGuard = new AccountSaveGuard(this, null, null);
+        return saveGuard;
+    }
+
+    void setSaveStamp(AccountSaveStamp stamp) {
+        this.saveStamp = stamp;
+    }
+
+    /** Revision zero denotes a legacy row that has not been stamped yet. */
+    public synchronized long getSaveRevision() {
+        if (saveStamp == null) return 0;
+        saveStamp.validate();
+        return saveStamp.document().getLong("revision");
+    }
+
+    void installSaveGuard(AccountSaveGuard guard) {
+        this.saveGuard = guard;
+    }
+
+    synchronized void bindRemoteSaveState(
+            Document document, Datastore codec, AccountSaveGuard.Storage storage) {
+        if (saveGuard != null)
+            throw new IllegalStateException("Account save state is already bound");
+        saveGuard = new AccountSaveGuard(this, document, codec, ignored -> storage);
+    }
+
+    @PostLoad
+    private void loadedSaveState(Document document, Datastore source) {
+        saveGuard = new AccountSaveGuard(this, document, source);
+    }
 
     @Indexed(options = @IndexOptions(unique = true))
     @Collation(locale = "simple", caseLevel = true)
     private String username;
 
     private String password;
+    private boolean passwordRequired;
+
+    public boolean isPasswordRequired() {
+        return passwordRequired;
+    }
+
+    void acceptPasswordReset(String hash) {
+        password = hash;
+        token = null;
+        sessionKey = null;
+        passwordRequired = true;
+    }
+
+    public boolean matchesSessionKey(String provided) {
+        return provided != null
+                && !provided.isBlank()
+                && sessionKey != null
+                && sessionKey.equals(provided);
+    }
+
+    public boolean matchesLoginToken(String provided) {
+        return provided != null && !provided.isBlank() && token != null && token.equals(provided);
+    }
 
     private int reservedPlayerId;
     private String email;
 
     private String token;
-    private String sessionKey;
+    private String sessionKey; // Session token for dispatch server
     private List<String> permissions;
     private Locale locale;
 
@@ -43,24 +106,26 @@ public class Account {
     public static boolean permissionMatchesWildcard(String wildcard, String[] permissionParts) {
         String[] wildcardParts = wildcard.split("\\.");
         if (permissionParts.length
-                < wildcardParts.length) {
+                < wildcardParts.length) { // A longer wildcard can never match a shorter permission
             return false;
         }
         for (int i = 0; i < wildcardParts.length; i++) {
             switch (wildcardParts[i]) {
-                case "**":
+                case "**": // Recursing match
                     return true;
-                case "*":
+                case "*": // Match only one layer
                     if (i >= (permissionParts.length - 1)) {
                         return true;
                     }
                     break;
-                default:
+                default: // This layer isn't a wildcard, it needs to match exactly
                     if (!wildcardParts[i].equals(permissionParts[i])) {
                         return false;
                     }
             }
         }
+        // At this point the wildcard will have matched every layer, but if it is shorter then the
+        // permission then this is not a match at this point (no **).
         return (wildcardParts.length == permissionParts.length);
     }
 
@@ -108,7 +173,10 @@ public class Account {
         if (email != null && !email.isEmpty()) {
             return email;
         } else {
-            return this.getUsername() + "@grasscutter.io";
+            // As of game version 3.5+, only the email is displayed to a user.
+            // upstream 402226788: the suffix is configurable so real deployments
+            // don't impersonate grasscutter.io
+            return this.getUsername() + "@" + ACCOUNT.playerEmail;
         }
     }
 
@@ -124,18 +192,20 @@ public class Account {
         this.sessionKey = sessionKey;
     }
 
-    public String generateSessionKey() {
+    public synchronized String generateSessionKey() {
+        getSaveGuard().resolvePending(DatabaseManager.getAccountDatastore());
         this.sessionKey = Utils.bytesToHex(Crypto.createSessionKey(32));
-        this.save();
+        DatabaseHelper.saveAccountSync(this);
         return this.sessionKey;
     }
 
-    public String generateV2SessionKey() {
+    public synchronized String generateV2SessionKey() {
+        getSaveGuard().resolvePending(DatabaseManager.getAccountDatastore());
         this.sessionKey = "v2_" + Utils.bytesToHex(Crypto.createSessionKey(32));
-        this.save();
+        DatabaseHelper.saveAccountSync(this);
         return this.sessionKey;
     }
-    
+
     public boolean verifyPassword(String password) {
         if (this.password == null || this.password.isEmpty()) {
             return true;
@@ -143,11 +213,13 @@ public class Account {
         if (password == null) {
             return false;
         }
+        // BCrypt-hashed password (new-style accounts).
         if (this.password.startsWith("$2")) {
             return BCrypt.verifyer()
                     .verify(password.toCharArray(), this.password.toCharArray())
                     .verified;
         }
+        // Legacy plaintext password.
         return this.password.equals(password);
     }
 
@@ -183,6 +255,11 @@ public class Account {
         this.banStartTime = banStartTime;
     }
 
+    /** Read-only ban decision for authorization; expiry cleanup is a separate write. */
+    public boolean isBanActive() {
+        return isBanned && (banEndTime <= 0 || banEndTime >= System.currentTimeMillis() / 1000);
+    }
+
     public boolean isBanned() {
         if (banEndTime > 0 && banEndTime < System.currentTimeMillis() / 1000) {
             this.isBanned = false;
@@ -199,6 +276,7 @@ public class Account {
         this.isBanned = isBanned;
     }
 
+    /** The collection of a player's permissions. */
     public List<String> getPermissions() {
         return this.permissions;
     }
@@ -213,6 +291,7 @@ public class Account {
         if (permission.isEmpty()) return true;
         if (this.permissions.contains("*") && this.permissions.size() == 1) return true;
 
+        // Add default permissions if it doesn't exist
         List<String> permissions =
                 Stream.of(this.permissions, Arrays.asList(ACCOUNT.defaultPermissions))
                         .flatMap(Collection::stream)
@@ -239,9 +318,11 @@ public class Account {
         this.permissions.clear();
     }
 
-    public String generateLoginToken() {
+    // TODO make unique
+    public synchronized String generateLoginToken() {
+        getSaveGuard().resolvePending(DatabaseManager.getAccountDatastore());
         this.token = Utils.bytesToHex(Crypto.createSessionKey(32));
-        this.save();
+        DatabaseHelper.saveAccountSync(this);
         return this.token;
     }
 
@@ -251,10 +332,12 @@ public class Account {
 
     @PreLoad
     public void onLoad(Document document) {
+        // Grant the superuser permissions to accounts created before the permissions update
         if (!document.containsKey("permissions")) {
             this.addPermission("*");
         }
 
+        // Set account default language as server default language
         if (!document.containsKey("locale")) {
             this.locale = LANGUAGE;
         }

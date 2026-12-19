@@ -13,15 +13,18 @@ public class BattlePassScheduleData extends GameResource {
 
     private List<Integer> cycleList;
     private int cyclePointUpperLimit;
+    private int levelRewardIndexId;
+    private int extraPaidRewardId;
+    private int extraPaidAddPoint;
 
+    // Schedules are keyed by version, so 7.0 is 7000.
     public static int currentId() {
         int wanted = GameConstants.VERSION_PARTS[0] * 1000 + GameConstants.VERSION_PARTS[1] * 100;
         int best = 0;
-        int lowest = Integer.MAX_VALUE;
         for (int id : GameData.getBattlePassScheduleDataMap().keySet()) {
             if (id <= wanted && id > best) best = id;
-            if (id < lowest) lowest = id;
         }
-        return best != 0 ? best : (lowest == Integer.MAX_VALUE ? 0 : lowest);
+        // Keep the existing schedule when the bundle has no entry for this client version.
+        return best != 0 ? best : 2700;
     }
 }

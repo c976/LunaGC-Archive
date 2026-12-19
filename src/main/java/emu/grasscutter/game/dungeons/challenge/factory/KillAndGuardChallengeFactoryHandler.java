@@ -13,10 +13,11 @@ import lombok.val;
 public class KillAndGuardChallengeFactoryHandler implements ChallengeFactoryHandler {
     @Override
     public boolean isThisType(ChallengeType challengeType) {
+        // ActiveChallenge with 1,188,234101003,12,3030,0
         return challengeType == CHALLENGE_KILL_COUNT_GUARD_HP;
     }
 
-    @Override
+    @Override /*TODO check param4 == monstesToKill*/
     public WorldChallenge build(
             int challengeIndex,
             int challengeId,
@@ -30,11 +31,11 @@ public class KillAndGuardChallengeFactoryHandler implements ChallengeFactoryHand
         return new WorldChallenge(
                 scene,
                 realGroup,
-                challengeId,
-                challengeIndex,
+                challengeId, // Id
+                challengeIndex, // Index
                 List.of(monstersToKill, gadgetCFGId),
-                0,
-                monstersToKill,
+                0, // Limit
+                monstersToKill, // Goal
                 List.of(new KillMonsterCountTrigger(), new GuardTrigger(gadgetCFGId)));
     }
 }

@@ -12,6 +12,6 @@ public class ItemUseUnlockPaidBattlePassNormal extends ItemUseAction {
 
     @Override
     public boolean useItem(UseItemParams params) {
-        return false;
+        return params.player.getBattlePassManager().unlockPaid(false);
     }
 }

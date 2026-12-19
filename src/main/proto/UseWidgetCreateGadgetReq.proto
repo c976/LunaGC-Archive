@@ -1,0 +1,13 @@
+// Verified against current native type 58369, command 20020.
+syntax = "proto3";
+
+package recovered.p_UseWidgetCreateGadgetReq;
+option java_package = "emu.grasscutter.net.proto";
+option java_outer_classname = "UseWidgetCreateGadgetReqOuterClass";
+import "Vector.proto";
+
+message UseWidgetCreateGadgetReq {
+  .Vector pos = 14;
+  .Vector rot = 15;
+  uint32 material_id = 4;
+}

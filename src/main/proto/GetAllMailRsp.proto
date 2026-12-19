@@ -1,0 +1,14 @@
+// 7.1 client OEJGFDGDICJ reader, CmdId 29682.
+syntax = "proto3";
+
+package recovered.p_GetAllMailRsp;
+option java_package = "emu.grasscutter.net.proto";
+option java_outer_classname = "GetAllMailRspOuterClass";
+import "MailData.proto";
+
+message GetAllMailRsp {
+  repeated .MailData mail_list = 15;
+  bool is_collected = 14;
+  bool is_truncated = 7;
+  int32 retcode = 1;
+}

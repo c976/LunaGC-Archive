@@ -5,29 +5,14 @@ import emu.grasscutter.data.binout.AbilityMixinData;
 import emu.grasscutter.game.ability.Ability;
 import emu.grasscutter.game.entity.GameEntity;
 
-@AbilityMixin(value = AbilityMixinData.Type.DoActionByElementReactionMixin)
+/** Executes the callback selected by the client's local mixin ID; does not synthesize reactions. */
+@AbilityMixin(AbilityMixinData.Type.DoActionByElementReactionMixin)
 public class DoActionByElementReactionMixin extends AbilityMixinHandler {
-
     @Override
     public boolean execute(
-            Ability ability, AbilityMixinData mixinData, ByteString abilityData, GameEntity target) {
-        return runActions(ability, mixinData, abilityData, target);
-    }
-
-    protected boolean runActions(
-            Ability ability, AbilityMixinData mixinData, ByteString abilityData, GameEntity target) {
-        var actions = mixinData.actions;
-        if (actions == null || actions.length == 0) actions = mixinData.actionQueue;
-        if (actions == null || actions.length == 0) return false;
-
-        var manager = ability.getManager();
-        if (manager == null || target == null) return false;
-
-        for (var action : actions) {
-            if (action == null) continue;
-            manager.executeAction(ability, action, abilityData, target);
-        }
-
-        return true;
+            Ability ability, AbilityMixinData mixin, ByteString payload, GameEntity target) {
+        return ability != null
+                && ability.getManager() != null
+                && ability.getManager().executeMixinActionsNow(ability, mixin, payload, target);
     }
 }

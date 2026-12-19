@@ -31,12 +31,12 @@ plugins {
     id 'maven-publish' // Support for publishing to Maven repositories.
     id 'signing' // Support for signing build artifacts.
 
-    id 'io.freefair.lombok' version '6.6.1' // Lombok for delombok'ification
+    id 'io.freefair.lombok' version '8.3' // Lombok for delombok'ification
 }
 
 spotless {
     java {
-        target fileTree(rootDir) {
+        target fileTree('src') {
             include '**/*.java'
             exclude '**/generated/**/*.*'
             exclude '.idea/**/*.*'
@@ -171,7 +171,7 @@ jar {
 
     archiveBaseName = 'LunaGC'
     if (project.hasProperty('jarFilename')) {
-        archiveFileName = "${jarFilename}.${archiveExtension}"
+        archiveFileName = "${jarFilename}.${archiveExtension.get()}"
     }
 
     from {
@@ -192,6 +192,23 @@ jar {
 test {
     useJUnitPlatform()
     setMaxHeapSize('4G')
+    // Starting the HTTP server needs a fresh JVM, separate from static resource fixtures.
+    exclude 'io/grasscutter/GrasscutterTest.class'
+}
+
+tasks.register('serverSmokeTest', Test) {
+    description = 'Starts a dispatch server in a fresh JVM and checks HTTP and GM diagnostics.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    setMaxHeapSize('4G')
+    include 'io/grasscutter/GrasscutterTest.class'
+    shouldRunAfter tasks.named('test')
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('serverSmokeTest')
 }
 
 publishing {
@@ -265,27 +282,19 @@ publishing {
     }
 }
 
-clean {
-    delete protobuf.generatedFilesBaseDir
-}
-
 protobuf {
     protoc {
         // The artifact spec for the Protobuf Compiler
         artifact = 'com.google.protobuf:protoc:3.18.1'
     }
 
-    generatedFilesBaseDir = "$projectDir/src/generated/"
+    generatedFilesBaseDir = "$buildDir/generated/source/proto"
 }
 
 sourceSets {
     main {
-        proto {
-            // In addition to the default 'src/main/proto'
-            srcDir 'src/generated'
-        }
         java {
-            srcDir 'src/generated/main/java'
+            srcDir "$buildDir/generated/source/proto/main/java"
         }
     }
 }
@@ -302,7 +311,7 @@ idea {
 eclipse {
     classpath {
         file.whenMerged {
-            cp -> cp.entries.add(new SourceFolder('src/generated/main/java', null))
+            cp -> cp.entries.add(new SourceFolder('build/generated/source/proto/main/java', null))
         }
     }
 }
@@ -323,7 +332,7 @@ javadoc {
     options.addStringOption('Xdoclint:none', '-quiet')
     exclude '**/*.md'
     exclude 'src/handbook/**/*.*'
-    exclude 'src/generated/**/*.*'
+    exclude '**/net/proto/**'
 }
 
 tasks.register('injectGitHash') {

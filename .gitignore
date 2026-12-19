@@ -1,6 +1,9 @@
 # Compiled class file
 *.class
 
+# Python tooling bytecode caches
+__pycache__/
+
 #idea
 *.idea
 # Log file
@@ -29,6 +32,8 @@ hs_err_pid*
 # Ignore Gradle build output directory
 build/
 out/
+# Protobuf Java is regenerated from src/main/proto into build/.
+/src/generated/
 
 # Ignore Gradle properties
 gradle.properties
@@ -53,7 +58,6 @@ tmp/
 
 # Grasscutter
 /cache
-/resources
 /logs
 /plugins
 /keys
@@ -71,6 +75,20 @@ handbook.html
 config.json
 mitmdump.exe
 mongod.exe
+
+# Machine-local Taskfile environment (game path, ports). .env.example ships
+# instead so a fresh clone knows the file should exist.
+.env
+.env.local
+
+# Taskfile internal state, and the MongoDB data volume used by `task serve`
+.task/
+mongodata/
+
+# Throwaway analysis artifacts from tools/ -- ad-hoc scans, extracted key /
+# blob dumps, replay logs. Everything the Taskfile actually invokes is named
+# without the leading underscore.
+tools/_*
 
 gacha-mapping.js
 mappings.js
@@ -93,18 +111,30 @@ patches/*.patch
 # Artifact Signatures
 *.asc
 
-
+# Upstream resource dumps. Kept locally only as a source when updating
+# LunaGC-Resources; they are not part of the server.
 animegamedata2/
 YuanShenResources/
 
-/7.1-Resources/
-/*-Resources/
-
-/resources-*/
-
+# Everything local-only lives here and nothing in it is ever committed: the
+# client proto dumps and nameTranslation.txt, the scratch tooling that turns
+# them into src/main/proto, and dev-only launch scripts. Keeping it to one
+# ignored directory means `git add -A` cannot pick any of it up by accident.
 /local/
 
 /LunaGC/
 /LunaGC-Resources/
 
-/tools/
+# A full clone of upstream Grasscutter (development branch) kept locally to diff
+# LunaGC's behaviour against it. A quarter of a gigabyte of someone else's source
+# does not belong in this history, so it is read-only here.
+/ref/
+
+# `task dev` session output. *.log already covers the live logs; the rotated
+# copies and the ad-hoc launch batches do not end in those extensions.
+# start_stdout.log.* catches every rotation (.predev, .prequest, ...) instead
+# of naming them one at a time, because a new one appears whenever the log is
+# rotated out from under a server that would not release the handle.
+/debug/
+start_stdout.log.*
+start_debug.bat

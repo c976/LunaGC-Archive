@@ -13,16 +13,18 @@ public class PacketDoGachaRsp extends BasePacket {
 
     public PacketDoGachaRsp(
             GachaBanner banner, List<GachaItem> list, PlayerGachaBannerInfo gachaInfo) {
+        this(banner, list, gachaInfo, null);
+    }
+
+    public PacketDoGachaRsp(
+            GachaBanner banner, List<GachaItem> list, PlayerGachaBannerInfo gachaInfo,
+            PlayerGachaWishInfo wishInfo) {
         super(PacketOpcodes.DoGachaRsp);
 
         ItemParamData costItem = banner.getCost(1);
         ItemParamData costItem10 = banner.getCost(10);
         int gachaTimesLimit = banner.getGachaTimesLimit();
-        int leftGachaTimes =
-                switch (gachaTimesLimit) {
-                    case Integer.MAX_VALUE -> Integer.MAX_VALUE;
-                    default -> Math.max(gachaTimesLimit - gachaInfo.getTotalPulls(), 0);
-                };
+        int leftGachaTimes = banner.getRemainingPulls(gachaInfo);
         DoGachaRsp.Builder rsp =
                 DoGachaRsp.newBuilder()
                         .setGachaType(banner.getGachaType())
@@ -31,16 +33,16 @@ public class PacketDoGachaRsp extends BasePacket {
                         .setNewGachaRandom(12345)
                         .setLeftGachaTimes(leftGachaTimes)
                         .setGachaTimesLimit(gachaTimesLimit)
+                        .setIsCapturingRadiance(list.stream().anyMatch(GachaItem::getIsFlashCard))
                         .setCostItemId(costItem.getId())
                         .setCostItemNum(costItem.getCount())
                         .setTenCostItemId(costItem10.getId())
                         .setTenCostItemNum(costItem10.getCount())
-                        .addAllGachaItemList(list)
-                        .setIsCapturingRadiance(list.stream().anyMatch(GachaItem::getIsFlashCard));
+                        .addAllGachaItemList(list);
 
         if (banner.hasEpitomized()) {
-            rsp.setWishItemId(gachaInfo.getWishItemId())
-                    .setWishProgress(gachaInfo.getFailedChosenItemPulls())
+            rsp.setWishItemId(wishInfo == null ? 0 : wishInfo.getWishItemId())
+                    .setWishProgress(wishInfo == null ? 0 : wishInfo.getFatePoints())
                     .setWishMaxProgress(banner.getWishMaxProgress());
         }
 

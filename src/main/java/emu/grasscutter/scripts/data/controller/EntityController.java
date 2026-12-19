@@ -5,6 +5,8 @@ import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.game.props.ElementType;
 import emu.grasscutter.scripts.*;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import javax.script.*;
 import org.luaj.vm2.*;
 
@@ -37,6 +39,15 @@ public class EntityController {
         callControllerScriptFunc(entity, "OnTimer", LuaValue.valueOf(now));
     }
 
+    public void onPlayStageChange(GameEntity entity, int previous, int stage, int last) {
+        callControllerScriptFunc(
+                entity,
+                "OnPlayStageChange",
+                LuaValue.valueOf(previous),
+                LuaValue.valueOf(stage),
+                LuaValue.valueOf(last));
+    }
+
     public int onClientExecuteRequest(GameEntity entity, int param1, int param2, int param3) {
         if (DebugConstants.LOG_LUA_SCRIPTS) {
             Grasscutter.getLogger()
@@ -53,11 +64,15 @@ public class EntityController {
                         LuaValue.valueOf(param1),
                         LuaValue.valueOf(param2),
                         LuaValue.valueOf(param3));
-        if (value.isint() && value.toint() == 1) return 1;
-
-        return 0;
+        return clientExecuteResult(value);
     }
 
+    static int clientExecuteResult(LuaValue value) {
+        // Controller failures (including LuaError's -1) must reach the client unchanged.
+        return value.isint() ? value.toint() : 0;
+    }
+
+    // TODO actual execution should probably be handle by EntityControllerScriptManager
     private LuaValue callControllerScriptFunc(GameEntity entity, String funcName, LuaValue arg1) {
         return callControllerScriptFunc(entity, funcName, arg1, LuaValue.NIL, LuaValue.NIL);
     }
@@ -69,6 +84,38 @@ public class EntityController {
 
     private LuaValue callControllerScriptFunc(
             GameEntity entity, String funcName, LuaValue arg1, LuaValue arg2, LuaValue arg3) {
+        return runInCurrentLifecycle(
+                entity, () -> invokeController(entity, funcName, arg1, arg2, arg3), LuaValue.valueOf(-1));
+    }
+
+    /** Skill callbacks share controller serialization, entity context and activity cancellation. */
+    public boolean callAbilityFunction(GameEntity entity, Function<Bindings, Boolean> callback) {
+        return runInCurrentLifecycle(
+                entity,
+                () -> {
+                    synchronized (this) {
+                        return ScriptLoader.getScriptLib()
+                                .withEntityContext(entity, () -> callback.apply(entityControllerBindings));
+                    }
+                },
+                false);
+    }
+
+    private <T> T runInCurrentLifecycle(GameEntity entity, Supplier<T> callback, T cancelled) {
+        var activity = entity.getScene().getCrucibleSceneController();
+        if (!activity.owns(entity.getGroupId())) return callback.get();
+        var result = new java.util.concurrent.atomic.AtomicReference<T>(cancelled);
+        activity.runIfCurrent(
+                activity.getLifecycle().ticket(),
+                () -> {
+                    if (entity.getScene().getEntities().get(entity.getId()) == entity)
+                        result.set(callback.get());
+                });
+        return result.get();
+    }
+
+    private synchronized LuaValue invokeController(
+            GameEntity entity, String funcName, LuaValue arg1, LuaValue arg2, LuaValue arg3) {
         LuaValue funcLua = null;
         if (funcName != null && !funcName.isEmpty()) {
             funcLua = (LuaValue) entityControllerBindings.get(funcName);
@@ -78,11 +125,16 @@ public class EntityController {
 
         if (funcLua != null) {
             try {
-                ScriptLoader.getScriptLib().setCurrentEntity(entity);
+                var function = funcLua;
                 ret =
-                        funcLua
-                                .invoke(new LuaValue[] {ScriptLoader.getScriptLibLua(), arg1, arg2, arg3})
-                                .arg1();
+                        ScriptLoader.getScriptLib()
+                                .withEntityContext(
+                                        entity,
+                                        () ->
+                                                function
+                                                        .invoke(
+                                                                new LuaValue[] {ScriptLoader.getScriptLibLua(), arg1, arg2, arg3})
+                                                        .arg1());
             } catch (LuaError error) {
                 ScriptLib.logger.error(
                         "[LUA] call function failed in gadget {} with {} {} {},{}",

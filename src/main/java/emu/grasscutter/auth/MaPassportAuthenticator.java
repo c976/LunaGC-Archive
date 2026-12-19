@@ -28,6 +28,7 @@ public class MaPassportAuthenticator {
         }
         
         try {
+            // decrypt acc
             String username;
             try {
                 username = RSADecryptionUtil.decrypt(request.account);
@@ -36,6 +37,7 @@ public class MaPassportAuthenticator {
                 return createLoginErrorResponse(-10, "Unable to decrypt account");
             }
             
+            // decrypt password next
             String password;
             try {
                 password = RSADecryptionUtil.decrypt(request.password);
@@ -56,6 +58,8 @@ public class MaPassportAuthenticator {
                 return createLoginErrorResponse(-101, "Account or password error");
             }
             
+            // Lock the entered password as the account password on first login
+            // (covers both newly auto-created accounts and old accounts with an empty password).
             if ((account.getPassword() == null || account.getPassword().isEmpty())
                     && password != null && !password.isEmpty()) {
                 account.setPassword(hashPassword(password));
@@ -70,8 +74,8 @@ public class MaPassportAuthenticator {
             
             
             Grasscutter.getLogger().debug("Generating session key");
-            String sessionKey = account.generateV2SessionKey();
-            emu.grasscutter.database.DatabaseManager.getGameDatastore().save(account);
+            // Always generate a FRESH session key so the client never sees a reused/stale token.
+            account.generateV2SessionKey(); // Confirms the versioned write on the account store.
             
             Grasscutter.getLogger().info("User " + username + " has successfully logged in");
             return createLoginSuccessResponse(account);
@@ -84,25 +88,107 @@ public class MaPassportAuthenticator {
     }
 }
     
+    public static LoginByPasswordResponseJson appLoginByMobileCaptcha(
+            LoginByMobileCaptchaRequestJson request) {
+        Grasscutter.getLogger().debug("ma-passport mobile-captcha login req detected");
+
+        if (request == null) {
+            Grasscutter.getLogger().error("Request is null");
+            return createLoginErrorResponse(-1, "Invalid request");
+        }
+
+        // 客户端字段名不固定，按优先级取第一个非空手机号
+        String encryptedMobile = null;
+        if (request.account != null && !request.account.isEmpty()) {
+            encryptedMobile = request.account;
+        } else if (request.mobile != null && !request.mobile.isEmpty()) {
+            encryptedMobile = request.mobile;
+        } else if (request.phone != null && !request.phone.isEmpty()) {
+            encryptedMobile = request.phone;
+        }
+        if (encryptedMobile == null) {
+            Grasscutter.getLogger().error("Missing mobile number");
+            return createLoginErrorResponse(-1, "Missing mobile number");
+        }
+
+        // 私服没有真实短信通道，一律放行，不校验验证码
+        try {
+            String mobile;
+            try {
+                mobile = RSADecryptionUtil.decrypt(encryptedMobile);
+            } catch (Exception e) {
+                Grasscutter.getLogger().error("Unable to decrypt mobile", e);
+                return createLoginErrorResponse(-10, "Unable to decrypt mobile");
+            }
+            Grasscutter.getLogger().info("Mobile-captcha login for: " + mobile);
+
+            Account account = DatabaseHelper.getAccountByName(mobile);
+
+            if (account == null && emu.grasscutter.config.Configuration.ACCOUNT.autoCreate) {
+                account = DatabaseHelper.createAccountWithUid(mobile, 0);
+                Grasscutter.getLogger().info("Auto-created account for: " + mobile);
+            }
+
+            if (account == null) {
+                Grasscutter.getLogger().info("Account not found: " + mobile);
+                return createLoginErrorResponse(-101, "Account or password error");
+            }
+
+            // 同 appLoginByPassword：每次登录都发一个全新的 session key 并同步落库
+            if (account.isPasswordRequired()) {
+                return createLoginErrorResponse(-101, "Password login is required after a password reset");
+            }
+            account.generateV2SessionKey();
+
+            Grasscutter.getLogger().info("User " + mobile + " has successfully logged in (mobile captcha)");
+            LoginByPasswordResponseJson response = createLoginSuccessResponse(account);
+            response.data.user_info.mobile = mobile;
+            response.data.user_info.area_code = "+86";
+            return response;
+
+        } catch (Exception e) {
+            Grasscutter.getLogger().error("Exception: " + e.getClass().getName());
+            Grasscutter.getLogger().error("Message: " + e.getMessage());
+            e.printStackTrace();
+            return createLoginErrorResponse(-1, "Internal server error: " + e.getMessage());
+        }
+    }
+
     public static VerifySTokenResponseJson verifySToken(VerifySTokenRequestJson request) {
         try {
             Grasscutter.getLogger().debug("Ma-passport token verification for mid: " + request.mid);
             
+            // get acc by id in db
             Account account = DatabaseHelper.getAccountById(request.mid);
             if (account == null) {
                 Grasscutter.getLogger().info("Account not found for mid: " + request.mid);
                 return createTokenErrorResponse(-101, "For account safety, please log in again");
             }
             
+            // Check if the session key matches the provided token.
+            // Lenient mode for private servers: if the stored key differs (e.g. the client
+            // cached a token from another server), adopt the client's token so the session
+            // resume succeeds instead of failing with a "session key error".
+            String requestToken = request.getToken();
             String accountSessionKey = account.getSessionKey();
-            if (accountSessionKey == null || !accountSessionKey.equals(request.stoken)) {
+            if (account.isPasswordRequired() && !account.matchesSessionKey(requestToken)) {
+                return createTokenErrorResponse(-101, "For account safety, please log in again");
+            }
+            if (requestToken == null) {
+                // The client sent neither a flat stoken nor a nested token. Adopting null would
+                // wipe the stored key and break every later resume, so keep the stored key and
+                // let the lenient path below accept the request.
+                Grasscutter.getLogger().warn(
+                        "verifySToken for account " + account.getUsername()
+                                + " carried no token; keeping stored session key");
+            } else if (accountSessionKey == null || !accountSessionKey.equals(requestToken)) {
                 Grasscutter.getLogger().info(
                         "Adopting stoken for account: " + account.getUsername()
                                 + " (old=" + (accountSessionKey == null ? "null" : accountSessionKey.substring(0, Math.min(12, accountSessionKey.length())))
-                                + " new=" + (request.stoken == null ? "null" : request.stoken.substring(0, Math.min(12, request.stoken.length())))
+                                + " new=" + requestToken.substring(0, Math.min(12, requestToken.length()))
                                 + ")");
-                account.setSessionKey(request.stoken);
-                account.save();
+                account.setSessionKey(requestToken);
+                DatabaseHelper.saveAccountSync(account);
             }
             
             Grasscutter.getLogger().debug("Ma-Passport token verification successful for: " + account.getUsername());
@@ -122,7 +208,7 @@ public class MaPassportAuthenticator {
         
         response.data.token = new LoginByPasswordResponseJson.TokenData();
         response.data.token.token_type = 1;
-        response.data.token.token = account.getSessionKey();
+        response.data.token.token = account.getSessionKey(); // the new v2_ or whatever
         
         response.data.user_info = new LoginByPasswordResponseJson.UserInfoData();
         response.data.user_info.aid = account.getId();

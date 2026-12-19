@@ -7,6 +7,7 @@ import emu.grasscutter.*;
 import emu.grasscutter.Grasscutter.ServerRunMode;
 import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.Account;
+import emu.grasscutter.game.activity.crucible.CrucibleMatchSystem;
 import emu.grasscutter.game.battlepass.BattlePassSystem;
 import emu.grasscutter.game.chat.ChatSystem;
 import emu.grasscutter.game.chat.ChatSystemHandler;
@@ -54,18 +55,27 @@ import org.jetbrains.annotations.*;
 
 @Getter
 public final class GameServer extends KcpServer implements Iterable<Player> {
+    // Game server base
     private final InetSocketAddress address;
     private final GameServerPacketHandler packetHandler;
     private final Map<Integer, Player> players;
     private final Set<World> worlds;
     private final Int2ObjectMap<HomeWorld> homeWorlds;
+    private volatile long completedTicks;
+    private volatile long firstTickStartedNanos;
+    private volatile long lastTickCompletedNanos;
+    private volatile long lastTickCompletedAtMillis;
+    private volatile long lastTickDurationMillis;
+    private volatile long maxTickDurationMillis;
 
-    @Setter private DispatchClient dispatchClient;
+    @Setter private volatile DispatchClient dispatchClient;
 
+    // Server systems
     private final InventorySystem inventorySystem;
     private final GachaSystem gachaSystem;
     private final ShopSystem shopSystem;
     private final MultiplayerSystem multiplayerSystem;
+    private final CrucibleMatchSystem crucibleMatchSystem;
     private final HomeWorldMPSystem homeWorldMPSystem;
     private final DungeonSystem dungeonSystem;
     private final ExpeditionSystem expeditionSystem;
@@ -79,11 +89,15 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
     private final QuestSystem questSystem;
     private final TalkSystem talkSystem;
 
+    // Extra
     private final ServerTaskScheduler scheduler;
     private final TaskMap taskMap;
 
     private ChatSystemHandler chatManager;
 
+    /**
+     * @return The URI for the dispatch server.
+     */
     @SneakyThrows
     public static URI getDispatchUrl() {
         return new URI(DISPATCH_INFO.dispatchUrl);
@@ -94,7 +108,9 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
     }
 
     public GameServer(InetSocketAddress address) {
+        // Check if we are in dispatch only mode.
         if (Grasscutter.getRunMode() == ServerRunMode.DISPATCH_ONLY) {
+            // Set all the systems to null.
             this.scheduler = null;
             this.taskMap = null;
 
@@ -109,6 +125,7 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
             this.gachaSystem = null;
             this.shopSystem = null;
             this.multiplayerSystem = null;
+            this.crucibleMatchSystem = null;
             this.homeWorldMPSystem = null;
             this.dungeonSystem = null;
             this.expeditionSystem = null;
@@ -129,7 +146,7 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
         channelConfig.setMtu(1400);
         channelConfig.setSndwnd(256);
         channelConfig.setRcvwnd(256);
-        channelConfig.setTimeoutMillis(30 * 1000);
+        channelConfig.setTimeoutMillis(30 * 1000); // 30s
         channelConfig.setUseConvChannel(true);
         channelConfig.setAckNoDelay(false);
 
@@ -141,6 +158,7 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
         CookingCompoundManager.initialize();
         CombineManger.initialize();
 
+        // Game Server base
         this.address = address;
         this.packetHandler = new GameServerPacketHandler(PacketHandler.class);
         this.dispatchClient = new DispatchClient(GameServer.getDispatchUrl());
@@ -148,13 +166,16 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
         this.worlds = Collections.synchronizedSet(new HashSet<>());
         this.homeWorlds = Int2ObjectMaps.synchronize(new Int2ObjectOpenHashMap<>());
 
+        // Extra
         this.scheduler = new ServerTaskScheduler();
         this.taskMap = new TaskMap(true);
 
+        // Create game systems
         this.inventorySystem = new InventorySystem(this);
         this.gachaSystem = new GachaSystem(this);
         this.shopSystem = new ShopSystem(this);
         this.multiplayerSystem = new MultiplayerSystem(this);
+        this.crucibleMatchSystem = new CrucibleMatchSystem(this);
         this.homeWorldMPSystem = new HomeWorldMPSystem(this);
         this.dungeonSystem = new DungeonSystem(this);
         this.dropSystem = new DropSystem(this);
@@ -168,6 +189,7 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
         this.questSystem = new QuestSystem(this);
         this.talkSystem = new TalkSystem(this);
 
+        // Chata manager
         this.chatManager = new ChatSystem(this);
     }
 
@@ -208,16 +230,19 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
     }
 
     @Nullable public Player getPlayerByUid(int id, boolean allowOfflinePlayers) {
+        // Console check
         if (id == GameConstants.SERVER_CONSOLE_UID) {
             return null;
         }
 
+        // Get from online players
         Player player = this.getPlayers().get(id);
 
         if (!allowOfflinePlayers) {
             return player;
         }
 
+        // Check database if character isnt here
         if (player == null) {
             player = DatabaseHelper.getPlayerByUid(id);
         }
@@ -226,13 +251,20 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
     }
 
     public Player getPlayerByAccountId(String accountId) {
+        if (accountId == null || accountId.isBlank()) return null;
         Optional<Player> playerOpt =
                 getPlayers().values().stream()
-                        .filter(player -> player.getAccount().getId().equals(accountId))
+                        .filter(player -> accountId.equals(player.getAccountId()))
                         .findFirst();
         return playerOpt.orElse(null);
     }
 
+    /**
+     * Tries to find a player with the matching IP address.
+     *
+     * @param ipAddress The IP address. This should just be numbers without a port.
+     * @return The player, or null if one could not be found.
+     */
     public Player getPlayerByIpAddress(String ipAddress) {
         return this.getPlayers().values().stream()
                 .map(Player::getSession)
@@ -259,6 +291,7 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
                     .setFriendEnterHomeOptionValue(0);
         }
 
+        // Get from online players
         Player player = this.getPlayerByUid(id, true);
 
         if (player == null) {
@@ -269,28 +302,58 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
     }
 
     public Account getAccountByName(String username) {
-        Optional<Player> playerOpt =
-                getPlayers().values().stream()
-                        .filter(player -> player.getAccount().getUsername().equals(username))
-                        .findFirst();
-        if (playerOpt.isPresent()) {
-            return playerOpt.get().getAccount();
-        }
-        return DatabaseHelper.getAccountByName(username);
+        return emu.grasscutter.utils.DispatchUtils.getAccountByName(username);
     }
 
     public synchronized void onTick() {
+        long started = System.nanoTime();
+        if (firstTickStartedNanos == 0) firstTickStartedNanos = started;
+        try {
+            runTick();
+            lastTickCompletedAtMillis = System.currentTimeMillis();
+            lastTickCompletedNanos = System.nanoTime();
+            completedTicks++;
+        } finally {
+            lastTickDurationMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started);
+            maxTickDurationMillis = Math.max(maxTickDurationMillis, lastTickDurationMillis);
+        }
+    }
+
+    /** Health reads cannot take the tick monitor: the tick may itself be stuck. */
+    public TickStatus tickStatus() {
+        long last = lastTickCompletedNanos;
+        long baseline = last == 0 ? firstTickStartedNanos : last;
+        long age = baseline == 0 ? 0 : Math.max(0, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - baseline));
+        long threshold = Math.max(5000L, Math.max(1L, GAME_INFO.tickRateMs) * 5L);
+        return new TickStatus(completedTicks, lastTickCompletedAtMillis, age,
+                lastTickDurationMillis, maxTickDurationMillis, baseline != 0 && age > threshold);
+    }
+
+    public record TickStatus(long completed, long lastCompletedAtMillis, long ageMillis,
+                             long durationMillis, long maxDurationMillis, boolean stalled) {}
+
+    private void runTick() {
         var tickStart = Instant.now();
 
-        this.worlds.removeIf(
-                world -> {
-                    try {
-                        return world.onTick();
-                    } catch (Throwable e) {
-                        Grasscutter.getLogger().error("A world threw while ticking.", e);
-                        return false;
-                    }
-                });
+        // Each of these is guarded on its own. One world or one player throwing used to abandon the
+        // whole tick, so everybody else's world stopped moving for reasons that had nothing to do
+        // with them - and the scheduler at the end never ran at all.
+        final List<World> snapshot;
+        synchronized (this.worlds) { snapshot = new ArrayList<>(this.worlds); }
+        for (var world : snapshot) {
+            if (!this.worlds.contains(world)) continue;
+            try {
+                if (world.onTick()) removeWorldIfEmpty(world);
+            } catch (Throwable e) {
+                Grasscutter.getLogger().error("A world threw while ticking.", e);
+            }
+        }
+
+        try {
+            this.crucibleMatchSystem.onTick();
+        } catch (Throwable e) {
+            Grasscutter.getLogger().error("Crucible matchmaking threw while ticking.", e);
+        }
 
         this.players
                 .values()
@@ -309,6 +372,7 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
             Grasscutter.getLogger().error("A scheduled task threw.", e);
         }
 
+        // Call server tick event.
         ServerTickEvent event = new ServerTickEvent(tickStart, Instant.now());
         event.call();
     }
@@ -318,7 +382,17 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
     }
 
     public void deregisterWorld(World world) {
-        world.save();
+        this.worlds.remove(world);
+        if (world instanceof HomeWorld homeWorld && world.getHost() != null)
+            this.homeWorlds.remove(world.getHost().getUid(), homeWorld);
+        world.save(); // Save the player's world
+    }
+
+    private void removeWorldIfEmpty(World world) {
+        if (!world.tryCloseIfEmpty()) return;
+        if (world instanceof HomeWorld homeWorld && world.getHost() != null)
+            this.homeWorlds.remove(world.getHost().getUid(), homeWorld);
+        this.worlds.remove(world);
     }
 
     public HomeWorld getHomeWorldOrCreate(Player owner) {
@@ -328,11 +402,16 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
 
     public void start() {
         if (Grasscutter.getRunMode() == ServerRunMode.GAME_ONLY) {
+            // Connect to dispatch server.
             this.dispatchClient.connect();
         }
 
+        // Settle which Spiral Abyss rotation is live now that the resources are in. Doing it here
+        // rather than on the first abyss screen means a resource set that cannot build any rotation
+        // says so at boot, not to whoever opens the abyss first.
         this.announceTowerRotation();
 
+        // Schedule game loop.
         Timer gameLoop = new Timer();
         gameLoop.scheduleAtFixedRate(
                 new TimerTask() {
@@ -341,6 +420,8 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
                         try {
                             onTick();
                         } catch (Throwable e) {
+                            // A Timer thread dies on anything it does not catch, and it is the only
+                            // thing driving the world - so the game would simply stop, quietly.
                             Grasscutter.getLogger().error(translate("messages.game.game_update_error"), e);
                         }
                     }
@@ -375,16 +456,19 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
         var event = new ServerStopEvent(ServerEvent.Type.GAME, OffsetDateTime.now());
         event.call();
 
+        // Save players & the world.
         this.getPlayers().forEach((uid, player) -> player.getSession().close());
         this.getWorlds().forEach(World::save);
 
-        Utils.sleep(1000L);
-        this.stop();
+        Utils.sleep(1000L); // Wait 1 second for operations to finish.
+        this.stop(); // Stop the server.
 
         try {
             var threadPool = GameSessionManager.getLogicThread();
 
+            // Shutdown network thread.
             threadPool.shutdownGracefully();
+            // Wait for the network thread to finish.
             if (!threadPool.awaitTermination(5, TimeUnit.SECONDS)) {
                 Grasscutter.getLogger().error("Logic thread did not terminate!");
             }

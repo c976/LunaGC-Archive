@@ -5,15 +5,14 @@ import emu.grasscutter.net.proto._AvatarExtraLevelUpgradeReqOuterClass._AvatarEx
 import emu.grasscutter.server.game.GameSession;
 
 @Opcodes(PacketOpcodes._AvatarExtraLevelUpgradeReq)
-public class HandlerAvatarExtraLevelUpgradeReq extends PacketHandler {
-
+public final class HandlerAvatarExtraLevelUpgradeReq extends PacketHandler {
     @Override
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
-        var req = _AvatarExtraLevelUpgradeReq.parseFrom(payload);
-
+        var request = _AvatarExtraLevelUpgradeReq.parseFrom(payload);
         session
                 .getServer()
                 .getInventorySystem()
-                .upgradeAvatarExtraLevel(session.getPlayer(), req.getAvatarGuid());
+                .upgradeAvatarExtraLevel(
+                        session.getPlayer(), request.getAvatarGuid(), request.getRequireLevel());
     }
 }

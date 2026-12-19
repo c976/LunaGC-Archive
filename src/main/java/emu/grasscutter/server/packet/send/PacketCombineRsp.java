@@ -35,17 +35,23 @@ public class PacketCombineRsp extends BasePacket {
 
         super(PacketOpcodes.CombineRsp);
 
-        CombineRspOuterClass.CombineRsp proto =
+        CombineRspOuterClass.CombineRsp.Builder proto =
                 CombineRspOuterClass.CombineRsp.newBuilder()
                         .setRetcode(RetcodeOuterClass.Retcode.RET_SUCC_VALUE)
                         .setCombineId(combineReq.getCombineId())
                         .setCombineCount(combineReq.getCombineCount())
                         .setAvatarGuid(combineReq.getAvatarGuid())
-                        .addAllCostItemList(costItemList)
-                        .addAllResultItemList(resultItemList)
-                        .addAllTotalExtraItemList(totalExtraItemList)
-                        .build();
+                        .addAllCostItemList(costItemList);
+        int units = combineReq.getCombineCount();
+        for (var item : resultItemList) {
+            // Callers report acknowledged totals. The native primary path scales field 7.
+            if (units > 0 && item.getCount() % units == 0)
+                proto.addResultItemList(item.toBuilder().setCount(item.getCount() / units));
+            else proto.addAbsoluteResultItemList(item);
+        }
+        // The three bonus origins have not yet been matched to native fields 5, 9 and 11.
+        // Current combine flows supply empty groups; keep these API parameters for later mapping.
 
-        this.setData(proto);
+        this.setData(proto.build());
     }
 }

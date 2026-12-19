@@ -1,15 +1,13 @@
 package emu.grasscutter.game.tps;
 
-import com.google.gson.JsonElement;
-import emu.grasscutter.Grasscutter;
+import com.google.protobuf.InvalidProtocolBufferException;
 import emu.grasscutter.data.GameData;
-import emu.grasscutter.data.common.FightPropData;
-import emu.grasscutter.data.excels.ConstValueData;
-import emu.grasscutter.data.excels.EquipAffixData;
-import emu.grasscutter.data.excels.tps.*;
+import emu.grasscutter.data.excels.tps.TpsAmmunitionData;
 import emu.grasscutter.game.avatar.Avatar;
+import emu.grasscutter.game.entity.EntityAvatar;
 import emu.grasscutter.game.entity.EntityWeapon;
-import emu.grasscutter.game.inventory.*;
+import emu.grasscutter.game.inventory.GameItem;
+import emu.grasscutter.game.inventory.ItemType;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.world.Scene;
 import emu.grasscutter.net.packet.BasePacket;
@@ -19,533 +17,663 @@ import emu.grasscutter.net.proto.AbilityMetaUpdateTpsWeaponAmmunitionOuterClass.
 import emu.grasscutter.net.proto.AbilitySyncStateInfoOuterClass.AbilitySyncStateInfo;
 import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 import emu.grasscutter.net.proto.SceneWeaponInfoOuterClass.SceneWeaponInfo;
-import emu.grasscutter.net.proto.TpsAmmunitionChangeNotifyOuterClass.TpsAmmunitionChangeNotify;
-import emu.grasscutter.net.proto.TpsAmmunitionCountOuterClass.TpsAmmunitionCount;
+import emu.grasscutter.net.proto.TpsAmmunitionChangeNotifyOuterClass.*;
+import emu.grasscutter.net.proto.TpsEquipChangeNotifyOuterClass.TpsEquipChangeNotify;
+import emu.grasscutter.net.proto.TpsRegionalPlaySupplyInfoNotifyOuterClass.*;
 import emu.grasscutter.net.proto.TpsWeaponAmmunitionInfoOuterClass.TpsWeaponAmmunitionInfo;
 import emu.grasscutter.net.proto._TpsWeaponOuterClass._TpsWeapon;
-import emu.grasscutter.server.packet.send.PacketStoreItemChangeNotify;
-import emu.grasscutter.server.packet.send.PacketTpsEquipChangeNotify;
-import emu.grasscutter.utils.FileUtils;
-import emu.grasscutter.utils.JsonUtils;
+import emu.grasscutter.server.packet.send.PacketAbilityChangeNotify;
 import it.unimi.dsi.fastutil.ints.*;
-import java.nio.file.Files;
 import java.util.*;
-import javax.annotation.Nullable;
 
+/**
+ * Resource-backed TPS equipment. Protocol shapes are verified separately from gameplay semantics.
+ */
 public final class TpsWeaponSystem {
-    private static final String CONST_ITEM_LIMIT = "CONST_VALUE_TPS_WEAPON_ITEM_LIMIT";
-    private static final String CONST_WEAR_LIMIT = "CONST_VALUE_TPS_SLOT_WEAR_NUM_LIMIT";
-    private static final int DEFAULT_ITEM_LIMIT = 20;
-
-    private static volatile Int2IntMap wearLimits;
-    private static volatile Int2ObjectMap<TpsAmmunitionData> ammunitionBySlot;
-    private static volatile Int2ObjectMap<TpsWeaponAccessoryData> accessoryByMaterial;
-
-    private static final String COMBAT_BASE_PATH = "BinOutput/Ability/Temp/EquipAbilities/TPSWeaponAbilities/";
-    private static final String COMBAT_BASE_MIXIN = "TPSCombatBaseMixin";
-    private static final String COMBAT_BASE_SLOT = "FDEMCPFAFOC";
-    private static final String COMBAT_BASE_CAPACITY = "ECJJJOKGNNI";
-
-    private static volatile Int2IntMap magazineCapacities;
+    public static final int TPS_WEAPON_ITEM_LIMIT = 20;
 
     private TpsWeaponSystem() {}
 
-    public static int getItemLimit() {
-        return ConstValueData.getInt(CONST_ITEM_LIMIT, 0, DEFAULT_ITEM_LIMIT);
-    }
-
-    private static Int2IntMap getWearLimits() {
-        var limits = wearLimits;
-        if (limits != null) return limits;
-
-        limits = new Int2IntOpenHashMap();
-        for (var entry : ConstValueData.get(CONST_WEAR_LIMIT, 0).split(";")) {
-            var pair = entry.split(":");
-            if (pair.length != 2) continue;
-            try {
-                limits.put(Integer.parseInt(pair[0].trim()), Integer.parseInt(pair[1].trim()));
-            } catch (NumberFormatException ignored) {
-            }
-        }
-        wearLimits = limits;
-        return limits;
-    }
-
-    private static Int2ObjectMap<TpsAmmunitionData> getAmmunitionBySlot() {
-        var map = ammunitionBySlot;
-        if (map != null) return map;
-
-        map = new Int2ObjectOpenHashMap<>();
-        for (var ammunition : GameData.getTpsAmmunitionDataMap().values()) {
-            for (int slotId : ammunition.getAmmoSlotIds()) {
-                map.put(slotId, ammunition);
-            }
-        }
-        ammunitionBySlot = map;
-        return map;
-    }
-
-    private static Int2ObjectMap<TpsWeaponAccessoryData> getAccessoryByMaterial() {
-        var map = accessoryByMaterial;
-        if (map != null) return map;
-
-        map = new Int2ObjectOpenHashMap<>();
-        for (var accessory : GameData.getTpsWeaponAccessoryDataMap().values()) {
-            if (accessory.getUnlockMaterialId() > 0) {
-                map.put(accessory.getUnlockMaterialId(), accessory);
-            }
-        }
-        accessoryByMaterial = map;
-        return map;
-    }
-
-    private static Int2IntMap getMagazineCapacities() {
-        var capacities = magazineCapacities;
-        if (capacities != null) return capacities;
-
-        capacities = new Int2IntOpenHashMap();
-        try (var files =
-                Files.newDirectoryStream(FileUtils.getResourcePath(COMBAT_BASE_PATH), "*.json")) {
-            for (var file : files) {
-                collectCapacities(JsonUtils.loadToClass(file, JsonElement.class), capacities);
-            }
-        } catch (Exception e) {
-            Grasscutter.getLogger().warn("[tps] Could not read the TPS weapon magazine sizes", e);
-        }
-        magazineCapacities = capacities;
-        return capacities;
-    }
-
-    private static void collectCapacities(JsonElement element, Int2IntMap capacities) {
-        if (element == null) return;
-        if (element.isJsonArray()) {
-            element.getAsJsonArray().forEach(child -> collectCapacities(child, capacities));
-            return;
-        }
-        if (!element.isJsonObject()) return;
-
-        var object = element.getAsJsonObject();
-        var type = object.get("$type");
-        if (type != null
-                && type.isJsonPrimitive()
-                && COMBAT_BASE_MIXIN.equals(type.getAsString())
-                && object.has(COMBAT_BASE_SLOT)
-                && object.has(COMBAT_BASE_CAPACITY)) {
-            int slotId = object.get(COMBAT_BASE_SLOT).getAsInt();
-            int capacity = object.get(COMBAT_BASE_CAPACITY).getAsInt();
-            if (!capacities.containsKey(slotId) || capacity < capacities.get(slotId)) {
-                capacities.put(slotId, capacity);
-            }
-        }
-        object.entrySet().forEach(entry -> collectCapacities(entry.getValue(), capacities));
-    }
-
-    public static int getMagazine(Player player, int slotId, int ammunitionId) {
-        int total = getTotal(player, ammunitionId);
-        int loaded =
-                player.getTpsMagazines().getOrDefault(slotId, getMagazineCapacities().getOrDefault(slotId, 0));
-        return Math.max(0, Math.min(loaded, total));
-    }
-
-    public static boolean isTpsWeapon(@Nullable GameItem item) {
+    public static boolean isTpsWeapon(GameItem item) {
         return item != null
                 && item.getItemData() != null
                 && item.getItemType() == ItemType.ITEM_TPS_WEAPON;
     }
 
-    @Nullable public static GameItem findOwnedWeapon(Player player, int itemId) {
-        for (GameItem item : player.getInventory().getItems().values()) {
-            if (item.getItemId() == itemId && isTpsWeapon(item)) return item;
-        }
-        return null;
-    }
-
-    public static List<GameItem> getOwnedWeapons(Player player) {
+    public static GameItem findOwnedWeapon(Player player, int itemId) {
         return player.getInventory().getItems().values().stream()
-                .filter(TpsWeaponSystem::isTpsWeapon)
-                .sorted(Comparator.comparingInt(GameItem::getItemId))
-                .toList();
+                .filter(item -> item.getItemId() == itemId && item.getOwnerId() == player.getUid())
+                .filter(item -> item.getCount() > 0 && isTpsWeapon(item))
+                .findFirst()
+                .orElse(null);
     }
 
     public static List<GameItem> getWornWeapons(Avatar avatar) {
-        var player = avatar.getPlayer();
-        if (player == null
-                || avatar.getTpsWeaponIds().isEmpty()
-                || !TpsAvatarSystem.isTpsAvatar(avatar)) {
-            return List.of();
-        }
-
-        var worn = new ArrayList<GameItem>(avatar.getTpsWeaponIds().size());
-        for (int itemId : avatar.getTpsWeaponIds()) {
-            var item = findOwnedWeapon(player, itemId);
-            if (item != null) worn.add(item);
-        }
-        return worn;
-    }
-
-    public static List<Avatar> getWearers(Player player) {
-        var wearers = new ArrayList<Avatar>();
-        player.getAvatars().forEach(wearers::add);
-        wearers.addAll(player.getTeamManager().getTrialAvatars().values());
-        wearers.removeIf(
-                avatar -> avatar.getTpsWeaponIds().isEmpty() || !TpsAvatarSystem.isTpsAvatar(avatar));
-        return wearers;
-    }
-
-    public static List<Integer> getUnlockedAccessories(Player player, int weaponId) {
-        return GameData.getTpsWeaponAccessoryDataMap().values().stream()
-                .filter(accessory -> accessory.getTpsWeaponId() == weaponId)
-                .filter(accessory -> accessory.getUnlockMaterialId() > 0)
-                .filter(
-                        accessory ->
-                                player.getInventory().getItemById(accessory.getUnlockMaterialId()) != null)
-                .map(TpsWeaponAccessoryData::getId)
-                .sorted()
+        if (avatar.getPlayer() == null) return List.of();
+        return avatar.getTpsWeaponIds().stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .map(id -> findOwnedWeapon(avatar.getPlayer(), id))
+                .filter(Objects::nonNull)
                 .toList();
     }
 
-    public static boolean refreshAccessories(Player player, GameItem weapon, boolean notify) {
-        var unlocked = getUnlockedAccessories(player, weapon.getItemId());
-        if (unlocked.equals(weapon.getTpsAccessoryIds())) return false;
-
-        weapon.setTpsAccessoryIds(new ArrayList<>(unlocked));
-        weapon.save();
-        if (!notify) return true;
-
-        player.sendPacket(new PacketStoreItemChangeNotify(weapon));
-        for (Avatar avatar : getWearers(player)) {
-            if (!avatar.getTpsWeaponIds().contains(weapon.getItemId())) continue;
-            avatar.recalcStats();
-            sendEquipChange(avatar);
-        }
-        return true;
-    }
-
-    public static void onMaterialChanged(Player player, int materialId) {
-        var accessory = getAccessoryByMaterial().get(materialId);
-        if (accessory == null) return;
-
-        var weapon = findOwnedWeapon(player, accessory.getTpsWeaponId());
-        if (weapon != null) refreshAccessories(player, weapon, player.hasSentLoginPackets());
-    }
-
-    public static List<Integer> getAccessoryMaterials(int weaponId) {
-        return GameData.getTpsWeaponAccessoryDataMap().values().stream()
-                .filter(accessory -> accessory.getTpsWeaponId() == weaponId)
-                .map(TpsWeaponAccessoryData::getUnlockMaterialId)
-                .filter(materialId -> materialId > 0)
-                .sorted()
+    public static List<Integer> getValidAccessories(GameItem item) {
+        return item.getTpsAccessoryIds().stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .filter(
+                        id -> {
+                            var data = GameData.getTpsWeaponAccessoryDataMap().get((int) id);
+                            return data != null && data.getTpsWeaponId() == item.getItemId();
+                        })
                 .toList();
     }
 
     public static Int2IntMap getAffixLevels(GameItem item) {
-        var affixes = new Int2IntLinkedOpenHashMap();
-        var weaponData = GameData.getTpsWeaponDataMap().get(item.getItemId());
-        if (weaponData != null) {
-            putAffix(affixes, weaponData.getEquipAffixId(), weaponData.getTpsWeaponBaseAffix());
+        var result = new Int2IntLinkedOpenHashMap();
+        var weapon = GameData.getTpsWeaponDataMap().get(item.getItemId());
+        if (weapon != null) putAffix(result, weapon.getEquipAffixId(), weapon.getTpsWeaponBaseAffix());
+        for (int id : getValidAccessories(item)) {
+            var accessory = GameData.getTpsWeaponAccessoryDataMap().get(id);
+            putAffix(result, accessory.getEquipAffixId(), accessory.getTpsWeaponBaseAffix());
         }
-        for (int accessoryId : item.getTpsAccessoryIds()) {
-            var accessory = GameData.getTpsWeaponAccessoryDataMap().get(accessoryId);
-            if (accessory == null || accessory.getTpsWeaponId() != item.getItemId()) continue;
-            putAffix(affixes, accessory.getEquipAffixId(), accessory.getTpsWeaponBaseAffix());
-        }
-        return affixes;
+        return result;
     }
 
-    private static void putAffix(Int2IntMap affixes, int equipAffixId, List<Integer> baseAffixes) {
-        if (equipAffixId > 0) {
-            affixes.put(equipAffixId / 10, equipAffixId % 10);
-            return;
-        }
-        for (int affixId : baseAffixes) {
-            if (affixId > 0) affixes.put(affixId, 0);
-        }
+    private static void putAffix(Int2IntMap result, int encodedId, List<Integer> fallback) {
+        if (encodedId > 0) result.put(encodedId / 10, encodedId % 10);
+        else if (fallback != null)
+            fallback.stream()
+                    .filter(Objects::nonNull)
+                    .filter(id -> id > 0)
+                    .forEach(id -> result.put((int) id, 0));
     }
 
     public static _TpsWeapon toTpsWeaponProto(GameItem item) {
         return _TpsWeapon.newBuilder()
-                .addAllAccessoryIdList(item.getTpsAccessoryIds())
+                .addAllAccessoryIdList(getValidAccessories(item))
                 .putAllAffixMap(getAffixLevels(item))
                 .build();
     }
 
-    public static void ensureWeaponEntity(GameItem item, @Nullable Scene scene) {
-        if (scene == null || scene.getWorld() == null) return;
-        var entity = item.getWeaponEntity();
-        if (entity != null && entity.getScene() == scene) return;
-
-        entity = new EntityWeapon(scene, item.getItemData().getGadgetId());
-        item.setWeaponEntity(entity);
-        scene.getWeaponEntities().put(entity.getId(), entity);
-    }
-
-    public static void ensureWeaponEntities(Avatar avatar, @Nullable Scene scene) {
-        for (GameItem item : getWornWeapons(avatar)) {
-            dropWeaponEntity(item);
-            ensureWeaponEntity(item, scene);
+    public static void applyAffixes(Avatar avatar) {
+        for (var item : getWornWeapons(avatar)) {
+            for (var entry : getAffixLevels(item).int2IntEntrySet()) {
+                var data =
+                        GameData.getEquipAffixDataMap().get(entry.getIntKey() * 10 + entry.getIntValue());
+                if (data == null) continue;
+                if (data.getAddProps() != null)
+                    for (var prop : data.getAddProps()) {
+                        if (prop != null && prop.getProp() != null)
+                            avatar.addFightProperty(prop.getProp(), prop.getValue());
+                    }
+                avatar.addToExtraAbilityEmbryos(data.getOpenConfig(), true);
+            }
         }
     }
 
-    public static void dropWeaponEntities(Avatar avatar) {
-        getWornWeapons(avatar).forEach(TpsWeaponSystem::dropWeaponEntity);
+    public static Avatar findAvatar(Player player, long guid) {
+        var avatar = player.getAvatars().getAvatarByGuid(guid);
+        if (avatar != null) return avatar;
+        return player.getTeamManager().getAllTrialAvatars().stream()
+                .filter(trial -> trial.getGuid() == guid)
+                .findFirst()
+                .orElse(null);
     }
 
-    public static void clearNonTpsWearers(Player player) {
-        for (Avatar avatar : player.getAvatars()) {
-            if (avatar.getTpsWeaponIds().isEmpty() || TpsAvatarSystem.isTpsAvatar(avatar)) continue;
-            avatar.getTpsWeaponIds().clear();
-            avatar.save();
+    public static List<Avatar> getWearers(Player player) {
+        Set<Avatar> result = Collections.newSetFromMap(new IdentityHashMap<>());
+        player.getAvatars().forEach(result::add);
+        result.addAll(player.getTeamManager().getAllTrialAvatars());
+        return result.stream().filter(avatar -> !avatar.getTpsWeaponIds().isEmpty()).toList();
+    }
+
+    /** Validate the whole replacement before changing any avatar, including trial wearers. */
+    public static int wear(Player player, long avatarGuid, List<Long> guids) {
+        return wear(player, avatarGuid, guids, true);
+    }
+
+    public static int wear(Player player, long avatarGuid, List<Long> guids, boolean notify) {
+        synchronized (player.getInventory()) {
+            if(player.getTpsReportTransaction().isPending()) return Retcode.RET_FAIL_VALUE;
+            var avatar = findAvatar(player, avatarGuid);
+            if (avatar == null) return Retcode.RET_CAN_NOT_FIND_AVATAR_VALUE;
+            if (guids == null || guids.size() > 3) return Retcode.RET_EQUIP_EXCEED_LIMIT_VALUE;
+            var ids = new ArrayList<Integer>();
+            var slots = new Int2IntOpenHashMap();
+            for (Long guid : guids) {
+                var item = guid == null ? null : player.getInventory().getItemByGuid(guid);
+                if (!isTpsWeapon(item) || item.getCount() <= 0 || item.getOwnerId() != player.getUid())
+                    return Retcode.RET_ITEM_NOT_EXIST_VALUE;
+                if (ids.contains(item.getItemId())) return Retcode.RET_FAIL_VALUE;
+                var data = GameData.getTpsWeaponDataMap().get(item.getItemId());
+                int slot = data == null ? 0 : data.getWearSlotType();
+                int limit = slot == 1 ? 2 : slot == 2 ? 1 : 0;
+                if (slots.addTo(slot, 1) + 1 > limit) return Retcode.RET_EQUIP_EXCEED_LIMIT_VALUE;
+                ids.add(item.getItemId());
+            }
+            var changed = new ArrayList<Avatar>();
+            for (var other : getWearers(player)) {
+                if (other == avatar) continue;
+                getWornWeapons(other).stream()
+                        .filter(item -> ids.contains(item.getItemId()))
+                        .forEach(TpsWeaponSystem::removeWeaponEntity);
+                if (other.getTpsWeaponIds().removeIf(ids::contains)) changed.add(other);
+            }
+            if (!ids.equals(avatar.getTpsWeaponIds())) {
+                getWornWeapons(avatar).forEach(TpsWeaponSystem::removeWeaponEntity);
+                avatar.getTpsWeaponIds().clear();
+                avatar.getTpsWeaponIds().addAll(ids);
+                changed.add(avatar);
+            }
+            boolean loadoutChanged;
+            // PlayerSaveGuard snapshots under Player. Publish only plain state there;
+            // callbacks, modifier refresh and persistence remain outside that monitor.
+            synchronized (player) {
+                if (TpsAvatarSystem.isTpsAvatar(avatar.getAvatarId())) {
+                    loadoutChanged = !player.isTpsLoadoutInitialized() || !player.getTpsLoadout().equals(ids);
+                    player.setTpsLoadoutInitialized(true);
+                    player.getTpsLoadout().clear();
+                    player.getTpsLoadout().addAll(ids);
+                } else loadoutChanged = player.getTpsLoadout().removeIf(ids::contains);
+            }
+            if (loadoutChanged) player.save();
+            if (changed.isEmpty()) return Retcode.RET_SUCC_VALUE;
+            if (!changed.contains(avatar)) changed.add(avatar);
+            for (var changedAvatar : changed) {
+                if (changedAvatar.getTrialAvatarId() == 0) changedAvatar.save();
+                if (notify) {
+                    changedAvatar.recalcStats();
+                    sendEquipChange(changedAvatar);
+                } else changedAvatar.recalcStats(false, false);
+            }
+            return Retcode.RET_SUCC_VALUE;
         }
     }
 
-    private static void dropWeaponEntity(GameItem item) {
+    public static void removeWeaponEntity(GameItem item) {
         var entity = item.getWeaponEntity();
         if (entity != null && entity.getScene() != null) {
-            entity.getScene().getWeaponEntities().remove(entity.getId());
+            entity.invalidateAbilityLifecycle();
+            entity.getScene().getWeaponEntities().remove(entity.getId(), entity);
+            entity.onRemoved();
         }
         item.setWeaponEntity(null);
     }
 
-    private static void respawnWeaponEntities(Avatar avatar) {
-        var avatarEntity = avatar.getAsEntity();
-        var scene = avatarEntity != null ? avatarEntity.getScene() : null;
-        for (GameItem item : getWornWeapons(avatar)) {
-            dropWeaponEntity(item);
-            ensureWeaponEntity(item, scene);
+    public static void ensureWeaponEntity(GameItem item, Scene scene) {
+        ensureWeaponEntity(item, scene, null);
+    }
+
+    private static void ensureWeaponEntity(GameItem item, Scene scene, Avatar caster) {
+        if (scene == null || scene.getWorld() == null) return;
+        var old = item.getWeaponEntity();
+        if (old != null
+                && old.getScene() == scene
+                && old.getCasterAvatar() == caster
+                && scene.getWeaponEntities().get(old.getId()) == old) return;
+        removeWeaponEntity(item);
+        var entity = new EntityWeapon(scene, item.getItemData().getGadgetId(), caster);
+        item.setWeaponEntity(entity);
+        scene.getWeaponEntities().put(entity.getId(), entity);
+    }
+
+    public static void ensureWeaponEntities(Avatar avatar, Scene scene) {
+        getWornWeapons(avatar).forEach(item -> ensureWeaponEntity(item, scene, avatar));
+    }
+
+    public static void releaseSceneWeapons(Player player, Scene scene) {
+        player.getInventory().getItems().values().stream()
+                .filter(TpsWeaponSystem::isTpsWeapon)
+                .filter(
+                        item -> item.getWeaponEntity() != null && item.getWeaponEntity().getScene() == scene)
+                .forEach(TpsWeaponSystem::removeWeaponEntity);
+    }
+
+    public static void onWeaponRemoved(Player player, GameItem item) {
+        synchronized (player.getInventory()) {
+            removeWeaponEntity(item);
+            boolean magazineChanged = false;
+            var data = GameData.getTpsWeaponDataMap().get(item.getItemId());
+            synchronized (player) {
+                if (data != null && data.getAmmoSlotIds() != null)
+                    for (Integer slot : data.getAmmoSlotIds())
+                        if (slot != null)
+                            magazineChanged |= player.getTpsMagazineAmmunition().remove(slot) != null;
+            }
+            for (var avatar : getWearers(player)) {
+                if (!avatar.getTpsWeaponIds().removeIf(id -> Objects.equals(id, item.getItemId())))
+                    continue;
+                if (avatar.getTrialAvatarId() == 0) avatar.save();
+                avatar.recalcStats();
+                sendEquipChange(avatar);
+            }
+            boolean loadoutChanged;
+            synchronized (player) {
+                loadoutChanged = player.getTpsLoadout().removeIf(id -> Objects.equals(id, item.getItemId()));
+            }
+            if (loadoutChanged || magazineChanged) player.save();
         }
     }
 
+    /** Reconcile an owned weapon after inventory registration, before its initial save. */
+    public static boolean reconcileAccessories(Player player, GameItem item) {
+        synchronized (player.getInventory()) {
+            if (!isTpsWeapon(item)
+                    || item.getCount() <= 0
+                    || item.getOwnerId() != player.getUid()
+                    || player.getInventory().getItemByGuid(item.getGuid()) != item) return false;
+            var manual = new TreeSet<>(getValidAccessories(item));
+            manual.removeAll(item.getTpsMaterialAccessoryIds());
+            var automatic = new TreeSet<Integer>();
+            for (var accessory : GameData.getTpsWeaponAccessoryDataMap().values()) {
+                if (accessory == null
+                        || accessory.getTpsWeaponId() != item.getItemId()
+                        || accessory.getUnlockMaterialId() <= 0) continue;
+                var token = player.getInventory().getItemById(accessory.getUnlockMaterialId());
+                if (token != null
+                        && token.getItemData() != null
+                        && token.getItemType() == ItemType.ITEM_MATERIAL
+                        && token.getCount() > 0
+                        && token.getOwnerId() == player.getUid()
+                        && player.getInventory().getItemByGuid(token.getGuid()) == token)
+                    automatic.add(accessory.getId());
+            }
+            automatic.removeAll(manual);
+            var effective = new TreeSet<>(manual);
+            effective.addAll(automatic);
+            var ids = new ArrayList<>(effective);
+            var materialIds = new ArrayList<>(automatic);
+            if (ids.equals(item.getTpsAccessoryIds())
+                    && materialIds.equals(item.getTpsMaterialAccessoryIds())) return false;
+            // Database snapshots use this monitor too; persist both lists from the same transition.
+            synchronized (item) {
+                item.setTpsAccessoryIds(ids);
+                item.setTpsMaterialAccessoryIds(materialIds);
+            }
+            return true;
+        }
+    }
+
+    /**
+     * Called after all database items load, so database enumeration order cannot affect ownership.
+     */
+    public static void restoreAccessories(Player player) {
+        synchronized (player.getInventory()) {
+            for (var item : player.getInventory().getItems().values())
+                if (reconcileAccessories(player, item)) item.save();
+        }
+    }
+
+    /** Material grants may affect several weapons; reconcile each once after the whole award. */
+    public static void onMaterialsChanged(
+            Player player, Collection<Integer> materialIds, boolean notify) {
+        synchronized (player.getInventory()) {
+            var weaponIds = new TreeSet<Integer>();
+            for (var data : GameData.getTpsWeaponAccessoryDataMap().values())
+                if (data != null
+                        && data.getUnlockMaterialId() > 0
+                        && materialIds.contains(data.getUnlockMaterialId()))
+                    weaponIds.add(data.getTpsWeaponId());
+            for (int id : weaponIds) {
+                var item = findOwnedWeapon(player, id);
+                if (item == null || !reconcileAccessories(player, item)) continue;
+                item.save();
+                notifyAccessoryChange(player, item, notify && player.hasSentLoginPackets());
+            }
+        }
+    }
+
+    private static void notifyAccessoryChange(Player player, GameItem item, boolean notify) {
+        if (notify)
+            player.sendPacket(new emu.grasscutter.server.packet.send.PacketStoreItemChangeNotify(item));
+        for (var avatar : getWearers(player))
+            if (avatar.getTpsWeaponIds().contains(item.getItemId())) {
+                if (notify) {
+                    avatar.recalcStats();
+                    sendEquipChange(avatar);
+                } else avatar.recalcStats(false, false);
+            }
+    }
+
+    /** Server/GM operation; client accessory payloads never grant ownership. */
+    public static boolean unlockAccessory(Player player, int accessoryId) {
+        synchronized (player.getInventory()) {
+            var data = GameData.getTpsWeaponAccessoryDataMap().get(accessoryId);
+            var item = data == null ? null : findOwnedWeapon(player, data.getTpsWeaponId());
+            if (item == null || item.getTpsAccessoryIds().contains(accessoryId)) return false;
+            var ids = new ArrayList<>(item.getTpsAccessoryIds());
+            ids.add(accessoryId);
+            item.setTpsAccessoryIds(ids);
+            item.save();
+            player.sendPacket(new emu.grasscutter.server.packet.send.PacketStoreItemChangeNotify(item));
+            for (var avatar : getWearers(player))
+                if (avatar.getTpsWeaponIds().contains(item.getItemId())) {
+                    avatar.recalcStats();
+                    sendEquipChange(avatar);
+                }
+            return true;
+        }
+    }
+
+    public static TpsAmmunitionData getAmmunitionForSlot(int slot) {
+        return GameData.getTpsAmmunitionDataMap().values().stream()
+                .filter(Objects::nonNull)
+                .filter(data -> data.getAmmoSlotIds() != null && data.getAmmoSlotIds().contains(slot))
+                .min(Comparator.comparingInt(TpsAmmunitionData::getId))
+                .orElse(null);
+    }
+
+    /**
+     * Total remaining ammunition, including loaded magazines. The legacy method name is retained;
+     * the client derives the reserve by subtracting its magazine counts from this total.
+     */
+    public static int getReserve(Player player, int id) {
+        var data = GameData.getTpsAmmunitionDataMap().get(id);
+        if (data == null) return 0;
+        int limit = ammunitionLimit(player, data);
+        Integer stored = player.getTpsAmmunition().getOrDefault(id, limit);
+        return Math.max(0, Math.min(stored == null ? 0 : stored, limit));
+    }
+
+    /** Native scene 7001 uses the TPS limit; other scenes use the separate normal limit. */
+    static int ammunitionLimit(Player player, TpsAmmunitionData data) {
+        var scene = player.getScene();
+        int limit = scene != null && scene.getId() == 7001 || data.getNormalAmmoLimit() == null
+                ? data.getTpsAmmoLimit() : data.getNormalAmmoLimit();
+        return Math.max(0, limit);
+    }
+
+    /** Server-authored supplies and costs persist the resulting total within resource limits. */
+    public static int changeReserve(Player player, int id, int delta) {
+        synchronized (player.getInventory()) {
+            requireSupplySettled(player);
+            var data = GameData.getTpsAmmunitionDataMap().get(id);
+            if (data == null) return 0;
+            int before = getReserve(player, id);
+            int after =
+                    (int) Math.max(0L, Math.min((long) before + delta, ammunitionLimit(player, data)));
+            if (before != after) {
+                synchronized (player) { player.getTpsAmmunition().put(id, after); }
+                player.save();
+            }
+            return after;
+        }
+    }
+
+    public static boolean hasAmmunitionSpace(EntityAvatar recipient, int id) {
+        var player = recipient == null ? null : recipient.getPlayer();
+        if (player == null) return false;
+        synchronized (player.getInventory()) {
+            var data = GameData.getTpsAmmunitionDataMap().get(id);
+            return player.getPendingTpsSupply()==null && !player.getTpsReportTransaction().isPending() && isSupplyRecipient(player, recipient) && data != null
+                    && getReserve(player, id) < ammunitionLimit(player, data);
+        }
+    }
+
+    public static boolean isSupplyRecipient(EntityAvatar recipient) {
+        var player=recipient==null?null:recipient.getPlayer();
+        if(player==null) return false;
+        synchronized(player.getInventory()) { return isSupplyRecipient(player,recipient); }
+    }
+
+    private static boolean isSupplyRecipient(Player player, EntityAvatar recipient) {
+        var scene = player.getScene();
+        return scene != null && recipient.getScene() == scene && !recipient.isDead()
+                && currentAvatar(player) == recipient
+                && scene.getEntities().get(recipient.getId()) == recipient
+                && !getWornWeapons(recipient.getAvatar()).isEmpty();
+    }
+
+    /** Resource actions award totals; the client's positive pickup requests cannot award ammo. */
+    public static boolean supplyAmmunition(EntityAvatar recipient, int id, int amount) {
+        var player = recipient == null ? null : recipient.getPlayer();
+        if (player == null || amount < 0) return false;
+        return supplyAmmunition(recipient,List.of(new TpsSupplyTransaction.Amount(id,amount)));
+    }
+
+    public static boolean supplyAmmunition(EntityAvatar recipient,List<TpsSupplyTransaction.Amount> plan) {
+        var player=recipient==null?null:recipient.getPlayer();
+        return player!=null && player.getTpsSupplyTransaction().grant(recipient,plan);
+    }
+
+    private static void requireSupplySettled(Player player) {
+        if(player.getPendingTpsSupply()!=null || player.getTpsReportTransaction().isPending())
+            throw new IllegalStateException("TPS 弹药操作尚未确认，请先用 tps pending / audit 核对。");
+    }
+
+    private static IntSet ammunitionIds(Avatar avatar) {
+        var result = new IntOpenHashSet();
+        for (var item : getWornWeapons(avatar)) {
+            var data = GameData.getTpsWeaponDataMap().get(item.getItemId());
+            if (data == null || data.getAmmoSlotIds() == null) continue;
+            for (Integer slot : data.getAmmoSlotIds()) {
+                if (slot == null) continue;
+                var ammo = getAmmunitionForSlot(slot);
+                if (ammo != null) result.add(ammo.getId());
+            }
+        }
+        return result;
+    }
+
     public static SceneWeaponInfo toSceneWeaponInfo(Player player, GameItem item) {
-        var info =
+        var magazines = TpsMagazineSystem.visible(player, item);
+        var weapon = currentSceneWeapon(player, item);
+        var builder =
                 SceneWeaponInfo.newBuilder()
-                        .setEntityId(item.getWeaponEntity() != null ? item.getWeaponEntity().getId() : 0)
+                        .setEntityId(weapon == null ? 0 : weapon.getId())
                         .setGadgetId(item.getItemData().getGadgetId())
                         .setItemId(item.getItemId())
                         .setGuid(item.getGuid())
                         .setLevel(item.getLevel())
-                        .setPromoteLevel(item.getPromoteLevel())
                         .putAllAffixMap(getAffixLevels(item))
-                        .setAbilityInfo(AbilitySyncStateInfo.newBuilder());
-
-        var weaponData = GameData.getTpsWeaponDataMap().get(item.getItemId());
-        if (weaponData != null) {
-            for (int slotId : weaponData.getAmmoSlotIds()) {
-                var ammunition = getAmmunitionBySlot().get(slotId);
-                if (ammunition == null) continue;
-                info.addAmmunitionList(
+                        .setAbilityInfo(
+                                weapon == null
+                                        ? AbilitySyncStateInfo.getDefaultInstance()
+                                        : weapon.getAbilityRoots().toSyncState());
+        var data = GameData.getTpsWeaponDataMap().get(item.getItemId());
+        if (data != null && data.getAmmoSlotIds() != null)
+            for (Integer slot : data.getAmmoSlotIds()) {
+                if (slot == null) continue;
+                var ammo = getAmmunitionForSlot(slot);
+                if (ammo == null || !magazines.containsKey((int) slot)) continue;
+                // Omit unknown slots: the native combat config initializes those magazines.
+                builder.addAmmunitionList(
                         TpsWeaponAmmunitionInfo.newBuilder()
-                                .setAmmunitionType(slotId)
-                                .setAmmunitionConfigId(ammunition.getId())
-                                .setCurrentAmmunition(getMagazine(player, slotId, ammunition.getId())));
+                                .setAmmunitionType(slot)
+                                .setAmmunitionConfigId(ammo.getId())
+                                .setCurrentAmmunition(magazines.get((int) slot)));
             }
-        }
-        return info.build();
+        return builder.build();
+    }
+
+    private static EntityWeapon currentSceneWeapon(Player player, GameItem item) {
+        var weapon = item.getWeaponEntity();
+        var caster = weapon == null ? null : weapon.getCasterAvatar();
+        var scene = player.getScene();
+        return caster != null
+                        && caster.getPlayer() == player
+                        && scene != null
+                        && player.getWorld() == scene.getWorld()
+                        && getWornWeapons(caster).contains(item)
+                        && isCurrentWeaponEntity(item, caster, scene, weapon.getId())
+                        && weapon.isAbilityLifecycleCurrent(weapon.getAbilityLifecycleVersion())
+                ? weapon
+                : null;
     }
 
     public static List<SceneWeaponInfo> getSceneWeaponInfos(Avatar avatar) {
-        var player = avatar.getPlayer();
-        if (player == null) return List.of();
-        return getWornWeapons(avatar).stream().map(item -> toSceneWeaponInfo(player, item)).toList();
-    }
-
-    public static void applyAffixes(Avatar avatar) {
-        for (GameItem item : getWornWeapons(avatar)) {
-            for (var affix : getAffixLevels(item).int2IntEntrySet()) {
-                EquipAffixData affixData =
-                        GameData.getEquipAffixDataMap().get(affix.getIntKey() * 10 + affix.getIntValue());
-                if (affixData == null) continue;
-                if (affixData.getAddProps() != null) {
-                    for (FightPropData prop : affixData.getAddProps()) {
-                        if (prop.getProp() != null) avatar.addFightProperty(prop.getProp(), prop.getValue());
-                    }
-                }
-                avatar.addToExtraAbilityEmbryos(affixData.getOpenConfig(), true);
-            }
-        }
-    }
-
-    public static int wear(Player player, long avatarGuid, List<Long> equipGuids) {
-        var avatar = findAvatar(player, avatarGuid);
-        if (avatar == null) return Retcode.RET_CAN_NOT_FIND_AVATAR_VALUE;
-        if (!TpsAvatarSystem.isTpsAvatar(avatar)) {
-            if (!avatar.getTpsWeaponIds().isEmpty()) {
-                avatar.getTpsWeaponIds().clear();
-                avatar.save();
-            }
-            return Retcode.RET_FAIL_VALUE;
-        }
-
-        var itemIds = new ArrayList<Integer>(equipGuids.size());
-        var slotCounts = new Int2IntOpenHashMap();
-        for (long guid : equipGuids) {
-            var item = player.getInventory().getItemByGuid(guid);
-            if (!isTpsWeapon(item)) return Retcode.RET_ITEM_NOT_EXIST_VALUE;
-            if (itemIds.contains(item.getItemId())) continue;
-
-            var weaponData = GameData.getTpsWeaponDataMap().get(item.getItemId());
-            int slotType = weaponData != null ? weaponData.getWearSlotType() : 0;
-            if (slotCounts.addTo(slotType, 1) + 1 > getWearLimits().getOrDefault(slotType, 0)) {
-                return Retcode.RET_EQUIP_EXCEED_LIMIT_VALUE;
-            }
-            itemIds.add(item.getItemId());
-        }
-
-        if (itemIds.equals(avatar.getTpsWeaponIds())) return Retcode.RET_SUCC_VALUE;
-
-        for (Avatar other : getWearers(player)) {
-            if (other == avatar || !other.getTpsWeaponIds().removeIf(itemIds::contains)) continue;
-            if (other.getTrialAvatarId() == 0) other.save();
-            other.recalcStats();
-            sendEquipChange(other);
-        }
-
-        var loadout = player.getTpsLoadout();
-        boolean loadoutChanged;
-        if (TpsAvatarSystem.isTpsAvatar(avatar)) {
-            loadoutChanged = !loadout.equals(itemIds);
-            loadout.clear();
-            loadout.addAll(itemIds);
-        } else {
-            loadoutChanged = loadout.removeIf(itemIds::contains);
-        }
-        if (loadoutChanged) player.save();
-
-        var removed = new ArrayList<>(avatar.getTpsWeaponIds());
-        removed.removeAll(itemIds);
-
-        avatar.getTpsWeaponIds().clear();
-        avatar.getTpsWeaponIds().addAll(itemIds);
-        if (avatar.getTrialAvatarId() == 0) avatar.save();
-
-        for (int itemId : removed) {
-            var item = findOwnedWeapon(player, itemId);
-            if (item != null) dropWeaponEntity(item);
-        }
-
-        avatar.recalcStats();
-        sendEquipChange(avatar);
-        sendAmmunition(player);
-        return Retcode.RET_SUCC_VALUE;
-    }
-
-    public static void onItemRemoved(Player player, GameItem item) {
-        if (!isTpsWeapon(item)) {
-            onMaterialChanged(player, item.getItemId());
-            return;
-        }
-
-        dropWeaponEntity(item);
-        if (player.getTpsLoadout().removeIf(id -> id == item.getItemId())) player.save();
-        for (Avatar avatar : getWearers(player)) {
-            if (!avatar.getTpsWeaponIds().removeIf(id -> id == item.getItemId())) continue;
-            if (avatar.getTrialAvatarId() == 0) avatar.save();
-            avatar.recalcStats();
-            sendEquipChange(avatar);
-        }
-    }
-
-    @Nullable private static Avatar findAvatar(Player player, long avatarGuid) {
-        var avatar = player.getAvatars().getAvatarByGuid(avatarGuid);
-        if (avatar != null) return avatar;
-        return player.getTeamManager().getTrialAvatars().values().stream()
-                .filter(trial -> trial.getGuid() == avatarGuid)
-                .findFirst()
-                .orElse(null);
+        if (avatar.getPlayer() == null) return List.of();
+        return getWornWeapons(avatar).stream()
+                .map(item -> toSceneWeaponInfo(avatar.getPlayer(), item))
+                .toList();
     }
 
     public static void sendEquipChange(Avatar avatar) {
         var player = avatar.getPlayer();
         if (player == null || !player.hasSentLoginPackets()) return;
-
-        respawnWeaponEntities(avatar);
-        var packet = new PacketTpsEquipChangeNotify(avatar, getSceneWeaponInfos(avatar));
         var entity = avatar.getAsEntity();
-        if (entity != null && entity.getScene() != null) {
-            entity.getScene().broadcastPacket(packet);
-        } else {
+        var scene = entity == null ? null : entity.getScene();
+        for (var item : getWornWeapons(avatar)) {
+            removeWeaponEntity(item);
+            ensureWeaponEntity(item, scene, avatar);
+        }
+        var packet = new BasePacket(PacketOpcodes.TpsEquipChangeNotify);
+        packet.setData(
+                TpsEquipChangeNotify.newBuilder()
+                        .setAvatarGuid(avatar.getGuid())
+                        .addAllTpsWeaponList(getSceneWeaponInfos(avatar)));
+        if (scene == null) player.sendPacket(packet);
+        else {
+            sendSceneAmmunition(player);
+            scene.broadcastPacket(packet);
+        }
+        sendWeaponAbilityBlocks(avatar);
+    }
+
+    public static void sendWeaponAbilityBlocks(Avatar avatar) {
+        var player = avatar.getPlayer();
+        if (player == null || !player.hasSentLoginPackets()) return;
+        for (var item : getWornWeapons(avatar)) {
+            var entity = item.getWeaponEntity();
+            if (entity == null) continue;
+            var block = entity.getAbilityControlBlock();
+            if (block.getAbilityEmbryoListCount() > 0)
+                player.sendPacket(new PacketAbilityChangeNotify(entity.getId(), block));
+        }
+    }
+
+    public static void sendSceneAmmunition(Player player) {
+        synchronized (player.getInventory()) {
+            boolean hasWeapons = player.getTeamManager().getActiveTeamSnapshot().stream()
+                    .anyMatch(entity -> entity != null && !ammunitionIds(entity.getAvatar()).isEmpty());
+            if (!hasWeapons) return;
+            // 6579 replaces the whole total map. 24371 is a delta, not a snapshot.
+            var builder = TpsRegionalPlaySupplyInfoNotify.newBuilder();
+            GameData.getTpsAmmunitionDataMap().values().stream()
+                    .filter(Objects::nonNull)
+                    .mapToInt(TpsAmmunitionData::getId)
+                    .filter(id -> id > 0)
+                    .distinct()
+                    .sorted()
+                    .forEach(
+                            id ->
+                                    builder.addAmmunitionList(
+                                            TpsAmmunitionSupplyInfo.newBuilder()
+                                                    .setAmmunitionConfigId(id)
+                                                    .setTotalAmmunition(getReserve(player, id))));
+            var packet = new BasePacket(PacketOpcodes.TpsRegionalPlaySupplyInfoNotify);
+            packet.setData(builder);
             player.sendPacket(packet);
         }
     }
 
-    public static int getTotal(Player player, int ammunitionId) {
-        var data = GameData.getTpsAmmunitionDataMap().get(ammunitionId);
-        int limit = data != null ? data.getTpsAmmoLimit() : 0;
-        return Math.max(0, Math.min(player.getTpsAmmunition().getOrDefault(ammunitionId, limit), limit));
-    }
-
-    public static int changeTotal(Player player, int ammunitionId, int delta) {
-        var data = GameData.getTpsAmmunitionDataMap().get(ammunitionId);
-        if (data == null) return 0;
-
-        long value = (long) getTotal(player, ammunitionId) + delta;
-        int total = (int) Math.max(0, Math.min(value, data.getTpsAmmoLimit()));
-        player.getTpsAmmunition().put(ammunitionId, total);
-        return total;
-    }
-
     public static void refillAmmunition(Player player) {
-        for (var data : GameData.getTpsAmmunitionDataMap().values()) {
-            player.getTpsAmmunition().put(data.getId(), data.getTpsAmmoLimit());
+        synchronized (player.getInventory()) {
+            requireSupplySettled(player);
+            var filled = new LinkedHashMap<Integer, Integer>();
+            for (var data : GameData.getTpsAmmunitionDataMap().values())
+                filled.put(data.getId(), ammunitionLimit(player, data));
+            synchronized (player) { player.getTpsAmmunition().putAll(filled); }
+            player.save();
+            sendSceneAmmunition(player);
         }
-        player.getTpsMagazines().clear();
-        player.save();
-        getWearers(player).forEach(TpsWeaponSystem::sendEquipChange);
-        sendAmmunition(player);
     }
 
-    private static Int2IntMap getWornAmmunition(Player player) {
-        var reserves = new Int2IntLinkedOpenHashMap();
-        for (Avatar avatar : getWearers(player)) {
-            for (GameItem item : getWornWeapons(avatar)) {
-                var data = GameData.getTpsWeaponDataMap().get(item.getItemId());
-                if (data == null) continue;
-                for (int slotId : data.getAmmoSlotIds()) {
-                    var ammunition = getAmmunitionBySlot().get(slotId);
-                    if (ammunition != null) {
-                        reserves.put(ammunition.getId(), getTotal(player, ammunition.getId()));
-                    }
-                }
+    /**
+     * Costs from the owner's current avatar/weapon may change totals; reloads only update
+     * magazines. Grants are server-authored.
+     */
+    public static boolean onAmmunitionInvoke(Player player, AbilityInvokeEntry invoke)
+            throws InvalidProtocolBufferException {
+        if (player == null || invoke == null) return false;
+        synchronized (player.getInventory()) {
+            if(player.getPendingTpsSupply()!=null || player.getTpsReportTransaction().isPending()) return false;
+            var scene = player.getScene();
+            var current = currentAvatar(player);
+            if (scene == null
+                    || current == null
+                    || current.getScene() != scene
+                    || current.getAvatar().getPlayer() != player
+                    || scene.getEntities().get(current.getId()) != current) return false;
+            var avatar = current.getAvatar();
+            var source =
+                    invoke.getEntityId() == current.getId()
+                            ? current
+                            : getWornWeapons(avatar).stream()
+                                    .filter(
+                                            item ->
+                                                    isCurrentWeaponEntity(
+                                                            item,
+                                                            avatar,
+                                                            scene,
+                                                            invoke.getEntityId()))
+                                    .map(GameItem::getWeaponEntity)
+                                    .findFirst()
+                                    .orElse(null);
+            if (source == null) return false;
+            var update = AbilityMetaUpdateTpsWeaponAmmunition.parseFrom(invoke.getAbilityData());
+            if (update.getUpdateTypeValue() > 1 || update.getUpdateTypeValue() < 0) return false;
+            var allowed = ammunitionIds(avatar);
+            var changes = new Int2LongOpenHashMap();
+            for (var entry : update.getAmmunitionListList()) {
+                if (!allowed.contains(entry.getAmmunitionConfigId())
+                        || entry.getChangeCount() > 0
+                        || (update.getUpdateTypeValue() == 1 && entry.getChangeCount() != 0))
+                    return false;
+                changes.addTo(entry.getAmmunitionConfigId(), entry.getChangeCount());
             }
+            for (var entry : changes.int2LongEntrySet())
+                if (getReserve(player, entry.getIntKey()) + entry.getLongValue() < 0) return false;
+            var magazines = TpsMagazineSystem.validate(player, avatar, scene, update, changes);
+            if (magazines == null) return false;
+            if (!player.getTpsAmmunitionInvocations().begin(source, current, invoke, update))
+                return false;
+            var after = new LinkedHashMap<>(player.getTpsAmmunition());
+            var magazinesAfter = new LinkedHashMap<>(player.getTpsMagazineAmmunition());
+            for (var entry : changes.int2LongEntrySet())
+                if (entry.getLongValue() != 0) {
+                    after.put(
+                                    entry.getIntKey(),
+                                    (int)
+                                            (getReserve(player, entry.getIntKey())
+                                                    + entry.getLongValue()));
+                }
+            for (var entry : magazines.int2IntEntrySet()) {
+                magazinesAfter.put(entry.getIntKey(), entry.getIntValue());
+            }
+            return player.getTpsReportTransaction().commit(current, invoke, after, magazinesAfter);
         }
-        return reserves;
     }
 
-    public static void sendSceneAmmunition(Player player) {
-        if (getWornAmmunition(player).isEmpty()) return;
-        player.sendPacket(new BasePacket(PacketOpcodes.TpsRegionalPlaySupplyInfoNotify));
-        sendAmmunition(player);
+    /** Recovery sends absolute quantities with the existing weapon identities. */
+    public static void sendRecoveredAmmunition(Player player) {
+        var scene = player.getScene();
+        if (!player.hasSentLoginPackets() || scene == null || player.getWorld() != scene.getWorld()) return;
+        sendSceneAmmunition(player);
+        for (var entity : player.getTeamManager().getActiveTeamSnapshot()) {
+            if (entity == null || entity.getPlayer() != player || entity.getScene() != scene
+                    || !entity.isAbilityLifecycleCurrent(entity.getAbilityLifecycleVersion())
+                    || scene.getEntityById(entity.getId()) != entity) continue;
+            var packet = new BasePacket(PacketOpcodes.TpsEquipChangeNotify);
+            packet.setData(TpsEquipChangeNotify.newBuilder()
+                    .setAvatarGuid(entity.getAvatar().getGuid())
+                    .addAllTpsWeaponList(getSceneWeaponInfos(entity.getAvatar())));
+            scene.broadcastPacket(packet);
+        }
     }
 
-    public static void sendAmmunition(Player player) {
-        var reserves = getWornAmmunition(player);
-        if (reserves.isEmpty() || !player.hasSentLoginPackets()) return;
-
-        var sent = player.getTpsAmmunitionSent();
-        var proto = TpsAmmunitionChangeNotify.newBuilder();
-        for (var entry : reserves.int2IntEntrySet()) {
-            int delta = entry.getIntValue() - sent.getOrDefault(entry.getIntKey(), 0);
-            if (delta == 0) continue;
-            sent.put(entry.getIntKey(), entry.getIntValue());
-            proto.addAmmunitionList(
-                    TpsAmmunitionCount.newBuilder()
-                            .setAmmunitionConfigId(entry.getIntKey())
-                            .setCount(delta));
-        }
-        if (proto.getAmmunitionListCount() == 0) return;
-        var packet = new BasePacket(PacketOpcodes.TpsAmmunitionChangeNotify);
-        packet.setData(proto);
-        player.sendPacket(packet);
+    public static EntityAvatar currentAvatar(Player player) {
+        var team = player.getTeamManager().getActiveTeam();
+        int index = player.getTeamManager().getCurrentCharacterIndex();
+        return index >= 0 && index < team.size() ? team.get(index) : null;
     }
 
-    public static void onAmmunitionInvoke(Player player, AbilityInvokeEntry invoke) throws Exception {
-        var update = AbilityMetaUpdateTpsWeaponAmmunition.parseFrom(invoke.getAbilityData());
-        for (var change : update.getAmmunitionListList()) {
-            changeTotal(player, change.getAmmunitionConfigId(), change.getChangeCount());
-            player.getTpsAmmunitionSent()
-                    .merge(change.getAmmunitionConfigId(), change.getChangeCount(), Integer::sum);
-        }
-        for (var slot : update.getAccessoryListList()) {
-            player.getTpsMagazines().put(slot.getAmmunitionType(), slot.getCurrentAmmunition());
-        }
+    static boolean isCurrentWeaponEntity(GameItem item, Avatar avatar, Scene scene, int entityId) {
+        var entity = item.getWeaponEntity();
+        return scene != null && entity != null && entity.getId() == entityId && entity.getScene() == scene
+                && entity.getCasterAvatar() == avatar
+                && scene.getWeaponEntities().get(entityId) == entity;
     }
 }

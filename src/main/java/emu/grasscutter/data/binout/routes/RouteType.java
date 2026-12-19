@@ -1,8 +1,9 @@
 package emu.grasscutter.data.binout.routes;
 
+// import emu.grasscutter.scripts.constants.IntValueEnum;
 import lombok.Getter;
 
-public enum RouteType  {
+public enum RouteType /*implements IntValueEnum*/ {
     Unknown(-1),
     OneWay(0),
     Reciprocate(1),
@@ -14,6 +15,7 @@ public enum RouteType  {
         this.id = id;
     }
 
+    // @Override
     public int getValue() {
         return id;
     }

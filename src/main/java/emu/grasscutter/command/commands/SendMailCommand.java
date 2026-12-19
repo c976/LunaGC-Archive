@@ -17,9 +17,17 @@ import java.util.*;
         targetRequirement = Command.TargetRequirement.NONE)
 public final class SendMailCommand implements CommandHandler {
 
+    // TODO: You should be able to do /sendmail and then just send subsequent messages until you
+    // finish
+    //  However, due to the current nature of the command system, I don't think this is possible
+    // without rewriting
+    //  the command system (again). For now this will do
+
+    // Key = User that is constructing the mail.
     private static final HashMap<Integer, MailBuilder> mailBeingConstructed =
             new HashMap<Integer, MailBuilder>();
 
+    // Yes this is awful and I hate it.
     @Override
     public void execute(Player sender, Player targetPlayer, List<String> args) {
         int senderId;
@@ -135,40 +143,42 @@ public final class SendMailCommand implements CommandHandler {
                                 int amount = 1;
                                 int refinement = 0;
                                 switch (args.size()) {
-                                    case 4:
+                                    case 4: // <itemId|itemName> [amount] [level] [refinement] // TODO: this requires
+                                        // Mail support but there's no harm leaving it here for now
                                         try {
                                             refinement = Integer.parseInt(args.get(3));
                                         } catch (NumberFormatException ignored) {
                                             CommandHandler.sendMessage(
                                                     sender, translate(sender, "commands.generic.invalid.itemRefinement"));
                                             return;
-                                        }
-                                    case 3:
+                                        } // Fallthrough
+                                    case 3: // <itemId|itemName> [amount] [level]
                                         try {
                                             lvl = Integer.parseInt(args.get(2));
                                         } catch (NumberFormatException ignored) {
                                             CommandHandler.sendMessage(
                                                     sender, translate(sender, "commands.generic.invalid.itemLevel"));
                                             return;
-                                        }
-                                    case 2:
+                                        } // Fallthrough
+                                    case 2: // <itemId|itemName> [amount]
                                         try {
                                             amount = Integer.parseInt(args.get(1));
                                         } catch (NumberFormatException ignored) {
                                             CommandHandler.sendMessage(
                                                     sender, translate(sender, "commands.generic.invalid.amount"));
                                             return;
-                                        }
-                                    case 1:
+                                        } // Fallthrough
+                                    case 1: // <itemId|itemName>
                                         try {
                                             item = Integer.parseInt(args.get(0));
                                         } catch (NumberFormatException ignored) {
+                                            // TODO: Parse from item name using GM Handbook.
                                             CommandHandler.sendMessage(
                                                     sender, translate(sender, "commands.generic.invalid.itemId"));
                                             return;
                                         }
                                         break;
-                                    default:
+                                    default: // *No args*
                                         CommandHandler.sendTranslatedMessage(sender, "commands.sendMail.give_usage");
                                         return;
                                 }

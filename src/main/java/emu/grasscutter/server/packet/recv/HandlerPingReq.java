@@ -12,9 +12,9 @@ public class HandlerPingReq extends PacketHandler {
     @Override
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
         PacketHead head = PacketHead.parseFrom(header);
-        var req = PingReq.parseFrom(payload);
-        var clientTime = req.getClientTime();
-        var seq = req.getSeq();
+        var request = PingReq.parseFrom(payload);
+        var clientTime = request.getClientTime();
+        var seq = request.getSeq();
 
         session.updateLastPingTime(clientTime);
 

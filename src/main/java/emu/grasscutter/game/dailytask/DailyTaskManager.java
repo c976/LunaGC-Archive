@@ -14,10 +14,12 @@ import emu.grasscutter.data.excels.RewardPreviewData;
 import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.ActionReason;
+import emu.grasscutter.game.props.WatcherTriggerType;
 import emu.grasscutter.game.world.Scene;
 import emu.grasscutter.game.entity.EntityMonster;
 import emu.grasscutter.scripts.ScriptLoader;
 import emu.grasscutter.utils.FileUtils;
+import emu.grasscutter.utils.GameCalendar;
 import emu.grasscutter.server.packet.send.PacketDailyTaskDataNotify;
 import emu.grasscutter.server.packet.send.PacketDailyTaskProgressNotify;
 import emu.grasscutter.server.packet.send.PacketWorldOwnerDailyTaskNotify;
@@ -34,8 +36,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import lombok.Getter;
 import org.bson.types.ObjectId;
-import java.time.LocalDate;
-import java.time.ZoneId;
+import java.time.Instant;
 
 @Getter
 @Entity(value = "dailytasks", useDiscriminator = false)
@@ -66,10 +67,30 @@ public class DailyTaskManager {
 
     private List<DailyTask> dailyTasks = new ArrayList<>();
 
+    /*
+     * 1 = Mondstadt
+     *
+     * For the initial implementation we deliberately default to Mondstadt.
+     * Other cities can be selected through the debug command once their
+     * commission groups have been tested.
+     */
     private int cityId = DEFAULT_CITY_ID;
 
+    /*
+     * This is persisted separately from the four individual commission states.
+     * It represents the reward obtained after all four commissions are done.
+     */
     private boolean scoreRewardTaken;
 	
+	/*
+	 * Calendar day for which dailyTasks was generated.
+	 *
+	 * Stored as YYYYMMDD
+	 *
+	 * This is the authoritative quota marker for daily commissions.
+	 * A server restart must never generate another set while this value
+	 * still represents the current China server day (04:00 boundary).
+	 */
 	private int lastGenerationDate;
 
     public DailyTaskManager() {}
@@ -91,15 +112,8 @@ public class DailyTaskManager {
 		}
     }
 
-	private static final int OPEN_STATE_DAILY_TASK = 4510;
-
-	public boolean isUnlocked() {
-		return this.player != null
-				&& this.player.getProgressManager().getOpenState(OPEN_STATE_DAILY_TASK) == 1;
-	}
-
 	public void onPlayerLogin() {
-		if (this.player == null || !this.isUnlocked()) {
+		if (this.player == null) {
 			return;
 		}
 
@@ -107,8 +121,23 @@ public class DailyTaskManager {
 			this.dailyTasks = new ArrayList<>();
 		}
 
+		/*
+		 * Make sure today's set exists.
+		 *
+		 * This method is date-aware. If today's set has already been generated,
+		 * it will NEVER reroll it merely because the server restarted.
+		 */
 		this.ensureDailyTasksForToday(false);
 
+		/*
+		 * Do not remove supposedly unsupported tasks here.
+		 *
+		 * Resource support is a generation-time concern. Once a daily set has
+		 * been issued, login must preserve it for the remainder of that day.
+		 *
+		 * If a stored set is ever genuinely corrupted, /dt reset remains the
+		 * explicit administrative repair mechanism.
+		 */
 		if (this.lastGenerationDate == getCurrentDateKey()
 				&& this.dailyTasks.size() != DAILY_TASK_COUNT) {
 			Grasscutter.getLogger()
@@ -124,13 +153,22 @@ public class DailyTaskManager {
 				new PacketDailyTaskDataNotify(this.player));
 	}
 
+	/**
+	 * Ensures that the player has a commission set for the current game day.
+	 *
+	 * This is the method automatic systems must use.
+	 */
 	public synchronized int ensureDailyTasksForToday() {
 		return this.ensureDailyTasksForToday(true);
 	}
 
 	private synchronized int ensureDailyTasksForToday(
 			boolean syncClient) {
-		if (this.player == null || !this.isUnlocked()) {
+		return ensureDailyTasksForDay(syncClient, getCurrentDateKey());
+	}
+
+	private synchronized int ensureDailyTasksForDay(boolean syncClient, int today) {
+		if (this.player == null) {
 			return 0;
 		}
 
@@ -138,10 +176,15 @@ public class DailyTaskManager {
 			this.dailyTasks = new ArrayList<>();
 		}
 
-		int today =
-				getCurrentDateKey();
-
-		if (this.lastGenerationDate == today) {
+		/*
+		 * This is the main quota guard.
+		 *
+		 * If a set was already generated today, absolutely nothing about
+		 * restarting/relogging may generate another one.
+		 * Keep later markers too: old midnight saves can be one date ahead during
+		 * migration, and a clock rollback must not issue another reward quota.
+		 */
+		if (this.lastGenerationDate >= today) {
 			Grasscutter.getLogger()
 					.debug(
 							"[DailyTask] UID {} already has today's commission quota "
@@ -153,6 +196,12 @@ public class DailyTaskManager {
 			return this.dailyTasks.size();
 		}
 
+		/*
+		 * Migration for databases created before lastGenerationDate existed.
+		 *
+		 * If four commissions are already stored, preserve them rather than
+		 * rerolling them once just because this new field defaults to zero.
+		 */
 		if (this.lastGenerationDate == 0
 				&& this.dailyTasks.size() == DAILY_TASK_COUNT) {
 			this.lastGenerationDate = today;
@@ -174,10 +223,25 @@ public class DailyTaskManager {
 				today);
 	}
 
+	/**
+	 * Called by Player.doDailyReset().
+	 *
+	 * Despite Player already having lastDailyReset, DailyTaskManager performs
+	 * its own persisted date check as a second and authoritative safeguard.
+	 */
 	public synchronized int resetDailyTasksForNewDay() {
 		return this.ensureDailyTasksForToday(true);
 	}
 
+	public synchronized int resetDailyTasksForNewDay(Instant now) {
+		return this.ensureDailyTasksForDay(true, dateKey(now));
+	}
+
+	/**
+	 * Explicit administrative reroll.
+	 *
+	 * /dt reset is intentionally allowed to replace today's existing set.
+	 */
 	public synchronized int resetDailyTasks() {
 		return this.generateDailyTasks(
 				true,
@@ -280,6 +344,9 @@ public class DailyTaskManager {
 	}
 
 	public synchronized boolean setCityIdAndReset(int newCityId) {
+		/*
+		 * 0 explicitly means Random.
+		 */
 		if (newCityId == RANDOM_CITY_ID) {
 			this.cityId = RANDOM_CITY_ID;
 
@@ -307,6 +374,16 @@ public class DailyTaskManager {
 				&& !data.getNewGroupVec().isEmpty();
 	}
 
+	/*
+	 * Group IDs encode their Scene 3 block in the middle digits.
+	 *
+	 * Examples:
+	 *
+	 * 133002267 -> block 3002
+	 * 133314321 -> block 3314
+	 * 133401348 -> block 3401
+	 * 133605146 -> block 3605
+	 */
 	private static int getBlockIdFromGroupId(int groupId) {
 		return (groupId / 1000) % 10000;
 	}
@@ -338,6 +415,14 @@ public class DailyTaskManager {
 			return false;
 		}
 
+		/*
+		 * Only verify that the block is declared in scene3.lua.
+		 *
+		 * IMPORTANT:
+		 * Do NOT call SceneBlock.load() here.
+		 * SceneBlock.load() mutates the shared SceneBlock and sets loaded=true,
+		 * which interferes with the actual Scene/SceneScriptManager loading path.
+		 */
 		if (!sceneMeta.blocks.containsKey(blockId)) {
 			Grasscutter.getLogger()
 					.debug(
@@ -363,6 +448,11 @@ public class DailyTaskManager {
 								TEYVAT_SCENE_ID,
 								groupId);
 
+		/*
+		 * File existence checks are enough for eligibility.
+		 *
+		 * The real scene loader will parse and instantiate the block/group later.
+		 */
 		if (!Files.isRegularFile(
 				FileUtils.getScriptPath(blockScript))) {
 			Grasscutter.getLogger()
@@ -393,6 +483,10 @@ public class DailyTaskManager {
 			return false;
 		}
 
+		/*
+		 * Every group required by the commission must actually be
+		 * representable by the current Lua world resources.
+		 */
 		return data.getNewGroupVec()
 				.stream()
 				.allMatch(DailyTaskManager::hasUsableGroupResources);
@@ -428,11 +522,21 @@ public class DailyTaskManager {
 			return RANDOM_CITY_ID;
 		}
 
+		/*
+		 * A positive cityId means the player/server explicitly requested
+		 * one region.
+		 */
 		if (this.cityId > RANDOM_CITY_ID
 				&& supportedCities.contains(this.cityId)) {
 			return this.cityId;
 		}
 
+		/*
+		 * cityId == 0 means Random.
+		 *
+		 * Pick one supported region for today's entire set of four
+		 * commissions, while leaving the stored filter at 0.
+		 */
 		return supportedCities.get(
 				ThreadLocalRandom.current()
 						.nextInt(supportedCities.size()));
@@ -531,7 +635,6 @@ public class DailyTaskManager {
 
 	public synchronized int loadActiveGroups(Scene scene) {
 		if (scene == null
-				|| !this.isUnlocked()
 				|| scene.getId() != TEYVAT_SCENE_ID
 				|| scene.getScriptManager() == null
 				|| !scene.getScriptManager().isInit()) {
@@ -653,6 +756,10 @@ public class DailyTaskManager {
             return 0;
         }
 
+        /*
+         * DailyTaskLevel IDs are 1..12 and each reward's dropVec contains
+         * the corresponding 12 entries in exactly that order.
+         */
         int rewardIndex = levelData.getId() - 1;
 
         if (rewardIndex < 0
@@ -680,7 +787,6 @@ public class DailyTaskManager {
 			int groupId) {
 		if (groupId <= 0
 				|| this.player == null
-				|| !this.isUnlocked()
 				|| this.dailyTasks == null) {
 			return;
 		}
@@ -721,6 +827,7 @@ public class DailyTaskManager {
 			this.broadcastProgress(task);
 
 			if (task.isFinished()) {
+                notifyBattlePassCommission();
 				Grasscutter.getLogger()
 						.info(
 								"[DailyTask] Commission {} completed from group {}.",
@@ -735,6 +842,10 @@ public class DailyTaskManager {
 						scene,
 						task);
 			} else {
+				/*
+				 * Normally Lua will create/add subsequent waves itself.
+				 * Check two seconds later only in case that transition failed.
+				 */
 				this.scheduleStalledWaveRecovery(
 						scene,
 						task);
@@ -745,6 +856,11 @@ public class DailyTaskManager {
 			return;
 		}
 
+		/*
+		 * If this kill finished commission #4, award the daily completion
+		 * bonus immediately. Until the proper Katheryne/claim proto is
+		 * identified, this acts as the server-side equivalent of claiming it.
+		 */
 		this.tryAutoClaimScoreReward();
 
 		this.save();
@@ -763,6 +879,12 @@ public class DailyTaskManager {
 		int taskId =
 				task.getTaskId();
 
+		/*
+		 * Give the Lua ANY_MONSTER_DIE trigger plenty of opportunity
+		 * to create/add its next wave normally.
+		 *
+		 * This is a fallback, not the primary wave mechanism.
+		 */
 		Grasscutter.getGameServer()
 				.getScheduler()
 				.scheduleDelayedTask(
@@ -818,6 +940,10 @@ public class DailyTaskManager {
 			return;
 		}
 
+		/*
+		 * If Lua successfully produced another monster/wave,
+		 * there is nothing for us to repair.
+		 */
 		if (this.hasLivingMonsterForTask(
 				scene,
 				data)) {
@@ -841,6 +967,15 @@ public class DailyTaskManager {
 				continue;
 			}
 
+			/*
+			 * Do not interfere with random/alternative-suite groups.
+			 *
+			 * This fallback is ONLY for the obvious:
+			 *
+			 * suite 1 -> suite 2
+			 *
+			 * encounter layout.
+			 */
 			if (group.init_config == null
 					|| group.init_config.rand_suite
 					|| group.init_config.suite != 1
@@ -870,6 +1005,11 @@ public class DailyTaskManager {
 				continue;
 			}
 
+			/*
+			 * We only want a group for which suite 1 cannot possibly
+			 * satisfy the commission by itself, but the two suites
+			 * together can.
+			 */
 			if (firstWaveCount >= task.getFinishProgress()) {
 				continue;
 			}
@@ -879,6 +1019,10 @@ public class DailyTaskManager {
 				continue;
 			}
 
+			/*
+			 * Don't spawn suite 2 before the player has actually
+			 * defeated the expected suite-1 population.
+			 */
 			if (task.getProgress() < firstWaveCount) {
 				continue;
 			}
@@ -893,6 +1037,10 @@ public class DailyTaskManager {
 							firstWaveCount,
 							secondWaveCount);
 
+			/*
+			 * This is the same underlying operation used by
+			 * ScriptLib.AddExtraGroupSuite().
+			 */
 			scriptManager.addGroupSuite(
 					instance,
 					secondSuite);
@@ -909,6 +1057,12 @@ public class DailyTaskManager {
 						data.getNewGroupVec());
 	}
 
+    private void notifyBattlePassCommission() {
+        if (player != null && player.getBattlePassManager() != null) {
+            player.getBattlePassManager().triggerMission(WatcherTriggerType.TRIGGER_DAILY_TASK);
+        }
+    }
+
 	public synchronized boolean finishDailyTask(int taskId) {
 		DailyTask task =
 				this.getDailyTask(taskId);
@@ -920,6 +1074,7 @@ public class DailyTaskManager {
 		if (!task.finish()) {
 			return false;
 		}
+        notifyBattlePassCommission();
 
 		this.broadcastProgress(task);
 
@@ -934,6 +1089,10 @@ public class DailyTaskManager {
 					task);
 		}
 
+		/*
+		 * /dt finish should behave exactly like a naturally completed
+		 * commission with regard to the four-task completion bonus.
+		 */
 		this.tryAutoClaimScoreReward();
 
 		this.save();
@@ -981,14 +1140,21 @@ public class DailyTaskManager {
 		return true;
 	}
 
+	/** Whether the four-commission bonus has already been handed over today. */
 	public boolean isScoreRewardTaken() {
 		return this.scoreRewardTaken;
 	}
 
+	/** How many commissions a day is, so callers do not restate it. */
 	public static int getDailyTaskCount() {
 		return DAILY_TASK_COUNT;
 	}
 
+	/**
+	 * The items the four-commission bonus pays out. The reward is granted automatically the moment
+	 * the fourth commission is finished, but the client still asks for it and wants the list back to
+	 * show, so this reads the same preview the grant used.
+	 */
 	public List<ItemParamData> getScoreRewardItems() {
 		RewardPreviewData reward =
 				GameData.getRewardPreviewDataMap()
@@ -1047,6 +1213,10 @@ public class DailyTaskManager {
                         Arrays.asList(items),
                         reason);
 
+        /*
+         * Material inventory entries save themselves, but commission rewards
+         * also contain virtual items such as Primogems/Mora/Adventure EXP.
+         */
         this.player.save();
 
         return true;
@@ -1085,13 +1255,16 @@ public class DailyTaskManager {
 				.count();
 	}
 
-	private static int getCurrentDateKey() {
-		LocalDate today =
-				LocalDate.now(ZoneId.systemDefault());
+	protected Instant generationNow() {
+		return Instant.now();
+	}
 
-		return today.getYear() * 10000
-				+ today.getMonthValue() * 100
-				+ today.getDayOfMonth();
+	private int getCurrentDateKey() {
+		return dateKey(generationNow());
+	}
+
+	private static int dateKey(Instant now) {
+		return GameCalendar.dateKey(GameCalendar.resetDay(now));
 	}
 
 	private int getStoredTaskCount() {

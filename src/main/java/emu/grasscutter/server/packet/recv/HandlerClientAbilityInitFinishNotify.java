@@ -1,8 +1,6 @@
 package emu.grasscutter.server.packet.recv;
 
-import emu.grasscutter.Grasscutter;
 import emu.grasscutter.game.player.Player;
-import emu.grasscutter.game.tps.TpsAvatarSystem;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.net.proto.AbilityInvokeEntryOuterClass.AbilityInvokeEntry;
 import emu.grasscutter.net.proto.ClientAbilityInitFinishNotifyOuterClass.ClientAbilityInitFinishNotify;
@@ -17,14 +15,14 @@ public class HandlerClientAbilityInitFinishNotify extends PacketHandler {
 
         Player player = session.getPlayer();
 
-        player.getAbilityManager().onSkillEnd(player);
-
         for (AbilityInvokeEntry entry : notif.getInvokesList()) {
-            player.getAbilityManager().onAbilityInvoke(entry);
-            player.getClientAbilityInitFinishHandler().addEntry(entry.getForwardType(), entry);
+            if (player.getAbilityManager().acceptAbilityInvoke(entry))
+                player.getClientAbilityInitFinishHandler().addEntry(entry.getForwardType(), entry);
         }
-
-        TpsAvatarSystem.onAbilityInitFinish(player);
+        var current = emu.grasscutter.game.tps.TpsWeaponSystem.currentAvatar(player);
+        // Weapon initialization also sends this notify. Replying to that would restart it.
+        if (current != null && notif.getEntityId() == current.getId())
+            emu.grasscutter.game.tps.TpsWeaponSystem.sendWeaponAbilityBlocks(current.getAvatar());
 
         if (notif.getInvokesList().size() > 0) {
             session.getPlayer().getClientAbilityInitFinishHandler().update(session.getPlayer());

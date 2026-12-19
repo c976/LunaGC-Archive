@@ -1,6 +1,7 @@
 package emu.grasscutter.data.binout;
 
 import com.google.gson.TypeAdapter;
+import com.google.gson.JsonElement;
 import com.google.gson.annotations.JsonAdapter;
 import com.google.gson.annotations.SerializedName;
 import com.google.gson.stream.JsonReader;
@@ -8,10 +9,12 @@ import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.JsonWriter;
 import emu.grasscutter.data.common.DynamicFloat;
 import emu.grasscutter.game.props.ElementType;
+import emu.grasscutter.utils.JsonAdapters.DynamicFloatAdapter;
 import java.io.IOException;
 import java.io.Serializable;
 import java.util.List;
 import java.util.Map;
+import java.util.LinkedHashMap;
 
 import lombok.ToString;
 
@@ -56,7 +59,6 @@ public class AbilityModifier implements Serializable {
     @SerializedName(value = "onReconnect", alternate = "OPOMCDOLKFF")
     public AbilityModifierAction[] onReconnect;
 
-    @SerializedName(value = "onChangeAuthority", alternate = {"OOINAHKLNHJ"})
     public AbilityModifierAction[] onChangeAuthority;
 
     @SerializedName(value = "onVehicleIn", alternate = "NNFFLLKFNKN")
@@ -72,17 +74,23 @@ public class AbilityModifier implements Serializable {
     public DynamicFloat duration = DynamicFloat.ZERO;
     public DynamicFloat thinkInterval = DynamicFloat.ZERO;
     public String stacking;
+    public boolean isUnique;
+    @SerializedName(value = "stackingOption", alternate = "GMGIAGMCGLF")
+    public Map<String,Object> stackingOption;
 
     @SerializedName(value = "modifierMixins", alternate = "IIECHMHLPDM")
     public AbilityMixinData[] modifierMixins;
-    public Map<String, DynamicFloat> properties;
+    public AbilityModifierProperty properties;
 
     public ElementType elementType;
     public DynamicFloat elementDurability = DynamicFloat.ZERO;
 
     @ToString
+    @JsonAdapter(AbilityActionAdapter.class)
     public static class AbilityModifierAction implements Serializable {
         public enum Type {
+            TriggerVehicleOff,
+            TriggerVehicleOn,
            PhlogistonCostMixin,
             ActCameraRadialBlur,
             ActCameraShake,
@@ -91,9 +99,11 @@ public class AbilityModifier implements Serializable {
             AddClimateMeter,
             AddElementDurability,
             AddHPDebts,
+            @SerializedName(value = "AddSpecialEnergy", alternate = "ReviveSpecialEnergy")
             AddSpecialEnergy,
             GetHPPaidDebts,
             ChangePhlogiston,
+            TPSSupplyAmmo,
             AddGlobalValue,
             AddGlobalValueToTarget,
             AddRegionalPlayVarValue,
@@ -114,9 +124,11 @@ public class AbilityModifier implements Serializable {
             AvatarExitFocus,
             AvatarExitViewBias,
             AvatarShareCDSkillStart,
+            ActivitySkillShareCDStart,
+            ClearShareCD,
             AvatarSkillStart,
+        UnlockSkill,
             BroadcastNeuronStimulate,
-            @SerializedName(value = "ByTargetGlobalValue", alternate = {"EOFDCELPGFO"})
             ByTargetGlobalValue,
             CalcDvalinS04RebornPoint,
             CallLuaTask,
@@ -129,6 +141,8 @@ public class AbilityModifier implements Serializable {
             ClearEndura,
             ClearGlobalPos,
             ClearGlobalValue,
+            DoActionByGlobalValue,
+            TPSAmmoBoxDispatch,
             ClearLocalGadgets,
             ClearLockTarget,
             ClearPos,
@@ -140,7 +154,9 @@ public class AbilityModifier implements Serializable {
             CreateTile,
             DamageByAttackValue,
             DebugLog,
+            @SerializedName(value = "NyxSet", alternate = "SetNyxValue")
             NyxSet,
+            @SerializedName(value = "NyxAdd", alternate = "AddNyxValue")
             NyxAdd,
             DestroyTile,
             DoBlink,
@@ -201,6 +217,7 @@ public class AbilityModifier implements Serializable {
             PushInterActionByConfigPath,
             PushPos,
             Randomed,
+            RandomAction,
             ReduceHPDebts,
             ReTriggerAISkillInitialCD,
             RefreshUICombatBarLayout,
@@ -336,36 +353,44 @@ public class AbilityModifier implements Serializable {
         @SerializedName(value = "amountByCasterCurrentHPRatio")
         public DynamicFloat amountByCasterCurrentHPRatio = DynamicFloat.ZERO;
 
+        public DynamicFloat amountByCasterCurrentHPDebtsRatio = DynamicFloat.ZERO;
+
         @SerializedName(
                 value = "amountByCasterMaxHPRatio",
-                alternate = {"PKPBLCNMPIG", "HFNJHOGGFKB", "GEJGGCIOLKN", "MEEACMKOLJF", "OLMENJCGGJJ", "EJGDELKANMO", "ECOAIFKENNM", "GJBFAJMJFOP"})
+                alternate = {"PKPBLCNMPIG", "HFNJHOGGFKB", "GEJGGCIOLKN", "MEEACMKOLJF", "OLMENJCGGJJ","EJGDELKANMO", "ECOAIFKENNM", "GJBFAJMJFOP"})
         public DynamicFloat amountByCasterMaxHPRatio = DynamicFloat.ZERO;
 
         public DynamicFloat amountByGetDamage = DynamicFloat.ZERO;
 
         public DynamicFloat amountByCasterDefRatio = DynamicFloat.ZERO;
 
-        @SerializedName(value = "amountByTargetCurrentHPRatio", alternate = {"BJEKIJMNDAA"})
+        @SerializedName(value = "amountByTargetCurrentHPRatio", alternate = "BJEKIJMNDAA")
         public DynamicFloat amountByTargetCurrentHPRatio = DynamicFloat.ZERO;
 
-        @SerializedName(
-                value = "amountByTargetMaxHPRatio",
-                alternate = {"GGLMMJHNGMO", "FPOCDLCHDPE"})
+        @SerializedName(value = "amountByTargetMaxHPRatio", alternate = {"GGLMMJHNGMO", "FPOCDLCHDPE"})
         public DynamicFloat amountByTargetMaxHPRatio = DynamicFloat.ZERO;
 
-        @SerializedName(value = "limboByTargetMaxHPRatio", alternate = {"KHFHMJCMOHH"})
         public DynamicFloat limboByTargetMaxHPRatio = DynamicFloat.ZERO;
 
         public DynamicFloat healRatio = DynamicFloat.ONE;
         public DynamicFloat speed = DynamicFloat.ONE;
 
-        @SerializedName(value = "ignoreAbilityProperty", alternate = {"HHFGADCJJDI", "BPFPAELLNIL"})
+        @SerializedName(value = "ignoreAbilityProperty", alternate = "HHFGADCJJDI")
         public boolean ignoreAbilityProperty;
 
         public String modifierName;
+        public String subfieldName;
 
         public boolean enableLockHP;
         public boolean disableWhenLoading;
+        public boolean doOffStage;
+        public transient JsonElement rawDoOffStageConfig;
+
+        /** Empty export placeholders use the default flag; other unknown shapes stay dormant. */
+        public boolean hasSupportedOffStageConfig() {
+            return rawDoOffStageConfig == null || rawDoOffStageConfig.isJsonNull()
+                    || rawDoOffStageConfig.isJsonArray() && rawDoOffStageConfig.getAsJsonArray().size() == 0;
+        }
         public boolean lethal = true;
 
         public boolean muteHealEffect = false;
@@ -377,10 +402,18 @@ public class AbilityModifier implements Serializable {
         public int gadgetID;
         public boolean ownerIsTarget;
 
+        /** Keep the full exported birth rule, including types the server cannot yet calculate. */
+        public JsonElement born;
+        public JsonElement setTarget;
+        public JsonElement range;
+        @SerializedName("KGHOMBBGBDI")
+        public JsonElement rawReviveSkillControl;
+
+        /** KillGadget names its target here rather than in a flat gadgetID. */
         public GadgetInfo gadgetInfo;
 
         public boolean isFromOwner;
-        @SerializedName(value = "healTag", alternate = {"FFNEJGGNAFF"})
+        @SerializedName(value = "healTag", alternate = {"FFNEJGGNAFF", "__exp_healTag"})
         public String healTag;
         public String key;
         public String abilityName;
@@ -393,23 +426,114 @@ public class AbilityModifier implements Serializable {
 
         public Map<String, Object> otherTargets;
 
+        /** How often a Randomed block takes its success branch, from 0 to 1. */
         public DynamicFloat chance = DynamicFloat.ZERO;
 
         public DynamicFloat minValue = DynamicFloat.ZERO;
         public DynamicFloat maxValue = DynamicFloat.ZERO;
         public DynamicFloat targetValue = DynamicFloat.ZERO;
         public DynamicFloat costStaminaRatio = DynamicFloat.ZERO;
+        // The exported operand is a use multiplier in AvatarSkillStart and a delta ratio in
+        // ModifyAvatarSkillCD. Keep the canonical fields separate from the export alias.
+        public DynamicFloat cdTimeRatio;
+        @SerializedName("BGNJBEPEJBO")
+        public DynamicFloat legacyCdRatio;
+        public DynamicFloat cdRatio;
+        public DynamicFloat cdDelta;
+        public com.google.gson.JsonElement cdMin;
+        @SerializedName("FBGLBGFMOHC")
+        public com.google.gson.JsonElement absoluteCdTime;
+        public int[] skillSlot;
+        public emu.grasscutter.game.ability.AbilityPlayMode.Type fromPlayMode =
+                emu.grasscutter.game.ability.AbilityPlayMode.Type.Normal;
+        public emu.grasscutter.game.ability.AbilityPlayMode.Type toPlayMode =
+                emu.grasscutter.game.ability.AbilityPlayMode.Type.Normal;
         public DynamicFloat fightProp = DynamicFloat.ZERO;
+        // Keep both spellings: canonical source selection must not depend on JSON member order.
+        public String fightPropSourceTarget;
+        @SerializedName("NKJNADEMKOG")
+        public String legacyFightPropSourceTarget;
+        @SerializedName("AAFLDOBAJJJ")
+        public String fightPropAggregation;
+        @SerializedName("LIMIEDCFNAM")
+        public String legacyFightPropAggregation;
+
+        public String fightPropertySourceTarget() {
+            if (fightPropSourceTarget != null) return fightPropSourceTarget;
+            return legacyFightPropSourceTarget == null ? "Caster" : legacyFightPropSourceTarget;
+        }
+
+        public String fightPropertyAggregation() {
+            if (fightPropAggregation != null && legacyFightPropAggregation != null
+                    && !fightPropAggregation.equals(legacyFightPropAggregation)) return "<conflicting>";
+            return fightPropAggregation == null ? legacyFightPropAggregation : fightPropAggregation;
+        }
         public boolean useLimitRange;
+        public boolean randomInRange;
 
         public int skillID;
+        public int shareCDID;
+        @JsonAdapter(RandomCountAdapter.class)
+        public Integer shareCDType = 0;
         public int resistanceListID;
         public int monsterID;
-        @SerializedName(value = "summonTag", alternate = {"PCLFAKBGHCI"})
         public int summonTag;
 
         public AbilityModifierAction[] actions;
+        @SerializedName(value = "repeatTimes", alternate = "GFJCFFFEDCF")
+        public DynamicFloat repeatTimes = DynamicFloat.ZERO;
 
+        @SerializedName(value = "randomCount", alternate = "GJKEHHFNGLP")
+        @JsonAdapter(RandomCountAdapter.class)
+        public Integer randomCount = 0;
+        @SerializedName(value = "randomQueue", alternate = "AHHFBGACEJF")
+        public RandomActionGroup[] randomQueue;
+
+        @SerializedName(value = "valueSteps", alternate = "ACDIBKKMCCK")
+        public DynamicFloat[] valueSteps;
+        @SerializedName(value = "globalValueProvider", alternate = "FKPKBNOINEG")
+        public JsonElement globalValueProvider;
+        @SerializedName(value = "actionSteps", alternate = "NGHBADANOHL")
+        public AbilityModifierAction[][] actionSteps;
+        @SerializedName(value = "defaultActions", alternate = "IAMAGJDLMAI")
+        public AbilityModifierAction[] defaultActions;
+
+        @SerializedName(value = "tpsAmmoBoxGroups", alternate = "DJGANAOKMHA")
+        public TpsAmmoBoxGroup[] tpsAmmoBoxGroups;
+        @SerializedName(value = "tpsAmmoBoxTotal", alternate = "OCAMECDEBDO")
+        public DynamicFloat tpsAmmoBoxTotal;
+        @SerializedName(value = "tpsAmmoBoxAdaptiveKey", alternate = "JACHOCKLPFO")
+        public String tpsAmmoBoxAdaptiveKey;
+
+        public static class TpsAmmoBoxGroup implements Serializable {
+            @SerializedName(value = "key", alternate = "ADGLOMNJIJB")
+            public String key;
+            @SerializedName(value = "actionList", alternate = "DKIALEELBPE")
+            public AbilityModifierAction[] actionList;
+            @SerializedName(value = "weaponType", alternate = "JIMCDBEIAEN")
+            public String weaponType;
+        }
+
+        @JsonAdapter(AbilityActionAdapter.class)
+        public static class RandomActionGroup implements Serializable {
+            @SerializedName(value = "randomPredicates", alternate = "EBOIAJJCFAG")
+            public List<Map<String,Object>> randomPredicates;
+            @SerializedName(value = "actionQueue", alternate = "FMBINFHJBGG")
+            public AbilityModifierAction[] actionQueue;
+        }
+
+        /** The native count is an integer; malformed numbers must not truncate into one. */
+        public static class RandomCountAdapter extends TypeAdapter<Integer> {
+            @Override public Integer read(JsonReader reader) throws IOException {
+                if (reader.peek()!=JsonToken.NUMBER) { reader.skipValue(); return null; }
+                var literal=reader.nextString();
+                try { return new java.math.BigDecimal(literal).intValueExact(); }
+                catch (ArithmeticException | NumberFormatException invalid) { return null; }
+            }
+            @Override public void write(JsonWriter writer,Integer count) throws IOException { writer.value(count); }
+        }
+
+        /** Which gadget an action is about, where it does not carry a flat gadgetID. */
         public static class GadgetInfo {
             public int configID;
         }
@@ -422,14 +546,45 @@ public class AbilityModifier implements Serializable {
 
         public DropType dropType = DropType.LevelControl;
         public DynamicFloat baseEnergy;
-        @SerializedName(value = "ratio", alternate = "value")
         public DynamicFloat ratio = DynamicFloat.ONE;
 
+        /** Explicit writes may coexist with a ratio, including a deliberately zero ratio. */
+        public DynamicFloat value;
+
+        /**
+         * The value an action writes, as opposed to the one it multiplies by.
+         *
+         * <p>An absent write means zero; an absent multiplier still means one. The adapter retains
+         * legacy value-only configs for ratio consumers without discarding an explicit ratio.
+         */
         public DynamicFloat writtenValue() {
-            return this.ratio == DynamicFloat.ONE ? DynamicFloat.ZERO : this.ratio;
+            return this.value != null ? this.value
+                    : this.ratio == DynamicFloat.ONE ? DynamicFloat.ZERO : this.ratio;
         }
         public String determineType;
+        public String costType;
+        /** Fuel pool selection in ChangePhlogiston resource exports, separate from action target. */
+        public String targetType;
+        @SerializedName("CBOMLBFIPJM")
+        public DynamicFloat rawPhlogistonValue;
+        @SerializedName("DHDDHBBIHEJ")
+        public String rawPhlogistonCostType;
+        public Boolean useRatio;
+        @SerializedName("JDIMELLBMFO")
+        public Boolean rawPhlogistonUseRatio;
+        public boolean phlogistonUsesRatio() {
+            return useRatio != null ? useRatio : Boolean.TRUE.equals(rawPhlogistonUseRatio);
+        }
         public int configID;
+
+        @SerializedName(value = "tpsSupplyAmount", alternate = "EMNMAKMAKLM")
+        public DynamicFloat tpsSupplyAmount;
+        @SerializedName(value = "tpsSupplyAmmunitionId", alternate = "NHCCEJKBOPB")
+        public int tpsSupplyAmmunitionId;
+        @SerializedName(value = "tpsSupplyUseExplicitAmmoId", alternate = "FMGHPKANDIA")
+        public Boolean tpsSupplyUseExplicitAmmoId;
+        @SerializedName(value = "tpsSupplyUseBonus", alternate = "DBPIABFDELD")
+        public boolean tpsSupplyUseBonus;
 
         public DynamicFloat valueRangeMin;
         public DynamicFloat valueRangeMax;
@@ -443,7 +598,7 @@ public class AbilityModifier implements Serializable {
         public String funcName;
         public LuaCallType luaCallType;
 
-        @SerializedName(value = "CallParamList", alternate = {"NPNEPKILMEK"})
+        @SerializedName("CallParamList")
         public int[] callParamList;
 
         public String content;
@@ -467,6 +622,63 @@ public class AbilityModifier implements Serializable {
             LevelControl,
             BigWorldOnly,
             ForceDrop
+        }
+    }
+
+    @JsonAdapter(AbilityModifierPropertyAdapter.class)
+    public static class AbilityModifierProperty implements Serializable {
+        // Usually a constant, but a config may also name an ability special to read it from.
+        public DynamicFloat Actor_HpThresholdRatio = DynamicFloat.ZERO;
+        public DynamicFloat Actor_MaxHPRatio = DynamicFloat.ZERO;
+        private final Map<String, DynamicFloat> values = new LinkedHashMap<>();
+
+        /** Keep the legacy HP fields writable while retaining other resource properties. */
+        public Map<String, DynamicFloat> getValues() {
+            var result = new LinkedHashMap<>(values);
+            result.put("Actor_HpThresholdRatio", Actor_HpThresholdRatio);
+            result.put("Actor_MaxHPRatio", Actor_MaxHPRatio);
+            return result;
+        }
+    }
+
+    public static class AbilityModifierPropertyAdapter extends TypeAdapter<AbilityModifierProperty> {
+        private final DynamicFloatAdapter floats = new DynamicFloatAdapter();
+
+        @Override public AbilityModifierProperty read(JsonReader reader) throws IOException {
+            if (reader.peek() == JsonToken.NULL) {
+                reader.nextNull();
+                return null;
+            }
+            var result = new AbilityModifierProperty();
+            reader.beginObject();
+            while (reader.hasNext()) {
+                String key = reader.nextName();
+                DynamicFloat value;
+                if (reader.peek() == JsonToken.NULL) {
+                    reader.nextNull();
+                    value = null;
+                } else value = floats.read(reader);
+                switch (key) {
+                    case "Actor_HpThresholdRatio" -> result.Actor_HpThresholdRatio = value;
+                    case "Actor_MaxHPRatio" -> result.Actor_MaxHPRatio = value;
+                    default -> result.values.put(key, value);
+                }
+            }
+            reader.endObject();
+            return result;
+        }
+
+        @Override public void write(JsonWriter writer, AbilityModifierProperty value) throws IOException {
+            if (value == null) {
+                writer.nullValue();
+                return;
+            }
+            writer.beginObject();
+            for (var entry : value.getValues().entrySet()) {
+                writer.name(entry.getKey());
+                floats.write(writer, entry.getValue());
+            }
+            writer.endObject();
         }
     }
 

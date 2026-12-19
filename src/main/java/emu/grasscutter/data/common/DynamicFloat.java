@@ -25,6 +25,14 @@ public class DynamicFloat {
         this.ops = List.of(new StackOp(key));
     }
 
+    /**
+     * A written boolean is just one or zero.
+     *
+     * <p>This used to hand the String constructor "true", which reads any unrecognised word as the
+     * name of a property to look up - so every {@code "value": true} in the ability configs resolved
+     * against a map that has no such key and came out as 0. All 429 animator bools that ship with a
+     * value were being broadcast false.
+     */
     public DynamicFloat(boolean b) {
         this.constant = b ? 1f : 0f;
     }
@@ -61,34 +69,61 @@ public class DynamicFloat {
     }
 
     public float get(Object2FloatMap<String> props, float defaultValue) {
-        if (!this.dynamic) return constant;
+        float fallback = Float.isFinite(defaultValue) ? defaultValue : 0f;
+        return evaluate(props, fallback);
+    }
 
-        val fl = new FloatArrayList();
-        for (var op : this.ops) {
-            switch (op.op) {
-                case CONSTANT -> fl.push(op.fValue);
-                case KEY -> fl.push(props.getOrDefault(op.sValue, 0f) * (op.negative ? -1 : 1));
-                case ADD -> fl.push(fl.popFloat() + fl.popFloat());
-                case SUB -> fl.push(
-                        -fl.popFloat() + fl.popFloat());
-                case MUL -> fl.push(fl.popFloat() * fl.popFloat());
-                case DIV -> fl.push((1f / fl.popFloat()) * fl.popFloat());
-                case NEXBOOLEAN -> fl.push(op.bValue ? 1f : 0f);
+    /** Parameter writes must distinguish invalid expressions from an intentional zero. */
+    public OptionalDouble tryGet(Object2FloatMap<String> props) {
+        float value = evaluate(props, Float.NaN);
+        return Float.isFinite(value) ? OptionalDouble.of(value) : OptionalDouble.empty();
+    }
+
+    private float evaluate(Object2FloatMap<String> props, float fallback) {
+        if (!this.dynamic) return Float.isFinite(constant) ? constant : fallback;
+        if (this.ops == null || this.ops.isEmpty()) return fallback;
+
+        var stack = new FloatArrayList();
+        for (var token : this.ops) {
+            if (token == null || token.op == null) return fallback;
+            float value;
+            switch (token.op) {
+                case CONSTANT -> value = token.fValue;
+                case KEY -> {
+                    if (token.sValue == null || props == null) return fallback;
+                    value = props.getOrDefault(token.sValue, 0f) * (token.negative ? -1f : 1f);
+                }
+                case NEXBOOLEAN -> value = token.bValue ? 1f : 0f;
+                case ADD, SUB, MUL, DIV -> {
+                    if (stack.size() < 2) return fallback;
+                    float right = stack.popFloat(), left = stack.popFloat();
+                    if (token.op == StackOp.Op.DIV && right == 0f) return fallback;
+                    value =
+                            switch (token.op) {
+                                case ADD -> left + right;
+                                case SUB -> left - right;
+                                case MUL -> left * right;
+                                case DIV -> left / right;
+                                default -> fallback;
+                            };
+                }
+                default -> {
+                    return fallback;
+                }
             }
+            if (!Float.isFinite(value)) return fallback;
+            stack.push(value);
         }
-
-        try {
-            return fl.popFloat();
-        } catch (NoSuchElementException e) {
-            return defaultValue;
-        }
+        return stack.size() == 1 ? stack.getFloat(0) : fallback;
     }
 
     public float get(ProudSkillData skill) {
+        // Construct the map
         return get(skill.getParamListMap(), 0f);
     }
 
     public float get(ProudSkillData skill, float defaultValue) {
+        // Construct the map
         return get(skill.getParamListMap(), defaultValue);
     }
 
@@ -101,7 +136,11 @@ public class DynamicFloat {
         public boolean negative = false;
 
         public StackOp(String s) {
-            switch (s.toUpperCase()) {
+            if (s == null) {
+                this.op = Op.KEY;
+                return;
+            }
+            switch (s.toUpperCase(Locale.ROOT)) {
                 case "ADD" -> this.op = Op.ADD;
                 case "SUB" -> this.op = Op.SUB;
                 case "MUL" -> this.op = Op.MUL;
@@ -130,7 +169,7 @@ public class DynamicFloat {
             this.fValue = f;
         }
 
-        enum Op {
+        public enum Op {
             CONSTANT,
             KEY,
             ADD,

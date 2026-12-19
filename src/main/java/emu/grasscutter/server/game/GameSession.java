@@ -6,8 +6,10 @@ import static emu.grasscutter.utils.lang.Language.translate;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.Grasscutter.ServerDebugMode;
 import emu.grasscutter.game.Account;
+import emu.grasscutter.game.AccountLoginAdmission;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.net.packet.*;
+import emu.grasscutter.net.proto.CombatInvocationsNotifyOuterClass.CombatInvocationsNotify;
 import emu.grasscutter.server.event.game.SendPacketEvent;
 import emu.grasscutter.utils.*;
 import io.netty.buffer.*;
@@ -18,28 +20,68 @@ import lombok.*;
 
 public class GameSession implements GameSessionManager.KcpChannel {
     private final GameServer server;
-    private GameSessionManager.KcpTunnel tunnel;
+    private volatile GameSessionManager.KcpTunnel tunnel;
+    @Getter private volatile boolean loginRevoked;
+    private final Object loginStateLock = new Object();
+    private final java.util.concurrent.atomic.AtomicBoolean closeRequested = new java.util.concurrent.atomic.AtomicBoolean();
 
-    @Getter @Setter private Account account;
-    @Getter private Player player;
+    @Getter @Setter private volatile Account account;
+    @Getter private volatile Player player;
 
     @Getter private long encryptSeed = Crypto.ENCRYPT_SEED;
     private byte[] encryptKey = Crypto.ENCRYPT_KEY;
 
-    @Setter private boolean useSecretKey;
+    // Volatile: this is written once, on the KCP I/O thread, by the token exchange
+    // (HandlerGetPlayerTokenReq -> switchWireKey) or by the receive-side latch in
+    // decryptWithEitherKey. It is read by send(), which can run on any thread --
+    // Player.sendPacket is called from the game tick, the schedulers, and the world's
+    // eventExecutor for queued teleports. Without a happens-before edge a send on one of
+    // those threads kept reading the pre-token 'false', XORed the packet with the dispatch
+    // key, and shipped it to a client that had already moved to the session key. The client
+    // decrypted it to noise and reported PACKET_HEAD_MAGIC_ERROR, CmdID:0 (error_code 4010)
+    // -- a whole-frame garbage read, which is why the CmdId came out as 0 rather than a real
+    // opcode. That fired within a second or two of every session-key establishment in the
+    // 2026-09-21 session.
+    @Setter private volatile boolean useSecretKey;
 
-    private boolean reportedBadMagic;
+    /** Whether this session has already reported a frame that would not decrypt. */
+    private volatile boolean reportedBadMagic;
 
+    /** Packet classes already reported as having no current CmdId, so each is said once. */
     private static final java.util.Set<String> missingCmdIdReported =
             java.util.concurrent.ConcurrentHashMap.newKeySet();
-    @Getter @Setter private SessionState state;
+    @Getter private volatile SessionState state;
+
+    public void setState(SessionState state) {
+        synchronized (loginStateLock) {
+            if (!loginRevoked || state == SessionState.INACTIVE) this.state = state;
+        }
+    }
+
+    public void revokeLogin() {
+        synchronized (loginStateLock) {
+            loginRevoked = true;
+            state = SessionState.INACTIVE;
+        }
+    }
 
     @Getter private int clientTime;
     @Getter private long lastPingTime;
+    private final PlayerTimeClock playerTimeClock;
     private int lastClientSeq = 10;
+    private final Object outboundLock = new Object();
+    private int lastCombatSeq;
+
+    /** Packets that reached the client, for the developer-mode no-response check. */
+    @Getter private volatile long packetsSent;
 
     public GameSession(GameServer server) {
+        this(server, new PlayerTimeClock());
+    }
+
+    public GameSession(GameServer server, PlayerTimeClock playerTimeClock) {
         this.server = server;
+        this.playerTimeClock = java.util.Objects.requireNonNull(playerTimeClock);
         this.state = SessionState.WAITING_FOR_TOKEN;
         this.lastPingTime = System.currentTimeMillis();
 
@@ -73,6 +115,7 @@ public class GameSession implements GameSessionManager.KcpChannel {
         this.player = player;
         this.player.setSession(this);
         this.player.setAccount(this.getAccount());
+        playerTimeClock.setPaused(this.player.isPaused());
     }
 
     public boolean isLoggedIn() {
@@ -84,8 +127,18 @@ public class GameSession implements GameSessionManager.KcpChannel {
         this.lastPingTime = System.currentTimeMillis();
     }
 
+    public PlayerTimeClock.Snapshot getPlayerTimeSnapshot() {
+        return playerTimeClock.snapshot();
+    }
+
+    public void setPlayerTimePaused(boolean paused) {
+        playerTimeClock.setPaused(paused);
+    }
+
     public int getNextClientSequence() {
-        return ++lastClientSeq;
+        synchronized (outboundLock) {
+            return ++lastClientSeq;
+        }
     }
 
     public void replayPacket(int opcode, String name) {
@@ -102,17 +155,18 @@ public class GameSession implements GameSessionManager.KcpChannel {
         send(basePacket);
     }
 
-    private static final java.util.Set<Integer> MUTED_LOG_OPCODES = java.util.Set.of(2497);
-
     public void logPacket(String sendOrRecv, int opcode, byte[] payload) {
-        if (MUTED_LOG_OPCODES.contains(opcode)) return;
         Grasscutter.getLogger()
                 .info(sendOrRecv + ": " + PacketOpcodesUtils.getOpcodeName(opcode) + " (" + opcode + ")");
         if (GAME_INFO.isShowPacketPayload) System.out.println(Utils.bytesToHex(payload));
     }
 
     public void send(BasePacket packet) {
+        if (loginRevoked && packet.getOpcode() != PacketOpcodes.ServerDisconnectClientNotify) return;
 
+        // The last word on cutscenes. The two places that build one already check this, so nothing
+        // should reach here - it is logged rather than dropped silently precisely so that a
+        // cutscene the server did send stops being invisible.
         if (GAME_OPTIONS.disableCutscenes && packet.getOpcode() == PacketOpcodes.CutSceneBeginNotify) {
             Grasscutter.getLogger()
                     .info("Suppressed a CutSceneBeginNotify: game.disableCutscenes is on.");
@@ -124,17 +178,16 @@ public class GameSession implements GameSessionManager.KcpChannel {
         }
 
         if (packet.getOpcode() <= 0) {
+            // A non-positive opcode is one of the negative sentinels in PacketOpcodes - a message
+            // 7.1 has no known CmdId for. Name it once per packet class instead of repeating an
+            // anonymous warning for every send, which drowned the console.
             if (missingCmdIdReported.add(packet.getClass().getSimpleName())) {
                 Grasscutter.getLogger()
                         .warn(
-                                "{} has no CmdId in this version, so it is not being sent.",
+                                "{} has no 7.1 CmdId, so it is not being sent.",
                                 packet.getClass().getSimpleName());
             }
             return;
-        }
-
-        if (packet.shouldBuildHeader()) {
-            packet.buildHeader(this.getNextClientSequence());
         }
 
         switch (GAME_INFO.logPackets) {
@@ -164,16 +217,33 @@ public class GameSession implements GameSessionManager.KcpChannel {
         event.call();
         if (!event.isCanceled()) {
             try {
-                packet = event.getPacket();
-                var bytes = packet.build();
-                if (packet.shouldEncrypt) {
-                    if (Grasscutter.getConfig().server.game.useXorEncryption) {
-                        Crypto.xor(bytes, packet.useDispatchKey() || !useSecretKey() ? Crypto.DISPATCH_KEY : this.encryptKey);
+                synchronized (outboundLock) {
+                    packet = event.getPacket();
+                    // Stamp in actual write order, independently for each recipient. A scene
+                    // broadcasts the same packet object to multiple sessions, so keep it immutable.
+                    if (packet.getOpcode() == PacketOpcodes.CombatInvocationsNotify) {
+                        var proto = CombatInvocationsNotify.parseFrom(packet.getData());
+                        if (++lastCombatSeq == 0) ++lastCombatSeq;
+                        var copy = new BasePacket(packet.getOpcode(), packet.shouldBuildHeader());
+                        copy.shouldEncrypt = packet.shouldEncrypt;
+                        copy.setUseDispatchKey(packet.useDispatchKey());
+                        copy.setHeader(packet.getHeader());
+                        copy.setData(proto.toBuilder().setClientSequenceId(lastCombatSeq));
+                        packet = copy;
                     }
+                    if (packet.shouldBuildHeader()) packet.buildHeader(getNextClientSequence());
+                    var bytes = packet.build();
+                    if (packet.shouldEncrypt) {
+                        if (Grasscutter.getConfig().server.game.useXorEncryption) {
+                            Crypto.xor(bytes, packet.useDispatchKey() || !useSecretKey() ? Crypto.DISPATCH_KEY : this.encryptKey);
+                        }
+                    }
+                    tunnel.writeData(bytes);
+                    // Count only completed writes, excluding plugin cancellations and failures.
+                    this.packetsSent++;
                 }
-                tunnel.writeData(bytes);
-            } catch (Exception ignored) {
-                Grasscutter.getLogger().debug("Unable to send packet to client.");
+            } catch (Exception exception) {
+                Grasscutter.getLogger().debug("Unable to send packet to client.", exception);
             }
         }
     }
@@ -184,15 +254,31 @@ public class GameSession implements GameSessionManager.KcpChannel {
         Grasscutter.getLogger().info(translate("messages.game.connect", this.getAddress().toString()));
     }
 
+    /**
+     * Decrypts a frame in place, working out which key it was sent under rather than assuming.
+     *
+     * <p>The token exchange has a step where the two sides disagree about the key: the client moves
+     * to the session key the moment it accepts the response, and the server only knows that happened
+     * when a frame arrives. Guessing wrong in either direction is silent - the frame decrypts to
+     * noise and is dropped - and on a version migration that is indistinguishable from a client that
+     * never replied, which is exactly the false trail this cost us before.
+     *
+     * <p>The frame magic settles it: XOR is its own inverse, so a wrong key can be undone and the
+     * other one tried, and whichever produces the magic is the key the client is actually using.
+     * The session then latches onto it, so this costs one extra XOR only while the two sides are out
+     * of step.
+     */
     private void decryptWithEitherKey(byte[] bytes) {
         var primary = useSecretKey() ? this.encryptKey : Crypto.DISPATCH_KEY;
         Crypto.xor(bytes, primary);
         if (bytes.length >= 2 && readMagic(bytes) == 17767) return;
 
+        // The session key only exists once a seed has been negotiated, so before that there is
+        // nothing to fall back to and the frame really is undecryptable.
         var fallback = useSecretKey() ? Crypto.DISPATCH_KEY : this.encryptKey;
         if (fallback == null || fallback == primary) return;
 
-        Crypto.xor(bytes, primary);
+        Crypto.xor(bytes, primary); // undo
         Crypto.xor(bytes, fallback);
         if (bytes.length >= 2 && readMagic(bytes) == 17767) {
             this.setUseSecretKey(!useSecretKey());
@@ -203,6 +289,7 @@ public class GameSession implements GameSessionManager.KcpChannel {
                             useSecretKey() ? "session" : "dispatch");
             return;
         }
+        // Neither key works, so hand the caller the primary decode and let it report the bad magic.
         Crypto.xor(bytes, fallback);
         Crypto.xor(bytes, primary);
     }
@@ -228,6 +315,12 @@ public class GameSession implements GameSessionManager.KcpChannel {
                 int pktStart = packet.readerIndex();
                 int const1 = packet.readShort();
                 if (const1 != 17767) {
+                    // A frame that does not start with the magic usually means the key is wrong, not
+                    // the packet: a game update can ship a new dispatch key, and then every frame
+                    // decrypts to noise. With packet logging off that failure was completely silent,
+                    // which reads exactly like "the client never connected" - a different problem with
+                    // a different fix. So say it once per session regardless, and hand over the first
+                    // bytes, which is what a key has to be recovered from.
                     if (!this.reportedBadMagic) {
                         this.reportedBadMagic = true;
                         Grasscutter.getLogger()
@@ -247,7 +340,7 @@ public class GameSession implements GameSessionManager.KcpChannel {
                         Grasscutter.getLogger()
                                 .error("RAW FRAME HEX: {}", Utils.bytesToHex(bytes));
                     }
-                    return;
+                    return; // Bad packet
                 }
                 int opcode = packet.readShort();
                 int headerLength = packet.readShort();
@@ -263,7 +356,7 @@ public class GameSession implements GameSessionManager.KcpChannel {
                         Grasscutter.getLogger()
                                 .error("Bad Data Package Received: got {} ,expect -30293", const2);
                     }
-                    return;
+                    return; // Bad packet
                 }
 
                 prevOpcode = opcode;
@@ -296,6 +389,8 @@ public class GameSession implements GameSessionManager.KcpChannel {
                 getServer().getPacketHandler().handle(this, opcode, header, payload);
             }
         } catch (Throwable e) {
+            // The rest of this datagram is lost either way, but printed to the console it never
+            // reached the log, so a dropped packet left the player's action unexplained.
             Grasscutter.getLogger()
                     .error(
                             "Dropped an inbound packet from {}.",
@@ -309,10 +404,12 @@ public class GameSession implements GameSessionManager.KcpChannel {
 
         @Override
         public void handleClose() {
+            AccountLoginAdmission.closed(this);
+            closeRequested.set(true);
             setState(SessionState.INACTIVE);
 
             Grasscutter.getLogger()
-                    .info(translate("messages.game.disconnect", this.getAddress().toString()));
+                    .info(translate("messages.game.disconnect", String.valueOf(this.getAddress())));
 
             if (this.isLoggedIn()) {
                 Player player = getPlayer();
@@ -322,19 +419,30 @@ public class GameSession implements GameSessionManager.KcpChannel {
             try {
                 send(new BasePacket(PacketOpcodes.ServerDisconnectClientNotify));
             } catch (Throwable ignore) {
-                Grasscutter.getLogger().warn("closing {} error", getAddress().getAddress().getHostAddress());
+                Grasscutter.getLogger().warn("closing {} error", String.valueOf(getAddress()));
             }
             tunnel = null;
         }
 
     public void close() {
-        tunnel.close();
+        AccountLoginAdmission.closed(this);
+        if (AccountLoginAdmission.deferTransportClose(this)) return;
+        var current = tunnel;
+        if (current != null && closeRequested.compareAndSet(false, true)) {
+            try { current.close(); }
+            catch (RuntimeException failed) { closeRequested.set(false); throw failed; }
+        }
     }
 
     public boolean isActive() {
-        return getState() == SessionState.ACTIVE;
+        return !loginRevoked && getState() == SessionState.ACTIVE;
     }
 
+    /**
+     * Whether the connection is still open, which is a different question from {@link #isActive()} -
+     * that one asks whether the player has finished logging in. Anything working the handshake, in
+     * front of login, has to ask this one instead.
+     */
     public boolean isConnected() {
         return this.tunnel != null;
     }

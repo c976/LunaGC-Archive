@@ -1,22 +1,19 @@
 package emu.grasscutter.server.packet.send;
 
-import emu.grasscutter.game.dailytask.DailyTask;
+import emu.grasscutter.game.dailytask.DailyTaskProto;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.net.packet.BasePacket;
-import emu.grasscutter.net.packet.PacketOpcodes;
-import emu.grasscutter.net.proto.WorldOwnerDailyTaskNotifyOuterClass.WorldOwnerDailyTaskNotify;
+import java.util.List;
 
 public class PacketWorldOwnerDailyTaskNotify extends BasePacket {
     public PacketWorldOwnerDailyTaskNotify(Player player) {
-        super(PacketOpcodes.WorldOwnerDailyTaskNotify);
+        super(DailyTaskProto.WORLD_OWNER_NOTIFY_CMD);
 
-        var proto = WorldOwnerDailyTaskNotify.newBuilder();
         var manager = player.getDailyTaskManager();
-        if (manager != null) {
-            manager.getDailyTasks().stream().map(DailyTask::toProto).forEach(proto::addTaskList);
-            proto.setFilterCityId(manager.getCityId()).setFinishedDailyTaskNum(manager.getFinishedCount());
-        }
-
-        this.setData(proto);
+        this.setData(
+                DailyTaskProto.worldOwnerNotify(
+                        manager == null ? List.of() : List.copyOf(manager.getDailyTasks()),
+                        manager == null ? 0 : manager.getCityId(),
+                        manager == null ? 0 : manager.getFinishedCount()));
     }
 }
