@@ -9,12 +9,17 @@ mod http;
 mod misc;
 mod security;
 mod winhttp;
+mod native_sdk;
+mod sdk_product_diagnostics;
+mod ifix_capture;
 
 pub use ccp_blocker::CcpBlocker;
 pub use http::Http;
 pub use misc::Misc;
 pub use security::Security;
 pub use winhttp::WinHttp;
+pub use native_sdk::start_when_loaded as start_native_sdk_prices;
+pub use ifix_capture::enable_when_requested as enable_ifix_capture;
 
 #[derive(Default)]
 pub struct ModuleManager {
@@ -47,6 +52,8 @@ pub enum ModuleType {
     Misc,
     CcpBlocker,
     WinHttp,
+    NativeSdkPrices,
+    IfixCapture,
 }
 
 pub trait MhyModule {
