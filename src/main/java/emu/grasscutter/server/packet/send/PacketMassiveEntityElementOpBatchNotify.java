@@ -9,7 +9,7 @@ public class PacketMassiveEntityElementOpBatchNotify extends BasePacket {
         super(PacketOpcodes.MassiveEntityElementOpBatchNotify);
 
         this.setData(
-                MassiveEntityElementOpBatchNotifyOuterClass.MassiveEntityElementOpBatchNotify.newBuilder(
-                        notify));
+                MassiveEntityElementOpBatchNotifyOuterClass.MassiveEntityElementOpBatchNotify
+                        .newBuilder(notify));
     }
 }

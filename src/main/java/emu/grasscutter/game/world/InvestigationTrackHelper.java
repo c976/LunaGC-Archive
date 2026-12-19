@@ -7,9 +7,9 @@ import emu.grasscutter.data.excels.world.WorldLevelData;
 import emu.grasscutter.game.entity.EntityMonster;
 import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.game.player.Player;
-import emu.grasscutter.net.proto.InvestigationMonsterOuterClass.InvestigationMonster;
 import emu.grasscutter.net.proto.InvestigationMonsterConfig._InvestigationMonsterConfig;
 import emu.grasscutter.net.proto.InvestigationMonsterDetail._InvestigationMonsterDetail;
+import emu.grasscutter.net.proto.InvestigationMonsterOuterClass.InvestigationMonster;
 import emu.grasscutter.scripts.data.SceneBossChest;
 import emu.grasscutter.scripts.data.SceneGroup;
 import emu.grasscutter.scripts.data.SceneMonster;
@@ -20,11 +20,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.luaj.vm2.LuaError;
 
 /**
- * Resolve handbook track pos: world bosses use WorldBossSpawnHelper fixed coords;
- * elites use live / nearest camp. Live boss tracking made map marks wander with AI.
+ * Resolve handbook track pos: world bosses use WorldBossSpawnHelper fixed coords; elites use live /
+ * nearest camp. Live boss tracking made map marks wander with AI.
  */
 public final class InvestigationTrackHelper {
-    private static final Map<String, SceneGroup> CACHE = new ConcurrentHashMap<String, SceneGroup>();
+    private static final Map<String, SceneGroup> CACHE =
+            new ConcurrentHashMap<String, SceneGroup>();
 
     private InvestigationTrackHelper() {}
 
@@ -91,11 +92,19 @@ public final class InvestigationTrackHelper {
             return g;
         } catch (LuaError e) {
             Grasscutter.getLogger()
-                    .error("InvestigationTrackHelper failed group {} scene {}: {}", groupId, sceneId, e.toString());
+                    .error(
+                            "InvestigationTrackHelper failed group {} scene {}: {}",
+                            groupId,
+                            sceneId,
+                            e.toString());
             return null;
         } catch (Throwable t) {
             Grasscutter.getLogger()
-                    .error("InvestigationTrackHelper failed group {} scene {}: {}", groupId, sceneId, t.toString());
+                    .error(
+                            "InvestigationTrackHelper failed group {} scene {}: {}",
+                            groupId,
+                            sceneId,
+                            t.toString());
             return null;
         }
     }
@@ -109,8 +118,8 @@ public final class InvestigationTrackHelper {
     }
 
     /**
-     * World-boss map pins must use the same fixed coords as WorldBossSpawnHelper.
-     * Lua group loads are racy under parallel handbook queries and can cache wrong monsters.
+     * World-boss map pins must use the same fixed coords as WorldBossSpawnHelper. Lua group loads
+     * are racy under parallel handbook queries and can cache wrong monsters.
      */
     private static TrackTarget resolveBossTrack(
             InvestigationMonsterData data,
@@ -168,7 +177,8 @@ public final class InvestigationTrackHelper {
             t.allOnCooldown = allCd;
             if (allCd) {
                 try {
-                    t.nextRefreshUnix = InvestigationSpawnHelper.getEarliestRespawnUnix(data.getId());
+                    t.nextRefreshUnix =
+                            InvestigationSpawnHelper.getEarliestRespawnUnix(data.getId());
                 } catch (Throwable ignored) {
                     t.nextRefreshUnix = 0;
                 }
@@ -430,7 +440,8 @@ public final class InvestigationTrackHelper {
         return level;
     }
 
-    public static InvestigationMonster buildInvestigationMonster(Player player, InvestigationMonsterData data) {
+    public static InvestigationMonster buildInvestigationMonster(
+            Player player, InvestigationMonsterData data) {
         TrackTarget t = resolve(player, data);
         if (t == null || t.monster == null || t.monster.pos == null) {
             return null;
@@ -442,8 +453,10 @@ public final class InvestigationTrackHelper {
 
         int level = resolveMonsterLevel(player, t.monster.level);
         boolean alive = !t.allOnCooldown;
-        int nextRefresh = alive ? Integer.MAX_VALUE : (t.nextRefreshUnix > 0 ? t.nextRefreshUnix : 0);
-        int refreshInterval = alive ? Integer.MAX_VALUE : InvestigationSpawnHelper.getEliteRespawnSeconds();
+        int nextRefresh =
+                alive ? Integer.MAX_VALUE : (t.nextRefreshUnix > 0 ? t.nextRefreshUnix : 0);
+        int refreshInterval =
+                alive ? Integer.MAX_VALUE : InvestigationSpawnHelper.getEliteRespawnSeconds();
 
         InvestigationMonster.Builder builder =
                 InvestigationMonster.newBuilder().setId(data.getId()).setCityId(data.getCityId());

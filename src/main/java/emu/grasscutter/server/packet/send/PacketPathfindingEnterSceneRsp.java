@@ -5,6 +5,7 @@ import emu.grasscutter.net.packet.*;
 public class PacketPathfindingEnterSceneRsp extends BasePacket {
 
     public PacketPathfindingEnterSceneRsp(int clientSequence) {
-        super(PacketOpcodes.PathfindingEnterSceneRsp);
+        super(PacketOpcodes.PathfindingEnterSceneRsp, clientSequence);
+        setData(new byte[0]);
     }
 }

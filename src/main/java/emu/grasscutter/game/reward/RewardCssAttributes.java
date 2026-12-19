@@ -5,11 +5,27 @@ import java.util.Set;
 
 /** The declared runtime types of LootCSS selector attributes. */
 final class RewardCssAttributes {
-    enum Type { INTEGER, STRING }
+    enum Type {
+        INTEGER,
+        STRING
+    }
 
-    private static final Set<String> INTEGER = Set.of(
-            "city", "area", "WR", "level", "scene", "point",
-            "gadget", "group", "config", "rank", "world_level", "wl", "tier", "power");
+    private static final Set<String> INTEGER =
+            Set.of(
+                    "city",
+                    "area",
+                    "WR",
+                    "level",
+                    "scene",
+                    "point",
+                    "gadget",
+                    "group",
+                    "config",
+                    "rank",
+                    "world_level",
+                    "wl",
+                    "tier",
+                    "power");
     private static final Set<String> STRING = Set.of("type", "grade", "tag", "mode", "kind");
 
     private RewardCssAttributes() {}

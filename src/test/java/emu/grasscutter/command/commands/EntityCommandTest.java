@@ -11,13 +11,26 @@ public final class EntityCommandTest {
     void parsesReadAndWriteModes() {
         var cmd = new EntityCommand();
         assertDoesNotThrow(() -> cmd.createCommandLine(null, null).parseArgs("101"));
-        assertDoesNotThrow(() -> cmd.createCommandLine(null, null)
-                .parseArgs("101", "--entity-id", "--hp", "0", "--max-hp", "100", "--atk", "5", "--def", "3"));
-        assertDoesNotThrow(() -> cmd.createCommandLine(null, null)
-                .parseArgs("101", "--state", "2", "--ai", "1"));
-        assertThrows(CommandLine.ParameterException.class,
+        assertDoesNotThrow(() ->
+                cmd.createCommandLine(null, null)
+                        .parseArgs(
+                                "101",
+                                "--entity-id",
+                                "--hp",
+                                "0",
+                                "--max-hp",
+                                "100",
+                                "--atk",
+                                "5",
+                                "--def",
+                                "3"));
+        assertDoesNotThrow(() ->
+                cmd.createCommandLine(null, null).parseArgs("101", "--state", "2", "--ai", "1"));
+        assertThrows(
+                CommandLine.ParameterException.class,
                 () -> cmd.createCommandLine(null, null).parseArgs());
-        assertThrows(CommandLine.ParameterException.class,
+        assertThrows(
+                CommandLine.ParameterException.class,
                 () -> cmd.createCommandLine(null, null).parseArgs("101", "--hp", "bad"));
     }
 
@@ -28,6 +41,7 @@ public final class EntityCommandTest {
         assertFalse(EntityCommand.validStats(0, 1, null, null));
         assertFalse(EntityCommand.validStats(null, -1, null, null));
         assertFalse(EntityCommand.validStats(null, null, -2, null));
-        assertEquals("server.entity", EntityCommand.class.getAnnotation(Command.class).permission());
+        assertEquals(
+                "server.entity", EntityCommand.class.getAnnotation(Command.class).permission());
     }
 }

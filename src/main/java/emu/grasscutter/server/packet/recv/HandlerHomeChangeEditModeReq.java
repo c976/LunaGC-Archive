@@ -19,9 +19,11 @@ public class HandlerHomeChangeEditModeReq extends PacketHandler {
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
         var req = HomeChangeEditModeReqOuterClass.HomeChangeEditModeReq.parseFrom(payload);
 
-        if (req.getIsEnterEditMode() && !session.getPlayer().getCurHomeWorld().getGuests().isEmpty()) {
+        if (req.getIsEnterEditMode()
+                && !session.getPlayer().getCurHomeWorld().getGuests().isEmpty()) {
             session.send(
-                    new PacketHomeChangeEditModeRsp(RetcodeOuterClass.Retcode.RET_HOME_HAS_GUEST_VALUE));
+                    new PacketHomeChangeEditModeRsp(
+                            RetcodeOuterClass.Retcode.RET_HOME_HAS_GUEST_VALUE));
             return;
         }
 

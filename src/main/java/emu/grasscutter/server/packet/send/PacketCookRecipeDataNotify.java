@@ -8,7 +8,8 @@ public class PacketCookRecipeDataNotify extends BasePacket {
     public PacketCookRecipeDataNotify(CookRecipeData recipe) {
         super(PacketOpcodes.CookRecipeDataNotify);
 
-        CookRecipeDataNotify proto = CookRecipeDataNotify.newBuilder().setRecipeData(recipe).build();
+        CookRecipeDataNotify proto =
+                CookRecipeDataNotify.newBuilder().setRecipeData(recipe).build();
 
         this.setData(proto);
     }

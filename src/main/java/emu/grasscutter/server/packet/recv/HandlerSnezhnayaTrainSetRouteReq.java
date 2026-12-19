@@ -12,6 +12,7 @@ import emu.grasscutter.server.game.GameSession;
 public class HandlerSnezhnayaTrainSetRouteReq extends PacketHandler {
     @Override
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
-        SnezhnayaTrainSystem.onSetRoute(session.getPlayer(), SnezhnayaTrainSetRouteReq.parseFrom(payload));
+        SnezhnayaTrainSystem.onSetRoute(
+                session.getPlayer(), SnezhnayaTrainSetRouteReq.parseFrom(payload));
     }
 }

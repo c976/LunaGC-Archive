@@ -12,11 +12,13 @@ public final class ExecSetQuestVar extends TalkExecHandler {
         if (execParam.getParam().length < 3) return;
 
         var mainQuest =
-                player.getQuestManager().getMainQuestById(Integer.parseInt(execParam.getParam()[2]));
+                player.getQuestManager()
+                        .getMainQuestById(Integer.parseInt(execParam.getParam()[2]));
         if (mainQuest == null) return;
 
         mainQuest.setQuestVar(
-                Integer.parseInt(execParam.getParam()[0]), Integer.parseInt(execParam.getParam()[1]));
+                Integer.parseInt(execParam.getParam()[0]),
+                Integer.parseInt(execParam.getParam()[1]));
         mainQuest.save();
     }
 }

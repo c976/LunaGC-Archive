@@ -2,10 +2,10 @@ package emu.grasscutter.command.commands;
 
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.command.Command;
+import emu.grasscutter.command.Command.TargetRequirement;
 import emu.grasscutter.command.CommandHandler;
 import emu.grasscutter.command.CommandMap;
 import emu.grasscutter.command.CommandOutput;
-import emu.grasscutter.command.Command.TargetRequirement;
 import emu.grasscutter.game.player.Player;
 import java.util.List;
 import picocli.CommandLine;
@@ -32,7 +32,8 @@ public final class SayToCommand implements CommandHandler {
     @CommandLine.Command(
             name = "sayto",
             customSynopsis = "sayto <playerSelector> <message...>",
-            description = "Send a server message to one online player: @UID, username@ or username@UID.")
+            description =
+                    "Send a server message to one online player: @UID, username@ or username@UID.")
     private static final class Args implements Runnable {
         private final Player sender;
 
@@ -66,18 +67,23 @@ public final class SayToCommand implements CommandHandler {
                 return;
             }
             if (selected == null) {
-                CommandOutput.sendTranslatedMessage(sender, "commands.execution.player_exist_error");
+                CommandOutput.sendTranslatedMessage(
+                        sender, "commands.execution.player_exist_error");
                 return;
             }
 
             Player online = Grasscutter.getGameServer().getPlayerByUid(selected.getUid());
-            if (online == null || !online.isOnline()
-                    || online.getSession() == null || !online.getSession().isActive()) {
-                CommandOutput.sendTranslatedMessage(sender, "commands.execution.need_target_online");
+            if (online == null
+                    || !online.isOnline()
+                    || online.getSession() == null
+                    || !online.getSession().isActive()) {
+                CommandOutput.sendTranslatedMessage(
+                        sender, "commands.execution.need_target_online");
                 return;
             }
-            if (!Grasscutter.getPermissionHandler().checkPermission(
-                    sender, online, "server.sendmessage", "server.sendmessage.others")) {
+            if (!Grasscutter.getPermissionHandler()
+                    .checkPermission(
+                            sender, online, "server.sendmessage", "server.sendmessage.others")) {
                 return;
             }
 

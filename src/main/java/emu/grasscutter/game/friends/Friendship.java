@@ -93,8 +93,7 @@ public class Friendship {
                 .setUid(getFriendProfile().getUid())
                 .setNickname(getFriendProfile().getName())
                 .setLevel(getFriendProfile().getPlayerLevel())
-                .setProfilePicture(
-                        ProfilePictureHelper.toProto(getFriendProfile().getAvatarId()))
+                .setProfilePicture(ProfilePictureHelper.toProto(getFriendProfile().getAvatarId()))
                 .setWorldLevel(getFriendProfile().getWorldLevel())
                 .setSignature(getFriendProfile().getSignature())
                 .setOnlineState(

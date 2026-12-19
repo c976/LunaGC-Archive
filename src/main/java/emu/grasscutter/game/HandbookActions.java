@@ -75,7 +75,10 @@ public interface HandbookActions {
             player.sendPacket(new PacketAddNoGachaAvatarCardNotify(avatar, ActionReason.Gm));
             return Response.builder().status(200).message("Avatar granted.").build();
         } catch (NumberFormatException ignored) {
-            return Response.builder().status(500).message("Invalid player UID or avatar ID.").build();
+            return Response.builder()
+                    .status(500)
+                    .message("Invalid player UID or avatar ID.")
+                    .build();
         } catch (Exception exception) {
             Grasscutter.getLogger().debug("A handbook command error occurred.", exception);
             return Response.builder()
@@ -114,7 +117,10 @@ public interface HandbookActions {
                 return Response.builder().status(1).message("Player not authorized.").build();
             }
             if (itemData == null) {
-                return Response.builder().status(400).message("Invalid player UID or item ID.").build();
+                return Response.builder()
+                        .status(400)
+                        .message("Invalid player UID or item ID.")
+                        .build();
             }
 
             // Add the item to the player's inventory.
@@ -190,7 +196,10 @@ public interface HandbookActions {
 
             return Response.builder().status(200).message("Player teleported.").build();
         } catch (NumberFormatException ignored) {
-            return Response.builder().status(400).message("Invalid player UID or scene ID.").build();
+            return Response.builder()
+                    .status(400)
+                    .message("Invalid player UID or scene ID.")
+                    .build();
         } catch (Exception exception) {
             Grasscutter.getLogger().debug("A handbook command error occurred.", exception);
             return Response.builder()
@@ -242,13 +251,21 @@ public interface HandbookActions {
             // Create the entity.
             for (var i = 1; i <= request.getAmount(); i++) {
                 var entity =
-                        new EntityMonster(scene, entityData, player.getPosition(), player.getRotation(), level);
+                        new EntityMonster(
+                                scene,
+                                entityData,
+                                player.getPosition(),
+                                player.getRotation(),
+                                level);
                 scene.addEntity(entity);
             }
 
             return Response.builder().status(200).message("Entity(s) spawned.").build();
         } catch (NumberFormatException ignored) {
-            return Response.builder().status(400).message("Invalid player UID or entity ID.").build();
+            return Response.builder()
+                    .status(400)
+                    .message("Invalid player UID or entity ID.")
+                    .build();
         } catch (Exception exception) {
             Grasscutter.getLogger().debug("A handbook command error occurred.", exception);
             return Response.builder()

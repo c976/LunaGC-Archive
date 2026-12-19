@@ -22,7 +22,10 @@ public final class ExecTransSceneDummyPoint extends TalkExecHandler {
                 fullGlobals
                         .getScriptObjectList()
                         .get(
-                                execParam.getParam()[0] + "/scene" + execParam.getParam()[0] + "_dummy_points.lua");
+                                execParam.getParam()[0]
+                                        + "/scene"
+                                        + execParam.getParam()[0]
+                                        + "_dummy_points.lua");
         if (dummyPointScript == null) return;
 
         var dummyPointMap = dummyPointScript.getDummyPoints();
@@ -33,11 +36,13 @@ public final class ExecTransSceneDummyPoint extends TalkExecHandler {
         // when transportation consider rotation
         if (transmitPosPos == null || transmitPosPos.isEmpty()) return;
 
-        player
-                .getWorld()
+        player.getWorld()
                 .transferPlayerToScene(
                         player,
                         Integer.parseInt(execParam.getParam()[0]),
-                        new Position(transmitPosPos.get(0), transmitPosPos.get(1), transmitPosPos.get(2)));
+                        new Position(
+                                transmitPosPos.get(0),
+                                transmitPosPos.get(1),
+                                transmitPosPos.get(2)));
     }
 }

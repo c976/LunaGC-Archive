@@ -23,7 +23,9 @@ public class HandlerGetUgcReq extends PacketHandler {
             if (musicGameBeatmap != null) {
                 rsp =
                         new PacketGetUgcRsp(
-                                musicGameBeatmap.toBriefProto().build(), musicGameBeatmap.toProto(), req);
+                                musicGameBeatmap.toBriefProto().build(),
+                                musicGameBeatmap.toProto(),
+                                req);
             } else {
                 rsp = new PacketGetUgcRsp(RetcodeOuterClass.Retcode.RET_UGC_DATA_NOT_FOUND, req);
             }

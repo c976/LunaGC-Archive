@@ -5,7 +5,10 @@ import emu.grasscutter.Grasscutter;
 import emu.grasscutter.game.quest.*;
 import emu.grasscutter.game.quest.enums.QuestContent;
 import it.unimi.dsi.fastutil.ints.*;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.*;
 
@@ -22,6 +25,14 @@ public class PlayerProgress {
      */
     private IntArrayList completedDungeons;
 
+    // Replace the snapshot so an asynchronous player save can iterate it safely.
+    @Getter(AccessLevel.NONE)
+    private volatile Map<Integer, DungeonExitPoint> questDungeonExits = Map.of();
+
+    // A fresh save uses the map layers advertised by the server unless a quest locks them.
+    @Getter(AccessLevel.NONE)
+    private volatile Set<Integer> lockedMapLayerIds = Set.of();
+
     // keep track of EXEC_ADD_QUEST_PROGRESS count, will be used in CONTENT_ADD_QUEST_PROGRESS
     // not sure where to put this, this should be saved to DB but not to individual quest, since
     // it will be hard to loop and compare
@@ -32,12 +43,16 @@ public class PlayerProgress {
 
     /** Adventurer Handbook (Investigation/preparation) targetId -> progress. */
     private Map<Integer, Integer> investigationTargetProgress;
+
     /** Adventurer Handbook targetId -> state (2=complete, 3=reward taken). */
     private Map<Integer, Integer> investigationTargetState;
+
     /** Adventurer Handbook chapterId -> state (3=reward taken). */
     private Map<Integer, Integer> investigationChapterState;
+
     /** Cumulative chest opens counted for handbook tasks. */
     @Setter private int handbookChestOpenCount;
+
     /** rankLevel -> historical obtain count for handbook relic tasks. */
     private Map<Integer, Integer> handbookReliquaryHistoryCount;
 
@@ -145,7 +160,41 @@ public class PlayerProgress {
         }
 
         Grasscutter.getLogger()
-                .debug("Dungeon {} has been marked complete for {}.", dungeonId, this.getPlayer().getUid());
+                .debug(
+                        "Dungeon {} has been marked complete for {}.",
+                        dungeonId,
+                        this.getPlayer().getUid());
+    }
+
+    public DungeonExitPoint getQuestDungeonExit(int dungeonId) {
+        var exits = this.questDungeonExits;
+        return exits == null ? null : exits.get(dungeonId);
+    }
+
+    public synchronized boolean setQuestDungeonExit(int dungeonId, int sceneId, int pointId) {
+        var exits = this.questDungeonExits;
+        var previous = exits == null ? null : exits.get(dungeonId);
+        if (previous != null && previous.sceneId == sceneId && previous.pointId == pointId) {
+            return false;
+        }
+
+        var updated =
+                exits == null ? new HashMap<Integer, DungeonExitPoint>() : new HashMap<>(exits);
+        updated.put(dungeonId, new DungeonExitPoint(sceneId, pointId));
+        this.questDungeonExits = updated;
+        return true;
+    }
+
+    public Set<Integer> getLockedMapLayerIds() {
+        var locked = this.lockedMapLayerIds;
+        return locked == null ? Set.of() : Set.copyOf(locked);
+    }
+
+    synchronized boolean setMapLayersUnlocked(Set<Integer> layerIds, boolean unlocked) {
+        var updated = new HashSet<>(this.getLockedMapLayerIds());
+        boolean changed = unlocked ? updated.removeAll(layerIds) : updated.addAll(layerIds);
+        if (changed) this.lockedMapLayerIds = Set.copyOf(updated);
+        return changed;
     }
 
     public boolean hasPlayerObtainedItemHistorically(int itemId) {
@@ -153,7 +202,7 @@ public class PlayerProgress {
     }
 
     public int addToItemHistory(int itemId, int count) {
-        val itemEntry = itemHistory.computeIfAbsent(itemId, (key) -> new ItemEntry(itemId));
+        val itemEntry = itemHistory.computeIfAbsent(itemId, key -> new ItemEntry(itemId));
         return itemEntry.addToObtainedCount(count);
     }
 
@@ -167,6 +216,15 @@ public class PlayerProgress {
 
     public int resetCurrentProgress(String progressId) {
         return questProgressCountMap.merge(progressId, 0, Integer::min);
+    }
+
+    @Entity(useDiscriminator = false)
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor(access = AccessLevel.PRIVATE)
+    public static class DungeonExitPoint {
+        private int sceneId;
+        private int pointId;
     }
 
     @Entity

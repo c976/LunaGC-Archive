@@ -11,7 +11,10 @@ public class PacketHomeChangeModuleRsp extends BasePacket {
         super(PacketOpcodes.HomeChangeModuleRsp);
 
         var proto =
-                HomeChangeModuleRsp.newBuilder().setRetcode(0).setTargetModuleId(targetModuleId).build();
+                HomeChangeModuleRsp.newBuilder()
+                        .setRetcode(0)
+                        .setTargetModuleId(targetModuleId)
+                        .build();
 
         this.setData(proto);
     }

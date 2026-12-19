@@ -22,9 +22,9 @@ final class RegionVersionConfigLoader {
     /**
      * Finds and converts the region file for a client version.
      *
-     * <p>Both the normal Grasscutter layout ({@code data/version/7.0.0/<client>.json}) and a
-     * flat {@code data/version/<client>.json} layout are accepted. A malformed or unknown version
-     * is treated as a miss so that the route can keep its existing fallback response.
+     * <p>Both the normal Grasscutter layout ({@code data/version/7.0.0/<client>.json}) and a flat
+     * {@code data/version/<client>.json} layout are accepted. A malformed or unknown version is
+     * treated as a miss so that the route can keep its existing fallback response.
      */
     static Optional<LoadedRegion> load(String versionName) {
         // The data folder wins, then the copy shipped in the jar. Checking only getDataPath would
@@ -61,8 +61,7 @@ final class RegionVersionConfigLoader {
         try {
             String json = Files.readString(file);
             HotfixDocument document = JsonUtils.decode(json, HotfixDocument.class);
-            RegionInfoDocument regionDocument =
-                    document == null ? null : document.regionInfo;
+            RegionInfoDocument regionDocument = document == null ? null : document.regionInfo;
 
             // Some captures contain RegionInfo directly instead of the usual wrapper.
             if (regionDocument == null) {
@@ -94,13 +93,9 @@ final class RegionVersionConfigLoader {
 
         // Windows deployments occasionally differ only in filename casing.
         try (var files = Files.list(directory)) {
-            return files
-                    .filter(Files::isRegularFile)
-                    .filter(
-                            path ->
-                                    path.getFileName()
-                                            .toString()
-                                            .equalsIgnoreCase(expectedFileName))
+            return files.filter(Files::isRegularFile)
+                    .filter(path ->
+                            path.getFileName().toString().equalsIgnoreCase(expectedFileName))
                     .findFirst()
                     .orElse(null);
         } catch (IOException exception) {
@@ -111,33 +106,51 @@ final class RegionVersionConfigLoader {
     record LoadedRegion(Path source, RegionInfo regionInfo) {}
 
     private static final class HotfixDocument {
-        @SerializedName(value = "RegionInfo", alternate = {"region_info", "regionInfo"})
+        @SerializedName(
+                value = "RegionInfo",
+                alternate = {"region_info", "regionInfo"})
         private RegionInfoDocument regionInfo;
     }
 
     private static final class RegionInfoDocument {
-        @SerializedName(value = "gateserver_ip", alternate = {"GateserverIp", "gateserverIp"})
+        @SerializedName(
+                value = "gateserver_ip",
+                alternate = {"GateserverIp", "gateserverIp"})
         private String gateserverIp;
 
-        @SerializedName(value = "gateserver_port", alternate = {"GateserverPort", "gateserverPort"})
+        @SerializedName(
+                value = "gateserver_port",
+                alternate = {"GateserverPort", "gateserverPort"})
         private Integer gateserverPort;
 
-        @SerializedName(value = "pay_callback_url", alternate = {"PayCallbackUrl", "payCallbackUrl"})
+        @SerializedName(
+                value = "pay_callback_url",
+                alternate = {"PayCallbackUrl", "payCallbackUrl"})
         private String payCallbackUrl;
 
-        @SerializedName(value = "area_type", alternate = {"AreaType", "areaType"})
+        @SerializedName(
+                value = "area_type",
+                alternate = {"AreaType", "areaType"})
         private String areaType;
 
-        @SerializedName(value = "resource_url", alternate = {"ResourceUrl", "resourceUrl"})
+        @SerializedName(
+                value = "resource_url",
+                alternate = {"ResourceUrl", "resourceUrl"})
         private String resourceUrl;
 
-        @SerializedName(value = "data_url", alternate = {"DataUrl", "dataUrl"})
+        @SerializedName(
+                value = "data_url",
+                alternate = {"DataUrl", "dataUrl"})
         private String dataUrl;
 
-        @SerializedName(value = "feedback_url", alternate = {"FeedbackUrl", "feedbackUrl"})
+        @SerializedName(
+                value = "feedback_url",
+                alternate = {"FeedbackUrl", "feedbackUrl"})
         private String feedbackUrl;
 
-        @SerializedName(value = "bulletin_url", alternate = {"BulletinUrl", "bulletinUrl"})
+        @SerializedName(
+                value = "bulletin_url",
+                alternate = {"BulletinUrl", "bulletinUrl"})
         private String bulletinUrl;
 
         @SerializedName(
@@ -155,7 +168,9 @@ final class RegionVersionConfigLoader {
                 alternate = {"ClientDataVersion", "clientDataVersion"})
         private Integer clientDataVersion;
 
-        @SerializedName(value = "handbook_url", alternate = {"HandbookUrl", "handbookUrl"})
+        @SerializedName(
+                value = "handbook_url",
+                alternate = {"HandbookUrl", "handbookUrl"})
         private String handbookUrl;
 
         @SerializedName(
@@ -178,7 +193,9 @@ final class RegionVersionConfigLoader {
                 alternate = {"ResVersionConfig", "resVersionConfig"})
         private ResVersionConfigDocument resVersionConfig;
 
-        @SerializedName(value = "secret_key", alternate = {"SecretKey", "secretKey"})
+        @SerializedName(
+                value = "secret_key",
+                alternate = {"SecretKey", "secretKey"})
         private byte[] secretKey;
 
         @SerializedName(
@@ -206,7 +223,9 @@ final class RegionVersionConfigLoader {
                 alternate = {"GateserverDomainName", "gateserverDomainName"})
         private String gateserverDomainName;
 
-        @SerializedName(value = "user_center_url", alternate = {"UserCenterUrl", "userCenterUrl"})
+        @SerializedName(
+                value = "user_center_url",
+                alternate = {"UserCenterUrl", "userCenterUrl"})
         private String userCenterUrl;
 
         @SerializedName(
@@ -214,7 +233,9 @@ final class RegionVersionConfigLoader {
                 alternate = {"AccountBindUrl", "accountBindUrl"})
         private String accountBindUrl;
 
-        @SerializedName(value = "cdkey_url", alternate = {"CdkeyUrl", "cdkeyUrl"})
+        @SerializedName(
+                value = "cdkey_url",
+                alternate = {"CdkeyUrl", "cdkeyUrl"})
         private String cdkeyUrl;
 
         @SerializedName(
@@ -232,7 +253,9 @@ final class RegionVersionConfigLoader {
                 alternate = {"NextResVersionConfig", "nextResVersionConfig"})
         private ResVersionConfigDocument nextResVersionConfig;
 
-        @SerializedName(value = "game_biz", alternate = {"GameBiz", "gameBiz"})
+        @SerializedName(
+                value = "game_biz",
+                alternate = {"GameBiz", "gameBiz"})
         private String gameBiz;
 
         @SerializedName(
@@ -292,7 +315,8 @@ final class RegionVersionConfigLoader {
             if (resVersionConfig != null) {
                 builder.setResVersionConfig(resVersionConfig.toProto());
             }
-            if (secretKey != null) builder.setSecretKey(com.google.protobuf.ByteString.copyFrom(secretKey));
+            if (secretKey != null)
+                builder.setSecretKey(com.google.protobuf.ByteString.copyFrom(secretKey));
             setString(officialCommunityUrl, builder::setOfficialCommunityUrl);
             setString(clientVersionSuffix, builder::setClientVersionSuffix);
             setString(clientSilenceVersionSuffix, builder::setClientSilenceVersionSuffix);
@@ -330,25 +354,39 @@ final class RegionVersionConfigLoader {
     }
 
     private static final class ResVersionConfigDocument {
-        @SerializedName(value = "version", alternate = {"Version"})
+        @SerializedName(
+                value = "version",
+                alternate = {"Version"})
         private Integer version;
 
-        @SerializedName(value = "relogin", alternate = {"Relogin"})
+        @SerializedName(
+                value = "relogin",
+                alternate = {"Relogin"})
         private Boolean relogin;
 
-        @SerializedName(value = "md5", alternate = {"Md5"})
+        @SerializedName(
+                value = "md5",
+                alternate = {"Md5"})
         private String md5;
 
-        @SerializedName(value = "release_total_size", alternate = {"ReleaseTotalSize"})
+        @SerializedName(
+                value = "release_total_size",
+                alternate = {"ReleaseTotalSize"})
         private String releaseTotalSize;
 
-        @SerializedName(value = "version_suffix", alternate = {"VersionSuffix"})
+        @SerializedName(
+                value = "version_suffix",
+                alternate = {"VersionSuffix"})
         private String versionSuffix;
 
-        @SerializedName(value = "branch", alternate = {"Branch"})
+        @SerializedName(
+                value = "branch",
+                alternate = {"Branch"})
         private String branch;
 
-        @SerializedName(value = "next_script_version", alternate = {"NextScriptVersion"})
+        @SerializedName(
+                value = "next_script_version",
+                alternate = {"NextScriptVersion"})
         private String nextScriptVersion;
 
         private ResVersionConfig toProto() {

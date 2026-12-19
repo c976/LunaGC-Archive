@@ -1,7 +1,7 @@
 package emu.grasscutter.game.entity;
 
-import emu.grasscutter.Grasscutter;
 import emu.grasscutter.GameConstants;
+import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.binout.config.ConfigEntityGadget;
 import emu.grasscutter.data.binout.config.fields.ConfigAbilityData;
@@ -48,7 +48,8 @@ public class EntityWeapon extends EntityBaseGadget {
         this.fillFightProps(configGadget);
         if (GameData.getGadgetMappingMap().containsKey(gadgetId)) {
             var controllerName = GameData.getGadgetMappingMap().get(gadgetId).getServerController();
-            this.setEntityController(EntityControllerScriptManager.getGadgetController(controllerName));
+            this.setEntityController(
+                    EntityControllerScriptManager.getGadgetController(controllerName));
             if (getEntityController() == null) {
                 Grasscutter.getLogger().warn("Gadget controller {} not found.", controllerName);
             }
@@ -63,7 +64,8 @@ public class EntityWeapon extends EntityBaseGadget {
 
     private void addConfigAbility(ConfigAbilityData abilityData) {
         var data = GameData.getAbilityData(abilityData.getAbilityName());
-        if (data != null) this.getWorld().getHost().getAbilityManager().addAbilityToEntity(this, data);
+        if (data != null)
+            this.getWorld().getHost().getAbilityManager().addAbilityToEntity(this, data);
     }
 
     @Override
@@ -83,7 +85,8 @@ public class EntityWeapon extends EntityBaseGadget {
      */
     public AbilityControlBlock getAbilityControlBlock() {
         var block = AbilityControlBlock.newBuilder();
-        if (this.configGadget == null || this.configGadget.getAbilities() == null) return block.build();
+        if (this.configGadget == null || this.configGadget.getAbilities() == null)
+            return block.build();
         int embryoId = 0;
         for (var ability : this.configGadget.getAbilities()) {
             if (ability.getAbilityName() == null || ability.getAbilityName().isEmpty()) continue;

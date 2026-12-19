@@ -7,13 +7,13 @@ import java.lang.reflect.Method;
 import java.util.List;
 
 /**
- * Bridges deobfuscated Reliquary builders ({@code setIsRelicStarred} /
- * {@code addAllPurchasedAppendPropIdList} / {@code addAllDefiniteAppendPropIdList}) and live-jar
+ * Bridges deobfuscated Reliquary builders ({@code setIsRelicStarred} / {@code
+ * addAllPurchasedAppendPropIdList} / {@code addAllDefiniteAppendPropIdList}) and live-jar
  * obfuscated names ({@code setDCCECKHJPKB} / {@code addAllOIGPOFNBKGG}).
  *
- * <p>Live jar Reliquary only exposes field 7 ({@code OIGPOFNBKGG} = purchased). Field 8 (definite
- * / the two guaranteed purple marks) is missing from that generated class, so we append packed field-8 bytes after
- * {@code build()} when the definite setter cannot be resolved.
+ * <p>Live jar Reliquary only exposes field 7 ({@code OIGPOFNBKGG} = purchased). Field 8 (definite /
+ * the two guaranteed purple marks) is missing from that generated class, so we append packed
+ * field-8 bytes after {@code build()} when the definite setter cannot be resolved.
  */
 final class ReliquaryProtoCompat {
     private static final Method SET_STARRED =
@@ -62,7 +62,8 @@ final class ReliquaryProtoCompat {
         if (definite == null || definite.isEmpty() || definiteOnBuilder) {
             return built;
         }
-        return appendPackedUInt32Field(built, Reliquary._DEFINITE_APPEND_PROP_ID_LIST_FIELD_NUMBER, definite);
+        return appendPackedUInt32Field(
+                built, Reliquary._DEFINITE_APPEND_PROP_ID_LIST_FIELD_NUMBER, definite);
     }
 
     private static Reliquary appendPackedUInt32Field(

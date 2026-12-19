@@ -20,6 +20,7 @@ public class HandlerWearTpsEquipReq extends PacketHandler {
             retcode = TpsWeaponSystem.wear(player, req.getAvatarGuid(), req.getEquipGuidListList());
         }
         session.send(
-                new PacketWearTpsEquipRsp(retcode, req.getAvatarGuid(), req.getEquipGuidListList()));
+                new PacketWearTpsEquipRsp(
+                        retcode, req.getAvatarGuid(), req.getEquipGuidListList()));
     }
 }

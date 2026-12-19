@@ -16,7 +16,6 @@ import emu.grasscutter.net.proto.InteractTypeOuterClass.InteractType;
 import emu.grasscutter.net.proto.MotionInfoOuterClass.MotionInfo;
 import emu.grasscutter.net.proto.PropPairOuterClass.PropPair;
 import emu.grasscutter.net.proto.ProtEntityTypeOuterClass.ProtEntityType;
-import emu.grasscutter.net.proto.SceneEntityAiInfoOuterClass.SceneEntityAiInfo;
 import emu.grasscutter.net.proto.SceneEntityInfoOuterClass.SceneEntityInfo;
 import emu.grasscutter.net.proto.SceneGadgetInfoOuterClass.SceneGadgetInfo;
 import emu.grasscutter.net.proto.TrifleGadgetInfo._TrifleGadgetInfo;
@@ -37,7 +36,12 @@ public class EntityItem extends EntityBaseGadget {
     }
 
     public EntityItem(
-            Scene scene, Player player, ItemData itemData, Position pos, Position rotation, int count) {
+            Scene scene,
+            Player player,
+            ItemData itemData,
+            Position pos,
+            Position rotation,
+            int count) {
         this(scene, player, itemData, pos, rotation, count, true);
     }
 
@@ -62,7 +66,9 @@ public class EntityItem extends EntityBaseGadget {
         super(scene, pos, rotation);
         this.id = getScene().getWorld().getNextEntityId(EntityIdType.GADGET);
         this.guid =
-                player == null ? scene.getWorld().getHost().getNextGameGuid() : player.getNextGameGuid();
+                player == null
+                        ? scene.getWorld().getHost().getNextGameGuid()
+                        : player.getNextGameGuid();
         this.item = new GameItem(itemData, count);
         this.share = share;
     }
@@ -113,11 +119,14 @@ public class EntityItem extends EntityBaseGadget {
         this.getScene().removeEntity(this);
 
         if (!this.isShare()) { // not shared drop
-            player.sendPacket(new PacketGadgetInteractRsp(this, InteractType.InteractType_INTERACT_PICK_ITEM));
+            player.sendPacket(
+                    new PacketGadgetInteractRsp(
+                            this, InteractType.InteractType_INTERACT_PICK_ITEM));
         } else {
             this.getScene()
                     .broadcastPacket(
-                            new PacketGadgetInteractRsp(this, InteractType.InteractType_INTERACT_PICK_ITEM));
+                            new PacketGadgetInteractRsp(
+                                    this, InteractType.InteractType_INTERACT_PICK_ITEM));
         }
     }
 
@@ -127,8 +136,7 @@ public class EntityItem extends EntityBaseGadget {
                 EntityAuthorityInfo.newBuilder()
                         .setAbilityInfo(AbilitySyncStateInfo.newBuilder())
                         .setRendererChangedInfo(EntityRendererChangedInfo.newBuilder())
-                        .setAiInfo(
-                                gadgetAiInfo())
+                        .setAiInfo(gadgetAiInfo())
                         // Every other entity reports where it actually spawned; this one used to
                         // send an empty Vector, putting the drop's born position at the world
                         // origin while its model rendered at the real one.
@@ -164,7 +172,8 @@ public class EntityItem extends EntityBaseGadget {
                         // Carries which item the drop actually is. gadgetId alone only picks the
                         // model, so without this the client has nothing to hand the player and the
                         // drop just sits there.
-                        .setTrifleGadget(_TrifleGadgetInfo.newBuilder().setItem(this.getItem().toProto()))
+                        .setTrifleGadget(
+                                _TrifleGadgetInfo.newBuilder().setItem(this.getItem().toProto()))
                         .setBornType(GadgetBornType.GadgetBornType_GADGET_BORN_IN_AIR)
                         .setAuthorityPeerId(this.getWorld().getHostPeerId())
                         .setIsEnableInteract(true);

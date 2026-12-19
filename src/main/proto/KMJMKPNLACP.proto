@@ -1,0 +1,8 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+import "BGPMKIPANNH.proto";
+// Pinned 7.2 reference; unresolved field names retained.
+message KMJMKPNLACP {
+  BGPMKIPANNH HDKPAGFBNGK = 10;
+  uint32 scene_id = 12;
+}

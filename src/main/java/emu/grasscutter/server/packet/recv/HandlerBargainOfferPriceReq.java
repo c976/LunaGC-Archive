@@ -27,12 +27,13 @@ public final class HandlerBargainOfferPriceReq extends PacketHandler {
         // Queue the quest content event.
         var questManager = player.getQuestManager();
         switch (result) {
-            case BargainResultType_BARGAIN_COMPLETE_SUCC -> questManager.queueEvent(
-                    QuestContent.QUEST_CONTENT_BARGAIN_SUCC, bargainId, 0);
-            case BargainResultType_BARGAIN_SINGLE_FAIL -> questManager.queueEvent(
-                    QuestContent.QUEST_CONTENT_ITEM_LESS_THAN_BARGAIN, bargainId, 0);
-            case BargainResultType_BARGAIN_COMPLETE_FAIL -> questManager.queueEvent(
-                    QuestContent.QUEST_CONTENT_BARGAIN_FAIL, bargainId, 0);
+            case BargainResultType_BARGAIN_COMPLETE_SUCC ->
+                    questManager.queueEvent(QuestContent.QUEST_CONTENT_BARGAIN_SUCC, bargainId, 0);
+            case BargainResultType_BARGAIN_SINGLE_FAIL ->
+                    questManager.queueEvent(
+                            QuestContent.QUEST_CONTENT_ITEM_LESS_THAN_BARGAIN, bargainId, 0);
+            case BargainResultType_BARGAIN_COMPLETE_FAIL ->
+                    questManager.queueEvent(QuestContent.QUEST_CONTENT_BARGAIN_FAIL, bargainId, 0);
         }
 
         // Return the resulting packet.

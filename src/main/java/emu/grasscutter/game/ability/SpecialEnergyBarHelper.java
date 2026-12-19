@@ -1,6 +1,6 @@
 /*
  * Decompiled with CFR 0.152.
- * 
+ *
  * Could not load the following classes:
  *  emu.grasscutter.data.excels.avatar.AvatarSkillData
  *  emu.grasscutter.data.excels.avatar.AvatarSkillDepotData
@@ -36,8 +36,7 @@ public final class SpecialEnergyBarHelper {
     private static final float DEFAULT_START = 100.0f;
     private static final float SKIRK_BAR_MAX = 100.0f;
 
-    private SpecialEnergyBarHelper() {
-    }
+    private SpecialEnergyBarHelper() {}
 
     public static void ensureAndSync(GameEntity gameEntity) {
         float f;
@@ -45,11 +44,12 @@ public final class SpecialEnergyBarHelper {
         float f2;
         Avatar avatar;
         EntityAvatar entityAvatar;
-        block27: {
+        block27:
+        {
             if (!(gameEntity instanceof EntityAvatar)) {
                 return;
             }
-            entityAvatar = (EntityAvatar)gameEntity;
+            entityAvatar = (EntityAvatar) gameEntity;
             avatar = entityAvatar.getAvatar();
             if (avatar == null) {
                 return;
@@ -58,7 +58,8 @@ public final class SpecialEnergyBarHelper {
             bl = avatar.getAvatarId() == 10000114;
             try {
                 AvatarSkillDepotData avatarSkillDepotData = avatar.getSkillDepot();
-                if (avatarSkillDepotData == null || avatarSkillDepotData.getEnergySkillData() == null) {
+                if (avatarSkillDepotData == null
+                        || avatarSkillDepotData.getEnergySkillData() == null) {
                     if (!bl) {
                         return;
                     }
@@ -67,10 +68,12 @@ public final class SpecialEnergyBarHelper {
                     if (avatarSkillData.getSpecialEnergyMin() <= 0.0f && !bl) {
                         return;
                     }
-                    f2 = Math.max(avatarSkillData.getSpecialEnergyMin(), avatarSkillData.getSpecialEnergyMax());
+                    f2 =
+                            Math.max(
+                                    avatarSkillData.getSpecialEnergyMin(),
+                                    avatarSkillData.getSpecialEnergyMax());
                 }
-            }
-            catch (Throwable throwable) {
+            } catch (Throwable throwable) {
                 if (bl || avatar.getAvatarId() == 10000106) break block27;
                 return;
             }
@@ -111,31 +114,46 @@ public final class SpecialEnergyBarHelper {
             hashMap.put(FightProperty.FIGHT_PROP_START_SPECIAL_ENERGY.getId(), Float.valueOf(f4));
             hashMap.put(FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY.getId(), Float.valueOf(f));
             try {
-                player.sendPacket((BasePacket)new PacketAvatarFightPropUpdateNotify(avatar, hashMap));
-                player.sendPacket((BasePacket)new PacketAvatarFightPropNotify(avatar));
-            }
-            catch (Throwable throwable) {
+                player.sendPacket(
+                        (BasePacket) new PacketAvatarFightPropUpdateNotify(avatar, hashMap));
+                player.sendPacket((BasePacket) new PacketAvatarFightPropNotify(avatar));
+            } catch (Throwable throwable) {
                 // empty catch block
             }
             if (bl && f + 0.5f >= 50.0f) {
                 try {
-                    player.sendPacket((BasePacket)new PacketCanUseSkillNotify(true));
-                }
-                catch (Throwable throwable) {
+                    player.sendPacket((BasePacket) new PacketCanUseSkillNotify(true));
+                } catch (Throwable throwable) {
                     // empty catch block
                 }
             }
         }
         if (entityAvatar.getScene() != null) {
             try {
-                entityAvatar.getScene().broadcastPacket((BasePacket)new PacketEntityFightPropUpdateNotify((GameEntity)entityAvatar, FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY));
-                entityAvatar.getScene().broadcastPacket((BasePacket)new PacketEntityFightPropUpdateNotify((GameEntity)entityAvatar, FightProperty.FIGHT_PROP_MAX_SPECIAL_ENERGY));
-                entityAvatar.getScene().broadcastPacket((BasePacket)new PacketEntityFightPropUpdateNotify((GameEntity)entityAvatar, FightProperty.FIGHT_PROP_START_SPECIAL_ENERGY));
-            }
-            catch (Throwable throwable) {
+                entityAvatar
+                        .getScene()
+                        .broadcastPacket(
+                                (BasePacket)
+                                        new PacketEntityFightPropUpdateNotify(
+                                                (GameEntity) entityAvatar,
+                                                FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY));
+                entityAvatar
+                        .getScene()
+                        .broadcastPacket(
+                                (BasePacket)
+                                        new PacketEntityFightPropUpdateNotify(
+                                                (GameEntity) entityAvatar,
+                                                FightProperty.FIGHT_PROP_MAX_SPECIAL_ENERGY));
+                entityAvatar
+                        .getScene()
+                        .broadcastPacket(
+                                (BasePacket)
+                                        new PacketEntityFightPropUpdateNotify(
+                                                (GameEntity) entityAvatar,
+                                                FightProperty.FIGHT_PROP_START_SPECIAL_ENERGY));
+            } catch (Throwable throwable) {
                 // empty catch block
             }
         }
     }
 }
-

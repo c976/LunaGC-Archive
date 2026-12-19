@@ -1,6 +1,7 @@
 package emu.grasscutter.game.reward;
 
 import static org.junit.jupiter.api.Assertions.*;
+
 import com.google.gson.Gson;
 import emu.grasscutter.data.excels.CityData;
 import emu.grasscutter.data.excels.world.WorldAreaData;
@@ -18,9 +19,16 @@ class RewardAreaResolverTest {
     }
 
     private static WorldAreaData area(int parent, int child, int scene) {
-        return new Gson().fromJson(
-                "{\"areaID1\":" + parent + ",\"areaID2\":" + child
-                        + ",\"sceneID\":" + scene + "}", WorldAreaData.class);
+        return new Gson()
+                .fromJson(
+                        "{\"areaID1\":"
+                                + parent
+                                + ",\"areaID2\":"
+                                + child
+                                + ",\"sceneID\":"
+                                + scene
+                                + "}",
+                        WorldAreaData.class);
     }
 
     private static RewardAreaResolver.Area resolve(
@@ -38,8 +46,7 @@ class RewardAreaResolverTest {
         assertEquals(305, RegionalSigilResolver.fromCityId(location.cityId()));
 
         attrs.clear();
-        resolve(3, area(8, 0, 3), List.of(city(1, 1), city(2, 8)))
-                .addAttributes(attrs);
+        resolve(3, area(8, 0, 3), List.of(city(1, 1), city(2, 8))).addAttributes(attrs);
         assertEquals(Map.of("area", 8, "city", 2), attrs);
     }
 
@@ -67,15 +74,16 @@ class RewardAreaResolverTest {
     @Test
     void unsupportedAndAmbiguousNativeMetadataCannotClaimAnArea() {
         var child = area(10, 0, 3);
-        assertEquals(new RewardAreaResolver.Area(0, 0),
-                RewardAreaResolver.resolve(7, child.getId(), null, child,
-                        List.of(city(1, 10))));
-        assertEquals(new RewardAreaResolver.Area(0, 0),
-                RewardAreaResolver.resolve(3, child.getId(), null, child,
-                        List.of(city(1, 10), city(2, 10))));
-        assertEquals(new RewardAreaResolver.Area(0, 0),
-                RewardAreaResolver.resolve(3, 10000, null, child,
-                        List.of(city(1, 10))));
+        assertEquals(
+                new RewardAreaResolver.Area(0, 0),
+                RewardAreaResolver.resolve(7, child.getId(), null, child, List.of(city(1, 10))));
+        assertEquals(
+                new RewardAreaResolver.Area(0, 0),
+                RewardAreaResolver.resolve(
+                        3, child.getId(), null, child, List.of(city(1, 10), city(2, 10))));
+        assertEquals(
+                new RewardAreaResolver.Area(0, 0),
+                RewardAreaResolver.resolve(3, 10000, null, child, List.of(city(1, 10))));
     }
 
     @Test
@@ -86,48 +94,66 @@ class RewardAreaResolverTest {
         assertEquals(Map.of("city", 1), attrs);
         assertEquals(305, RegionalSigilResolver.fromCityId(location.cityId()));
 
-        assertEquals(new RewardAreaResolver.Area(0, 4),
+        assertEquals(
+                new RewardAreaResolver.Area(0, 4),
                 RewardAreaResolver.resolve(3, 0, "sumeru36", null, List.of()));
-        assertEquals(new RewardAreaResolver.Area(0, 0),
+        assertEquals(
+                new RewardAreaResolver.Area(0, 0),
                 RewardAreaResolver.resolve(3, 0, "unknown", null, List.of()));
     }
 
     @Test
     void importedRegionControlsBothCssPrimogemsAndRegionalSigils() {
-        var names = new emu.grasscutter.data.ItemIdRegistry(
-                Map.of(201, "Primogem", 305, "Anemo Sigil", 302, "Hydro Sigil"));
-        var loot = emu.grasscutter.game.drop.YamlLootTables.parse("""
-                seals:
-                  - {reward: genshin.currency.sigil}
-                """, names::resolve);
-        var css = CssRewards.parse("""
-                chest {
-                    astaps.loot.seals: 1;
-                    genshin.currency.primogem: 2;
-                }
-                chest[city=1] { genshin.currency.primogem: 0; }
-                """, names, loot);
+        var names =
+                new emu.grasscutter.data.ItemIdRegistry(
+                        Map.of(201, "Primogem", 305, "Anemo Sigil", 302, "Hydro Sigil"));
+        var loot =
+                emu.grasscutter.game.drop.YamlLootTables.parse(
+                        """
+                        seals:
+                          - {reward: genshin.currency.sigil}
+                        """,
+                        names::resolve);
+        var css =
+                CssRewards.parse(
+                        """
+                        chest {
+                            astaps.loot.seals: 1;
+                            genshin.currency.primogem: 2;
+                        }
+                        chest[city=1] { genshin.currency.primogem: 0; }
+                        """,
+                        names,
+                        loot);
         var context = new RewardContext(3, 0, "mondstadt");
         var attributes = new HashMap<String, Object>();
         attributes.put("kind", "common");
         RewardAreaResolver.resolve(context).addAttributes(attributes);
-        assertEquals(Map.of(305, 1),
-                RewardRoller.rollIds(css.resolveIds("chest", attributes),
-                        loot, new java.util.Random(1), context));
+        assertEquals(
+                Map.of(305, 1),
+                RewardRoller.rollIds(
+                        css.resolveIds("chest", attributes),
+                        loot,
+                        new java.util.Random(1),
+                        context));
         var fontaine = new RewardContext(3, 0, "fontaine");
         attributes.clear();
         attributes.put("kind", "common");
         RewardAreaResolver.resolve(fontaine).addAttributes(attributes);
-        assertEquals(Map.of(201, 2, 302, 1),
-                RewardRoller.rollIds(css.resolveIds("chest", attributes),
-                        loot, new java.util.Random(1), fontaine));
+        assertEquals(
+                Map.of(201, 2, 302, 1),
+                RewardRoller.rollIds(
+                        css.resolveIds("chest", attributes),
+                        loot,
+                        new java.util.Random(1),
+                        fontaine));
     }
 
     @Test
     void nativeAreaTakesPriorityOverConflictingImportedRegion() {
         var data = area(19, 0, 3);
-        assertEquals(new RewardAreaResolver.Area(19, 2),
-                RewardAreaResolver.resolve(3, 19, "fontaine", data,
-                        List.of(city(2, 19))));
+        assertEquals(
+                new RewardAreaResolver.Area(19, 2),
+                RewardAreaResolver.resolve(3, 19, "fontaine", data, List.of(city(2, 19))));
     }
 }

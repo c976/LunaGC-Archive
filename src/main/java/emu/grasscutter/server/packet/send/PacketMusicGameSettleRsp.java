@@ -16,7 +16,8 @@ public class PacketMusicGameSettleRsp extends BasePacket {
     }
 
     public PacketMusicGameSettleRsp(
-            RetcodeOuterClass.Retcode errorCode, MusicGameSettleReqOuterClass.MusicGameSettleReq req) {
+            RetcodeOuterClass.Retcode errorCode,
+            MusicGameSettleReqOuterClass.MusicGameSettleReq req) {
         super(PacketOpcodes.MusicGameSettleRsp);
 
         var proto =

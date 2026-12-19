@@ -2,13 +2,13 @@ package emu.grasscutter.game.dungeons;
 
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.GameData;
-import emu.grasscutter.database.RewardGrantJournal;
 import emu.grasscutter.data.common.ItemParamData;
 import emu.grasscutter.data.excels.RewardPreviewData;
 import emu.grasscutter.data.excels.dungeon.DungeonData;
+import emu.grasscutter.database.RewardGrantJournal;
+import emu.grasscutter.game.dungeons.DomainStatueClaimHelper.ClaimMode;
 import emu.grasscutter.game.dungeons.enums.DungeonSubType;
 import emu.grasscutter.game.dungeons.enums.DungeonType;
-import emu.grasscutter.game.dungeons.DomainStatueClaimHelper.ClaimMode;
 import emu.grasscutter.game.inventory.GameItem;
 import emu.grasscutter.game.inventory.Inventory;
 import emu.grasscutter.game.inventory.InventoryAddPolicy;
@@ -29,8 +29,7 @@ public final class DomainStatueDropService {
 
     private DomainStatueDropService() {}
 
-    public static boolean claim(
-            Player player, DungeonManager dm, ClaimMode mode, int groupId) {
+    public static boolean claim(Player player, DungeonManager dm, ClaimMode mode, int groupId) {
         return claim(player, dm, mode, groupId, mode == null ? 1 : mode.rollTimes);
     }
 
@@ -42,7 +41,8 @@ public final class DomainStatueDropService {
             return false;
         }
         DungeonData data = dm.getDungeonData();
-        if (data != null && data.getType() == DungeonType.DUNGEON_BOSS
+        if (data != null
+                && data.getType() == DungeonType.DUNGEON_BOSS
                 && data.getSubType() == DungeonSubType.DUNGEON_SUB_BOSS) {
             WeeklyBossClaimState state = player.getWeeklyBossClaimState();
             synchronized (state) {
@@ -53,7 +53,11 @@ public final class DomainStatueDropService {
     }
 
     private static boolean claimLocked(
-            Player player, DungeonManager dm, ClaimMode mode, int groupId, int rewardRollTimes,
+            Player player,
+            DungeonManager dm,
+            ClaimMode mode,
+            int groupId,
+            int rewardRollTimes,
             WeeklyBossClaimState weeklyState) {
         if (mode == null) {
             mode = ClaimMode.NORMAL_1X;
@@ -95,10 +99,10 @@ public final class DomainStatueDropService {
                         && GameData.getDungeonDropDataMap().containsKey(dungeonData.getId());
         // Boss Dungeons have no statueDrop foreign key in the pinned 7.1 source.
         // Their separate native ChestDrop (sourceType 35) is resolved below.
-        boolean weeklyBoss = dungeonData.getType() == DungeonType.DUNGEON_BOSS
-                && dungeonData.getSubType() == DungeonSubType.DUNGEON_SUB_BOSS;
-        if (!hasPreview && dungeonData.getStatueDrop() <= 0
-                && !hasConfiguredDrops && !weeklyBoss) {
+        boolean weeklyBoss =
+                dungeonData.getType() == DungeonType.DUNGEON_BOSS
+                        && dungeonData.getSubType() == DungeonSubType.DUNGEON_SUB_BOSS;
+        if (!hasPreview && dungeonData.getStatueDrop() <= 0 && !hasConfiguredDrops && !weeklyBoss) {
             Grasscutter.getLogger()
                     .warn("StatueDrop abort: no reward source dungeon={}", dungeonData.getId());
             return false;
@@ -116,19 +120,29 @@ public final class DomainStatueDropService {
                 costCount = flowerCost;
             }
             if (!validWeeklyBossPayment(mode, costId, costCount)) {
-                Grasscutter.getLogger().warn(
-                        "StatueDrop abort: no source-backed weekly boss cost dungeon={} group={} cost={}/{} mode={}",
-                        dungeonData.getId(), groupId, costId, costCount, mode);
+                Grasscutter.getLogger()
+                        .warn(
+                                "StatueDrop abort: no source-backed weekly boss cost dungeon={} group={} cost={}/{} mode={}",
+                                dungeonData.getId(),
+                                groupId,
+                                costId,
+                                costCount,
+                                mode);
                 return false;
             }
             weeklyBossId = WeeklyBossDropResolver.bossIdentity(dungeonData);
-            weeklyQuote = weeklyState.quote(Instant.now(), weeklyBossId,
-                    WeeklyBossClaimState.ORIGINAL_RESIN_COST);
+            weeklyQuote =
+                    weeklyState.quote(
+                            Instant.now(), weeklyBossId, WeeklyBossClaimState.ORIGINAL_RESIN_COST);
             if (!weeklyQuote.allowed()) {
-                Grasscutter.getLogger().warn(
-                        "StatueDrop abort: weekly limit uid={} dungeon={} boss={} reason={} total={}",
-                        player.getUid(), dungeonData.getId(), weeklyBossId,
-                        weeklyQuote.refusal(), weeklyState.getTotalClaims(Instant.now()));
+                Grasscutter.getLogger()
+                        .warn(
+                                "StatueDrop abort: weekly limit uid={} dungeon={} boss={} reason={} total={}",
+                                player.getUid(),
+                                dungeonData.getId(),
+                                weeklyBossId,
+                                weeklyQuote.refusal(),
+                                weeklyState.getTotalClaims(Instant.now()));
                 return false;
             }
             costCount = weeklyQuote.cost();
@@ -144,7 +158,10 @@ public final class DomainStatueDropService {
             rewards = buildRewards(player, dm, dungeonData, preview, hasPreview, rollTimes);
         } catch (RuntimeException e) {
             Grasscutter.getLogger()
-                    .warn("StatueDrop abort: invalid reward configuration dungeon={}", dungeonData.getId(), e);
+                    .warn(
+                            "StatueDrop abort: invalid reward configuration dungeon={}",
+                            dungeonData.getId(),
+                            e);
             return false;
         }
         if (rewards == null || rewards.isEmpty()) {
@@ -166,24 +183,36 @@ public final class DomainStatueDropService {
         // Record the intended grant before payment; a crash leaves a receipt for inspection.
         // This is intentionally not a multi-document Mongo transaction.
         RewardGrantJournal journal = new RewardGrantJournal();
-        RewardGrantJournal.Key receiptKey = new RewardGrantJournal.Key(
-                RewardGrantJournal.Source.DOMAIN, player.getUid(), dm.getClaimOperationId());
+        RewardGrantJournal.Key receiptKey =
+                new RewardGrantJournal.Key(
+                        RewardGrantJournal.Source.DOMAIN,
+                        player.getUid(),
+                        dm.getClaimOperationId());
         List<RewardGrantJournal.Reward> intended;
         List<RewardGrantJournal.Debit> debits;
         try {
-            intended = rewards.stream()
-                    .map(item -> new RewardGrantJournal.Reward(
-                            item.getItemId(), item.getCount(), item.getLevel()))
-                    .toList();
-            debits = DomainClaimPaymentSnapshot.debits(
-                    paymentMode, payableCostId,
-                    payableCostCount,
-                    emu.grasscutter.config.Configuration.GAME_OPTIONS.resinOptions.resinUsage,
-                    player.getResinBuyCount());
+            intended =
+                    rewards.stream()
+                            .map(item ->
+                                    new RewardGrantJournal.Reward(
+                                            item.getItemId(), item.getCount(), item.getLevel()))
+                            .toList();
+            debits =
+                    DomainClaimPaymentSnapshot.debits(
+                            paymentMode,
+                            payableCostId,
+                            payableCostCount,
+                            emu.grasscutter.config.Configuration.GAME_OPTIONS
+                                    .resinOptions
+                                    .resinUsage,
+                            player.getResinBuyCount());
         } catch (RuntimeException invalid) {
-            Grasscutter.getLogger().warn(
-                    "StatueDrop abort: invalid receipt snapshot uid={} dungeon={}",
-                    player.getUid(), dungeonData.getId(), invalid);
+            Grasscutter.getLogger()
+                    .warn(
+                            "StatueDrop abort: invalid receipt snapshot uid={} dungeon={}",
+                            player.getUid(),
+                            dungeonData.getId(),
+                            invalid);
             return false;
         }
 
@@ -191,74 +220,99 @@ public final class DomainStatueDropService {
         Inventory inventory = player.getInventory();
         final Instant[] authorizedAt = new Instant[1];
         try {
-            granted = DomainDropSafety.commitOnce(
-                    dm,
-                    rewarded,
-                    player.getUid(),
-                    rewards,
-                    (items, confirmPayment) -> {
-                        // Run this under the same locks as inventory admission/payment.
-                        if (player.getScene() != dm.getScene()
-                                || dm.getScene().getDungeonManager() != dm
-                                || !dm.isFinishedSuccessfully()
-                                || !receiptKey.operationId().equals(dm.getClaimOperationId())) {
-                            // restartDungeon may have rotated the run while drops were rolled.
-                            return false;
-                        }
-                        return inventory.addItems(
-                                        items,
-                                        ActionReason.DungeonStatueDrop,
-                                        InventoryAddPolicy.ALL_OR_NOTHING,
-                                        () -> {
-                                            if (payableWeeklyQuote != null) {
-                                                Instant now = Instant.now();
-                                                if (!payableWeeklyQuote.equals(weeklyState.quote(
-                                                        now, payableWeeklyBossId,
-                                                        WeeklyBossClaimState.ORIGINAL_RESIN_COST))) {
+            granted =
+                    DomainDropSafety.commitOnce(
+                            dm,
+                            rewarded,
+                            player.getUid(),
+                            rewards,
+                            (items, confirmPayment) -> {
+                                // Run this under the same locks as inventory admission/payment.
+                                if (player.getScene() != dm.getScene()
+                                        || dm.getScene().getDungeonManager() != dm
+                                        || !dm.isFinishedSuccessfully()
+                                        || !receiptKey
+                                                .operationId()
+                                                .equals(dm.getClaimOperationId())) {
+                                    // restartDungeon may have rotated the run while drops were
+                                    // rolled.
+                                    return false;
+                                }
+                                return inventory
+                                        .addItems(
+                                                items,
+                                                ActionReason.DungeonStatueDrop,
+                                                InventoryAddPolicy.ALL_OR_NOTHING,
+                                                () -> {
+                                                    if (payableWeeklyQuote != null) {
+                                                        Instant now = Instant.now();
+                                                        if (!payableWeeklyQuote.equals(
+                                                                weeklyState.quote(
+                                                                        now,
+                                                                        payableWeeklyBossId,
+                                                                        WeeklyBossClaimState
+                                                                                .ORIGINAL_RESIN_COST))) {
+                                                            return false;
+                                                        }
+                                                        authorizedAt[0] = now;
+                                                    }
+                                                    if (!DomainClaimPaymentPreflight.canPay(
+                                                                    player,
+                                                                    dungeonData,
+                                                                    paymentMode,
+                                                                    payableCostId,
+                                                                    payableCostCount)
+                                                            || !journal.prepare(
+                                                                    receiptKey, intended, debits)) {
+                                                        return false;
+                                                    }
+                                                    if (payCost(
+                                                            player,
+                                                            paymentMode,
+                                                            payableCostId,
+                                                            payableCostCount)) {
+                                                        return true;
+                                                    }
+                                                    // A clean failure guarantees no payment. An
+                                                    // exception remains unresolved for manual
+                                                    // review.
+                                                    journal.abortUnpaid(receiptKey);
+                                                    dm.rotateClaimIdentityAfterUnpaidAttempt();
                                                     return false;
-                                                }
-                                                authorizedAt[0] = now;
-                                            }
-                                            if (!DomainClaimPaymentPreflight.canPay(
-                                                    player, dungeonData, paymentMode,
-                                                    payableCostId, payableCostCount)
-                                                    || !journal.prepare(receiptKey, intended, debits)) {
-                                                return false;
-                                            }
-                                            if (payCost(player, paymentMode,
-                                                    payableCostId, payableCostCount)) {
-                                                return true;
-                                            }
-                                            // A clean failure guarantees no payment. An
-                                            // exception remains unresolved for manual review.
-                                            journal.abortUnpaid(receiptKey);
-                                            dm.rotateClaimIdentityAfterUnpaidAttempt();
-                                            return false;
-                                        },
-                                        () -> {
-                                            // A paid run remains unclaimable if inventory or
-                                            // the journal fails after confirmation.
-                                            confirmPayment.run();
-                                            if (payableWeeklyQuote != null) {
-                                                weeklyState.recordPaidClaim(authorizedAt[0],
-                                                        payableWeeklyBossId, payableWeeklyQuote);
-                                                player.save();
-                                            }
-                                            journal.confirm(receiptKey);
-                                        })
-                                .allAccepted();
-                    });
+                                                },
+                                                () -> {
+                                                    // A paid run remains unclaimable if inventory
+                                                    // or
+                                                    // the journal fails after confirmation.
+                                                    confirmPayment.run();
+                                                    if (payableWeeklyQuote != null) {
+                                                        weeklyState.recordPaidClaim(
+                                                                authorizedAt[0],
+                                                                payableWeeklyBossId,
+                                                                payableWeeklyQuote);
+                                                        player.save();
+                                                    }
+                                                    journal.confirm(receiptKey);
+                                                })
+                                        .allAccepted();
+                            });
         } catch (RuntimeException e) {
             Grasscutter.getLogger()
-                    .error("StatueDrop claim interrupted uid={} dungeon={} receipt={}",
-                            player.getUid(), dungeonData.getId(),
-                            receiptKey.storageId(), e);
+                    .error(
+                            "StatueDrop claim interrupted uid={} dungeon={} receipt={}",
+                            player.getUid(),
+                            dungeonData.getId(),
+                            receiptKey.storageId(),
+                            e);
             return false;
         }
         if (!granted) {
             Grasscutter.getLogger()
-                    .warn("StatueDrop abort: claim rejected or payment failed uid={} dungeon={} mode={}",
-                            player.getUid(), dungeonData.getId(), mode);
+                    .warn(
+                            "StatueDrop abort: claim rejected or payment failed uid={} dungeon={} mode={}",
+                            player.getUid(),
+                            dungeonData.getId(),
+                            mode);
             return false;
         }
         // Report delivered rewards even if the final receipt update fails.
@@ -266,9 +320,13 @@ public final class DomainStatueDropService {
         try {
             journal.complete(receiptKey);
         } catch (RuntimeException failure) {
-            Grasscutter.getLogger().error(
-                    "StatueDrop delivered but receipt remains unresolved uid={} dungeon={} receipt={}",
-                    player.getUid(), dungeonData.getId(), receiptKey.storageId(), failure);
+            Grasscutter.getLogger()
+                    .error(
+                            "StatueDrop delivered but receipt remains unresolved uid={} dungeon={} receipt={}",
+                            player.getUid(),
+                            dungeonData.getId(),
+                            receiptKey.storageId(),
+                            failure);
         }
         player.sendPacket(new PacketGadgetAutoPickDropInfoNotify(rewards));
 
@@ -292,9 +350,8 @@ public final class DomainStatueDropService {
     }
 
     /**
-     * Weekly Boss DungeonExcel rows omit their resin cost. If the claiming
-     * native boss flower has a 30/60 cost, use exactly that field instead
-     * of the daily-Domain 20-resin fallback.
+     * Weekly Boss DungeonExcel rows omit their resin cost. If the claiming native boss flower has a
+     * 30/60 cost, use exactly that field instead of the daily-Domain 20-resin fallback.
      */
     private static int nativeBossFlowerCost(DungeonManager dm, int groupId) {
         if (groupId <= 0 || dm.getScene() == null) return 0;
@@ -314,12 +371,10 @@ public final class DomainStatueDropService {
     static boolean validWeeklyBossPayment(ClaimMode mode, int costId, int count) {
         // A single Trounce claim is never 2x/3x. Other payment options need
         // explicit native semantics before they can be admitted.
-        return mode == ClaimMode.NORMAL_1X && costId == 106
-                && (count == 30 || count == 60);
+        return mode == ClaimMode.NORMAL_1X && costId == 106 && (count == 30 || count == 60);
     }
 
-    private static boolean payCost(
-            Player player, ClaimMode mode, int costId, int costCount) {
+    private static boolean payCost(Player player, ClaimMode mode, int costId, int costCount) {
         int baseResinCost = costCount != 0 ? costCount : 20;
         return switch (mode) {
             case CONDENSE -> {
@@ -328,8 +383,8 @@ public final class DomainStatueDropService {
                 }
                 yield player.getResinManager().useCondensedResin(1);
             }
-            case FRAGILE -> player.getInventory()
-                    .payItem(DomainStatueClaimHelper.FRAGILE_RESIN_ITEM_ID, 1);
+            case FRAGILE ->
+                    player.getInventory().payItem(DomainStatueClaimHelper.FRAGILE_RESIN_ITEM_ID, 1);
             case HCOIN -> player.getResinManager().payHcoinRewardClaim();
             case NORMAL_2X -> {
                 if (costId != 0 && costId != 106) {
@@ -362,8 +417,10 @@ public final class DomainStatueDropService {
             int weeklyRoot = resolveWeeklyBossRoot(player, dungeonData, preview);
             return weeklyRoot > 0 ? rollStatueDropTable(player, weeklyRoot, rollTimes) : null;
         }
-        var proxy = GameData.getDungeonDropDataMap() == null
-                ? null : GameData.getDungeonDropDataMap().get(dungeonId);
+        var proxy =
+                GameData.getDungeonDropDataMap() == null
+                        ? null
+                        : GameData.getDungeonDropDataMap().get(dungeonId);
         var subType = dungeonData.getSubType();
         var proxyIds = new java.util.HashSet<Integer>();
         boolean verifiedProxy = false;
@@ -374,20 +431,24 @@ public final class DomainStatueDropService {
                 var artifacts = new java.util.HashSet<Integer>();
                 for (int id : proxyIds) {
                     var data = GameData.getItemDataMap().get(id);
-                    if (data == null) throw new IllegalArgumentException("unknown proxy item " + id);
-                    if (data.getItemType() == emu.grasscutter.game.inventory.ItemType.ITEM_RELIQUARY) {
+                    if (data == null)
+                        throw new IllegalArgumentException("unknown proxy item " + id);
+                    if (data.getItemType()
+                            == emu.grasscutter.game.inventory.ItemType.ITEM_RELIQUARY) {
                         artifacts.add(id);
                     }
                 }
                 verifiedProxy = DomainDropSafety.isVerifiedCompatibilityPool(dungeonId, artifacts);
                 if (!verifiedProxy) {
-                    Grasscutter.getLogger().warn(
-                            "StatueDrop: proxy mismatch dungeon={} artifact families={}",
-                            dungeonId, artifacts);
+                    Grasscutter.getLogger()
+                            .warn(
+                                    "StatueDrop: proxy mismatch dungeon={} artifact families={}",
+                                    dungeonId,
+                                    artifacts);
                 }
             } catch (IllegalArgumentException invalid) {
-                Grasscutter.getLogger().warn(
-                        "StatueDrop: unverified proxy dungeon={}", dungeonId, invalid);
+                Grasscutter.getLogger()
+                        .warn("StatueDrop: unverified proxy dungeon={}", dungeonId, invalid);
             }
         }
 
@@ -400,38 +461,52 @@ public final class DomainStatueDropService {
         }
         var expectedIds = verifiedProxy ? proxyIds : previewIds;
         var nativeGraph = GameData.getDropTableDataMap();
-        boolean nativeReady = player.getServer().getDropSystem()
-                .hasUsableDungeonRewardRoot(nativeRoot);
-        java.util.Set<Integer> nativeItems = nativeReady
-                ? DomainDropSafety.nativeLeafIds(nativeRoot, id -> {
-                    var table = nativeGraph.get(id);
-                    if (table == null) return null;
-                    if (table.getDropVec() == null) return List.of();
-                    return table.getDropVec().stream()
-                            .filter(entry -> entry != null && entry.getWeight() > 0)
-                            .map(emu.grasscutter.data.common.DropItemData::getId)
-                            .toList();
-                })
-                : java.util.Set.of();
-        boolean knownNativeItems = !nativeItems.isEmpty()
-                && nativeItems.stream().allMatch(GameData.getItemDataMap()::containsKey);
-        java.util.function.IntPredicate categoryItem = id -> {
-            var data = GameData.getItemDataMap().get(id);
-            if (data == null) return false;
-            if (subType == emu.grasscutter.game.dungeons.enums.DungeonSubType.DUNGEON_SUB_RELIQUARY) {
-                return data.getItemType() == emu.grasscutter.game.inventory.ItemType.ITEM_RELIQUARY;
-            }
-            return id >= 100000 && id < 200000;
-        };
-        boolean verifiedNative = nativeReady && knownNativeItems
-                && DomainDropSafety.matchesNativeFamilies(
-                        nativeItems, expectedIds, subType, categoryItem);
+        boolean nativeReady =
+                player.getServer().getDropSystem().hasUsableDungeonRewardRoot(nativeRoot);
+        java.util.Set<Integer> nativeItems =
+                nativeReady
+                        ? DomainDropSafety.nativeLeafIds(
+                                nativeRoot,
+                                id -> {
+                                    var table = nativeGraph.get(id);
+                                    if (table == null) return null;
+                                    if (table.getDropVec() == null) return List.of();
+                                    return table.getDropVec().stream()
+                                            .filter(entry -> entry != null && entry.getWeight() > 0)
+                                            .map(emu.grasscutter.data.common.DropItemData::getId)
+                                            .toList();
+                                })
+                        : java.util.Set.of();
+        boolean knownNativeItems =
+                !nativeItems.isEmpty()
+                        && nativeItems.stream().allMatch(GameData.getItemDataMap()::containsKey);
+        java.util.function.IntPredicate categoryItem =
+                id -> {
+                    var data = GameData.getItemDataMap().get(id);
+                    if (data == null) return false;
+                    if (subType
+                            == emu.grasscutter.game.dungeons.enums.DungeonSubType
+                                    .DUNGEON_SUB_RELIQUARY) {
+                        return data.getItemType()
+                                == emu.grasscutter.game.inventory.ItemType.ITEM_RELIQUARY;
+                    }
+                    return id >= 100000 && id < 200000;
+                };
+        boolean verifiedNative =
+                nativeReady
+                        && knownNativeItems
+                        && DomainDropSafety.matchesNativeFamilies(
+                                nativeItems, expectedIds, subType, categoryItem);
 
         var source = DomainDropSafety.chooseRewardSource(verifiedNative, verifiedProxy);
         if (nativeReady && !verifiedNative) {
-            Grasscutter.getLogger().warn(
-                    "StatueDrop: native root rejected dungeon={} root={} leaves={} proxyValidated={}",
-                    dungeonId, nativeRoot, nativeItems.size(), verifiedProxy);
+            Grasscutter.getLogger()
+                    .warn(
+                            "StatueDrop: native root rejected dungeon={} root={} leaves={} proxyValidated={}",
+                            dungeonId,
+                            nativeRoot,
+                            nativeItems.size(),
+                            verifiedProxy);
         }
         switch (source) {
             case NATIVE_ROOT:
@@ -440,54 +515,73 @@ public final class DomainStatueDropService {
                 try {
                     return rollDungeonDropJson(dm, dungeonData, rollTimes);
                 } catch (RuntimeException invalidProxy) {
-                    Grasscutter.getLogger().warn(
-                            "StatueDrop: proxy roll refused dungeon={}", dungeonId, invalidProxy);
+                    Grasscutter.getLogger()
+                            .warn(
+                                    "StatueDrop: proxy roll refused dungeon={}",
+                                    dungeonId,
+                                    invalidProxy);
                     return null;
                 }
             case NONE:
             default:
-                Grasscutter.getLogger().warn(
-                        "StatueDrop: no verified reward source dungeon={} nativeRoot={} proxy={} preview={}",
-                        dungeonId, nativeRoot, proxy != null, hasPreview);
+                Grasscutter.getLogger()
+                        .warn(
+                                "StatueDrop: no verified reward source dungeon={} nativeRoot={} proxy={} preview={}",
+                                dungeonId,
+                                nativeRoot,
+                                proxy != null,
+                                hasPreview);
                 return null;
         }
     }
 
     /**
-     * Match the sourceType-35 weekly-boss native root to the preview's exclusive
-     * weekly talent materials. A preview is never rolled as a source of rewards.
-     * Missing or ambiguous mappings leave the claim uncharged.
+     * Match the sourceType-35 weekly-boss native root to the preview's exclusive weekly talent
+     * materials. A preview is never rolled as a source of rewards. Missing or ambiguous mappings
+     * leave the claim uncharged.
      */
     private static int resolveWeeklyBossRoot(
             Player player, DungeonData dungeonData, RewardPreviewData preview) {
         if (preview == null) return 0;
-        var roots = player.getServer().getDropSystem()
-                .weeklyBossRewardRoots(dungeonData.getShowLevel());
+        var roots =
+                player.getServer()
+                        .getDropSystem()
+                        .weeklyBossRewardRoots(dungeonData.getShowLevel());
         var graph = GameData.getDropTableDataMap();
         var candidateLeaves = new java.util.HashMap<Integer, java.util.Set<Integer>>();
         for (int root : roots.values()) {
-            candidateLeaves.put(root, DomainDropSafety.nativeLeafIds(root, id -> {
-                var table = graph.get(id);
-                if (table == null) return null;
-                if (table.getDropVec() == null) return List.of();
-                return table.getDropVec().stream()
-                        .filter(entry -> entry != null && entry.getId() > 0
-                                && entry.getWeight() > 0)
-                        .map(emu.grasscutter.data.common.DropItemData::getId)
-                        .toList();
-            }));
+            candidateLeaves.put(
+                    root,
+                    DomainDropSafety.nativeLeafIds(
+                            root,
+                            id -> {
+                                var table = graph.get(id);
+                                if (table == null) return null;
+                                if (table.getDropVec() == null) return List.of();
+                                return table.getDropVec().stream()
+                                        .filter(entry ->
+                                                entry != null
+                                                        && entry.getId() > 0
+                                                        && entry.getWeight() > 0)
+                                        .map(emu.grasscutter.data.common.DropItemData::getId)
+                                        .toList();
+                            }));
         }
-        int root = WeeklyBossDropResolver.matchRoot(
-                roots, candidateLeaves, preview.getAdvertisedItemIds());
+        int root =
+                WeeklyBossDropResolver.matchRoot(
+                        roots, candidateLeaves, preview.getAdvertisedItemIds());
         if (root <= 0) {
-            Grasscutter.getLogger().warn(
-                    "StatueDrop: no uniquely verified weekly boss root dungeon={} level={}",
-                    dungeonData.getId(), dungeonData.getShowLevel());
+            Grasscutter.getLogger()
+                    .warn(
+                            "StatueDrop: no uniquely verified weekly boss root dungeon={} level={}",
+                            dungeonData.getId(),
+                            dungeonData.getShowLevel());
         }
         return root;
     }
 
-    private static List<GameItem> rollStatueDropTable(Player player, int statueDrop, int rollTimes) {
+    private static List<GameItem> rollStatueDropTable(
+            Player player, int statueDrop, int rollTimes) {
         if (rollTimes <= 1) {
             return player.getServer().getDropSystem().handleDungeonRewardDrop(statueDrop, false);
         }
@@ -515,18 +609,19 @@ public final class DomainStatueDropService {
         if (entries == null) {
             return List.of();
         }
-        List<ItemParamData> rolled = DomainDropRoller.roll(
-                dungeonId,
-                dungeonData.getSubType(),
-                entries,
-                rollTimes,
-                dm.getScene().getPlayerCount() > 1);
+        List<ItemParamData> rolled =
+                DomainDropRoller.roll(
+                        dungeonId,
+                        dungeonData.getSubType(),
+                        entries,
+                        rollTimes,
+                        dm.getScene().getPlayerCount() > 1);
         List<GameItem> rewards = new ArrayList<>();
         for (ItemParamData reward : rolled) {
-            rewards.addAll(InventoryGrantBuilder.create(
-                    GameData.getItemDataMap().get(reward.getId()), reward.getCount(), 1));
+            rewards.addAll(
+                    InventoryGrantBuilder.create(
+                            GameData.getItemDataMap().get(reward.getId()), reward.getCount(), 1));
         }
         return rewards;
     }
-
 }

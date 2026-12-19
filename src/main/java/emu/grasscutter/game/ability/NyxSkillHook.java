@@ -4,13 +4,6 @@
 package emu.grasscutter.game.ability;
 
 import emu.grasscutter.Grasscutter;
-import emu.grasscutter.game.ability.AbilityManager;
-import emu.grasscutter.game.ability.EscoffierHealUtil;
-import emu.grasscutter.game.ability.EscoffierSkillCookHelper;
-import emu.grasscutter.game.ability.NyxHelper;
-import emu.grasscutter.game.ability.PartyReviveHelper;
-import emu.grasscutter.game.ability.QiqiEHealHelper;
-import emu.grasscutter.game.ability.SkirkCunningBridge;
 import emu.grasscutter.game.entity.EntityAvatar;
 import emu.grasscutter.game.player.Player;
 
@@ -20,8 +13,7 @@ public final class NyxSkillHook {
     private static final int SKIRK_HOVER_SKILL_ID = 11147;
     private static final int SKIRK_Q_SKILL_ID = 11145;
 
-    private NyxSkillHook() {
-    }
+    private NyxSkillHook() {}
 
     public static void handle(AbilityManager abilityManager, Player player, int n, int n2) {
         try {
@@ -32,7 +24,9 @@ public final class NyxSkillHook {
                 return;
             }
             EntityAvatar entityAvatar = player.getTeamManager().getCurrentAvatarEntity();
-            if (entityAvatar == null || entityAvatar.getId() != n2 || entityAvatar.getAvatar() == null) {
+            if (entityAvatar == null
+                    || entityAvatar.getId() != n2
+                    || entityAvatar.getAvatar() == null) {
                 return;
             }
             int n3 = entityAvatar.getAvatar().getAvatarId();
@@ -44,11 +38,16 @@ public final class NyxSkillHook {
                 EscoffierSkillCookHelper.onHoldCookSkill(player);
             }
             if (n3 == QiqiEHealHelper.QIQI_AVATAR_ID) {
-                // Qiqi E: supply the Herald of Frost periodic heal. Q: C6 revives a downed teammate.
+                // Qiqi E: supply the Herald of Frost periodic heal. Q: C6 revives a downed
+                // teammate.
                 QiqiEHealHelper.onSkillStart(player, entityAvatar, n);
                 if (n == PartyReviveHelper.QIQI_BURST_SKILL
                         || (entityAvatar.getAvatar().getSkillDepot() != null
-                                && n == entityAvatar.getAvatar().getSkillDepot().getEnergySkill())) {
+                                && n
+                                        == entityAvatar
+                                                .getAvatar()
+                                                .getSkillDepot()
+                                                .getEnergySkill())) {
                     PartyReviveHelper.onQiqiBurst(player, entityAvatar);
                 }
             }
@@ -61,9 +60,8 @@ public final class NyxSkillHook {
                 SkirkCunningBridge.onESkillUiSync(player, entityAvatar, n);
             }
             SkirkCunningBridge.tickModeDrain(player, entityAvatar);
-        }
-        catch (Throwable throwable) {
-            Grasscutter.getLogger().warn("NyxSkillHook failed: {}", (Object)throwable.toString());
+        } catch (Throwable throwable) {
+            Grasscutter.getLogger().warn("NyxSkillHook failed: {}", (Object) throwable.toString());
         }
     }
 }

@@ -7,13 +7,13 @@ import emu.grasscutter.net.proto.PacketHeadOuterClass.PacketHead;
 import emu.grasscutter.server.game.GameSession;
 
 /**
- * 7.1：点头像框“使用”时客户端发 21517 = IEAEDEPOEHM { uint32 DMHGLILCIKB = 9 }（值 = 头像框 id）。
- * 实测日志：12:58:59 起连续 5 条 21517，field9 分别为 100014/100012/100013/100013/100000，
- *            但服务端无 handler（handled=false）被直接丢弃 -> 头像框一直不生效。
+ * 7.1：点头像框“使用”时客户端发 21517 = IEAEDEPOEHM { uint32 DMHGLILCIKB = 9 }（值 = 头像框 id）。 实测日志：12:58:59 起连续 5
+ * 条 21517，field9 分别为 100014/100012/100013/100013/100000， 但服务端无 handler（handled=false）被直接丢弃 ->
+ * 头像框一直不生效。
  *
- * [v30] 照 6969 的做法：解析 field9 -> setProfileFrameId + save -> 回 25989(带seq) -> 6326/4162。
+ * <p>[v30] 照 6969 的做法：解析 field9 -> setProfileFrameId + save -> 回 25989(带seq) -> 6326/4162。
  */
-@Opcodes(21517)
+@Opcodes(value = 21517, disabled = true) // Legacy 7.1 route; 7.2 uses the typed frame handler.
 public class HandlerMiao21517 extends PacketHandler {
 
     private static byte[] head(int seq) {
@@ -69,40 +69,79 @@ public class HandlerMiao21517 extends PacketHandler {
         try {
             var pl = session.getPlayer();
             if (v > 0) {
-                Grasscutter.getLogger().debug("MIAO 21517 frame={} oldFrame={} seq={}", v, pl.getProfileFrameId(), seq);
+                Grasscutter.getLogger()
+                        .debug(
+                                "MIAO 21517 frame={} oldFrame={} seq={}",
+                                v,
+                                pl.getProfileFrameId(),
+                                seq);
                 pl.setProfileFrameId(v);
                 pl.save();
             }
-        } catch (Throwable t) { Grasscutter.getLogger().warn("MIAO 21517 apply fail: {}", t.toString()); }
+        } catch (Throwable t) {
+            Grasscutter.getLogger().warn("MIAO 21517 apply fail: {}", t.toString());
+        }
 
         final int fseq = seq;
-        new Thread(() -> {
-            try { Thread.sleep(40); } catch (InterruptedException ignored) {}
+        new Thread(
+                        () -> {
+                            try {
+                                Thread.sleep(40);
+                            } catch (InterruptedException ignored) {
+                            }
 
-            // 25989 GetPlayerSocialDetailRsp（含当前头像 + 头像框）
-            try {
-                var pl = session.getPlayer();
-                session.send(new emu.grasscutter.server.packet.send.PacketGetPlayerSocialDetailRsp(pl.getSocialDetail(), fseq));
-                Grasscutter.getLogger().debug(
-                        "MIAO 21517 -> send 25989 head={} frame={} seq={}",
-                        pl.getHeadImage(), pl.getProfileFrameId(), fseq);
-            } catch (Throwable t) { Grasscutter.getLogger().warn("MIAO 21517 25989 fail: {}", t.toString()); }
+                            // 25989 GetPlayerSocialDetailRsp（含当前头像 + 头像框）
+                            try {
+                                var pl = session.getPlayer();
+                                session.send(
+                                        new emu.grasscutter.server.packet.send
+                                                .PacketGetPlayerSocialDetailRsp(
+                                                pl.getSocialDetail(), fseq));
+                                Grasscutter.getLogger()
+                                        .debug(
+                                                "MIAO 21517 -> send 25989 head={} frame={} seq={}",
+                                                pl.getHeadImage(),
+                                                pl.getProfileFrameId(),
+                                                fseq);
+                            } catch (Throwable t) {
+                                Grasscutter.getLogger()
+                                        .warn("MIAO 21517 25989 fail: {}", t.toString());
+                            }
 
-            try { Thread.sleep(60); } catch (InterruptedException ignored) {}
-            try {
-                var bpp = new emu.grasscutter.server.packet.send.PacketBeyondProfilePictureDataNotify(session.getPlayer());
-                bpp.setHeader(head(fseq));
-                session.send(bpp);
-            } catch (Throwable t) {}
-            try { Thread.sleep(40); } catch (InterruptedException ignored) {}
-            try {
-                var rsp = new emu.grasscutter.server.packet.send.PacketBeyondPlayerDetailRsp(session.getPlayer());
-                rsp.setHeader(head(fseq));
-                session.send(rsp);
-                Grasscutter.getLogger().debug("MIAO 21517 -> push 6326+4162 seq={} uid={}", fseq, session.getPlayer().getUid());
-            } catch (Throwable t) {
-                Grasscutter.getLogger().warn("MIAO 21517 push fail: {}", t.toString());
-            }
-        }, "miao-21517-v30").start();
+                            try {
+                                Thread.sleep(60);
+                            } catch (InterruptedException ignored) {
+                            }
+                            try {
+                                var bpp =
+                                        new emu.grasscutter.server.packet.send
+                                                .PacketBeyondProfilePictureDataNotify(
+                                                session.getPlayer());
+                                bpp.setHeader(head(fseq));
+                                session.send(bpp);
+                            } catch (Throwable t) {
+                            }
+                            try {
+                                Thread.sleep(40);
+                            } catch (InterruptedException ignored) {
+                            }
+                            try {
+                                var rsp =
+                                        new emu.grasscutter.server.packet.send
+                                                .PacketBeyondPlayerDetailRsp(session.getPlayer());
+                                rsp.setHeader(head(fseq));
+                                session.send(rsp);
+                                Grasscutter.getLogger()
+                                        .debug(
+                                                "MIAO 21517 -> push 6326+4162 seq={} uid={}",
+                                                fseq,
+                                                session.getPlayer().getUid());
+                            } catch (Throwable t) {
+                                Grasscutter.getLogger()
+                                        .warn("MIAO 21517 push fail: {}", t.toString());
+                            }
+                        },
+                        "miao-21517-v30")
+                .start();
     }
 }

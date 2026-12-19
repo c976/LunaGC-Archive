@@ -10,7 +10,6 @@ import emu.grasscutter.game.inventory.ItemType;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.FightProperty;
 import emu.grasscutter.net.packet.PacketOpcodes;
-import emu.grasscutter.server.packet.send.PacketReliquaryDustCompanionRsp;
 import emu.grasscutter.server.packet.send.PacketReliquaryDustConfirmRsp;
 import emu.grasscutter.server.packet.send.PacketReliquaryDustRsp;
 import emu.grasscutter.server.packet.send.PacketReliquaryDustSelectRsp;
@@ -18,7 +17,6 @@ import emu.grasscutter.server.packet.send.PacketReliquaryOfferCompanionNotify;
 import emu.grasscutter.server.packet.send.PacketStoreItemChangeNotify;
 import emu.grasscutter.utils.ProtoWire;
 import emu.grasscutter.utils.objects.WeightedList;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -39,10 +37,10 @@ import java.util.concurrent.ThreadLocalRandom;
  *   <li>C2S 26587 COEPHMIKICA - NOT dust ({@code avatar_id}); ack-only companion
  * </ul>
  *
- * <p>Misbinding 21870 as reshape caused ghost pending via {@code findLikelyTarget} and sticky
- * the "previous artifact reshape has not been chosen yet" dialog.
+ * <p>Misbinding 21870 as reshape caused ghost pending via {@code findLikelyTarget} and sticky the
+ * "previous artifact reshape has not been chosen yet" dialog.
  *
- * Const: CONST_VALUE_RELIQUARY_DUST_PARAM_1/2
+ * <p>Const: CONST_VALUE_RELIQUARY_DUST_PARAM_1/2
  */
 public final class ReliquaryDustSystem {
     public static final int DUST_ITEM_ID = 105006;
@@ -166,11 +164,14 @@ public final class ReliquaryDustSystem {
         public long guid;
         public List<Integer> oldAppend = new ArrayList<>();
         public List<Integer> newAppend = new ArrayList<>();
+
         /** Client-chosen affix ids, for the "selected appended attributes" UI. */
         public List<Integer> chosenAffixIds = new ArrayList<>();
+
         public List<Integer> chosenFightPropIds = new ArrayList<>();
         public int cost;
         public boolean dustConsumed;
+
         /** True once new result was written to the item (should stay false until confirm). */
         public boolean applied;
     }
@@ -180,13 +181,7 @@ public final class ReliquaryDustSystem {
     }
 
     public static void sendDataNotify(Player player) {
-        PlayerDustState st = state(player);
-        if (st.pending != null) {
-            player.sendPacket(new PacketReliquaryOfferCompanionNotify(st));
-            return;
-        }
-        // MergeFrom-safe clear: guid=0 sentinel (empty body does NOT clear sticky candidate).
-        player.sendPacket(new PacketReliquaryOfferCompanionNotify(st, true));
+        new ReliquarySystem(player, 0).sendReforgeState();
     }
 
     /** Wipe client unfinished-reshape flag via guid=0 overwrite (MergeFrom-safe). */
@@ -196,7 +191,8 @@ public final class ReliquaryDustSystem {
 
     /**
      * After enhance / relic inventory actions: abandon leftover server pending (keep old props) and
-     * force-clear sticky client dialog. Re-sending a real candidate here was making the popup worse.
+     * force-clear sticky client dialog. Re-sending a real candidate here was making the popup
+     * worse.
      */
     public static void onReliquaryInventoryTouch(Player player) {
         if (player == null) {
@@ -211,8 +207,7 @@ public final class ReliquaryDustSystem {
                             player.getUid());
         }
         sendClearCandidateNotify(player);
-        Grasscutter.getLogger()
-                .debug("ReliquaryDust force-clear uid={}", player.getUid());
+        Grasscutter.getLogger().debug("ReliquaryDust force-clear uid={}", player.getUid());
     }
 
     /** Restore old append if needed and drop server pending without adopting new. */
@@ -292,7 +287,8 @@ public final class ReliquaryDustSystem {
             RECV_LOG_UNTIL.put(player.getUid(), System.currentTimeMillis() + 8_000L);
             Grasscutter.getLogger()
                     .debug(
-                            "ReliquaryDust RspProbe uid={} idx={}/{} opcode={} retField={} guid={} hdrLen={} advance={}",
+                            "ReliquaryDust RspProbe uid={} idx={}/{} opcode={} retField={} guid={}"
+                                    + " hdrLen={} advance={}",
                             player.getUid(),
                             idx % SELECT_RSP_PROBES.length,
                             SELECT_RSP_PROBES.length,
@@ -307,7 +303,8 @@ public final class ReliquaryDustSystem {
         sendDataNotify(player);
         Grasscutter.getLogger()
                 .debug(
-                        "ReliquaryDust send-success uid={} opcode={} pending={} progress={} hdrLen={}",
+                        "ReliquaryDust send-success uid={} opcode={} pending={} progress={}"
+                                + " hdrLen={}",
                         player.getUid(),
                         opcode,
                         guid,
@@ -347,14 +344,16 @@ public final class ReliquaryDustSystem {
                             st.focusGuid,
                             st.pending.guid);
             // Already have a candidate: re-push so client can open comparison (exit-dialog path).
-            // Keep retcode=0 - 14320 can toast as an error and block the working exit-to-compare jump.
+            // Keep retcode=0 - 14320 can toast as an error and block the working exit-to-compare
+            // jump.
             sendReshapeSuccessPackets(player, 0, requestHeader, false);
             return;
         }
 
         Grasscutter.getLogger()
                 .debug(
-                        "ReliquaryDust select/reshape uid={} guid={} chosen={} seq={} hdrLen={} hex={}",
+                        "ReliquaryDust select/reshape uid={} guid={} chosen={} seq={} hdrLen={}"
+                                + " hex={}",
                         player.getUid(),
                         st.focusGuid,
                         st.chosenKeys,
@@ -369,8 +368,9 @@ public final class ReliquaryDustSystem {
     /**
      * C2S 21870 DODGOEFKAMF - {@code repeated uint32 avatar_id_list = 3}. Not ReliquaryDust.
      *
-     * <p>Previously this path called {@code doReshape} with guid=0, reaching {@code findLikelyTarget} and
-     * creating a ghost candidate (25355), which sticky-loops the unfinished-selection dialog. Ack only.
+     * <p>Previously this path called {@code doReshape} with guid=0, reaching {@code
+     * findLikelyTarget} and creating a ghost candidate (25355), which sticky-loops the
+     * unfinished-selection dialog. Ack only.
      */
     public static void handleDustReq(Player player, byte[] payload) {
         Map<Integer, List<Object>> fields = ProtoWire.parse(payload);
@@ -388,11 +388,9 @@ public final class ReliquaryDustSystem {
     /** C2S 26587 - companion ping on confirm; always ack. */
     public static void handleCompanionReq(Player player, byte[] payload) {
         Grasscutter.getLogger()
-                .debug(
-                        "ReliquaryDust companion uid={} hex={}",
-                        player.getUid(),
-                        toHex(payload));
-        player.sendPacket(new emu.grasscutter.server.packet.send.PacketReliquaryDustCompanionRsp(0));
+                .debug("ReliquaryDust companion uid={} hex={}", player.getUid(), toHex(payload));
+        player.sendPacket(
+                new emu.grasscutter.server.packet.send.PacketReliquaryDustCompanionRsp(0));
     }
 
     /** C2S 2210 / 21945 - adopt (true) or keep original (false). */
@@ -406,8 +404,7 @@ public final class ReliquaryDustSystem {
         if (guid == 0L && st.pending != null) {
             guid = st.pending.guid;
         }
-        boolean adopt =
-                firstBool(fields, 15) || firstBool(fields, 6) || firstBool(fields, 13);
+        boolean adopt = firstBool(fields, 15) || firstBool(fields, 6) || firstBool(fields, 13);
         // Some builds send enum/uint: 1 = adopt, 0 = keep
         int choice = firstUint32(fields, 15);
         if (choice == 0) {
@@ -425,7 +422,8 @@ public final class ReliquaryDustSystem {
 
         Grasscutter.getLogger()
                 .debug(
-                        "ReliquaryDust confirm uid={} op={} guid={} adopt={} choice={} fields={} hex={}",
+                        "ReliquaryDust confirm uid={} op={} guid={} adopt={} choice={} fields={}"
+                                + " hex={}",
                         player.getUid(),
                         opcode,
                         guid,
@@ -524,7 +522,11 @@ public final class ReliquaryDustSystem {
         int have = player.getInventory().getItemCountById(DUST_ITEM_ID);
         if (have < cost) {
             Grasscutter.getLogger()
-                    .warn("ReliquaryDust: not enough dust uid={} have={} need={}", player.getUid(), have, cost);
+                    .warn(
+                            "ReliquaryDust: not enough dust uid={} have={} need={}",
+                            player.getUid(),
+                            have,
+                            cost);
             return -1;
         }
 
@@ -580,7 +582,8 @@ public final class ReliquaryDustSystem {
 
         Grasscutter.getLogger()
                 .debug(
-                        "ReliquaryDust reshape uid={} guid={} tier={} guarantee={} cost={} progress={} old={} new={}",
+                        "ReliquaryDust reshape uid={} guid={} tier={} guarantee={} cost={}"
+                                + " progress={} old={} new={}",
                         player.getUid(),
                         guid,
                         tier,
@@ -592,8 +595,10 @@ public final class ReliquaryDustSystem {
         return 0;
     }
 
-    /** Push the current Sanctifying Essence stack, or make sure the client saw the delete, so the UI count
-     * updates in place. */
+    /**
+     * Push the current Sanctifying Essence stack, or make sure the client saw the delete, so the UI
+     * count updates in place.
+     */
     private static void syncDustItem(Player player) {
         GameItem dust = player.getInventory().getItemById(DUST_ITEM_ID);
         if (dust != null) {
@@ -611,7 +616,8 @@ public final class ReliquaryDustSystem {
         if (guid != 0L && pending.guid != guid) {
             Grasscutter.getLogger()
                     .warn(
-                            "ReliquaryDust confirm guid mismatch uid={} req={} pending={} - applying pending",
+                            "ReliquaryDust confirm guid mismatch uid={} req={} pending={} -"
+                                    + " applying pending",
                             player.getUid(),
                             guid,
                             pending.guid);
@@ -706,7 +712,8 @@ public final class ReliquaryDustSystem {
         return out;
     }
 
-    private static List<Integer> resolveChosenFightProps(List<Integer> append, List<Integer> chosen) {
+    private static List<Integer> resolveChosenFightProps(
+            List<Integer> append, List<Integer> chosen) {
         List<Integer> props = new ArrayList<>();
         List<FightProperty> uniqueOrder = uniqueFightProps(append);
         for (int key : chosen) {
@@ -746,6 +753,63 @@ public final class ReliquaryDustSystem {
      * Rebuild append list: keep 4 base lines (one each type), redistribute upgrade rolls with
      * guarantee on chosen types.
      */
+    // 保留四种副属性和强化次数，按权重重抽到满足本次保底。
+    static List<Integer> reshuffleNative(GameItem relic, List<Integer> chosen, int guarantee) {
+        var old = relic.getAppendPropIdList();
+        if (old.size() < 4 || chosen.size() != 2 || guarantee > old.size() - 4) return null;
+        var types = new ArrayList<FightProperty>();
+        for (int id : old.subList(0, 4)) {
+            var affix = GameData.getReliquaryAffixDataMap().get(id);
+            if (affix == null
+                    || affix.getFightProp() == null
+                    || types.contains(affix.getFightProp())) return null;
+            types.add(affix.getFightProp());
+        }
+        for (int prop : chosen) if (types.stream().noneMatch(p -> p.getId() == prop)) return null;
+        int depot =
+                ArtifactTransmuterSystem.normalizeAppendDepot(
+                        relic.getItemData().getAppendPropDepotId());
+        var pool =
+                GameData.getReliquaryAffixDataMap().values().stream()
+                        .filter(a -> a.getDepotId() == depot)
+                        .toList();
+        var base = new ArrayList<Integer>();
+        for (var type : types) {
+            int id = rollNativeAffix(pool, type, false);
+            if (id == 0) return null;
+            base.add(id);
+        }
+        for (int attempt = 0; attempt < 10000; attempt++) {
+            var result = new ArrayList<>(base);
+            int hits = 0;
+            for (int i = 4; i < old.size(); i++) {
+                var type = types.get(ThreadLocalRandom.current().nextInt(4));
+                int id = rollNativeAffix(pool, type, true);
+                if (id == 0) return null;
+                result.add(id);
+                if (chosen.contains(type.getId())) hits++;
+            }
+            if (hits >= guarantee) return result;
+        }
+        return null;
+    }
+
+    private static int rollNativeAffix(
+            List<ReliquaryAffixData> pool, FightProperty prop, boolean upgrade) {
+        long total = 0;
+        for (var row : pool)
+            if (row.getFightProp() == prop)
+                total += Math.max(0, upgrade ? row.getUpgradeWeight() : row.getWeight());
+        if (total <= 0) return 0;
+        long draw = ThreadLocalRandom.current().nextLong(total);
+        for (var row : pool) {
+            if (row.getFightProp() != prop) continue;
+            draw -= Math.max(0, upgrade ? row.getUpgradeWeight() : row.getWeight());
+            if (draw < 0) return row.getId();
+        }
+        return 0;
+    }
+
     private static List<Integer> reshuffle(
             List<Integer> oldAppend, List<Integer> chosenKeys, int guaranteeTotal) {
         List<FightProperty> types = uniqueFightProps(oldAppend);
@@ -827,11 +891,15 @@ public final class ReliquaryDustSystem {
         return result;
     }
 
-    private static int rollAffixId(List<ReliquaryAffixData> pool, FightProperty fp, boolean upgrade) {
+    private static int rollAffixId(
+            List<ReliquaryAffixData> pool, FightProperty fp, boolean upgrade) {
         WeightedList<ReliquaryAffixData> wl = new WeightedList<>();
         for (ReliquaryAffixData aff : pool) {
             if (aff.getFightProp() == fp) {
-                int w = upgrade ? Math.max(1, aff.getUpgradeWeight()) : Math.max(1, aff.getWeight());
+                int w =
+                        upgrade
+                                ? Math.max(1, aff.getUpgradeWeight())
+                                : Math.max(1, aff.getWeight());
                 wl.add(w, aff);
             }
         }
@@ -897,7 +965,10 @@ public final class ReliquaryDustSystem {
     private static String summarize(Map<Integer, List<Object>> fields) {
         StringBuilder sb = new StringBuilder("{");
         for (var e : fields.entrySet()) {
-            sb.append(e.getKey()).append("=").append(ProtoWire.asUint32List(e.getValue())).append(';');
+            sb.append(e.getKey())
+                    .append("=")
+                    .append(ProtoWire.asUint32List(e.getValue()))
+                    .append(';');
         }
         sb.append('}');
         return sb.toString();

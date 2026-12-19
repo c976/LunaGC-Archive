@@ -9,16 +9,19 @@ import java.util.List;
 
 public class PacketTakeBattlePassRewardRsp extends BasePacket {
     public PacketTakeBattlePassRewardRsp(
-            List<BattlePassRewardTakeOption> takeOptionList, List<GameItem> rewardItems) {
+            List<BattlePassRewardTakeOption> takeOptionList,
+            List<GameItem> rewardItems,
+            int retcode) {
         super(PacketOpcodes.TakeBattlePassRewardRsp);
 
-        var proto = TakeBattlePassRewardRsp.newBuilder().addAllTakeOptionList(takeOptionList);
+        var proto =
+                TakeBattlePassRewardRsp.newBuilder()
+                        .setRetcode(retcode)
+                        .addAllTakeOptionList(takeOptionList);
 
-        if (rewardItems != null) {
-            for (var item : rewardItems) {
-                proto.addItemList(
-                        ItemParam.newBuilder().setItemId(item.getItemId()).setCount(item.getCount()));
-            }
+        for (var item : rewardItems) {
+            proto.addItemList(
+                    ItemParam.newBuilder().setItemId(item.getItemId()).setCount(item.getCount()));
         }
 
         setData(proto);

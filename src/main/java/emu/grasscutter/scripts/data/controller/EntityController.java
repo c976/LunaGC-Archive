@@ -81,13 +81,18 @@ public class EntityController {
             try {
                 var function = funcLua;
                 ret =
-                        ScriptLoader.getScriptLib().withEntityContext(
-                                entity,
-                                () -> function
-                                        .invoke(new LuaValue[] {
-                                            ScriptLoader.getScriptLibLua(), arg1, arg2, arg3
-                                        })
-                                        .arg1());
+                        ScriptLoader.getScriptLib()
+                                .withEntityContext(
+                                        entity,
+                                        () ->
+                                                function.invoke(
+                                                                new LuaValue[] {
+                                                                    ScriptLoader.getScriptLibLua(),
+                                                                    arg1,
+                                                                    arg2,
+                                                                    arg3
+                                                                })
+                                                        .arg1());
             } catch (LuaError error) {
                 ScriptLib.logger.error(
                         "[LUA] call function failed in gadget {} with {} {} {},{}",

@@ -26,11 +26,11 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 
 /**
- * Tartaglia utility passive Master of Weaponry (PermanentSkill_3 / proud group 3323): while he is in the
- * party with the passive unlocked, all own-party members gain Normal Attack ExtraLevel +1.
+ * Tartaglia utility passive Master of Weaponry (PermanentSkill_3 / proud group 3323): while he is
+ * in the party with the passive unlocked, all own-party members gain Normal Attack ExtraLevel +1.
  *
- * <p>Mirrors {@link SkirkTeamBonusHelper}: contribution is tracked under a negative proud-group
- * key so {@link Avatar#recalcConstellations()} can preserve it across clears.
+ * <p>Mirrors {@link SkirkTeamBonusHelper}: contribution is tracked under a negative proud-group key
+ * so {@link Avatar#recalcConstellations()} can preserve it across clears.
  */
 public final class TartagliaTeamBonusHelper {
     private static final Logger logger = Grasscutter.getLogger();
@@ -45,18 +45,18 @@ public final class TartagliaTeamBonusHelper {
             new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<Integer, String> LAST_STATE_BY_PLAYER =
             new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<Integer, Long> LAST_REFRESH_MS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Integer, Long> LAST_REFRESH_MS =
+            new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<Integer, ScheduledFuture<?>> PENDING_REFRESH =
             new ConcurrentHashMap<>();
     private static final ThreadLocal<Boolean> REFRESH_IN_PROGRESS =
             ThreadLocal.withInitial(() -> Boolean.FALSE);
     private static final ScheduledExecutorService REFRESH_SCHEDULER =
-            Executors.newSingleThreadScheduledExecutor(
-                    r -> {
-                        Thread t = new Thread(r, "TartagliaTeamBonusRefresh");
-                        t.setDaemon(true);
-                        return t;
-                    });
+            Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "TartagliaTeamBonusRefresh");
+                t.setDaemon(true);
+                return t;
+            });
 
     private TartagliaTeamBonusHelper() {}
 
@@ -153,7 +153,10 @@ public final class TartagliaTeamBonusHelper {
                 logger.warn("TartagliaTeamBonus apply produced empty set uid={}", uid);
             } else {
                 APPLIED_BY_PLAYER.put(uid, next);
-                logger.debug("Tartaglia Master of Weaponry active for player {} ({} avatars)", uid, next.size());
+                logger.debug(
+                        "Tartaglia Master of Weaponry active for player {} ({} avatars)",
+                        uid,
+                        next.size());
             }
         } finally {
             REFRESH_IN_PROGRESS.set(Boolean.FALSE);
@@ -375,7 +378,10 @@ public final class TartagliaTeamBonusHelper {
         avatar.recalcStats(true);
         if (notify) {
             TartagliaTeamBonusNotify.send(
-                    player, avatar, NORMAL_ATTACK_TALENT_INDEX, getTotalExtraLevel(avatar, groupId));
+                    player,
+                    avatar,
+                    NORMAL_ATTACK_TALENT_INDEX,
+                    getTotalExtraLevel(avatar, groupId));
             player.sendPacket(new PacketAvatarSkillDepotChangeNotify(avatar));
         }
     }

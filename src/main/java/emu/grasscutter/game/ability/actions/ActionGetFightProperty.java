@@ -7,47 +7,33 @@ import emu.grasscutter.game.ability.SkirkCunningHelper;
 import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.game.props.FightProperty;
 import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
-import emu.grasscutter.Grasscutter;
-import emu.grasscutter.server.packet.send.PacketServerGlobalValueChangeNotify;
-import java.util.Map;
 
 @AbilityAction(AbilityModifierAction.Type.GetFightProperty)
 public final class ActionGetFightProperty extends AbilityActionHandler {
     @Override
     public boolean execute(
-        Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+            Ability ability,
+            AbilityModifierAction action,
+            ByteString abilityData,
+            GameEntity target) {
 
         var owner = ability.getOwner();
-        var resolvedTarget = target != null ? target : owner;
-        if (owner == null || resolvedTarget == null || action.globalValueKey == null) return false;
+        var resolvedTarget = resolveTarget(ability, target != null ? target : owner, action.target);
+        if (resolvedTarget == null || action.globalValueKey == null || action.fightProp == null)
+            return false;
+        var source = action.target == null && owner != null ? owner : resolvedTarget;
         var properties = new Object2FloatOpenHashMap<String>();
 
         for (var property : FightProperty.values()) {
-            String name = property.name();
-            float value = owner.getFightProperty(property);
-            properties.put(name, value);
+            properties.put(property.name(), source.getFightProperty(property));
         }
 
         properties.putAll(ability.getAbilitySpecials());
-
-        float fightPropertyValue = action.fightProp == null ? 0f : action.fightProp.get(properties, 0f);
-        if (Math.abs(fightPropertyValue) < 0.0001f && action.fightProp != null) {
-            try {
-                String name = action.fightProp.toString();
-                if (name != null && properties.containsKey(name)) fightPropertyValue = properties.getFloat(name);
-            } catch (Throwable ignored) {}
-            if (Math.abs(fightPropertyValue) < 0.0001f) {
-                fightPropertyValue = owner.getFightProperty(FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY);
-            }
-        }
-
+        float fightPropertyValue = action.fightProp.get(properties, 0f);
         resolvedTarget.getGlobalAbilityValues().put(action.globalValueKey, fightPropertyValue);
         resolvedTarget.onAbilityValueUpdate();
-        if (resolvedTarget.getScene() != null && resolvedTarget.getScene().getHost() != null) {
-            resolvedTarget.getScene().getHost().sendPacket(
-                    new PacketServerGlobalValueChangeNotify(resolvedTarget, action.globalValueKey, fightPropertyValue));
-        }
-        if (SkirkCunningHelper.isSkirk(owner)) SkirkCunningHelper.syncNyxFromSpecial(owner);
+        notifyGlobalValue(ability, resolvedTarget, action.globalValueKey, fightPropertyValue);
+        if (SkirkCunningHelper.isSkirk(source)) SkirkCunningHelper.syncNyxFromSpecial(source);
 
         return true;
     }

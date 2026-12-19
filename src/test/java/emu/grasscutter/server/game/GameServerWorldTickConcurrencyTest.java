@@ -73,13 +73,14 @@ public final class GameServerWorldTickConcurrencyTest {
         var server = server();
 
         synchronized (server) {
-            var reading = runAsync(() -> {
-                assertEquals(0, server.getCompletedTickCount());
-                assertEquals(0, server.getLastTickCompletedAtMillis());
-                assertEquals(0, server.getLastTickCompletedNanos());
-                assertEquals(0, server.getLastTickDurationMillis());
-                assertEquals(0, server.getMaxTickDurationMillis());
-            });
+            var reading =
+                    runAsync(() -> {
+                        assertEquals(0, server.getCompletedTickCount());
+                        assertEquals(0, server.getLastTickCompletedAtMillis());
+                        assertEquals(0, server.getLastTickCompletedNanos());
+                        assertEquals(0, server.getLastTickDurationMillis());
+                        assertEquals(0, server.getMaxTickDurationMillis());
+                    });
             reading.get(3, TimeUnit.SECONDS);
         }
     }
@@ -113,21 +114,24 @@ public final class GameServerWorldTickConcurrencyTest {
         var tickStarted = new CountDownLatch(1);
         var releaseTick = new CountDownLatch(1);
         var collectionsAccessed = new CountDownLatch(1);
-        world.tick = () -> {
-            tickStarted.countDown();
-            await(releaseTick);
-        };
+        world.tick =
+                () -> {
+                    tickStarted.countDown();
+                    await(releaseTick);
+                };
         server.registerWorld(world);
 
         var ticking = runAsync(server::onTick);
         await(tickStarted);
-        var registering = runAsync(() -> {
-            server.registerWorld(added);
-            server.getHomeWorlds().put(1, home);
-            collectionsAccessed.countDown();
-        });
+        var registering =
+                runAsync(() -> {
+                    server.registerWorld(added);
+                    server.getHomeWorlds().put(1, home);
+                    collectionsAccessed.countDown();
+                });
         try {
-            assertTrue(collectionsAccessed.await(3, TimeUnit.SECONDS),
+            assertTrue(
+                    collectionsAccessed.await(3, TimeUnit.SECONDS),
                     "A world tick must not retain the world-set or home-cache monitor");
         } finally {
             releaseTick.countDown();
@@ -190,23 +194,27 @@ public final class GameServerWorldTickConcurrencyTest {
         var finishJoin = new CountDownLatch(1);
         world.playerCount = 0;
         world.shouldRemove = true;
-        world.tick = () -> {
-            await(joining);
-            emptyResult.countDown();
-        };
+        world.tick =
+                () -> {
+                    await(joining);
+                    emptyResult.countDown();
+                };
         server.registerWorld(world);
-        var joiningPlayer = runAsync(() -> {
-            synchronized (world) {
-                joining.countDown();
-                await(finishJoin);
-                world.playerCount = 1;
-            }
-        });
+        var joiningPlayer =
+                runAsync(() -> {
+                    synchronized (world) {
+                        joining.countDown();
+                        await(finishJoin);
+                        world.playerCount = 1;
+                    }
+                });
         await(joining);
         var ticking = runAsync(server::onTick);
         await(emptyResult);
         try {
-            assertThrows(TimeoutException.class, () -> ticking.get(150, TimeUnit.MILLISECONDS),
+            assertThrows(
+                    TimeoutException.class,
+                    () -> ticking.get(150, TimeUnit.MILLISECONDS),
                     "Retirement must synchronize with an in-progress player join");
         } finally {
             finishJoin.countDown();
@@ -223,9 +231,10 @@ public final class GameServerWorldTickConcurrencyTest {
         var healthy = world();
         var player = player(1);
         var scheduled = new AtomicInteger();
-        failing.tick = () -> {
-            throw new IllegalStateException("Expected test tick failure");
-        };
+        failing.tick =
+                () -> {
+                    throw new IllegalStateException("Expected test tick failure");
+                };
         server.registerWorld(failing);
         server.registerWorld(healthy);
         server.registerPlayer(player);
@@ -283,14 +292,16 @@ public final class GameServerWorldTickConcurrencyTest {
     }
 
     @Test
-    void fiftyWorldAndPlayerFixturesKeepTickingDuringConcurrentCollectionChanges() throws Exception {
+    void fiftyWorldAndPlayerFixturesKeepTickingDuringConcurrentCollectionChanges()
+            throws Exception {
         var server = server();
         var worlds = new ArrayList<RecordingWorld>();
         var players = new ArrayList<RecordingPlayer>();
         var heldCollectionLock = new AtomicBoolean();
-        Runnable callback = () -> {
-            if (holdsCollectionLock(server)) heldCollectionLock.set(true);
-        };
+        Runnable callback =
+                () -> {
+                    if (holdsCollectionLock(server)) heldCollectionLock.set(true);
+                };
         for (int uid = 1; uid <= 50; uid++) {
             var world = world();
             var player = player(uid);
@@ -304,20 +315,22 @@ public final class GameServerWorldTickConcurrencyTest {
         var transientWorld = world();
         var transientHome = home(player(1001));
         var start = new CountDownLatch(1);
-        var ticking = runAsync(() -> {
-            await(start);
-            for (int index = 0; index < 200; index++) server.onTick();
-        });
-        var changingCollections = runAsync(() -> {
-            await(start);
-            for (int index = 0; index < 2000; index++) {
-                server.registerWorld(transientWorld);
-                server.getHomeWorlds().put(1001, transientHome);
-                assertSame(transientHome, server.getHomeWorlds().get(1001));
-                server.deregisterWorld(transientWorld);
-                assertTrue(server.getHomeWorlds().remove(1001, transientHome));
-            }
-        });
+        var ticking =
+                runAsync(() -> {
+                    await(start);
+                    for (int index = 0; index < 200; index++) server.onTick();
+                });
+        var changingCollections =
+                runAsync(() -> {
+                    await(start);
+                    for (int index = 0; index < 2000; index++) {
+                        server.registerWorld(transientWorld);
+                        server.getHomeWorlds().put(1001, transientHome);
+                        assertSame(transientHome, server.getHomeWorlds().get(1001));
+                        server.deregisterWorld(transientWorld);
+                        assertTrue(server.getHomeWorlds().remove(1001, transientHome));
+                    }
+                });
         start.countDown();
         ticking.get(10, TimeUnit.SECONDS);
         changingCollections.get(10, TimeUnit.SECONDS);
@@ -339,7 +352,10 @@ public final class GameServerWorldTickConcurrencyTest {
     private static GameServer server() throws Exception {
         var server = allocate(GameServer.class);
         set(server, GameServer.class, "worlds", Collections.synchronizedSet(new LinkedHashSet<>()));
-        set(server, GameServer.class, "homeWorlds",
+        set(
+                server,
+                GameServer.class,
+                "homeWorlds",
                 Int2ObjectMaps.synchronize(new Int2ObjectOpenHashMap<HomeWorld>()));
         set(server, GameServer.class, "players", new ConcurrentHashMap<Integer, Player>());
         set(server, GameServer.class, "scheduler", new ServerTaskScheduler());
@@ -371,14 +387,17 @@ public final class GameServerWorldTickConcurrencyTest {
 
     private static CompletableFuture<Void> runAsync(Runnable action) {
         var result = new CompletableFuture<Void>();
-        var thread = new Thread(() -> {
-            try {
-                action.run();
-                result.complete(null);
-            } catch (Throwable error) {
-                result.completeExceptionally(error);
-            }
-        }, "game-server-world-lock-test");
+        var thread =
+                new Thread(
+                        () -> {
+                            try {
+                                action.run();
+                                result.complete(null);
+                            } catch (Throwable error) {
+                                result.completeExceptionally(error);
+                            }
+                        },
+                        "game-server-world-lock-test");
         thread.setDaemon(true);
         thread.start();
         return result;

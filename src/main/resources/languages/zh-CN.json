@@ -195,6 +195,8 @@
       "given_level": "已将 %s [等级 %s] %s 个给予 %s。",
       "given_avatar": "已将角色 %s [等级 %s] 给与 %s。",
       "giveall_success": "成功给予全部物品。",
+      "giveall_partial": "有 %s 件物品发放失败，请检查背包容量和堆叠上限。",
+      "grant_failed": "物品发放失败，请检查物品和背包上限。",
       "description": "向你或指定的玩家给予物品。比如可以给予全部武器，角色和/或材料，也可以给予自定义圣遗物"
     },
     "heal": {
@@ -357,6 +359,9 @@
     },
     "openstate": {
       "description": "按名称查询或修改开放状态：openstate <name|id> [true|false]；openstate list [filter] 可查名称。"
+    },
+    "kresnik": {
+      "description": "查询克什尼克能量，或将当前能量设置为 0 至 500。"
     },
     "prop": {
       "description": "查询或修改世界等级、无敌模式、体力、元素能量和纪行等级等玩家属性。省略 [value] 查询，提供值则修改。地图解锁用 unlock map，开放状态用 openstate。"

@@ -10,13 +10,13 @@ import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.FightProperty;
 import emu.grasscutter.game.world.Position;
 import emu.grasscutter.net.packet.*;
-import emu.grasscutter.net.proto.ForwardTypeOuterClass.ForwardType;
 import emu.grasscutter.net.proto.AttackResultOuterClass.AttackResult;
 import emu.grasscutter.net.proto.CombatInvocationsNotifyOuterClass.CombatInvocationsNotify;
 import emu.grasscutter.net.proto.CombatInvokeEntryOuterClass.CombatInvokeEntry;
 import emu.grasscutter.net.proto.EntityMoveInfoOuterClass.EntityMoveInfo;
 import emu.grasscutter.net.proto.EvtAnimatorParameterInfoOuterClass.EvtAnimatorParameterInfo;
 import emu.grasscutter.net.proto.EvtBeingHitInfoOuterClass.EvtBeingHitInfo;
+import emu.grasscutter.net.proto.ForwardTypeOuterClass.ForwardType;
 import emu.grasscutter.net.proto.MotionInfoOuterClass.MotionInfo;
 import emu.grasscutter.net.proto.MotionStateOuterClass.MotionState;
 import emu.grasscutter.net.proto.PlayerDieTypeOuterClass;
@@ -50,36 +50,55 @@ public class HandlerCombatInvocationsNotify extends PacketHandler {
                         float hexRatio = 0f, normalPct = 0f;
                         EntityClientGadget attackerGadget = null;
                         if (computedDamage == 0.0f) {
-                            var attackerEntity = player.getScene().getEntityById(attackResult.getAttackerId());
-                            // Hexenzirkel infused arrows may report OriginOwner (avatar) as attacker.
+                            var attackerEntity =
+                                    player.getScene().getEntityById(attackResult.getAttackerId());
+                            // Hexenzirkel infused arrows may report OriginOwner (avatar) as
+                            // attacker.
                             // Fall back to scanning recent Venti Hexenzirkel arrow gadgets.
                             EntityClientGadget gadget = null;
                             if (attackerEntity instanceof EntityClientGadget g) {
                                 gadget = g;
                             } else if (attackerEntity instanceof EntityAvatar) {
-                                gadget = findVentiHexenzirkelArrowGadget(player, attackResult.getAttackerId());
+                                gadget =
+                                        findVentiHexenzirkelArrowGadget(
+                                                player, attackResult.getAttackerId());
                             }
                             if (gadget != null) {
                                 for (var ab : gadget.getInstancedAbilities()) {
                                     if (ab == null) continue;
                                     var sp = ab.getAbilitySpecials();
-                                    if (hexRatio == 0f) hexRatio = sp.getFloat("Hexenzirkel_NormalAttack_Ratio");
+                                    if (hexRatio == 0f)
+                                        hexRatio = sp.getFloat("Hexenzirkel_NormalAttack_Ratio");
                                     if (normalPct == 0f) {
-                                        normalPct = pickNormalAttackPct(sp.keySet(), k -> sp.getFloat(k), attackResult.getAnimEventId());
+                                        normalPct =
+                                                pickNormalAttackPct(
+                                                        sp.keySet(),
+                                                        k -> sp.getFloat(k),
+                                                        attackResult.getAnimEventId());
                                     }
                                     if (hexRatio > 0f && normalPct > 0f) break;
                                 }
                                 if (hexRatio == 0f || normalPct == 0f) {
-                                    var vars = player.getAbilityManager().computeGadgetVarOverrides(gadget);
-                                    // Persist resolved proud-skill specials onto the gadget so later hits
+                                    var vars =
+                                            player.getAbilityManager()
+                                                    .computeGadgetVarOverrides(gadget);
+                                    // Persist resolved proud-skill specials onto the gadget so
+                                    // later hits
                                     // do not keep reading config defaults of 0.
                                     for (var ab : gadget.getInstancedAbilities()) {
                                         if (ab == null) continue;
                                         vars.forEach(ab.getAbilitySpecials()::put);
                                     }
-                                    if (hexRatio == 0f) hexRatio = vars.getOrDefault("Hexenzirkel_NormalAttack_Ratio", 0f);
+                                    if (hexRatio == 0f)
+                                        hexRatio =
+                                                vars.getOrDefault(
+                                                        "Hexenzirkel_NormalAttack_Ratio", 0f);
                                     if (normalPct == 0f) {
-                                        normalPct = pickNormalAttackPct(vars.keySet(), vars::get, attackResult.getAnimEventId());
+                                        normalPct =
+                                                pickNormalAttackPct(
+                                                        vars.keySet(),
+                                                        vars::get,
+                                                        attackResult.getAnimEventId());
                                     }
                                 }
                                 if (hexRatio > 0f && normalPct > 0f) {
@@ -91,11 +110,13 @@ public class HandlerCombatInvocationsNotify extends PacketHandler {
                         GameEntity nearestMonster = null;
                         if ((defenseId == 0 || attackerGadget != null)
                                 && (computedDamage > 0f || attackerGadget != null)) {
-                            var avatarPos = player.getTeamManager().getCurrentAvatarEntity().getPosition();
+                            var avatarPos =
+                                    player.getTeamManager().getCurrentAvatarEntity().getPosition();
                             float nearestDist2 = Float.MAX_VALUE;
                             for (var e : player.getScene().getEntities().values()) {
                                 if (!(e instanceof EntityMonster)) continue;
-                                if (e.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP) <= 0f) continue;
+                                if (e.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP) <= 0f)
+                                    continue;
                                 var p = e.getPosition();
                                 float dx = avatarPos.getX() - p.getX();
                                 float dz = avatarPos.getZ() - p.getZ();
@@ -113,10 +134,18 @@ public class HandlerCombatInvocationsNotify extends PacketHandler {
 
                         if (attackerGadget != null) {
                             var avatarEntity = player.getTeamManager().getCurrentAvatarEntity();
-                            float atk = avatarEntity.getFightProperty(FightProperty.FIGHT_PROP_CUR_ATTACK);
-                            float anemoDmgBonus = avatarEntity.getFightProperty(FightProperty.FIGHT_PROP_WIND_ADD_HURT);
-                            float critRate = avatarEntity.getFightProperty(FightProperty.FIGHT_PROP_CRITICAL);
-                            float critDmg = avatarEntity.getFightProperty(FightProperty.FIGHT_PROP_CRITICAL_HURT);
+                            float atk =
+                                    avatarEntity.getFightProperty(
+                                            FightProperty.FIGHT_PROP_CUR_ATTACK);
+                            float anemoDmgBonus =
+                                    avatarEntity.getFightProperty(
+                                            FightProperty.FIGHT_PROP_WIND_ADD_HURT);
+                            float critRate =
+                                    avatarEntity.getFightProperty(
+                                            FightProperty.FIGHT_PROP_CRITICAL);
+                            float critDmg =
+                                    avatarEntity.getFightProperty(
+                                            FightProperty.FIGHT_PROP_CRITICAL_HURT);
 
                             computedDamage = atk * hexRatio * normalPct * (1f + anemoDmgBonus);
 
@@ -128,29 +157,34 @@ public class HandlerCombatInvocationsNotify extends PacketHandler {
                         }
 
                         if (changed) {
-                            var resultBuilder = attackResult.toBuilder()
-                                .setDefenseId(defenseId)
-                                .setDamage(computedDamage);
-                            // Infused NA often arrives with elementType=0 when ratio was 0; wind floaters
-                            // need Anemo (7) or the client may skip the number even after we rewrite damage.
+                            var resultBuilder =
+                                    attackResult.toBuilder()
+                                            .setDefenseId(defenseId)
+                                            .setDamage(computedDamage);
+                            // Infused NA often arrives with elementType=0 when ratio was 0; wind
+                            // floaters
+                            // need Anemo (7) or the client may skip the number even after we
+                            // rewrite damage.
                             if (attackerGadget != null && attackResult.getElementType() == 0) {
                                 resultBuilder.setElementType(7);
                             }
                             AttackResult newResult = resultBuilder.build();
                             hitInfo = hitInfo.toBuilder().setAttackResult(newResult).build();
-                            entry = entry.toBuilder()
-                                .setCombatData(hitInfo.toByteString())
-                                .setForwardType(ForwardType.ForwardType_FORWARD_TO_ALL)
-                                .build();
+                            entry =
+                                    entry.toBuilder()
+                                            .setCombatData(hitInfo.toByteString())
+                                            .setForwardType(ForwardType.ForwardType_FORWARD_TO_ALL)
+                                            .build();
                             attackResult = newResult;
-                            // Local client already resolved the hit as 0 damage (no floater). Combat
+                            // Local client already resolved the hit as 0 damage (no floater).
+                            // Combat
                             // invoke echo alone often won't redraw numbers; EvtBeingHitNotify does.
                             if (attackerGadget != null && computedDamage > 0f) {
                                 try {
                                     player.getScene()
                                             .broadcastPacket(
-                                                    new emu.grasscutter.server.packet.send.PacketEvtBeingHitNotify(
-                                                            hitInfo));
+                                                    new emu.grasscutter.server.packet.send
+                                                            .PacketEvtBeingHitNotify(hitInfo));
                                 } catch (Throwable ignored) {
                                 }
                             }
@@ -160,19 +194,22 @@ public class HandlerCombatInvocationsNotify extends PacketHandler {
                     player.getAttackResults().add(attackResult);
                     player.getEnergyManager().handleAttackHit(hitInfo);
                     try {
-                        GameEntity atkEnt = player.getScene().getEntityById(attackResult.getAttackerId());
-                        GameEntity defEnt = player.getScene().getEntityById(attackResult.getDefenseId());
-                        emu.grasscutter.game.achievement.AchievementTriggerHelper.onAttackResultFromAttacker(
-                                atkEnt, attackResult, defEnt);
+                        GameEntity atkEnt =
+                                player.getScene().getEntityById(attackResult.getAttackerId());
+                        GameEntity defEnt =
+                                player.getScene().getEntityById(attackResult.getDefenseId());
+                        emu.grasscutter.game.achievement.AchievementTriggerHelper
+                                .onAttackResultFromAttacker(atkEnt, attackResult, defEnt);
                     } catch (Throwable ignored) {
                     }
                 }
                 case CombatTypeArgument_ENTITY_MOVE -> {
-
                     EntityMoveInfo moveInfo = EntityMoveInfo.parseFrom(entry.getCombatData());
-                    GameEntity entity = session.getPlayer().getScene().getEntityById(moveInfo.getEntityId());
+                    GameEntity entity =
+                            session.getPlayer().getScene().getEntityById(moveInfo.getEntityId());
                     if (entity != null
-                            && session.getPlayer().getSceneLoadState() != Player.SceneLoadState.LOADING) {
+                            && session.getPlayer().getSceneLoadState()
+                                    != Player.SceneLoadState.LOADING) {
 
                         MotionInfo motionInfo = moveInfo.getMotionInfo();
                         MotionState motionState = motionInfo.getState();
@@ -197,8 +234,7 @@ public class HandlerCombatInvocationsNotify extends PacketHandler {
                             // Dive attach/detach must not break movement.
                         }
 
-                        session
-                                .getPlayer()
+                        session.getPlayer()
                                 .getStaminaManager()
                                 .handleCombatInvocationsNotify(session, moveInfo, entity);
 
@@ -227,8 +263,12 @@ public class HandlerCombatInvocationsNotify extends PacketHandler {
                     }
                 }
                 default -> {
-                    Grasscutter.getLogger().debug("UnhandledCombatType: type={} typeVal={} dataSize={}",
-                        entry.getArgumentType(), entry.getArgumentTypeValue(), entry.getCombatData().size());
+                    Grasscutter.getLogger()
+                            .debug(
+                                    "UnhandledCombatType: type={} typeVal={} dataSize={}",
+                                    entry.getArgumentType(),
+                                    entry.getArgumentTypeValue(),
+                                    entry.getCombatData().size());
                 }
             }
 
@@ -289,18 +329,20 @@ public class HandlerCombatInvocationsNotify extends PacketHandler {
         if (cachedLandingSpeed < -28) {
             damageFactor = 1f;
         }
-        float damage = maxHP * damageFactor;
+        float damage = maxHP * damageFactor * entity.getFallingDamageMultiplier();
         float newHP = currentHP - damage;
         if (entity instanceof EntityAvatar avatarEntity) {
             try {
-                newHP = emu.grasscutter.game.ability.HutaoC6Helper.filterDirectHpLoss(
-                        avatarEntity, currentHP, Math.max(newHP, 0f));
+                newHP =
+                        emu.grasscutter.game.ability.HutaoC6Helper.filterDirectHpLoss(
+                                avatarEntity, currentHP, Math.max(newHP, 0f));
             } catch (Throwable t) {
                 Grasscutter.getLogger().warn("[HutaoC6] fall-damage filter failed", t);
             }
             try {
-                newHP = emu.grasscutter.game.ability.ShinobuC6Helper.filterDirectHpLoss(
-                        avatarEntity, currentHP, Math.max(newHP, 0f));
+                newHP =
+                        emu.grasscutter.game.ability.ShinobuC6Helper.filterDirectHpLoss(
+                                avatarEntity, currentHP, Math.max(newHP, 0f));
             } catch (Throwable t) {
                 Grasscutter.getLogger().warn("[ShinobuC6] fall-damage filter failed", t);
             }
@@ -326,15 +368,17 @@ public class HandlerCombatInvocationsNotify extends PacketHandler {
             Grasscutter.getLogger().trace(currentHP + "/" + maxHP + "\tLandingSpeed: 0\tNo damage");
         }
         entity.setFightProperty(FightProperty.FIGHT_PROP_CUR_HP, newHP);
-        entity
-                .getWorld()
+        entity.getWorld()
                 .broadcastPacket(
-                        new PacketEntityFightPropUpdateNotify(entity, FightProperty.FIGHT_PROP_CUR_HP));
+                        new PacketEntityFightPropUpdateNotify(
+                                entity, FightProperty.FIGHT_PROP_CUR_HP));
         if (newHP == 0) {
-            session
-                    .getPlayer()
+            session.getPlayer()
                     .getStaminaManager()
-                    .killAvatar(session, entity, PlayerDieTypeOuterClass.PlayerDieType.PlayerDieType_PLAYER_DIE_FALL);
+                    .killAvatar(
+                            session,
+                            entity,
+                            PlayerDieTypeOuterClass.PlayerDieType.PlayerDieType_PLAYER_DIE_FALL);
         }
     }
 
@@ -342,7 +386,8 @@ public class HandlerCombatInvocationsNotify extends PacketHandler {
      * When Hexenzirkel infused NA reports the avatar as attacker, locate a matching client arrow
      * gadget owned by that avatar so we can recover talent-scaled damage.
      */
-    private static EntityClientGadget findVentiHexenzirkelArrowGadget(Player player, int avatarEntityId) {
+    private static EntityClientGadget findVentiHexenzirkelArrowGadget(
+            Player player, int avatarEntityId) {
         EntityClientGadget best = null;
         for (var e : player.getScene().getEntities().values()) {
             if (!(e instanceof EntityClientGadget gadget)) continue;
@@ -350,7 +395,8 @@ public class HandlerCombatInvocationsNotify extends PacketHandler {
                     && gadget.getOwnerEntityId() != avatarEntityId) {
                 continue;
             }
-            String json = gadget.getGadgetData() != null ? gadget.getGadgetData().getJsonName() : null;
+            String json =
+                    gadget.getGadgetData() != null ? gadget.getGadgetData().getJsonName() : null;
             if (json == null) continue;
             if (!json.startsWith("Venti_HexenzirkelArrow_Burst_")
                     && !json.startsWith("Venti_Constellation01_Arrow")) {
@@ -362,7 +408,9 @@ public class HandlerCombatInvocationsNotify extends PacketHandler {
     }
 
     private static float pickNormalAttackPct(
-            Iterable<String> keys, java.util.function.Function<String, Float> getter, String animEventId) {
+            Iterable<String> keys,
+            java.util.function.Function<String, Float> getter,
+            String animEventId) {
         String preferred = null;
         if (animEventId != null && !animEventId.isEmpty()) {
             // e.g. Hit_NAttack_01 → NormalAttack_01_Damage_Percentage

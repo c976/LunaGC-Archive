@@ -8,7 +8,7 @@ import emu.grasscutter.server.http.Router;
 import emu.grasscutter.utils.*;
 import emu.grasscutter.utils.objects.*;
 import emu.grasscutter.utils.objects.HandbookBody.Action;
-import io.javalin.Javalin;
+import io.javalin.config.RoutesConfig;
 import io.javalin.http.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -64,20 +64,20 @@ public final class HandbookHandler implements Router {
     }
 
     @Override
-    public void applyRoutes(Javalin javalin) {
+    public void applyRoutes(RoutesConfig routes) {
         if (!this.serve) return;
 
         // The handbook content. (built from src/handbook)
-        javalin.get("/handbook", this::serveHandbook);
+        routes.get("/handbook", this::serveHandbook);
         // The handbook authentication page.
-        javalin.get("/handbook/authenticate", this::authenticate);
-        javalin.post("/handbook/authenticate", this::performAuthentication);
+        routes.get("/handbook/authenticate", this::authenticate);
+        routes.post("/handbook/authenticate", this::performAuthentication);
 
         // Handbook control routes.
-        javalin.post("/handbook/avatar", this::grantAvatar);
-        javalin.post("/handbook/item", this::giveItem);
-        javalin.post("/handbook/teleport", this::teleportTo);
-        javalin.post("/handbook/spawn", this::spawnEntity);
+        routes.post("/handbook/avatar", this::grantAvatar);
+        routes.post("/handbook/item", this::giveItem);
+        routes.post("/handbook/teleport", this::teleportTo);
+        routes.post("/handbook/spawn", this::spawnEntity);
     }
 
     /**
@@ -102,7 +102,8 @@ public final class HandbookHandler implements Router {
         var count = this.currentRequests.getOrDefault(address, 0);
         if (++count >= limits.maxRequests) {
             // Respond to the request.
-            ctx.status(429).result(JObject.c().add("timestamp", System.currentTimeMillis()).toString());
+            ctx.status(429)
+                    .result(JObject.c().add("timestamp", System.currentTimeMillis()).toString());
             return false;
         }
 
@@ -162,7 +163,8 @@ public final class HandbookHandler implements Router {
             } else {
                 ctx.status(result.getStatus())
                         .result(result.getBody())
-                        .contentType(result.isHtml() ? ContentType.TEXT_HTML : ContentType.TEXT_PLAIN);
+                        .contentType(
+                                result.isHtml() ? ContentType.TEXT_HTML : ContentType.TEXT_PLAIN);
             }
         }
     }

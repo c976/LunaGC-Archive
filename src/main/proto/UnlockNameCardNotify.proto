@@ -1,0 +1,8 @@
+// 7.2 CmdId 23430
+syntax = "proto3";
+
+option java_package = "emu.grasscutter.net.proto";
+
+message UnlockNameCardNotify {
+  uint32 name_card_id = 8;
+}

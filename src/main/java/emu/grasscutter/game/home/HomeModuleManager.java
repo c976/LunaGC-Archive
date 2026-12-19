@@ -71,7 +71,7 @@ public class HomeModuleManager {
         this.cancelSummonEventsIfAvatarLeave();
     }
 
-    private void fireAllAvatarRewardEvents() {
+    private synchronized void fireAllAvatarRewardEvents() {
         this.rewardEvents.clear();
         var allBlockItems =
                 Stream.of(this.getOutdoorSceneItem(), this.getIndoorSceneItem())
@@ -92,30 +92,29 @@ public class HomeModuleManager {
         allBlockItems.stream()
                 .map(HomeBlockItem::getDeployNPCList)
                 .flatMap(Collection::stream)
-                .forEach(
-                        avatar -> {
-                            suites.forEach(
-                                    suite -> {
-                                        var data =
-                                                SuiteEventType.HOME_AVATAR_REWARD_EVENT.getEventDataFrom(
-                                                        avatar.getAvatarId(), suite.getSuiteId());
-                                        if (data == null || this.home.isRewardEventFinished(data.getId())) {
-                                            return;
-                                        }
+                .forEach(avatar -> {
+                    suites.forEach(suite -> {
+                        var data =
+                                SuiteEventType.HOME_AVATAR_REWARD_EVENT.getEventDataFrom(
+                                        avatar.getAvatarId(), suite.getSuiteId());
+                        if (data == null || this.home.isRewardEventFinished(data.getId())) {
+                            return;
+                        }
 
-                                        this.rewardEvents.add(
-                                                new HomeAvatarRewardEvent(
-                                                        homeOwner,
-                                                        data.getId(),
-                                                        data.getRewardID(),
-                                                        data.getAvatarID(),
-                                                        data.getSuiteId(),
-                                                        suite.getGuid()));
-                                    });
-                        });
+                        this.rewardEvents.add(
+                                new HomeAvatarRewardEvent(
+                                        homeOwner,
+                                        data.getId(),
+                                        data.getRewardID(),
+                                        data.getAvatarID(),
+                                        data.getSuiteId(),
+                                        suite.getGuid()));
+                    });
+                });
 
         if (this.summonEvents != null) {
-            var suiteIdList = this.rewardEvents.stream().map(HomeAvatarRewardEvent::getSuiteId).toList();
+            var suiteIdList =
+                    this.rewardEvents.stream().map(HomeAvatarRewardEvent::getSuiteId).toList();
             this.summonEvents.removeIf(event -> suiteIdList.contains(event.getSuiteId()));
         }
     }
@@ -135,21 +134,24 @@ public class HomeModuleManager {
         this.summonEvents.removeIf(event -> !avatars.contains(event.getAvatarId()));
     }
 
-    public Either<List<GameItem>, Integer> claimAvatarRewards(int eventId) {
+    public synchronized Either<List<GameItem>, Integer> claimAvatarRewards(int eventId) {
         if (this.rewardEvents.isEmpty()) {
             return Either.right(Retcode.RET_FAIL_VALUE);
         }
 
-        var event = this.rewardEvents.remove(0);
-        if (event.getEventId() != eventId) {
+        var event = this.rewardEvents.getFirst();
+        if (event.getEventId() != eventId || this.home.isRewardEventFinished(eventId)) {
             return Either.right(Retcode.RET_FAIL_VALUE);
         }
 
-        if (!this.homeOwner.getHome().onClaimAvatarRewards(eventId)) {
-            return Either.right(Retcode.RET_FAIL_VALUE);
+        var rewards = event.giveRewards();
+        if (rewards.isEmpty()) {
+            return Either.right(Retcode.RET_HOME_EVENT_COND_NOT_SATISFIED_VALUE);
         }
 
-        return Either.left(event.giveRewards());
+        this.home.onClaimAvatarRewards(eventId);
+        this.rewardEvents.removeIf(candidate -> candidate.getEventId() == eventId);
+        return Either.left(rewards);
     }
 
     public Either<HomeAvatarSummonEvent, Integer> fireAvatarSummonEvent(
@@ -173,7 +175,8 @@ public class HomeModuleManager {
             return Either.right(Retcode.RET_HOME_FURNITURE_GUID_ERROR_VALUE);
         }
 
-        this.summonEvents.removeIf(event -> event.getGuid() == guid || event.getAvatarId() == avatarId);
+        this.summonEvents.removeIf(
+                event -> event.getGuid() == guid || event.getAvatarId() == avatarId);
 
         if (targetSuite == null) {
             return Either.right(Retcode.RET_HOME_CLIENT_PARAM_INVALID_VALUE);
@@ -196,7 +199,7 @@ public class HomeModuleManager {
         this.summonEvents.removeIf(event -> event.getEventId() == eventId);
     }
 
-    public HomeAvatarRewardEventNotify toRewardEventProto() {
+    public synchronized HomeAvatarRewardEventNotify toRewardEventProto() {
         var notify = HomeAvatarRewardEventNotify.newBuilder();
         if (!this.rewardEvents.isEmpty()) {
             notify.setRewardEvent(this.rewardEvents.get(0).toProto()).setIsEventTrigger(true);

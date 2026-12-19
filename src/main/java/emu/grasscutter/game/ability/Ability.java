@@ -57,18 +57,21 @@ public class Ability {
         if (data.onAbilityStart != null) {
             avatarSkillStartIds.addAll(
                     Arrays.stream(data.onAbilityStart)
-                            .filter(action -> action.type == AbilityModifierAction.Type.AvatarSkillStart)
+                            .filter(action ->
+                                    action.type == AbilityModifierAction.Type.AvatarSkillStart)
                             .map(action -> action.skillID)
                             .toList());
         }
         avatarSkillStartIds.addAll(
                 data.modifiers.values().stream()
-                        .map(
-                                m ->
-                                        (List<AbilityModifierAction>)
-                                                (m.onAdded == null ? Collections.emptyList() : Arrays.asList(m.onAdded)))
+                        .map(m ->
+                                (List<AbilityModifierAction>)
+                                        (m.onAdded == null
+                                                ? Collections.emptyList()
+                                                : Arrays.asList(m.onAdded)))
                         .flatMap(List::stream)
-                        .filter(action -> action.type == AbilityModifierAction.Type.AvatarSkillStart)
+                        .filter(action ->
+                                action.type == AbilityModifierAction.Type.AvatarSkillStart)
                         .map(action -> action.skillID)
                         .toList());
 
@@ -104,8 +107,8 @@ public class Ability {
             String charName = avData.getName();
             if (charName == null || charName.isEmpty()) continue;
             if (abilityName.startsWith(charName + "_")
-                || abilityName.contains("_" + charName + "_")
-                || abilityName.endsWith("_" + charName)) {
+                    || abilityName.contains("_" + charName + "_")
+                    || abilityName.endsWith("_" + charName)) {
                 return member;
             }
         }
@@ -133,13 +136,15 @@ public class Ability {
         var depot = GameData.getAvatarSkillDepotDataMap().get(avatar.getSkillDepotId());
         if (depot == null) return;
         var skillLevelMap = avatar.getSkillLevelMap();
-        depot.getSkillsAndEnergySkill().forEach(skillId -> {
-            var skillData = GameData.getAvatarSkillDataMap().get(skillId);
-            if (skillData == null || skillData.getProudSkillGroupId() == 0) return;
-            int level = skillLevelMap.getOrDefault(skillId, 1);
-            applyOpenConfigSpecials(
-                    GameData.getProudSkillDataMap().get(skillData.getProudSkillGroupId() * 100 + level));
-        });
+        depot.getSkillsAndEnergySkill()
+                .forEach(skillId -> {
+                    var skillData = GameData.getAvatarSkillDataMap().get(skillId);
+                    if (skillData == null || skillData.getProudSkillGroupId() == 0) return;
+                    int level = skillLevelMap.getOrDefault(skillId, 1);
+                    applyOpenConfigSpecials(
+                            GameData.getProudSkillDataMap()
+                                    .get(skillData.getProudSkillGroupId() * 100 + level));
+                });
         // Inherent passives (e.g. Cryo Traveler A1 Ice_Superconducted_Attack_Up_Ratio)
         if (avatar.getProudSkillList() != null) {
             for (int proudSkillId : avatar.getProudSkillList()) {

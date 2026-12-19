@@ -12,6 +12,7 @@ public class HandlerQueryCodexMonsterBeKilledNumReq extends PacketHandler {
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
         QueryCodexMonsterBeKilledNumReq req = QueryCodexMonsterBeKilledNumReq.parseFrom(payload);
         session.send(
-                new PacketQueryCodexMonsterBeKilledNumRsp(session.getPlayer(), req.getCodexIdListList()));
+                new PacketQueryCodexMonsterBeKilledNumRsp(
+                        session.getPlayer(), req.getCodexIdListList()));
     }
 }

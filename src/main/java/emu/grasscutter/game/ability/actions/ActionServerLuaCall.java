@@ -19,7 +19,10 @@ public final class ActionServerLuaCall extends AbilityActionHandler {
 
     @Override
     public boolean execute(
-            Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+            Ability ability,
+            AbilityModifierAction action,
+            ByteString abilityData,
+            GameEntity target) {
         var scene = target.getScene();
         var scriptManager = scene.getScriptManager();
 
@@ -62,10 +65,11 @@ public final class ActionServerLuaCall extends AbilityActionHandler {
             }
             case Gadget -> {
                 var controller = target.getEntityController();
-                if (controller == null || functionName == null || functionName.isBlank()) yield false;
+                if (controller == null || functionName == null || functionName.isBlank())
+                    yield false;
 
                 // Hand off the function handling to the controller.
-            //    controller.callControllerScriptFunc(target, functionName, ability, action);
+                //    controller.callControllerScriptFunc(target, functionName, ability, action);
 
                 yield true;
             }
@@ -82,21 +86,22 @@ public final class ActionServerLuaCall extends AbilityActionHandler {
      * @return Whether the function was called successfully.
      */
     private static boolean callFunction(
-        Bindings bindings, String functionName,
-        Ability ability, AbilityModifierAction action
-    ) {
+            Bindings bindings, String functionName, Ability ability, AbilityModifierAction action) {
         try {
             // Resolve the function from the script.
             var function = bindings.get(functionName);
             if (!(function instanceof LuaFunction luaFunction)) {
                 long suppressed = missingFunctionWarnings.acquireWarning(System.nanoTime());
                 if (suppressed >= 0) {
-                    Grasscutter.getLogger().warn(
-                            "Unable to invoke {}: binding is not a LuaFunction ({});"
-                                    + " suppressed {} repeated missing-function warnings.",
-                            functionName,
-                            function == null ? "missing" : function.getClass().getSimpleName(),
-                            suppressed);
+                    Grasscutter.getLogger()
+                            .warn(
+                                    "Unable to invoke {}: binding is not a LuaFunction ({});"
+                                            + " suppressed {} repeated missing-function warnings.",
+                                    functionName,
+                                    function == null
+                                            ? "missing"
+                                            : function.getClass().getSimpleName(),
+                                    suppressed);
                 }
                 return false;
             }
@@ -108,10 +113,10 @@ public final class ActionServerLuaCall extends AbilityActionHandler {
 
             // Invoke the function with the parameters.
             switch (action.paramNum) {
-                case 1 -> luaFunction.invoke(new LuaValue[] { lParam1 });
-                case 2 -> luaFunction.invoke(new LuaValue[] { lParam1, lParam2 });
-                case 3 -> luaFunction.invoke(new LuaValue[] { lParam1, lParam2, lParam3 });
-                default -> luaFunction.invoke(new LuaValue[] { ScriptLoader.getScriptLibLua() });
+                case 1 -> luaFunction.invoke(new LuaValue[] {lParam1});
+                case 2 -> luaFunction.invoke(new LuaValue[] {lParam1, lParam2});
+                case 3 -> luaFunction.invoke(new LuaValue[] {lParam1, lParam2, lParam3});
+                default -> luaFunction.invoke(new LuaValue[] {ScriptLoader.getScriptLibLua()});
             }
 
             return true;

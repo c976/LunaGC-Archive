@@ -3,19 +3,16 @@ package emu.grasscutter.game.entity;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.google.gson.*;
-
 import emu.grasscutter.data.binout.routes.*;
 import emu.grasscutter.game.entity.gadget.platform.*;
 import emu.grasscutter.game.world.*;
 import emu.grasscutter.scripts.*;
 import emu.grasscutter.scripts.data.*;
-
+import java.nio.charset.StandardCharsets;
+import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import java.nio.charset.StandardCharsets;
-import java.util.*;
 
 /** Native configured index/time origin contract, not a rendered-motion or receipt-time oracle. */
 class ConfigRouteAuthoredOriginTest {

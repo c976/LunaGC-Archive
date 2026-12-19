@@ -34,10 +34,13 @@ public interface JsonAdapters {
                         opStack.add(
                                 switch (reader.peek()) {
                                     case STRING -> new DynamicFloat.StackOp(reader.nextString());
-                                    case NUMBER -> new DynamicFloat.StackOp((float) reader.nextDouble());
+                                    case NUMBER ->
+                                            new DynamicFloat.StackOp((float) reader.nextDouble());
                                     case BOOLEAN -> new DynamicFloat.StackOp(reader.nextBoolean());
-                                    default -> throw new IOException(
-                                            "Invalid DynamicFloat definition - " + reader.peek().name());
+                                    default ->
+                                            throw new IOException(
+                                                    "Invalid DynamicFloat definition - "
+                                                            + reader.peek().name());
                                 });
                     }
                     reader.endArray();
@@ -47,8 +50,9 @@ public interface JsonAdapters {
                     reader.skipValue();
                     return DynamicFloat.ZERO;
                 }
-                default -> throw new IOException(
-                        "Invalid DynamicFloat definition - " + reader.peek().name());
+                default ->
+                        throw new IOException(
+                                "Invalid DynamicFloat definition - " + reader.peek().name());
             }
         }
 
@@ -58,9 +62,9 @@ public interface JsonAdapters {
 
     /**
      * abilitySpecials is a map of named float constants, but the dumps also fold the
-     * isLimitedProperties flag into it as a boolean. Gson's default Float adapter throws on
-     * that, and loadAbilityModifiers only catches IOException, so one such entry would abort
-     * the whole ability walk. Take a boolean as one or zero the way DynamicFloat does.
+     * isLimitedProperties flag into it as a boolean. Gson's default Float adapter throws on that,
+     * and loadAbilityModifiers only catches IOException, so one such entry would abort the whole
+     * ability walk. Take a boolean as one or zero the way DynamicFloat does.
      */
     class AbilitySpecialsAdapter extends TypeAdapter<Map<String, Float>> {
         @Override
@@ -70,7 +74,8 @@ public interface JsonAdapters {
                 return null;
             }
             if (reader.peek() != JsonToken.BEGIN_OBJECT)
-                throw new IOException("Invalid abilitySpecials definition - " + reader.peek().name());
+                throw new IOException(
+                        "Invalid abilitySpecials definition - " + reader.peek().name());
 
             reader.beginObject();
             val map = new HashMap<String, Float>();
@@ -100,10 +105,10 @@ public interface JsonAdapters {
 
     /**
      * A modifier name step is normally just the modifier's name. Newer dumps also use a richer
-     * object form that pairs the name with the value ranges it applies over, and in the 7.0.50
-     * dump that object's name key is still obfuscated as AMNKNPONLIK (it holds the name in all
-     * 47 occurrences). The server has nowhere to put the ranges, so keep the name and drop the
-     * rest rather than throw and abandon the remaining ability configs.
+     * object form that pairs the name with the value ranges it applies over, and in the 7.0.50 dump
+     * that object's name key is still obfuscated as AMNKNPONLIK (it holds the name in all 47
+     * occurrences). The server has nowhere to put the ranges, so keep the name and drop the rest
+     * rather than throw and abandon the remaining ability configs.
      */
     class ModifierNameStepsAdapter extends TypeAdapter<List<String>> {
         private static final String OBF_NAME_KEY = "AMNKNPONLIK";
@@ -115,7 +120,8 @@ public interface JsonAdapters {
                 return null;
             }
             if (reader.peek() != JsonToken.BEGIN_ARRAY)
-                throw new IOException("Invalid modifierNameSteps definition - " + reader.peek().name());
+                throw new IOException(
+                        "Invalid modifierNameSteps definition - " + reader.peek().name());
 
             reader.beginArray();
             val steps = new ArrayList<String>();
@@ -179,8 +185,7 @@ public interface JsonAdapters {
         @Override
         public void write(JsonWriter writer, IntList l) throws IOException {
             writer.beginArray();
-            for (val i : l)
-            writer.value(i);
+            for (val i : l) writer.value(i);
             writer.endArray();
         }
     }
@@ -215,7 +220,9 @@ public interface JsonAdapters {
                 throw new IOException("Invalid GridPosition definition - " + in.peek().name());
 
             return new GridPosition(
-                    Integer.parseInt(split[0]), Integer.parseInt(split[1]), Integer.parseInt(split[2]));
+                    Integer.parseInt(split[0]),
+                    Integer.parseInt(split[1]),
+                    Integer.parseInt(split[2]));
         }
     }
 
@@ -235,7 +242,9 @@ public interface JsonAdapters {
                     float y = 0f;
                     float z = 0f;
                     reader.beginObject();
-                    for (var next = reader.peek(); next != JsonToken.END_OBJECT; next = reader.peek()) {
+                    for (var next = reader.peek();
+                            next != JsonToken.END_OBJECT;
+                            next = reader.peek()) {
                         val name = reader.nextName();
                         switch (name) {
                             case "x", "X", "_x" -> x = (float) reader.nextDouble();
@@ -247,7 +256,9 @@ public interface JsonAdapters {
                     reader.endObject();
                     return new Position(x, y, z);
                 }
-                default -> throw new IOException("Invalid Position definition - " + reader.peek().name());
+                default ->
+                        throw new IOException(
+                                "Invalid Position definition - " + reader.peek().name());
             }
         }
 
@@ -311,7 +322,9 @@ public interface JsonAdapters {
                     return switch (reader.peek()) {
                         case STRING -> map.get(reader.nextString());
                         case NUMBER -> map.get(String.valueOf(reader.nextInt()));
-                        default -> throw new IOException("Invalid Enum definition - " + reader.peek().name());
+                        default ->
+                                throw new IOException(
+                                        "Invalid Enum definition - " + reader.peek().name());
                     };
                 }
 

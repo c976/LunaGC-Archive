@@ -11,6 +11,8 @@ import lombok.*;
 @Data
 @Entity
 @Builder
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
+@AllArgsConstructor(access = AccessLevel.PACKAGE)
 public final class BargainRecord {
     /**
      * Provides an instance of a bargain record. Uses information from game resources.

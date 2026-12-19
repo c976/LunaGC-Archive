@@ -14,14 +14,13 @@ import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.tps.TpsWeaponSystem;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.net.proto.AbilityAppliedAbilityOuterClass.AbilityAppliedAbility;
+import emu.grasscutter.net.proto.AbilityScalarValueEntryOuterClass.AbilityScalarValueEntry;
+import emu.grasscutter.net.proto.AbilityStringOuterClass.AbilityString;
 import emu.grasscutter.net.proto.AbilitySyncStateInfoOuterClass.AbilitySyncStateInfo;
 import emu.grasscutter.net.proto.AvatarEnterSceneInfoOuterClass.AvatarEnterSceneInfo;
 import emu.grasscutter.net.proto.MPLevelEntityInfoOuterClass.MPLevelEntityInfo;
 import emu.grasscutter.net.proto.PlayerEnterSceneInfoNotifyOuterClass.PlayerEnterSceneInfoNotify;
 import emu.grasscutter.net.proto.TeamEnterSceneInfoOuterClass.TeamEnterSceneInfo;
-import emu.grasscutter.net.proto.AbilityScalarValueEntryOuterClass.AbilityScalarValueEntry;
-import emu.grasscutter.net.proto.AbilityStringOuterClass;
-import emu.grasscutter.net.proto.AbilityStringOuterClass.AbilityString;
 import emu.grasscutter.utils.Utils;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -45,86 +44,108 @@ public class PacketPlayerEnterSceneInfoNotify extends BasePacket {
 
     private static Set<Integer> buildTaggedSet(String tag) {
         return GameData.getAvatarDataMap().values().stream()
-            .filter(a -> a.getTags() != null && a.getTags().contains(tag))
-            .map(a -> a.getId())
-            .collect(Collectors.toUnmodifiableSet());
+                .filter(a -> a.getTags() != null && a.getTags().contains(tag))
+                .map(a -> a.getId())
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     public PacketPlayerEnterSceneInfoNotify(Player player) {
         super(PacketOpcodes.PlayerEnterSceneInfoNotify);
 
-        long hexCount = player.getTeamManager().getActiveTeam().stream()
-                .filter(e -> e != null && getHexenzirkelIds().contains(e.getAvatar().getAvatarId()))
-                .count();
+        long hexCount =
+                player.getTeamManager().getActiveTeam().stream()
+                        .filter(e ->
+                                e != null
+                                        && getHexenzirkelIds()
+                                                .contains(e.getAvatar().getAvatarId()))
+                        .count();
 
-        AbilityScalarValueEntry hexLevel = AbilityScalarValueEntry.newBuilder()
-                .setKey(AbilityString.newBuilder()
-                        .setHash(Utils.abilityHash("SGV_HexenzirkelLevel"))
-                        .setStr("SGV_HexenzirkelLevel")
-                        .build())
-                .setFloatValue(hexCount)
-                .build();
+        AbilityScalarValueEntry hexLevel =
+                AbilityScalarValueEntry.newBuilder()
+                        .setKey(
+                                AbilityString.newBuilder()
+                                        .setHash(Utils.abilityHash("SGV_HexenzirkelLevel"))
+                                        .setStr("SGV_HexenzirkelLevel")
+                                        .build())
+                        .setFloatValue(hexCount)
+                        .build();
 
-        long moonPhaseCount = player.getTeamManager().getActiveTeam().stream()
-                .filter(e -> getMoonphaseIds().contains(e.getAvatar().getAvatarId()))
-                .count();
+        long moonPhaseCount =
+                player.getTeamManager().getActiveTeam().stream()
+                        .filter(e -> getMoonphaseIds().contains(e.getAvatar().getAvatarId()))
+                        .count();
 
-        AbilityScalarValueEntry moonPhaseLevel = AbilityScalarValueEntry.newBuilder()
-                .setKey(AbilityString.newBuilder()
-                        .setHash(Utils.abilityHash("SGV_MoonPhaseLevel"))
-                        .setStr("SGV_MoonPhaseLevel")
-                        .build())
-                .setFloatValue(moonPhaseCount)
-                .build();
+        AbilityScalarValueEntry moonPhaseLevel =
+                AbilityScalarValueEntry.newBuilder()
+                        .setKey(
+                                AbilityString.newBuilder()
+                                        .setHash(Utils.abilityHash("SGV_MoonPhaseLevel"))
+                                        .setStr("SGV_MoonPhaseLevel")
+                                        .build())
+                        .setFloatValue(moonPhaseCount)
+                        .build();
 
-        AbilitySyncStateInfo.Builder teamInfo = AbilitySyncStateInfo.newBuilder()
-                .addSgvDynamicValueMap(hexLevel)
-                .addSgvDynamicValueMap(moonPhaseLevel);
+        AbilitySyncStateInfo.Builder teamInfo =
+                AbilitySyncStateInfo.newBuilder()
+                        .addSgvDynamicValueMap(hexLevel)
+                        .addSgvDynamicValueMap(moonPhaseLevel);
         if (player.isInNatlan()) {
-            teamInfo.addSgvDynamicValueMap(AbilityScalarValueEntry.newBuilder()
-                    .setKey(AbilityString.newBuilder()
-                            .setHash(Utils.abilityHash("SGV_PlayerTeam_Phlogiston"))
-                            .setStr("SGV_PlayerTeam_Phlogiston")
-                            .build())
-                    .setFloatValue(player.getPhlogistonValue())
-                    .build());
+            teamInfo.addSgvDynamicValueMap(
+                    AbilityScalarValueEntry.newBuilder()
+                            .setKey(
+                                    AbilityString.newBuilder()
+                                            .setHash(Utils.abilityHash("SGV_PlayerTeam_Phlogiston"))
+                                            .setStr("SGV_PlayerTeam_Phlogiston")
+                                            .build())
+                            .setFloatValue(player.getPhlogistonValue())
+                            .build());
         }
         if (emu.grasscutter.game.player.SnezhnayaFrigid.isGranted(player)) {
             var frigidState = emu.grasscutter.game.player.SnezhnayaFrigid.stateOf(player);
             String energy = emu.grasscutter.game.player.SnezhnayaFrigid.ENERGY_GV;
             String frigid = emu.grasscutter.game.player.SnezhnayaFrigid.FRIGID_GV;
-            teamInfo.addSgvDynamicValueMap(AbilityScalarValueEntry.newBuilder()
-                    .setKey(AbilityString.newBuilder()
-                            .setHash(Utils.abilityHash(energy))
-                            .setStr(energy)
-                            .build())
-                    .setFloatValue(frigidState.getEnergy())
-                    .build());
-            teamInfo.addSgvDynamicValueMap(AbilityScalarValueEntry.newBuilder()
-                    .setKey(AbilityString.newBuilder()
-                            .setHash(Utils.abilityHash(frigid))
-                            .setStr(frigid)
-                            .build())
-                    .setFloatValue(frigidState.getFrigid())
-                    .build());
+            teamInfo.addSgvDynamicValueMap(
+                    AbilityScalarValueEntry.newBuilder()
+                            .setKey(
+                                    AbilityString.newBuilder()
+                                            .setHash(Utils.abilityHash(energy))
+                                            .setStr(energy)
+                                            .build())
+                            .setFloatValue(frigidState.getEnergy())
+                            .build());
+            teamInfo.addSgvDynamicValueMap(
+                    AbilityScalarValueEntry.newBuilder()
+                            .setKey(
+                                    AbilityString.newBuilder()
+                                            .setHash(Utils.abilityHash(frigid))
+                                            .setStr(frigid)
+                                            .build())
+                            .setFloatValue(frigidState.getFrigid())
+                            .build());
             String material = emu.grasscutter.game.player.SnezhnayaFrigid.BUILD_MATERIAL_GV;
-            teamInfo.addSgvDynamicValueMap(AbilityScalarValueEntry.newBuilder()
-                    .setKey(AbilityString.newBuilder()
-                            .setHash(Utils.abilityHash(material))
-                            .setStr(material)
-                            .build())
-                    .setFloatValue(emu.grasscutter.game.icecreature.IceCreatureSystem.materialLeft(player))
-                    .build());
+            teamInfo.addSgvDynamicValueMap(
+                    AbilityScalarValueEntry.newBuilder()
+                            .setKey(
+                                    AbilityString.newBuilder()
+                                            .setHash(Utils.abilityHash(material))
+                                            .setStr(material)
+                                            .build())
+                            .setFloatValue(
+                                    emu.grasscutter.game.icecreature.IceCreatureSystem.materialLeft(
+                                            player))
+                            .build());
         }
 
         if (moonPhaseCount > 0) {
-            teamInfo.addDynamicValueMap(AbilityScalarValueEntry.newBuilder()
-                    .setKey(AbilityString.newBuilder()
-                            .setHash(Utils.abilityHash("MoonOvergrowPoint_All"))
-                            .setStr("MoonOvergrowPoint_All")
-                            .build())
-                    .setFloatValue(50f)
-                    .build());
+            teamInfo.addDynamicValueMap(
+                    AbilityScalarValueEntry.newBuilder()
+                            .setKey(
+                                    AbilityString.newBuilder()
+                                            .setHash(Utils.abilityHash("MoonOvergrowPoint_All"))
+                                            .setStr("MoonOvergrowPoint_All")
+                                            .build())
+                            .setFloatValue(50f)
+                            .build());
         }
 
         AbilitySyncStateInfo phlogiston = teamInfo.build();
@@ -132,7 +153,8 @@ public class PacketPlayerEnterSceneInfoNotify extends BasePacket {
 
         PlayerEnterSceneInfoNotify.Builder proto =
                 PlayerEnterSceneInfoNotify.newBuilder()
-                        .setCurAvatarEntityId(player.getTeamManager().getCurrentAvatarEntity().getId())
+                        .setCurAvatarEntityId(
+                                player.getTeamManager().getCurrentAvatarEntity().getId())
                         .setEnterSceneToken(player.getEnterSceneToken());
 
         proto.setTeamEnterInfo(
@@ -171,32 +193,38 @@ public class PacketPlayerEnterSceneInfoNotify extends BasePacket {
         this.setData(proto.build());
     }
 
-    public static void buildAvatarAbilityVars(EntityAvatar avatarEntity, AbilitySyncStateInfo.Builder info) {
+    public static void buildAvatarAbilityVars(
+            EntityAvatar avatarEntity, AbilitySyncStateInfo.Builder info) {
         Avatar avatar = avatarEntity.getAvatar();
 
         if (getMoonphaseIds().contains(avatar.getAvatarId())) {
-            info.addDynamicValueMap(AbilityScalarValueEntry.newBuilder()
-                    .setKey(AbilityString.newBuilder()
-                            .setHash(Utils.abilityHash("MoonOvergrowPoint_All"))
-                            .setStr("MoonOvergrowPoint_All")
-                            .build())
-                    .setFloatValue(50f)
-                    .build());
+            info.addDynamicValueMap(
+                    AbilityScalarValueEntry.newBuilder()
+                            .setKey(
+                                    AbilityString.newBuilder()
+                                            .setHash(Utils.abilityHash("MoonOvergrowPoint_All"))
+                                            .setStr("MoonOvergrowPoint_All")
+                                            .build())
+                            .setFloatValue(50f)
+                            .build());
         }
 
         for (int proudSkillId : avatar.getProudSkillList()) {
             applyProudSkillVars(proudSkillId, info);
         }
 
-        AvatarSkillDepotData depotData = GameData.getAvatarSkillDepotDataMap().get(avatar.getSkillDepotId());
+        AvatarSkillDepotData depotData =
+                GameData.getAvatarSkillDepotDataMap().get(avatar.getSkillDepotId());
         if (depotData != null) {
             var skillLevelMap = avatar.getSkillLevelMap();
-            depotData.getSkillsAndEnergySkill().forEach(skillId -> {
-                var skillCfg = GameData.getAvatarSkillDataMap().get(skillId);
-                if (skillCfg == null || skillCfg.getProudSkillGroupId() == 0) return;
-                int level = skillLevelMap.getOrDefault(skillId, 1);
-                applyProudSkillVars(skillCfg.getProudSkillGroupId() * 100 + level, info);
-            });
+            depotData
+                    .getSkillsAndEnergySkill()
+                    .forEach(skillId -> {
+                        var skillCfg = GameData.getAvatarSkillDataMap().get(skillId);
+                        if (skillCfg == null || skillCfg.getProudSkillGroupId() == 0) return;
+                        int level = skillLevelMap.getOrDefault(skillId, 1);
+                        applyProudSkillVars(skillCfg.getProudSkillGroupId() * 100 + level, info);
+                    });
         }
 
         for (int talentId : avatar.getTalentIdList()) {
@@ -226,13 +254,15 @@ public class PacketPlayerEnterSceneInfoNotify extends BasePacket {
             for (AbilityVarSetter setter : entry.getAbilityVarSetters()) {
                 int idx = setter.getParamIndex();
                 if (paramList == null || idx >= paramList.length) continue;
-                info.addDynamicValueMap(AbilityScalarValueEntry.newBuilder()
-                        .setKey(AbilityString.newBuilder()
-                                .setHash(Utils.abilityHash(setter.getVarName()))
-                                .setStr(setter.getVarName())
-                                .build())
-                        .setFloatValue(paramList[idx])
-                        .build());
+                info.addDynamicValueMap(
+                        AbilityScalarValueEntry.newBuilder()
+                                .setKey(
+                                        AbilityString.newBuilder()
+                                                .setHash(Utils.abilityHash(setter.getVarName()))
+                                                .setStr(setter.getVarName())
+                                                .build())
+                                .setFloatValue(paramList[idx])
+                                .build());
             }
         }
 
@@ -245,17 +275,20 @@ public class PacketPlayerEnterSceneInfoNotify extends BasePacket {
 
     private static AbilityAppliedAbility buildTalentParamAbility(TalentParamEntry param) {
         return AbilityAppliedAbility.newBuilder()
-                .setAbilityName(AbilityString.newBuilder()
-                        .setStr(param.getAbilityName())
-                        .setHash(Utils.abilityHash(param.getAbilityName()))
-                        .build())
-                .addOverrideMap(AbilityScalarValueEntry.newBuilder()
-                        .setKey(AbilityString.newBuilder()
-                                .setStr(param.getParamName())
-                                .setHash(Utils.abilityHash(param.getParamName()))
+                .setAbilityName(
+                        AbilityString.newBuilder()
+                                .setStr(param.getAbilityName())
+                                .setHash(Utils.abilityHash(param.getAbilityName()))
                                 .build())
-                        .setFloatValue(1.0f)
-                        .build())
+                .addOverrideMap(
+                        AbilityScalarValueEntry.newBuilder()
+                                .setKey(
+                                        AbilityString.newBuilder()
+                                                .setStr(param.getParamName())
+                                                .setHash(Utils.abilityHash(param.getParamName()))
+                                                .build())
+                                .setFloatValue(1.0f)
+                                .build())
                 .build();
     }
 }

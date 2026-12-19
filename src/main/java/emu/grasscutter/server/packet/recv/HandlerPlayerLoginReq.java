@@ -28,7 +28,8 @@ public class HandlerPlayerLoginReq extends PacketHandler {
         boolean freshAccount = player.getAvatars().getAvatarCount() == 0;
 
         if (freshAccount && intro.enabled) {
-            // Native selection keeps the account unborn until the client submits SetPlayerBornDataReq.
+            // Native selection keeps the account unborn until the client submits
+            // SetPlayerBornDataReq.
             // World/scene initialization therefore remains outside this login request.
             session.setState(SessionState.PICKING_CHARACTER);
 

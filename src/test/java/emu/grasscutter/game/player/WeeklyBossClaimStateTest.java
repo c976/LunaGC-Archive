@@ -29,7 +29,8 @@ final class WeeklyBossClaimStateTest {
         var state = new WeeklyBossClaimState();
         var first = state.quote(now, 113017, 60);
         state.recordPaidClaim(now, 113017, first);
-        assertEquals(WeeklyBossClaimState.Refusal.ALREADY_CLAIMED,
+        assertEquals(
+                WeeklyBossClaimState.Refusal.ALREADY_CLAIMED,
                 state.quote(now, 113017, 60).refusal());
         assertEquals(30, state.quote(now, 113013, 60).cost());
         assertEquals(1, state.getTotalClaims(now));
@@ -48,7 +49,8 @@ final class WeeklyBossClaimStateTest {
     void mondayFourAmResetsDiscountAndBossClaim() {
         Instant before = Instant.parse("2026-10-25T19:59:59Z");
         Instant after = Instant.parse("2026-10-25T20:00:00Z");
-        assertNotEquals(WeeklyBossClaimState.weekStart(before, SERVER),
+        assertNotEquals(
+                WeeklyBossClaimState.weekStart(before, SERVER),
                 WeeklyBossClaimState.weekStart(after, SERVER));
         var state = new WeeklyBossClaimState();
         var quote = state.quote(before, 113003, 60);
@@ -59,9 +61,11 @@ final class WeeklyBossClaimStateTest {
 
     @Test
     void invalidCostAndBossFailClosed() {
-        assertEquals(WeeklyBossClaimState.Refusal.INVALID_COST,
+        assertEquals(
+                WeeklyBossClaimState.Refusal.INVALID_COST,
                 WeeklyBossClaimState.decide(0, 0, false, 113003, 20).refusal());
-        assertEquals(WeeklyBossClaimState.Refusal.INVALID_BOSS,
+        assertEquals(
+                WeeklyBossClaimState.Refusal.INVALID_BOSS,
                 WeeklyBossClaimState.decide(0, 0, false, 0, 60).refusal());
     }
 }

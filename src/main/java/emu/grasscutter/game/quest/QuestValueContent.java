@@ -6,4 +6,6 @@ import java.lang.annotation.*;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface QuestValueContent {
     QuestContent value();
+
+    QuestContent[] aliases() default {};
 }

@@ -29,14 +29,14 @@ import java.util.stream.Stream;
 /**
  * Identifies the specific reaction name from an AttackResult.
  *
- * <p>The generic marker for lunar/astral "counts as reaction damage" is the {@code attackTag} in the ability
- * config (for example {@code
- * MoonOvergrowDamage}), independent of the character. Ordinary Dendro/Geo/Electro skills carry no such tag
- * and are still counted as elemental damage.
+ * <p>The generic marker for lunar/astral "counts as reaction damage" is the {@code attackTag} in
+ * the ability config (for example {@code MoonOvergrowDamage}), independent of the character.
+ * Ordinary Dendro/Geo/Electro skills carry no such tag and are still counted as elemental damage.
  */
 public final class DPSReactionHelper {
 
     private static final Map<Integer, String> HASH_TO_REACTION = new HashMap<>();
+
     /** abilityName to the lunar/astral attackTag seen on that ability's Damage action. */
     private static final Map<String, EnumSet<AttackTagKind>> ABILITY_ATTACK_TAGS =
             new ConcurrentHashMap<>();
@@ -64,7 +64,9 @@ public final class DPSReactionHelper {
         for (int i = 1; i <= 12; i++) {
             mapHash(String.format("StarSuperconducted_Attack%02d", i), "Astral Superconduct");
             mapHash(String.format("StarSuperconducted_Attack%d", i), "Astral Superconduct");
-            mapHash(String.format("Player_Ice_StarSuperconducted_Attack%02d", i), "Astral Superconduct");
+            mapHash(
+                    String.format("Player_Ice_StarSuperconducted_Attack%02d", i),
+                    "Astral Superconduct");
         }
         mapHash("StarSuperconducted_ExtraAttack", "Astral Superconduct");
         mapHash("StarSuperconducted_PlungeAttack", "Astral Superconduct");
@@ -111,7 +113,8 @@ public final class DPSReactionHelper {
 
     public static String detect(AttackResult result, GameEntity attacker, ElementType element) {
         // Astral Superconduct: Field_Checker plus Cryo damage still classifies.
-        // Lunar family: match only on ability attackTag or reaction ability name. Never reclassify every
+        // Lunar family: match only on ability attackTag or reaction ability name. Never reclassify
+        // every
         // Dendro/Geo/Electro hit in the party as a lunar reaction.
         if (result == null) {
             String named = fromStarField(attacker, element);
@@ -183,7 +186,10 @@ public final class DPSReactionHelper {
         return null;
     }
 
-    /** Classifies by the attackTag in the ability config - works for every character, no hardcoded names. */
+    /**
+     * Classifies by the attackTag in the ability config - works for every character, no hardcoded
+     * names.
+     */
     private static String fromAbilityAttackTag(String abilityName, ElementType element) {
         if (abilityName == null || abilityName.isEmpty()) return null;
         ensureAttackTagIndex();
@@ -193,10 +199,14 @@ public final class DPSReactionHelper {
     }
 
     private static String pickReaction(EnumSet<AttackTagKind> tags, ElementType element) {
-        if (element == ElementType.Grass && tags.contains(AttackTagKind.MOON_BLOOM)) return "Lunar Bloom";
-        if (element == ElementType.Electric && tags.contains(AttackTagKind.MOON_SHOCK)) return "Lunar Charged";
-        if (element == ElementType.Rock && tags.contains(AttackTagKind.MOON_CRYSTAL)) return "Lunar Crystallize";
-        if (element == ElementType.Ice && tags.contains(AttackTagKind.STAR_SUPER)) return "Astral Superconduct";
+        if (element == ElementType.Grass && tags.contains(AttackTagKind.MOON_BLOOM))
+            return "Lunar Bloom";
+        if (element == ElementType.Electric && tags.contains(AttackTagKind.MOON_SHOCK))
+            return "Lunar Charged";
+        if (element == ElementType.Rock && tags.contains(AttackTagKind.MOON_CRYSTAL))
+            return "Lunar Crystallize";
+        if (element == ElementType.Ice && tags.contains(AttackTagKind.STAR_SUPER))
+            return "Astral Superconduct";
         if ((element == ElementType.Ice || element == ElementType.Wind)
                 && tags.contains(AttackTagKind.STAR_SWIRL)) {
             return "Astral Swirl";
@@ -237,9 +247,9 @@ public final class DPSReactionHelper {
     }
 
     /**
-     * Common for Lunar Bloom: the thing actually carrying {@code MoonOvergrowDamage} is the MoonLight gadget,
-     * while the hit is recorded on
-     * {@code *_Damage_Handler} or {@code *_ExtraAttack}. Backfilled by character prefix, not by hardcoded name.
+     * Common for Lunar Bloom: the thing actually carrying {@code MoonOvergrowDamage} is the
+     * MoonLight gadget, while the hit is recorded on {@code *_Damage_Handler} or {@code
+     * *_ExtraAttack}. Backfilled by character prefix, not by hardcoded name.
      */
     private static void propagateMoonTagsToDamageAliases() {
         var snapshot = Map.copyOf(ABILITY_ATTACK_TAGS);
@@ -260,7 +270,8 @@ public final class DPSReactionHelper {
             // Damage_Handler commonly forwards the lunar reaction damage segment.
             mergeAbilityTags(prefix + "_Damage_Handler", moonOnly);
 
-            // Moonlight charged attacks: the source ability name carries ExtraAttack+MoonLight or MoonExtraAttack.
+            // Moonlight charged attacks: the source ability name carries ExtraAttack+MoonLight or
+            // MoonExtraAttack.
             String lower = name.toLowerCase(Locale.ROOT);
             if (lower.contains("extraattack_moonlight")
                     || lower.contains("moonlight_gadget")
@@ -370,8 +381,10 @@ public final class DPSReactionHelper {
         };
     }
 
-    /** Astral reaction fields: Cryo damage can classify as Astral Superconduct/Swirl. Lunar no longer
-     * reclassifies by element wholesale. */
+    /**
+     * Astral reaction fields: Cryo damage can classify as Astral Superconduct/Swirl. Lunar no
+     * longer reclassifies by element wholesale.
+     */
     private static String fromStarField(GameEntity entity, ElementType element) {
         if (element == null) return null;
         FieldFlags flags = scanTeamFields(entity);
@@ -381,8 +394,10 @@ public final class DPSReactionHelper {
         return null;
     }
 
-    /** While the party has Lunar Bloom active, plain Bloom cores count as Lunar Bloom. Hyperbloom and
-     * Burgeon are unaffected. */
+    /**
+     * While the party has Lunar Bloom active, plain Bloom cores count as Lunar Bloom. Hyperbloom
+     * and Burgeon are unaffected.
+     */
     private static String upgradeBloomIfMoonTeam(String named, GameEntity entity) {
         if (!"Bloom".equals(named)) return named;
         return scanTeamFields(entity).moonBloom ? "Lunar Bloom" : named;
@@ -476,7 +491,8 @@ public final class DPSReactionHelper {
     private static Float findAmplifyRate(AttackResult result) {
         try {
             for (Method method : result.getClass().getMethods()) {
-                if (method.getParameterCount() != 0 || method.getReturnType() != float.class) continue;
+                if (method.getParameterCount() != 0 || method.getReturnType() != float.class)
+                    continue;
                 String name = method.getName();
                 if (!name.startsWith("get") || name.equals("getDamage")) continue;
                 float v = (Float) method.invoke(result);
@@ -495,7 +511,8 @@ public final class DPSReactionHelper {
             int[] buf = new int[methods.length];
             int n = 0;
             for (Method method : methods) {
-                if (method.getParameterCount() != 0 || method.getReturnType() != int.class) continue;
+                if (method.getParameterCount() != 0 || method.getReturnType() != int.class)
+                    continue;
                 String name = method.getName();
                 if (!name.startsWith("get")) continue;
                 if (name.equals("getSerializedSize")
@@ -562,26 +579,32 @@ public final class DPSReactionHelper {
             return "Lunar Crystallize";
         }
 
-        // The escaped literals below are NOT display text and must stay as they are: they are matched
-        // against ability and reaction identifiers coming from the game's own data, which is Chinese on
-        // a CN client. They are written as escapes to keep this source pure ASCII. Translating or deleting
+        // The escaped literals below are NOT display text and must stay as they are: they are
+        // matched
+        // against ability and reaction identifiers coming from the game's own data, which is
+        // Chinese on
+        // a CN client. They are written as escapes to keep this source pure ASCII. Translating or
+        // deleting
         // them would make these branches silently stop matching.
         if (s.contains("vaporize")
                 || s.contains("\u84b8\u53d1")
                 || (s.contains("steam") && s.contains("reaction"))) return "Vaporize";
         if (s.contains("melt") || s.contains("\u878d\u5316")) return "Melt";
-        if (s.contains("overload") || s.contains("explode") || s.contains("\u8d85\u8f7d")) return "Overload";
+        if (s.contains("overload") || s.contains("explode") || s.contains("\u8d85\u8f7d"))
+            return "Overload";
         if (s.contains("superconduct") || s.contains("\u8d85\u5bfc")) return "Superconduct";
         if (s.contains("electrocharged")
                 || s.contains("electro_charged")
                 || (s.contains("stream") && s.contains("reaction"))
                 || s.contains("\u611f\u7535")) return "Electro-Charged";
         if (s.contains("burning") || s.contains("\u71c3\u70e7")) return "Burning";
-        if (s.contains("shatter") || s.contains("frozenbroken") || s.contains("\u788e\u51b0")) return "Shattered";
+        if (s.contains("shatter") || s.contains("frozenbroken") || s.contains("\u788e\u51b0"))
+            return "Shattered";
         if (s.contains("swirl") || s.contains("\u6269\u6563")) return "Swirl";
         if (s.contains("hyperbloom") || s.contains("\u8d85\u7efd")) return "Hyperbloom";
         if (s.contains("burgeon") || s.contains("\u70c8\u7efd")) return "Burgeon";
-        if (s.contains("bloom") || s.contains("overgrow") || s.contains("\u7efd\u653e")) return "Bloom";
+        if (s.contains("bloom") || s.contains("overgrow") || s.contains("\u7efd\u653e"))
+            return "Bloom";
         if (s.contains("aggravate") || s.contains("\u8d85\u6fc0")) return "Aggravate";
         if (s.contains("spread") || s.contains("\u8513\u6fc0")) return "Spread";
         return null;

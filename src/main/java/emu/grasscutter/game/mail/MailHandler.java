@@ -3,12 +3,16 @@ package emu.grasscutter.game.mail;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.player.*;
+import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 import emu.grasscutter.server.event.player.PlayerReceiveMailEvent;
 import emu.grasscutter.server.packet.send.*;
 import java.util.*;
+import org.bson.types.ObjectId;
 
 public class MailHandler extends BasePlayerManager {
     private final List<Mail> mail;
+    private final Map<Mail, Integer> clientMailIds = new IdentityHashMap<>();
+    private int nextClientMailId = 1;
 
     public MailHandler(Player player) {
         super(player);
@@ -32,7 +36,12 @@ public class MailHandler extends BasePlayerManager {
         message.setOwnerUid(this.getPlayer().getUid());
         message.save();
 
-        this.mail.add(message);
+        synchronized (player) {
+            this.mail.add(message);
+            if (player.isOnline()) {
+                player.sendPacket(new PacketMailChangeNotify(player, message));
+            }
+        }
 
         Grasscutter.getLogger()
                 .debug(
@@ -41,132 +50,132 @@ public class MailHandler extends BasePlayerManager {
                                 + ":"
                                 + this.getPlayer().getNickname()
                                 + "]!");
-
-        if (this.getPlayer().isOnline()) {
-            this.getPlayer().sendPacket(new PacketMailChangeNotify(this.getPlayer(), message));
-        } // TODO: setup a way for the mail notification to show up when someone receives mail when they
-        // were offline
     }
 
     public boolean deleteMail(int mailId) {
-        Mail message = getMailById(mailId);
-
-        if (message != null) {
-            this.getMail().remove(mailId);
+        synchronized (player) {
+            Mail message = getMailById(mailId);
+            if (message == null || SystemMailHelper.isProtected(message)) return false;
+            removeEntry(mailId);
             message.expireTime = 0;
             message.save();
-
             return true;
         }
-
-        return false;
     }
 
-	public void deleteMail(List<Integer> internalIndexes) {
-		/*
-		 * Remove duplicates before deleting. Deleting the same index twice
-		 * could otherwise remove a different mail after the list shifts.
-		 */
-		List<Integer> sortedInternalIndexes =
-				new ArrayList<>(
-						new LinkedHashSet<>(internalIndexes));
+    public void deleteMail(List<Integer> internalIndexes) {
+        synchronized (player) {
+            var sorted = new ArrayList<>(new LinkedHashSet<>(internalIndexes));
+            sorted.sort(Comparator.reverseOrder());
+            var deletedClientIds = new ArrayList<Integer>();
+            boolean protectedMail = false;
+            for (int index : sorted) {
+                Mail message = getMailById(index);
+                if (message == null) continue;
+                if (SystemMailHelper.isProtected(message)) {
+                    protectedMail = true;
+                    continue;
+                }
+                int clientId = getClientMailId(message);
+                if (deleteMail(index)) deletedClientIds.add(clientId);
+            }
+            Retcode result =
+                    deletedClientIds.isEmpty() && protectedMail
+                            ? Retcode.RET_FAIL
+                            : Retcode.RET_SUCC;
+            player.getSession().send(new PacketDelMailRsp(player, deletedClientIds, result));
+            if (!deletedClientIds.isEmpty()) {
+                player.getSession()
+                        .send(new PacketMailChangeNotify(player, null, deletedClientIds));
+            }
+        }
+    }
 
-		/*
-		 * Delete from highest index to lowest index so earlier removals do
-		 * not shift the indexes that still need to be processed.
-		 */
-		sortedInternalIndexes.sort(
-				Collections.reverseOrder());
+    private int removeEntry(int index) {
+        Mail message = mail.get(index);
+        int clientId = getClientMailId(message);
+        mail.remove(index);
+        clientMailIds.remove(message);
+        return clientId;
+    }
 
-		List<Integer> deletedClientIds =
-				new ArrayList<>();
+    /** Removes the cached copy after an operator deletes this persisted message. */
+    int removeLoadedMail(ObjectId objectId) {
+        if (objectId == null) return 0;
+        synchronized (player) {
+            for (int i = 0; i < mail.size(); i++) {
+                if (objectId.equals(mail.get(i).getId())) return removeEntry(i);
+            }
+            return 0;
+        }
+    }
 
-		for (int internalIndex : sortedInternalIndexes) {
-			/*
-			 * Save the client-visible ID before removing the mail.
-			 */
-			int clientMailId =
-					this.toClientMailId(internalIndex);
+    public Mail getMailById(int index) {
+        synchronized (player) {
+            if (index < 0 || index >= mail.size()) return null;
+            return mail.get(index);
+        }
+    }
 
-			if (this.deleteMail(internalIndex)) {
-				deletedClientIds.add(clientMailId);
-			}
-		}
+    public int toClientMailId(int internalIndex) {
+        synchronized (player) {
+            return getClientMailId(getMailById(internalIndex));
+        }
+    }
 
-		player.getSession().send(
-				new PacketDelMailRsp(
-						player,
-						deletedClientIds));
+    public int getClientMailId(Mail message) {
+        if (message == null) return 0;
+        synchronized (player) {
+            Integer id = clientMailIds.get(message);
+            if (id != null) return id;
+            assignClientMailIds();
+            return clientMailIds.getOrDefault(message, 0);
+        }
+    }
 
-		player.getSession().send(
-				new PacketMailChangeNotify(
-						player,
-						null,
-						deletedClientIds));
-	}
+    public int toInternalMailIndex(int clientMailId) {
+        if (clientMailId <= 0) return -1;
+        synchronized (player) {
+            assignClientMailIds();
+            for (int i = 0; i < mail.size(); i++) {
+                if (clientMailIds.get(mail.get(i)) == clientMailId) return i;
+            }
+            return -1;
+        }
+    }
 
-	public Mail getMailById(int index) {
-		if (index < 0 || index >= this.mail.size()) {
-			return null;
-		}
-
-		return this.mail.get(index);
-	}
-	
-	/**
-	 * Converts LunaGC's internal zero-based list index into the positive
-	 * mail ID sent to the client.
-	 *
-	 * Internal index 0 -> client ID 1
-	 * Internal index 1 -> client ID 2
-	 */
-	public int toClientMailId(int internalIndex) {
-		if (internalIndex < 0) {
-			return 0;
-		}
-
-		return internalIndex + 1;
-	}
-
-	/**
-	 * Converts a positive client mail ID back into LunaGC's internal
-	 * zero-based list index.
-	 *
-	 * Client ID 1 -> internal index 0
-	 * Client ID 2 -> internal index 1
-	 *
-	 * Returns -1 when the supplied client ID is invalid.
-	 */
-	public int toInternalMailIndex(int clientMailId) {
-		int internalIndex = clientMailId - 1;
-
-		if (internalIndex < 0
-				|| internalIndex >= this.mail.size()) {
-			return -1;
-		}
-
-		return internalIndex;
-	}
+    private void assignClientMailIds() {
+        // A compacted list index can change while a mail operation is already in flight.
+        for (Mail message : mail) {
+            clientMailIds.computeIfAbsent(message, ignored -> nextClientMailId++);
+        }
+    }
 
     public int getMailIndex(Mail message) {
-        return this.mail.indexOf(message);
+        synchronized (player) {
+            return mail.indexOf(message);
+        }
     }
 
     public boolean replaceMailByIndex(int index, Mail message) {
-        if (getMailById(index) != null) {
-            this.mail.set(index, message);
+        synchronized (player) {
+            Mail previous = getMailById(index);
+            if (previous == null) return false;
+            if (previous != message) {
+                int existingId = getClientMailId(previous);
+                mail.set(index, message);
+                clientMailIds.remove(previous);
+                clientMailIds.put(message, existingId);
+            }
             message.save();
             return true;
-        } else {
-            return false;
         }
     }
 
     public void loadFromDatabase() {
-        List<Mail> mailList = DatabaseHelper.getAllMail(this.getPlayer());
-
-        for (Mail mail : mailList) {
-            this.getMail().add(mail);
+        List<Mail> mailList = DatabaseHelper.getAllMail(player);
+        synchronized (player) {
+            mail.addAll(mailList);
         }
     }
 }

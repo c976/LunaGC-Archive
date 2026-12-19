@@ -12,7 +12,8 @@ public final class ServerTaskScheduler {
     /* A map to contain all running tasks. */
     private final ConcurrentHashMap<Integer, ServerTask> tasks = new ConcurrentHashMap<>();
     /* A map to contain all async tasks. */
-    private final ConcurrentHashMap<Integer, AsyncServerTask> asyncTasks = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Integer, AsyncServerTask> asyncTasks =
+            new ConcurrentHashMap<>();
 
     /* The ID assigned to the next runnable. */
     // Tasks are scheduled from packet threads and timers as well as the tick; a plain counter could
@@ -21,8 +22,8 @@ public final class ServerTaskScheduler {
             new java.util.concurrent.atomic.AtomicInteger();
 
     /**
-     * Ran every server tick. Attempts to run all scheduled tasks. This method is synchronous and will
-     * block until all tasks are complete.
+     * Ran every server tick. Attempts to run all scheduled tasks. This method is synchronous and
+     * will block until all tasks are complete.
      */
     public void runTasks() {
         // Skip if there are no tasks.

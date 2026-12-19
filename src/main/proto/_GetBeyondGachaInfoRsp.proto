@@ -1,0 +1,13 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+import "BeyondGachaTypeState.proto";
+import "_BeyondGachaInfo.proto";
+// Pinned 7.2 reference; unresolved field names retained.
+message _GetBeyondGachaInfoRsp {
+  uint32 verify_code = 3;
+  bool is_under_minors_restrict = 6;
+  bool is_under_general_restrict = 11;
+  BeyondGachaTypeState gacha_type_state = 13;
+  int32 retcode = 14;
+  repeated _BeyondGachaInfo _beyond_gacha_info_list = 15;
+}

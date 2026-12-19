@@ -13,15 +13,14 @@ final class PacketSceneAreaWeatherNotifyTest {
 
     private static WeatherData area(int id, int scene, int gadget) {
         return JSON.fromJson(
-                "{\"areaID\":" + id + ",\"sceneID\":" + scene
-                        + ",\"gadgetID\":" + gadget + "}", WeatherData.class);
+                "{\"areaID\":" + id + ",\"sceneID\":" + scene + ",\"gadgetID\":" + gadget + "}",
+                WeatherData.class);
     }
 
     @Test
     void questStormIsSentWithItsRealWeatherGadgetInMondstadt() {
         var data = area(3, 3, 70020003);
-        var proto = PacketSceneAreaWeatherNotify.forScene(
-                3, 3, ClimateType.CLIMATE_SUNNY, data);
+        var proto = PacketSceneAreaWeatherNotify.forScene(3, 3, ClimateType.CLIMATE_SUNNY, data);
         assertEquals(3, proto.getWeatherAreaId());
         assertEquals(70020003, proto.getWeatherGadgetId());
         assertEquals(ClimateType.CLIMATE_SUNNY.getValue(), proto.getClimateType());
@@ -30,29 +29,34 @@ final class PacketSceneAreaWeatherNotifyTest {
     @Test
     void stormGadgetDoesNotLeakIntoTheNextDungeonScene() {
         var data = area(3, 3, 70020003);
-        var proto = PacketSceneAreaWeatherNotify.forScene(
-                1004, 3, ClimateType.CLIMATE_CLOUDY, data);
+        var proto =
+                PacketSceneAreaWeatherNotify.forScene(1004, 3, ClimateType.CLIMATE_CLOUDY, data);
         assertEquals(0, proto.getWeatherAreaId());
         assertEquals(0, proto.getWeatherGadgetId());
         assertEquals(ClimateType.CLIMATE_SUNNY.getValue(), proto.getClimateType());
         // The player's saved selection is not overwritten; scene 3 can reuse it.
-        assertEquals(3, PacketSceneAreaWeatherNotify.forScene(
-                3, 3, ClimateType.CLIMATE_SUNNY, data).getWeatherAreaId());
+        assertEquals(
+                3,
+                PacketSceneAreaWeatherNotify.forScene(3, 3, ClimateType.CLIMATE_SUNNY, data)
+                        .getWeatherAreaId());
     }
 
     @Test
     void weatherAreaIdsAreNotSceneIds() {
         var data = area(2150, 4, 70020001);
-        assertEquals(2150, PacketSceneAreaWeatherNotify.forScene(
-                4, 2150, ClimateType.CLIMATE_SUNNY, data).getWeatherAreaId());
-        assertEquals(0, PacketSceneAreaWeatherNotify.forScene(
-                2150, 2150, ClimateType.CLIMATE_SUNNY, data).getWeatherAreaId());
+        assertEquals(
+                2150,
+                PacketSceneAreaWeatherNotify.forScene(4, 2150, ClimateType.CLIMATE_SUNNY, data)
+                        .getWeatherAreaId());
+        assertEquals(
+                0,
+                PacketSceneAreaWeatherNotify.forScene(2150, 2150, ClimateType.CLIMATE_SUNNY, data)
+                        .getWeatherAreaId());
     }
 
     @Test
     void directClimateChangesWithNoAreaStayAvailable() {
-        var proto = PacketSceneAreaWeatherNotify.forScene(
-                3, 0, ClimateType.CLIMATE_CLOUDY, null);
+        var proto = PacketSceneAreaWeatherNotify.forScene(3, 0, ClimateType.CLIMATE_CLOUDY, null);
         assertEquals(0, proto.getWeatherAreaId());
         assertEquals(0, proto.getWeatherGadgetId());
         assertEquals(ClimateType.CLIMATE_CLOUDY.getValue(), proto.getClimateType());

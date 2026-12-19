@@ -54,9 +54,12 @@ public final class DPSCommand implements CommandHandler {
             if (!onlineTarget(sender, targetPlayer)) return;
             int duration = seconds == null ? DPSMeter.DEFAULT_SECONDS : seconds;
             int count = targetCount == null ? 1 : targetCount;
-            if (duration < DPSMeter.MIN_SECONDS || duration > DPSMeter.MAX_SECONDS
-                    || count < 1 || count > DPSMeter.MAX_TARGETS) {
-                CommandOutput.sendMessage(sender, "seconds must be 1..120 and targetCount must be 1..10.");
+            if (duration < DPSMeter.MIN_SECONDS
+                    || duration > DPSMeter.MAX_SECONDS
+                    || count < 1
+                    || count > DPSMeter.MAX_TARGETS) {
+                CommandOutput.sendMessage(
+                        sender, "seconds must be 1..120 and targetCount must be 1..10.");
                 return;
             }
             DPSMeter.start(targetPlayer, duration, count);
@@ -79,9 +82,11 @@ public final class DPSCommand implements CommandHandler {
             DPSMeter.stop(targetPlayer);
         }
     }
+
     private static boolean onlineTarget(Player sender, Player target) {
         if (target == null || !target.isOnline() || target.getScene() == null) {
-            CommandOutput.sendMessage(sender, "DPS operations require an online player in a scene.");
+            CommandOutput.sendMessage(
+                    sender, "DPS operations require an online player in a scene.");
             return false;
         }
         return true;

@@ -65,7 +65,7 @@ public final class ServerWatchdog {
             Grasscutter.getLogger()
                     .info(
                             "[Watchdog] Timed restart started, every {}h. The process will exit;"
-                                + " something must be configured to start it again.",
+                                    + " something must be configured to start it again.",
                             interval);
         }
 
@@ -89,7 +89,7 @@ public final class ServerWatchdog {
                 Grasscutter.getLogger()
                         .error(
                                 "[Watchdog] Database is unreachable. Holding the game tick until it"
-                                    + " returns.",
+                                        + " returns.",
                                 t);
             } else {
                 // Already known to be down: one line per check, without the stack trace again.

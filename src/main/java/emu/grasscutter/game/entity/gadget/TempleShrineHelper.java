@@ -19,13 +19,13 @@ import emu.grasscutter.scripts.constants.ScriptGadgetState;
  *       KillEntityByConfigId(505001)                           -- remove the gate
  * </pre>
  *
- * <p>So the server only has to do two things: consume one key, and move the gate to
- * {@link ScriptGadgetState#GearStart}. Everything else — unlocking the chest, removing the gate,
+ * <p>So the server only has to do two things: consume one key, and move the gate to {@link
+ * ScriptGadgetState#GearStart}. Everything else — unlocking the chest, removing the gate,
  * persisting the opened state — is already handled by the script and by the existing gadget-state
  * plumbing.
  *
- * <p>The required key is not hard-coded per group. It is derived from the sibling chest's
- * {@code drop_tag}, which the group data already carries.
+ * <p>The required key is not hard-coded per group. It is derived from the sibling chest's {@code
+ * drop_tag}, which the group data already carries.
  */
 public final class TempleShrineHelper {
     private TempleShrineHelper() {}
@@ -36,9 +36,9 @@ public final class TempleShrineHelper {
      * Shrine key item ids.
      *
      * <p>Only {@link #KEY_MONDSTADT} has been verified in game (see the pull request). The other
-     * three are the contiguous ids of the same item family ({@code rank = 410011},
-     * {@code MATERIAL_CONSUME}); they are wired up so the other regions can be tested, but they have
-     * not been pressed against a real gate yet.
+     * three are the contiguous ids of the same item family ({@code rank = 410011}, {@code
+     * MATERIAL_CONSUME}); they are wired up so the other regions can be tested, but they have not
+     * been pressed against a real gate yet.
      */
     private static final int KEY_MONDSTADT = 107006;
 
@@ -81,9 +81,9 @@ public final class TempleShrineHelper {
     /**
      * Handles an interaction with a Shrine gate.
      *
-     * @return {@code true} when the interaction was ours to handle — including the "no key, refused"
-     *     case, because the client is waiting for a response either way. {@code false} lets
-     *     {@code GadgetObject.onInteract} keep its original behaviour.
+     * @return {@code true} when the interaction was ours to handle — including the "no key,
+     *     refused" case, because the client is waiting for a response either way. {@code false}
+     *     lets {@code GadgetObject.onInteract} keep its original behaviour.
      */
     public static boolean onInteract(EntityGadget gate, Player player) {
         if (!isTempleGate(gate)) {

@@ -1,0 +1,7 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+// 7.2 handbook watcher, native LJGAHKFEKEB=1 / GGHDJDAGNHB=2.
+message KPALKCLKHKN {
+  uint32 watcher_id = 1;
+  uint32 cur_progress = 2;
+}

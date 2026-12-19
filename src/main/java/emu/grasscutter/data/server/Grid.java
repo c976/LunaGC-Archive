@@ -37,7 +37,8 @@ public class Grid {
         this.optimize(); // Check to see if the grid is optimized.
 
         int width = Grasscutter.getConfig().server.game.visionOptions[vision_level].gridWidth;
-        int vision_range = Grasscutter.getConfig().server.game.visionOptions[vision_level].visionRange;
+        int vision_range =
+                Grasscutter.getConfig().server.game.visionOptions[vision_level].visionRange;
 
         this.nearbyGroups.clear();
 
@@ -46,7 +47,8 @@ public class Grid {
         if (!Grasscutter.getConfig().server.game.gameOptions.isPreventEntityError) {
             int vision_range_grid = vision_range / width;
             GridPosition pos = new GridPosition(position, width);
-            SceneIndexManager.queryNeighbors(gridOptimized, pos.toDoubleArray(), vision_range_grid + 1)
+            SceneIndexManager.queryNeighbors(
+                            gridOptimized, pos.toDoubleArray(), vision_range_grid + 1)
                     .forEach(e -> nearbyGroups.addAll(e.getValue()));
             return this.nearbyGroups;
         }

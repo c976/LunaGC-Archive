@@ -1,19 +1,19 @@
 package emu.grasscutter.game.ability;
 
+import emu.grasscutter.net.packet.BasePacket;
 import emu.grasscutter.net.proto.AvatarEscoffierSkillCookDataNotify;
 import emu.grasscutter.net.proto.AvatarEscoffierSkillCookRsp;
 import emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam;
-import emu.grasscutter.net.packet.BasePacket;
 
 /**
  * Escoffier's improvised cooking packets, built from the generated 7.1 classes.
  *
- * <p>The path known to work: the client draws the charge bar and sends SkillCookReq, with <strong>no</strong>
- * DataNotify from the server.
- * Getting a DataNotify field wrong puts the client into CannotCreateFood and the charge ring disappears.
+ * <p>The path known to work: the client draws the charge bar and sends SkillCookReq, with
+ * <strong>no</strong> DataNotify from the server. Getting a DataNotify field wrong puts the client
+ * into CannotCreateFood and the charge ring disappears.
  *
- * <p>The unlock/allow-cooking notify sends only remain@1 and max@2, never a refresh field; remain is 0 at
- * the cap.
+ * <p>The unlock/allow-cooking notify sends only remain@1 and max@2, never a refresh field; remain
+ * is 0 at the cap.
  */
 final class EscoffierSkillCookProto {
     private EscoffierSkillCookProto() {}
@@ -29,7 +29,8 @@ final class EscoffierSkillCookProto {
     /** Failed dish response. */
     static BasePacket buildCookRspError(int retcode) {
         var rsp =
-                AvatarEscoffierSkillCookRsp._AvatarEscoffierSkillCookRsp.newBuilder().setRetcode(retcode);
+                AvatarEscoffierSkillCookRsp._AvatarEscoffierSkillCookRsp.newBuilder()
+                        .setRetcode(retcode);
         return simplePacket(EscoffierSkillCookOpcodes.COOK_RSP, rsp.build().toByteArray());
     }
 
@@ -41,7 +42,8 @@ final class EscoffierSkillCookProto {
         var notify =
                 AvatarEscoffierSkillCookDataNotify._AvatarEscoffierSkillCookDataNotify.newBuilder()
                         .setFinishedWeeklyCookNum(Math.max(0, Math.min(usedCount, maxWeekly)));
-        return simplePacket(EscoffierSkillCookOpcodes.COOK_DATA_NOTIFY, notify.build().toByteArray());
+        return simplePacket(
+                EscoffierSkillCookOpcodes.COOK_DATA_NOTIFY, notify.build().toByteArray());
     }
 
     private static BasePacket simplePacket(int opcode, byte[] data) {
@@ -49,7 +51,4 @@ final class EscoffierSkillCookProto {
         packet.setData(data);
         return packet;
     }
-
-
-
 }

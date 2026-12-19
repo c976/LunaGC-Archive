@@ -13,7 +13,8 @@ public class PacketHomeAvatarTalkRsp extends BasePacket {
         this.setData(
                 HomeAvatarTalkRspOuterClass.HomeAvatarTalkRsp.newBuilder()
                         .setAvatarTalkInfo(
-                                HomeAvatarTalkFinishInfoOuterClass.HomeAvatarTalkFinishInfo.newBuilder()
+                                HomeAvatarTalkFinishInfoOuterClass.HomeAvatarTalkFinishInfo
+                                        .newBuilder()
                                         .setAvatarId(avatarId)
                                         .addAllFinishTalkIdList(talkIdSet)
                                         .build()));

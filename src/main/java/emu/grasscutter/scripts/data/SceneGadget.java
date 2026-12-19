@@ -10,13 +10,21 @@ public class SceneGadget extends SceneObject {
     public int drop_id;
     public int drop_count;
     public String drop_tag;
+
     /** Source region for imported objects that have no native area_id. */
     public String rewardRegion;
+
     /** Source-backed chest identity; separate from its reward grade. */
     public String chestType;
+
     /** Source-backed grade, when the imported marker actually identifies one. */
     public String chestGrade;
+
     public boolean showcutscene;
+
+    /** Identifies the source Lua reward marker for CreateBlossomChestByGroupId. */
+    public boolean is_blossom_chest;
+
     boolean persistence;
     public int state;
 
@@ -28,6 +36,7 @@ public class SceneGadget extends SceneObject {
     public int owner;
     public SceneBossChest boss_chest;
     public int interact_id;
+
     /**
      * Note: this field indicates whether the gadget should disappear permanently. For example, if
      * isOneOff=true, like most chests, it will disappear permanently after interacted. If

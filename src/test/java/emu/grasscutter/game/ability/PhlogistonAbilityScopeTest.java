@@ -21,7 +21,9 @@ final class PhlogistonAbilityScopeTest {
     @Test
     void onlyNatlanAttachesThePhlogistonGaugeAbility() {
         int hash = Utils.abilityHash("DynamicAbility_Phlogiston");
-        assertEquals(1, Arrays.stream(GameConstants.DEFAULT_ABILITY_HASHES).filter(h -> h == hash).count());
+        assertEquals(
+                1,
+                Arrays.stream(GameConstants.DEFAULT_ABILITY_HASHES).filter(h -> h == hash).count());
         assertTrue(GameConstants.shouldAttachDefaultAvatarAbility(hash, true));
         assertFalse(GameConstants.shouldAttachDefaultAvatarAbility(hash, false));
         assertEquals(1, Arrays.stream(defaultAbilities(true)).filter(h -> h == hash).count());
@@ -31,8 +33,10 @@ final class PhlogistonAbilityScopeTest {
     @Test
     void outsideNatlanOnlyPhlogistonIsRemovedAndOtherAbilitiesKeepTheirOrder() {
         int hash = Utils.abilityHash("DynamicAbility_Phlogiston");
-        int[] expected = Arrays.stream(GameConstants.DEFAULT_ABILITY_HASHES)
-                .filter(id -> id != hash).toArray();
+        int[] expected =
+                Arrays.stream(GameConstants.DEFAULT_ABILITY_HASHES)
+                        .filter(id -> id != hash)
+                        .toArray();
         assertArrayEquals(GameConstants.DEFAULT_ABILITY_HASHES, defaultAbilities(true));
         assertArrayEquals(expected, defaultAbilities(false));
     }

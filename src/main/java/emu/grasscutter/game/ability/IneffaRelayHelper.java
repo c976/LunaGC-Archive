@@ -13,8 +13,8 @@ import java.util.Set;
 /**
  * Ineffa's Volti-tower (Relay) is client-owned via {@code EvtCreateGadgetNotify}.
  *
- * <p>A server {@link EntityGadget} copy is an empty shell the caster can see. Those shells stack with
- * the real client summon (and with each other when replace misses), which matches the reported
+ * <p>A server {@link EntityGadget} copy is an empty shell the caster can see. Those shells stack
+ * with the real client summon (and with each other when replace misses), which matches the reported
  * multi-summon / leftover-hat bugs. Duration cleanup also never runs server {@code onRemoved}, so
  * shells outlive the 20s field time.
  */

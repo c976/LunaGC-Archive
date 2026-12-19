@@ -17,18 +17,27 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** A single DPS test. Occupies the scene challenge slot, ends on the timer or on killing the target, and
- * settles once either way. */
+/**
+ * A single DPS test. Occupies the scene challenge slot, ends on the timer or on killing the target,
+ * and settles once either way.
+ */
 public class DPSChallenge extends WorldChallenge {
 
-    /** Pseudo group owning the target monster. Backed by no lua script; used only for the challenge kill
-     * check and for clearing the field at the end. */
+    /**
+     * Pseudo group owning the target monster. Backed by no lua script; used only for the challenge
+     * kill check and for clearing the field at the end.
+     */
     public static final int GROUP_ID = 50505051;
 
-    /** Config id of the target monster; must match the SceneMonster registered in {@link #buildGroup}. */
+    /**
+     * Config id of the target monster; must match the SceneMonster registered in {@link
+     * #buildGroup}.
+     */
     public static final int CONFIG_ID = 1;
 
-    /** Generic hilichurl AI which, combined with sending no weapon, keeps the target standing still. */
+    /**
+     * Generic hilichurl AI which, combined with sending no weapon, keeps the target standing still.
+     */
     public static final int AI_CONFIG_ID = 12001001;
 
     private static final int CHALLENGE_ID = 180;
@@ -39,8 +48,10 @@ public class DPSChallenge extends WorldChallenge {
     private final ScheduledExecutorService ticker;
     private final AtomicBoolean settled = new AtomicBoolean();
 
-    /** Wall-clock start time. The open world often locks game time so scene seconds stop advancing, which
-     * makes sceneTime unusable for settling. */
+    /**
+     * Wall-clock start time. The open world often locks game time so scene seconds stop advancing,
+     * which makes sceneTime unusable for settling.
+     */
     private final long startedAtMs = System.currentTimeMillis();
 
     private final int configuredSeconds;
@@ -67,16 +78,17 @@ public class DPSChallenge extends WorldChallenge {
         this.targets = targets;
         this.configuredSeconds = timeLimit;
         this.ticker =
-                Executors.newSingleThreadScheduledExecutor(
-                        runnable -> {
-                            var thread = new Thread(runnable, "DPSMeter-" + targetPlayer.getUid());
-                            thread.setDaemon(true);
-                            return thread;
-                        });
+                Executors.newSingleThreadScheduledExecutor(runnable -> {
+                    var thread = new Thread(runnable, "DPSMeter-" + targetPlayer.getUid());
+                    thread.setDaemon(true);
+                    return thread;
+                });
     }
 
-    /** Builds the pseudo group holding the target monster. {@code WorldChallenge#finish} uses it to clear
-     * the field. */
+    /**
+     * Builds the pseudo group holding the target monster. {@code WorldChallenge#finish} uses it to
+     * clear the field.
+     */
     public static SceneGroup buildGroup() {
         var monster = new SceneMonster();
         monster.config_id = CONFIG_ID;
@@ -98,10 +110,9 @@ public class DPSChallenge extends WorldChallenge {
     }
 
     /**
-     * No longer pushes ChallengeDataNotify every second: it made the timer flash "-1s" repeatedly and jump
-     * from 17 back to 21.
-     * The client counts down from the duration in BeginNotify's paramList; the wall clock does the actual
-     * settling.
+     * No longer pushes ChallengeDataNotify every second: it made the timer flash "-1s" repeatedly
+     * and jump from 17 back to 21. The client counts down from the duration in BeginNotify's
+     * paramList; the wall clock does the actual settling.
      */
     public void refreshClientTimer() {
         // intentionally empty - see DPSTimeTrigger / tick()
@@ -147,7 +158,8 @@ public class DPSChallenge extends WorldChallenge {
             DPSMeter.reply(
                     this.targetPlayer,
                     String.format(
-                            "Current DPS - %.0f (%d seconds left)", total - this.reportedDamage, remain));
+                            "Current DPS - %.0f (%d seconds left)",
+                            total - this.reportedDamage, remain));
             this.reportedDamage = total;
         } catch (Throwable throwable) {
             Grasscutter.getLogger().warn("The DPS test timer task threw.", throwable);
@@ -163,10 +175,11 @@ public class DPSChallenge extends WorldChallenge {
     }
 
     /**
-     * Settles: stops the timer, clears the targets and releases the scene challenge slot. Runs once only.
+     * Settles: stops the timer, clears the targets and releases the scene challenge slot. Runs once
+     * only.
      *
-     * @param report whether to push the result. Suppressed when interrupted, e.g. the player disconnected
-     *     or the challenge failed.
+     * @param report whether to push the result. Suppressed when interrupted, e.g. the player
+     *     disconnected or the challenge failed.
      */
     private void settle(boolean report) {
         if (!this.settled.compareAndSet(false, true)) return;
@@ -202,7 +215,8 @@ public class DPSChallenge extends WorldChallenge {
 
         if (!report) return;
         DPSMeter.reply(
-                this.targetPlayer, summary(seconds, total, maxHit, hitCount, byElement, byReaction));
+                this.targetPlayer,
+                summary(seconds, total, maxHit, hitCount, byElement, byReaction));
     }
 
     private static String summary(
@@ -223,31 +237,25 @@ public class DPSChallenge extends WorldChallenge {
             message.append("\nElemental damage:");
             byElement.entrySet().stream()
                     .sorted((a, b) -> Float.compare(b.getValue(), a.getValue()))
-                    .forEach(
-                            entry ->
-                                    message.append(
-                                            String.format(
-                                                    "\n  %s %.0f (%.1f%%)",
-                                                    elementName(entry.getKey()),
-                                                    entry.getValue(),
-                                                    total <= 0
-                                                            ? 0f
-                                                            : entry.getValue() * 100f / total)));
+                    .forEach(entry ->
+                            message.append(
+                                    String.format(
+                                            "\n  %s %.0f (%.1f%%)",
+                                            elementName(entry.getKey()),
+                                            entry.getValue(),
+                                            total <= 0 ? 0f : entry.getValue() * 100f / total)));
         }
         if (!byReaction.isEmpty()) {
             message.append("\nReaction damage:");
             byReaction.entrySet().stream()
                     .sorted((a, b) -> Float.compare(b.getValue(), a.getValue()))
-                    .forEach(
-                            entry ->
-                                    message.append(
-                                            String.format(
-                                                    "\n  %s %.0f (%.1f%%)",
-                                                    entry.getKey(),
-                                                    entry.getValue(),
-                                                    total <= 0
-                                                            ? 0f
-                                                            : entry.getValue() * 100f / total)));
+                    .forEach(entry ->
+                            message.append(
+                                    String.format(
+                                            "\n  %s %.0f (%.1f%%)",
+                                            entry.getKey(),
+                                            entry.getValue(),
+                                            total <= 0 ? 0f : entry.getValue() * 100f / total)));
         }
         return message.toString();
     }

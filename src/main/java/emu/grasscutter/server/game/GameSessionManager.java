@@ -21,74 +21,73 @@ public class GameSessionManager {
 
     private static final KcpListener listener =
             new KcpListener() {
-            @Override
-            public void onConnected(Ukcp ukcp) {
-                int times = 0;
-                GameServer server = Grasscutter.getGameServer();
-                while (server == null) {
-                    try {
-                        Thread.sleep(1000);
-                    } catch (InterruptedException e) {
-                        e.printStackTrace();
+                @Override
+                public void onConnected(Ukcp ukcp) {
+                    int times = 0;
+                    GameServer server = Grasscutter.getGameServer();
+                    while (server == null) {
+                        try {
+                            Thread.sleep(1000);
+                        } catch (InterruptedException e) {
+                            e.printStackTrace();
+                            ukcp.close();
+                            return;
+                        }
+                        if (times++ > 5) {
+                            Grasscutter.getLogger().error("Service is not available!");
+                            ukcp.close();
+                            return;
+                        }
+                        server = Grasscutter.getGameServer();
+                    }
+
+                    if (closed) {
                         ukcp.close();
                         return;
                     }
-                    if (times++ > 5) {
-                        Grasscutter.getLogger().error("Service is not available!");
-                        ukcp.close();
-                        return;
-                    }
-                    server = Grasscutter.getGameServer();
+                    GameSession conversation = new GameSession(server);
+
+                    sessions.put(ukcp, conversation);
+
+                    conversation.onConnected(
+                            new KcpTunnel() {
+                                @Override
+                                public InetSocketAddress getAddress() {
+                                    return ukcp.user().getRemoteAddress();
+                                }
+
+                                @Override
+                                public void writeData(byte[] bytes) {
+                                    ByteBuf buf = Unpooled.wrappedBuffer(bytes);
+                                    ukcp.write(buf);
+                                    buf.release();
+                                }
+
+                                @Override
+                                public void close() {
+                                    ukcp.close();
+                                }
+
+                                @Override
+                                public int getSrtt() {
+                                    return ukcp.srtt();
+                                }
+                            });
                 }
-
-                if (closed) {
-                    ukcp.close();
-                    return;
-                }
-                GameSession conversation = new GameSession(server);
-
-                sessions.put(ukcp, conversation);
-
-                conversation.onConnected(
-                        new KcpTunnel() {
-                            @Override
-                            public InetSocketAddress getAddress() {
-                                return ukcp.user().getRemoteAddress();
-                            }
-
-                            @Override
-                            public void writeData(byte[] bytes) {
-                                ByteBuf buf = Unpooled.wrappedBuffer(bytes);
-                                ukcp.write(buf);
-                                buf.release();
-                            }
-
-                            @Override
-                            public void close() {
-                                ukcp.close();
-                            }
-
-                            @Override
-                            public int getSrtt() {
-                                return ukcp.srtt();
-                            }
-                        });
-            }
 
                 @Override
                 public void handleReceive(ByteBuf buf, Ukcp kcp) {
                     var byteData = Utils.byteBufToArray(buf);
-                    logicThread.execute(
-                            () -> {
-                                try {
-                                    var conversation = sessions.get(kcp);
-                                    if (conversation != null) {
-                                        conversation.handleReceive(byteData);
-                                    }
-                                } catch (Exception e) {
-                                    e.printStackTrace();
-                                }
-                            });
+                    logicThread.execute(() -> {
+                        try {
+                            var conversation = sessions.get(kcp);
+                            if (conversation != null) {
+                                conversation.handleReceive(byteData);
+                            }
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                    });
                 }
 
                 @Override

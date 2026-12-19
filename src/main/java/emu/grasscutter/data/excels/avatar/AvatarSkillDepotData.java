@@ -26,7 +26,8 @@ public class AvatarSkillDepotData extends GameResource {
     private List<String> extraAbilities;
     private List<Integer> talents;
 
-    // The obfuscated key for these two rotates every version, and the shipped resources are a mix of
+    // The obfuscated key for these two rotates every version, and the shipped resources are a mix
+    // of
     // dumps (most rows are 6.6-era, the newest avatars come from a later one), so accept every key
     // we have seen rather than a single name.
     @SerializedName(
@@ -73,22 +74,27 @@ public class AvatarSkillDepotData extends GameResource {
                 this.setAbilities(
                         new AbilityEmbryoEntry(
                                 getSkillDepotAbilityGroup(),
-                                config.abilities.stream().map(Object::toString).toArray(String[]::new)));
+                                config.abilities.stream()
+                                        .map(Object::toString)
+                                        .toArray(String[]::new)));
             }
         }
 
-        // A resource set whose obfuscated key we do not know leaves these null; callers iterate them
+        // A resource set whose obfuscated key we do not know leaves these null; callers iterate
+        // them
         // unconditionally, so normalise here instead of NPEing on the first avatar handed out.
         if (this.inherentProudSkillOpens == null) {
             this.inherentProudSkillOpens = List.of();
         }
 
-        this.questProudSkillGroupIds = (this.specialProudSkillOpens == null) ? IntLists.EMPTY_LIST :
-            new IntArrayList(
-                this.specialProudSkillOpens.stream()
-                    .mapToInt(SpecialProudSkillOpens::getProudSkillGroupId)
-                    .filter(id -> id > 0)
-                    .toArray());
+        this.questProudSkillGroupIds =
+                (this.specialProudSkillOpens == null)
+                        ? IntLists.EMPTY_LIST
+                        : new IntArrayList(
+                                this.specialProudSkillOpens.stream()
+                                        .mapToInt(SpecialProudSkillOpens::getProudSkillGroupId)
+                                        .filter(id -> id > 0)
+                                        .toArray());
 
         // Get constellation item from GameData
         Optional.ofNullable(this.talents)
@@ -100,10 +106,13 @@ public class AvatarSkillDepotData extends GameResource {
 
     public IntStream getSkillsAndEnergySkill() {
         // The attack mode skill (20000 "Main_AimActive" in the TPS traveler's depot 50001, whose
-        // other skills are all 0) is what the client builds its aim and fire input on, so it belongs
+        // other skills are all 0) is what the client builds its aim and fire input on, so it
+        // belongs
         // in the skill maps like any other skill.
         return IntStream.concat(
-                        IntStream.concat(this.skills.stream().mapToInt(i -> i), IntStream.of(this.energySkill)),
+                        IntStream.concat(
+                                this.skills.stream().mapToInt(i -> i),
+                                IntStream.of(this.energySkill)),
                         IntStream.of(this.attackModeSkill))
                 .filter(skillId -> skillId > 0);
     }

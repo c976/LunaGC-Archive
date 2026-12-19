@@ -10,6 +10,9 @@ public class HandlerHomeResourceTakeFetterExpReq extends PacketHandler {
     @Override
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
 
-        session.send(new PacketHomeResourceTakeFetterExpRsp(session.getPlayer()));
+        var player = session.getPlayer();
+        var home = player.getHome();
+        var retcode = home.takeHomeFetter(player);
+        session.send(new PacketHomeResourceTakeFetterExpRsp(home, retcode));
     }
 }

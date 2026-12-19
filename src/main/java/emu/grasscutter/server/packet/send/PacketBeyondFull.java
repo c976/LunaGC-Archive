@@ -9,13 +9,11 @@ import java.io.ByteArrayOutputStream;
 import java.util.List;
 
 /**
- * 用真数据向指定 CmdId 发资料。
- * 7.0 号：20816 { rep@11 + rep@6 + retcode@10 } / 21088 { rep槽@6 + 头像@15 + @7 + bool@9 }
- * 7.1 候选：5247 / 7475
+ * 用真数据向指定 CmdId 发资料。 7.0 号：20816 { rep@11 + rep@6 + retcode@10 } / 21088 { rep槽@6 + 头像@15 + @7 +
+ * bool@9 } 7.1 候选：5247 / 7475
  */
 public class PacketBeyondFull extends BasePacket {
     public static final int[] FRAME_IDS = {100000, 100011, 100012, 100013, 100014};
-
 
     /** 7.0 真实数据源：玩家角色 id 列表 */
     public static java.util.List<Integer> avatarIds(Player player) {
@@ -39,14 +37,21 @@ public class PacketBeyondFull extends BasePacket {
             BeyondProfilePictureWire.varintField(out, 11, id);
         }
     }
+
     public static int fieldOf(int opcode) {
         switch (opcode) {
-            case 584: return 2;
-            case 4721: return 4;
-            case 3347: return 7;
-            case 7302: return 6;
-            case 25001: return 9;
-            default: return -1;
+            case 584:
+                return 2;
+            case 4721:
+                return 4;
+            case 3347:
+                return 7;
+            case 7302:
+                return 6;
+            case 25001:
+                return 9;
+            default:
+                return -1;
         }
     }
 
@@ -64,7 +69,7 @@ public class PacketBeyondFull extends BasePacket {
                 }
                 BeyondProfilePictureWire.varintField(out, 7, 0);
                 data = out.toByteArray();
-            } else             if (opcode == 20816 || opcode == 27037 + 1 || opcode == 27038) {
+            } else if (opcode == 20816 || opcode == 27037 + 1 || opcode == 27038) {
                 ByteArrayOutputStream out = new ByteArrayOutputStream(4096);
                 BeyondProfilePictureWire.varintField(out, 5, 0);
                 for (Integer aid : avatarIds(player)) {
@@ -78,16 +83,22 @@ public class PacketBeyondFull extends BasePacket {
                 ByteArrayOutputStream out = new ByteArrayOutputStream(16384);
                 List<BeyondProfilePictureTable.Entry> list = BeyondProfilePictureTable.all();
                 for (BeyondProfilePictureTable.Entry e : list) {
-                    BeyondProfilePictureWire.bytesField(out, 6,
+                    BeyondProfilePictureWire.bytesField(
+                            out,
+                            6,
                             BeyondProfilePictureWire.cnmppapjddi(e.id, e.iconPath, e.unlockParam));
                 }
-                BeyondProfilePictureTable.Entry cur = BeyondProfilePictureTable.find(player.getHeadImage());
+                BeyondProfilePictureTable.Entry cur =
+                        BeyondProfilePictureTable.find(player.getHeadImage());
                 if (cur == null && !list.isEmpty()) {
                     cur = list.get(0);
                 }
                 if (cur != null) {
-                    BeyondProfilePictureWire.bytesField(out, 15,
-                            BeyondProfilePictureWire.ofnjdnhlgji(cur.id, cur.iconPath, cur.unlockParam));
+                    BeyondProfilePictureWire.bytesField(
+                            out,
+                            15,
+                            BeyondProfilePictureWire.ofnjdnhlgji(
+                                    cur.id, cur.iconPath, cur.unlockParam));
                     BeyondProfilePictureWire.varintField(out, 7, cur.id);
                 }
                 BeyondProfilePictureWire.varintField(out, 9, 1);

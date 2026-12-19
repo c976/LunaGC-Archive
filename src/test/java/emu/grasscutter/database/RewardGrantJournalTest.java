@@ -84,10 +84,11 @@ final class RewardGrantJournalTest {
         assertThrows(IllegalArgumentException.class, () -> new Key(Source.MAIL, 10, "../../x"));
         assertThrows(IllegalArgumentException.class, () -> new Reward(202, -5, 1));
         assertThrows(IllegalArgumentException.class, () -> new Reward(202, 1, -1));
-        assertThrows(IllegalArgumentException.class, () ->
-                new Receipt(CLAIM, Stage.PREPARED, null));
-        assertThrows(IllegalArgumentException.class, () ->
-                new Receipt(CLAIM, Stage.PREPARED, new ArrayList<>()));
+        assertThrows(
+                IllegalArgumentException.class, () -> new Receipt(CLAIM, Stage.PREPARED, null));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new Receipt(CLAIM, Stage.PREPARED, new ArrayList<>()));
     }
 
     @Test
@@ -111,6 +112,7 @@ final class RewardGrantJournalTest {
         assertEquals(REWARDS, journal.unresolved().getFirst().rewards());
         assertEquals("mail:10001:deadbeef01", CLAIM.storageId());
     }
+
     @Test
     void preservesPaymentSnapshotThroughAllStages() {
         var journal = new RewardGrantJournal(new FakeStore());
@@ -157,14 +159,25 @@ final class RewardGrantJournalTest {
     @Test
     void failedDatabaseConfirmationLeavesUnresolvedIntentAndBlocksReuse() {
         var stored = new FakeStore();
-        var journal = new RewardGrantJournal(new RewardGrantJournal.Store() {
-            public boolean insert(Receipt receipt) { return stored.insert(receipt); }
-            public boolean transition(Key key, Stage from, Stage to) {
-                throw new IllegalStateException("database unavailable");
-            }
-            public List<Receipt> unresolved() { return stored.unresolved(); }
-            public boolean completed(Key key) { return stored.completed(key); }
-        });
+        var journal =
+                new RewardGrantJournal(
+                        new RewardGrantJournal.Store() {
+                            public boolean insert(Receipt receipt) {
+                                return stored.insert(receipt);
+                            }
+
+                            public boolean transition(Key key, Stage from, Stage to) {
+                                throw new IllegalStateException("database unavailable");
+                            }
+
+                            public List<Receipt> unresolved() {
+                                return stored.unresolved();
+                            }
+
+                            public boolean completed(Key key) {
+                                return stored.completed(key);
+                            }
+                        });
         assertTrue(journal.prepare(CLAIM, REWARDS));
         assertThrows(IllegalStateException.class, () -> journal.confirm(CLAIM));
         assertEquals(Stage.PREPARED, journal.unresolved().getFirst().stage());
@@ -174,20 +187,31 @@ final class RewardGrantJournalTest {
     @Test
     void failedDatabaseCompletionRetainsConfirmedReceiptWithoutReplayingGrant() {
         var stored = new FakeStore();
-        var journal = new RewardGrantJournal(new RewardGrantJournal.Store() {
-            public boolean insert(Receipt receipt) { return stored.insert(receipt); }
-            public boolean transition(Key key, Stage from, Stage to) {
-                if (to == Stage.COMPLETED) throw new IllegalStateException("database unavailable");
-                return stored.transition(key, from, to);
-            }
-            public List<Receipt> unresolved() { return stored.unresolved(); }
-            public boolean completed(Key key) { return stored.completed(key); }
-        });
+        var journal =
+                new RewardGrantJournal(
+                        new RewardGrantJournal.Store() {
+                            public boolean insert(Receipt receipt) {
+                                return stored.insert(receipt);
+                            }
+
+                            public boolean transition(Key key, Stage from, Stage to) {
+                                if (to == Stage.COMPLETED)
+                                    throw new IllegalStateException("database unavailable");
+                                return stored.transition(key, from, to);
+                            }
+
+                            public List<Receipt> unresolved() {
+                                return stored.unresolved();
+                            }
+
+                            public boolean completed(Key key) {
+                                return stored.completed(key);
+                            }
+                        });
         assertTrue(journal.prepare(CLAIM, REWARDS));
         journal.confirm(CLAIM);
         assertThrows(IllegalStateException.class, () -> journal.complete(CLAIM));
         assertEquals(Stage.CONFIRMED, journal.unresolved().getFirst().stage());
         assertFalse(journal.prepare(CLAIM, REWARDS));
     }
-
 }

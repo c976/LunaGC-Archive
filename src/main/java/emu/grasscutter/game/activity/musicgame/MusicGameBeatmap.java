@@ -11,6 +11,8 @@ import lombok.experimental.FieldDefaults;
 @Data
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Builder(builderMethodName = "of")
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
+@AllArgsConstructor(access = AccessLevel.PACKAGE)
 public class MusicGameBeatmap {
 
     @Id long musicShareId;
@@ -67,13 +69,18 @@ public class MusicGameBeatmap {
     @Data
     @FieldDefaults(level = AccessLevel.PRIVATE)
     @Builder(builderMethodName = "of")
+    @NoArgsConstructor(access = AccessLevel.PRIVATE)
+    @AllArgsConstructor(access = AccessLevel.PACKAGE)
     @Entity
     public static class BeatmapNote {
         int startTime;
         int endTime;
 
         public static BeatmapNote parse(UgcMusicNoteOuterClass.UgcMusicNote note) {
-            return BeatmapNote.of().startTime(note.getStartTime()).endTime(note.getEndTime()).build();
+            return BeatmapNote.of()
+                    .startTime(note.getStartTime())
+                    .endTime(note.getEndTime())
+                    .build();
         }
 
         public UgcMusicNoteOuterClass.UgcMusicNote toProto() {

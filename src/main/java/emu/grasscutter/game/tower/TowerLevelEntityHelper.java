@@ -61,13 +61,15 @@ public final class TowerLevelEntityHelper {
         return configs;
     }
 
-    public static void collectAvatarAbilityHashes(Collection<String> configNames, Collection<Integer> out) {
+    public static void collectAvatarAbilityHashes(
+            Collection<String> configNames, Collection<Integer> out) {
         for (ConfigLevelEntity config : resolveConfigs(configNames)) {
             appendAbilityHashes(config.getAvatarAbilities(), out);
         }
     }
 
-    public static void collectTeamAbilityNames(Collection<String> configNames, Collection<String> out) {
+    public static void collectTeamAbilityNames(
+            Collection<String> configNames, Collection<String> out) {
         for (ConfigLevelEntity config : resolveConfigs(configNames)) {
             if (config.getTeamAbilities() == null) continue;
             for (ConfigAbilityData ability : config.getTeamAbilities()) {
@@ -81,7 +83,8 @@ public final class TowerLevelEntityHelper {
         }
     }
 
-    public static void collectMonsterAbilityNames(Collection<String> configNames, Collection<String> out) {
+    public static void collectMonsterAbilityNames(
+            Collection<String> configNames, Collection<String> out) {
         for (ConfigLevelEntity config : resolveConfigs(configNames)) {
             if (config.getMonsterAbilities() == null) continue;
             for (ConfigAbilityData ability : config.getMonsterAbilities()) {
@@ -99,7 +102,9 @@ public final class TowerLevelEntityHelper {
             List<ConfigAbilityData> abilities, Collection<Integer> out) {
         if (abilities == null) return;
         for (ConfigAbilityData ability : abilities) {
-            if (ability == null || ability.getAbilityName() == null || ability.getAbilityName().isEmpty()) {
+            if (ability == null
+                    || ability.getAbilityName() == null
+                    || ability.getAbilityName().isEmpty()) {
                 continue;
             }
             int hash = Utils.abilityHash(ability.getAbilityName());
@@ -109,7 +114,9 @@ public final class TowerLevelEntityHelper {
         }
     }
 
-    /** Re-send avatar + team ability blocks so the client attaches moon / floor LevelEntity buffs. */
+    /**
+     * Re-send avatar + team ability blocks so the client attaches moon / floor LevelEntity buffs.
+     */
     public static void notifyClient(Player player) {
         if (player == null || player.getTeamManager() == null) return;
         try {

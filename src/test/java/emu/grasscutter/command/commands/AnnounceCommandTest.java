@@ -10,10 +10,13 @@ public final class AnnounceCommandTest {
     @Test
     void parsesAllRoutes() {
         var command = new AnnounceCommand();
-        assertDoesNotThrow(() -> command.createCommandLine(null, null).parseArgs("send", "Hello", "world"));
-        assertThrows(CommandLine.ParameterException.class,
+        assertDoesNotThrow(
+                () -> command.createCommandLine(null, null).parseArgs("send", "Hello", "world"));
+        assertThrows(
+                CommandLine.ParameterException.class,
                 () -> command.createCommandLine(null, null).parseArgs("Hello", "world"));
-        assertThrows(CommandLine.ParameterException.class,
+        assertThrows(
+                CommandLine.ParameterException.class,
                 () -> command.createCommandLine(null, null).parseArgs("send"));
         var cli = command.createCommandLine(null, null);
         assertTrue(cli.getSubcommands().containsKey("send"));
@@ -25,9 +28,15 @@ public final class AnnounceCommandTest {
         assertDoesNotThrow(() -> command.createCommandLine(null, null).parseArgs("refresh"));
         assertDoesNotThrow(() -> command.createCommandLine(null, null).parseArgs("revoke", "42"));
         assertDoesNotThrow(() -> command.createCommandLine(null, null).parseArgs());
-        assertThrows(CommandLine.ParameterException.class, () -> command.createCommandLine(null, null).parseArgs("template"));
-        assertThrows(CommandLine.ParameterException.class, () -> command.createCommandLine(null, null).parseArgs("tpl"));
-        assertThrows(CommandLine.ParameterException.class, () -> command.createCommandLine(null, null).parseArgs("revoke", "not-an-id"));
+        assertThrows(
+                CommandLine.ParameterException.class,
+                () -> command.createCommandLine(null, null).parseArgs("template"));
+        assertThrows(
+                CommandLine.ParameterException.class,
+                () -> command.createCommandLine(null, null).parseArgs("tpl"));
+        assertThrows(
+                CommandLine.ParameterException.class,
+                () -> command.createCommandLine(null, null).parseArgs("revoke", "not-an-id"));
     }
 
     @Test

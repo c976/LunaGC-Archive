@@ -7,9 +7,8 @@ import emu.grasscutter.server.game.GameSession;
 import emu.grasscutter.server.packet.send.PacketTakeMaterialDeleteReturnRsp;
 
 /**
- * TakeMaterialDeleteReturnReq.
- * Client sends this on login / bag open and waits for Rsp; leaving it unhandled
- * can soft-lock inventory (X/Esc ineffective).
+ * TakeMaterialDeleteReturnReq. Client sends this on login / bag open and waits for Rsp; leaving it
+ * unhandled can soft-lock inventory (X/Esc ineffective).
  */
 @Opcodes(PacketOpcodes.TakeMaterialDeleteReturnReq)
 public class HandlerTakeMaterialDeleteReturnReq extends PacketHandler {

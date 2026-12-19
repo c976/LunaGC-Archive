@@ -5,7 +5,6 @@ import emu.grasscutter.data.excels.quest.QuestData;
 import emu.grasscutter.game.quest.GameQuest;
 import emu.grasscutter.game.quest.QuestValueExec;
 import emu.grasscutter.game.quest.enums.QuestExec;
-import emu.grasscutter.game.quest.enums.QuestState;
 import emu.grasscutter.game.quest.handlers.QuestExecHandler;
 import emu.grasscutter.scripts.data.SceneGroup;
 import java.util.Arrays;
@@ -17,9 +16,11 @@ public class ExecRefreshGroupSuite extends QuestExecHandler {
     @Override
     public boolean execute(GameQuest quest, QuestData.QuestExecParam condition, String... params) {
         if (params == null || params.length < 2) {
-            Grasscutter.getLogger().warn(
-                    "Quest {} refresh-group-suite exec has invalid params {}",
-                    quest.getSubQuestId(), Arrays.toString(params));
+            Grasscutter.getLogger()
+                    .warn(
+                            "Quest {} refresh-group-suite exec has invalid params {}",
+                            quest.getSubQuestId(),
+                            Arrays.toString(params));
             return false;
         }
         final int sceneId;
@@ -38,21 +39,25 @@ public class ExecRefreshGroupSuite extends QuestExecHandler {
         if (!scripts.isInit()) {
             scripts.whenInitialized(ready -> {
                 if (!ready) {
-                    Grasscutter.getLogger().warn(
-                            "Quest {} could not refresh group suite: scene {} scripts unavailable",
-                            quest.getSubQuestId(), sceneId);
+                    Grasscutter.getLogger()
+                            .warn(
+                                    "Quest {} could not refresh group suite: scene {} scripts unavailable",
+                                    quest.getSubQuestId(),
+                                    sceneId);
                     return;
                 }
                 // Execute mutations on the scene scheduler, never its loader thread.
-                scene.getScheduler().scheduleDelayedTask(
-                        () -> {
-                            if (quest.getState() == dispatchedState
-                                    && quest.getOwner().getWorld() == world
-                                    && world.getScenes().get(sceneId) == scene
-                                    && !scripts.isDestroyed()) {
-                                apply(quest, params, sceneId, scene);
-                            }
-                        }, 1);
+                scene.getScheduler()
+                        .scheduleDelayedTask(
+                                () -> {
+                                    if (quest.getState() == dispatchedState
+                                            && quest.getOwner().getWorld() == world
+                                            && world.getScenes().get(sceneId) == scene
+                                            && !scripts.isDestroyed()) {
+                                        apply(quest, params, sceneId, scene);
+                                    }
+                                },
+                                1);
             });
             return true;
         }
@@ -60,13 +65,15 @@ public class ExecRefreshGroupSuite extends QuestExecHandler {
     }
 
     /** Keep a group visible only while a successful quest suite override owns it. */
-    static boolean pinAfterRefresh(boolean oldPin, boolean success, int suite,
-            boolean anotherOverride) {
+    static boolean pinAfterRefresh(
+            boolean oldPin, boolean success, int suite, boolean anotherOverride) {
         return !success ? oldPin : suite > 0 || anotherOverride;
     }
 
     static boolean refreshWithVisibilityPin(
-            SceneGroup group, int suite, BooleanSupplier refresh,
+            SceneGroup group,
+            int suite,
+            BooleanSupplier refresh,
             BooleanSupplier anotherOverrideCheck) {
         boolean wasPinned = group.dontUnload;
         group.dontUnload = true;
@@ -85,16 +92,15 @@ public class ExecRefreshGroupSuite extends QuestExecHandler {
     }
 
     private boolean apply(
-            GameQuest quest, String[] params, int sceneId,
-            emu.grasscutter.game.world.Scene scene) {
+            GameQuest quest, String[] params, int sceneId, emu.grasscutter.game.world.Scene scene) {
         var scripts = scene.getScriptManager();
         if (!scripts.isInit() || scripts.isDestroyed()) return false;
         boolean complete = true;
         for (String entry : params[1].split(";")) {
             String[] pair = entry.split(",");
             if (pair.length != 2) {
-                Grasscutter.getLogger().warn(
-                        "Quest {} invalid group-suite pair {}", quest.getSubQuestId(), entry);
+                Grasscutter.getLogger()
+                        .warn("Quest {} invalid group-suite pair {}", quest.getSubQuestId(), entry);
                 complete = false;
                 continue;
             }
@@ -103,8 +109,11 @@ public class ExecRefreshGroupSuite extends QuestExecHandler {
                 groupId = Integer.parseInt(pair[0].trim());
                 suiteId = Integer.parseInt(pair[1].trim());
             } catch (NumberFormatException e) {
-                Grasscutter.getLogger().warn(
-                        "Quest {} malformed group-suite pair {}", quest.getSubQuestId(), entry);
+                Grasscutter.getLogger()
+                        .warn(
+                                "Quest {} malformed group-suite pair {}",
+                                quest.getSubQuestId(),
+                                entry);
                 complete = false;
                 continue;
             }
@@ -114,21 +123,35 @@ public class ExecRefreshGroupSuite extends QuestExecHandler {
             }
             var group = scripts.getGroupById(groupId);
             if (group == null) {
-                Grasscutter.getLogger().warn(
-                        "Quest {} group {} is missing in scene {}",
-                        quest.getSubQuestId(), groupId, sceneId);
+                Grasscutter.getLogger()
+                        .warn(
+                                "Quest {} group {} is missing in scene {}",
+                                quest.getSubQuestId(),
+                                groupId,
+                                sceneId);
                 complete = false;
                 continue;
             }
-            boolean applied = refreshWithVisibilityPin(
-                    group, suiteId,
-                    () -> scripts.refreshGroupSuite(groupId, suiteId, quest),
-                    () -> quest.getOwner().getQuestManager().getSceneGroupSuite(sceneId).stream()
-                            .anyMatch(saved -> saved.getGroup() == groupId));
+            boolean applied =
+                    refreshWithVisibilityPin(
+                            group,
+                            suiteId,
+                            () -> scripts.refreshGroupSuite(groupId, suiteId, quest),
+                            () ->
+                                    quest
+                                            .getOwner()
+                                            .getQuestManager()
+                                            .getSceneGroupSuite(sceneId)
+                                            .stream()
+                                            .anyMatch(saved -> saved.getGroup() == groupId));
             if (!applied) {
-                Grasscutter.getLogger().warn(
-                        "Quest {} failed to refresh group {} suite {} in scene {}",
-                        quest.getSubQuestId(), groupId, suiteId, sceneId);
+                Grasscutter.getLogger()
+                        .warn(
+                                "Quest {} failed to refresh group {} suite {} in scene {}",
+                                quest.getSubQuestId(),
+                                groupId,
+                                suiteId,
+                                sceneId);
                 complete = false;
             }
         }

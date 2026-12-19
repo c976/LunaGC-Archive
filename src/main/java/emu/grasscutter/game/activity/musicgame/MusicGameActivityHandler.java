@@ -28,18 +28,24 @@ public class MusicGameActivityHandler extends ActivityHandler {
                                 musicGamePlayerData.getMusicGameRecord().values().stream()
                                         .collect(
                                                 Collectors.toMap(
-                                                        MusicGamePlayerData.MusicGameRecord::getMusicId,
-                                                        MusicGamePlayerData.MusicGameRecord::toProto)))
+                                                        MusicGamePlayerData.MusicGameRecord
+                                                                ::getMusicId,
+                                                        MusicGamePlayerData.MusicGameRecord
+                                                                ::toProto)))
                         //
                         // .addAllPersonCustomBeatmap(musicGamePlayerData.getPersonalCustomBeatmapRecord().values().stream()
-                        //                .map(MusicGamePlayerData.CustomBeatmapRecord::toPersonalBriefProto)
-                        //                .map(UgcMusicBriefInfoOuterClass.UgcMusicBriefInfo.Builder::build)
+                        //
+                        // .map(MusicGamePlayerData.CustomBeatmapRecord::toPersonalBriefProto)
+                        //
+                        // .map(UgcMusicBriefInfoOuterClass.UgcMusicBriefInfo.Builder::build)
                         //                .toList())
                         //
                         //
                         // .addAllOthersCustomBeatmap(musicGamePlayerData.getOthersCustomBeatmapRecord().values().stream()
-                        //                .map(MusicGamePlayerData.CustomBeatmapRecord::toOthersBriefProto)
-                        //                .map(UgcMusicBriefInfoOuterClass.UgcMusicBriefInfo.Builder::build)
+                        //
+                        // .map(MusicGamePlayerData.CustomBeatmapRecord::toOthersBriefProto)
+                        //
+                        // .map(UgcMusicBriefInfoOuterClass.UgcMusicBriefInfo.Builder::build)
                         //                .toList())
                         .build());
     }
@@ -68,9 +74,12 @@ public class MusicGameActivityHandler extends ActivityHandler {
     }
 
     public void setMusicGameCustomBeatmapRecord(
-            PlayerActivityData playerActivityData, MusicGamePlayerData.CustomBeatmapRecord newRecord) {
+            PlayerActivityData playerActivityData,
+            MusicGamePlayerData.CustomBeatmapRecord newRecord) {
         var musicGamePlayerData = getMusicGamePlayerData(playerActivityData);
-        musicGamePlayerData.getOthersCustomBeatmapRecord().put(newRecord.getMusicShareId(), newRecord);
+        musicGamePlayerData
+                .getOthersCustomBeatmapRecord()
+                .put(newRecord.getMusicShareId(), newRecord);
 
         playerActivityData.setDetail(musicGamePlayerData);
         playerActivityData.save();
@@ -94,7 +103,9 @@ public class MusicGameActivityHandler extends ActivityHandler {
     public void removePersonalBeatmap(
             PlayerActivityData playerActivityData, MusicGameBeatmap musicGameBeatmap) {
         var musicGamePlayerData = getMusicGamePlayerData(playerActivityData);
-        musicGamePlayerData.getPersonalCustomBeatmapRecord().remove(musicGameBeatmap.getMusicShareId());
+        musicGamePlayerData
+                .getPersonalCustomBeatmapRecord()
+                .remove(musicGameBeatmap.getMusicShareId());
 
         playerActivityData.setDetail(musicGamePlayerData);
         playerActivityData.save();

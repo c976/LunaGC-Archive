@@ -17,12 +17,12 @@ import java.util.function.IntPredicate;
 public class ActionCreateGadget extends AbilityActionHandler {
 
     /**
-     * Whether the client is already running - and populating - the chain this creation hangs off, in
-     * which case a copy of ours is a second one the player can see.
+     * Whether the client is already running - and populating - the chain this creation hangs off,
+     * in which case a copy of ours is a second one the player can see.
      *
-     * <p>Only chains rooted at a player's avatar count. A summon hanging off a monster is left alone:
-     * the reasoning here is about what the client spawns for its own character, and an enemy's
-     * mechanics are not that.
+     * <p>Only chains rooted at a player's avatar count. A summon hanging off a monster is left
+     * alone: the reasoning here is about what the client spawns for its own character, and an
+     * enemy's mechanics are not that.
      */
     private static boolean clientOwnsChain(GameEntity entity) {
         if (entity instanceof EntityClientGadget) return true;
@@ -89,27 +89,40 @@ public class ActionCreateGadget extends AbilityActionHandler {
     }
 
     /**
-     * Magatsu Mitake Narukami combat gadgets (EchoMist clones, BurstAtk vajras, etc.).
-     * Positions come from ConfigBornByGlobalValue on the client.
+     * Magatsu Mitake Narukami combat gadgets (EchoMist clones, BurstAtk vajras, etc.). Positions
+     * come from ConfigBornByGlobalValue on the client.
      */
     private static boolean isMitakenarukamiClientSkillObj(int gadgetId) {
         return switch (gadgetId) {
-            case 42906104, 42906110, 42906114, 42906116, 42906119, 42906120, 42906123, 42906125,
-                    42906126, 42906127 -> true;
+            case 42906104,
+                    42906110,
+                    42906114,
+                    42906116,
+                    42906119,
+                    42906120,
+                    42906123,
+                    42906125,
+                    42906126,
+                    42906127 ->
+                    true;
             default -> false;
         };
     }
 
     @Override
     public boolean execute(
-            Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+            Ability ability,
+            AbilityModifierAction action,
+            ByteString abilityData,
+            GameEntity target) {
         // Light-guide effects need a server gadget at the current avatar. The existing
         // per-owner replacement below keeps repeated create invocations to one follower.
-        final var entity = action.gadgetID == 70950005 && "CurLocalAvatar".equals(action.target)
-                ? resolveTarget(ability, target, action.target)
-                : ability.getOwner();
+        final var entity =
+                action.gadgetID == 70950005 && "CurLocalAvatar".equals(action.target)
+                        ? resolveTarget(ability, target, action.target)
+                        : ability.getOwner();
         if (entity == null) return false;
-        
+
         // Kachina's client owns Turbo Twirly, including riding, energy and expiry.
         // A second server top can linger or interrupt riding.
         if (action.gadgetID == 41100001
@@ -119,13 +132,15 @@ public class ActionCreateGadget extends AbilityActionHandler {
             purgeAvatarSkillObjShells(ability, id -> id == 41100001);
             return true;
         }
-        // The client owns these chains and spawns its own copies, so ours are only ever duplicates -
+        // The client owns these chains and spawns its own copies, so ours are only ever duplicates
+        // -
         // and duplicates the owner can see, since addEntity below broadcasts to everyone while a
         // client-made gadget is deliberately not echoed back to its own client.
         //
         // Two shapes of it. A gadget the client created outright, which is Odette's shadows. And a
         // summon spawning the next hop, which is Furina: her skill puts out an invisible Salon
-        // Solitaire controller, and that controller's own ability creates the singers. Those pile up
+        // Solitaire controller, and that controller's own ability creates the singers. Those pile
+        // up
         // rather than merely double, because every cast builds a fresh controller and the cleanup
         // below only recognises summons belonging to the one controller it is standing on - so the
         // previous cast's singers match nothing, and neither does the KillGadget that should retire
@@ -134,7 +149,8 @@ public class ActionCreateGadget extends AbilityActionHandler {
             return true;
         }
 
-        // The Snezhnaya trains' doors, carriages and triggers come from their own abilities, and the
+        // The Snezhnaya trains' doors, carriages and triggers come from their own abilities, and
+        // the
         // client builds them locally (an official capture has no EvtCreateGadgetNotify for them).
         // Server copies only stack extra door interactions on the train.
         if (emu.grasscutter.game.train.SnezhnayaTrainSystem.isTrainChain(entity)) {
@@ -148,7 +164,8 @@ public class ActionCreateGadget extends AbilityActionHandler {
             return true;
         }
 
-        // Chiori Tamoto / Zhongli stele: client-owned SkillObjs. Server shells auto-spawn on ability
+        // Chiori Tamoto / Zhongli stele: client-owned SkillObjs. Server shells auto-spawn on
+        // ability
         // rebuild and linger after the avatar leaves (no KillSelf on the empty EntityGadget).
         if (isChioriClientSkillObj(action.gadgetID) || isZhongliClientSkillObj(action.gadgetID)) {
             purgeAvatarSkillObjShells(
@@ -166,11 +183,13 @@ public class ActionCreateGadget extends AbilityActionHandler {
         // Hypostasis skill objs (InitialPos / RushPos / emitters / defence / reborn): client owns
         // CreateGadget. A server EntityGadget has no SkillObj abilities and renders as Default_Item
         // — the weird floating “device” that hangs in the arena for the whole fight.
-        if (emu.grasscutter.game.world.EffigyCombatHelper.isEffigyClientOwnedGadget(action.gadgetID)) {
+        if (emu.grasscutter.game.world.EffigyCombatHelper.isEffigyClientOwnedGadget(
+                action.gadgetID)) {
             return true;
         }
 
-        // Ineffa Volti-tower / assists / burst bullets: same client-owned SkillObj pattern. A server
+        // Ineffa Volti-tower / assists / burst bullets: same client-owned SkillObj pattern. A
+        // server
         // shell stacks with EvtCreateGadget copies, survives past duration (no onRemoved KillSelf),
         // and shows up as leftover "hats" once the real summon is gone.
         if (IneffaRelayHelper.isIneffaClientSkillObj(action.gadgetID)) {
@@ -210,9 +229,13 @@ public class ActionCreateGadget extends AbilityActionHandler {
         // taking its absent pos would strand the summon at the world origin - so fall back to
         // whoever is summoning it.
         var pos =
-                createGadget.hasPos() ? new Position(createGadget.getPos()) : entity.getPosition().clone();
+                createGadget.hasPos()
+                        ? new Position(createGadget.getPos())
+                        : entity.getPosition().clone();
         var rot =
-                createGadget.hasRot() ? new Position(createGadget.getRot()) : entity.getRotation().clone();
+                createGadget.hasRot()
+                        ? new Position(createGadget.getRot())
+                        : entity.getRotation().clone();
 
         var owner = action.ownerIsTarget ? target : entity;
         // Defer ability init until owner is set: Furina's OrderController onAdded immediately
@@ -241,11 +264,13 @@ public class ActionCreateGadget extends AbilityActionHandler {
         // would leave another copy standing in the scene. One summon of a given kind per owner —
         // EXCEPT Effigy rebirth prisms: CreateRebornPart1/2/3 all use gadget 42004010, so this
         // cleanup would delete prism #1 when spawning #2/#3 and leave an empty arena.
-        if (!emu.grasscutter.game.world.EffigyCombatHelper.isEffigyRebornPrismGadget(action.gadgetID)) {
+        if (!emu.grasscutter.game.world.EffigyCombatHelper.isEffigyRebornPrismGadget(
+                action.gadgetID)) {
             entity.getScene().getEntities().values().stream()
-                    .filter(e -> e instanceof EntityGadget g
-                            && g.getGadgetId() == action.gadgetID
-                            && g.getOwner() == owner)
+                    .filter(e ->
+                            e instanceof EntityGadget g
+                                    && g.getGadgetId() == action.gadgetID
+                                    && g.getOwner() == owner)
                     .toList()
                     .forEach(stale -> entity.getScene().removeEntity(stale));
         }

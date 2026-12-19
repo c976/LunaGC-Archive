@@ -1,17 +1,12 @@
 package emu.grasscutter.game.battlepass;
 
-import emu.grasscutter.game.battlepass.BattlePassManager;
-import emu.grasscutter.game.battlepass.BattlePassReward;
 import emu.grasscutter.net.proto.BattlePassCycleOuterClass.BattlePassCycle;
 import emu.grasscutter.net.proto.BattlePassProductOuterClass.BattlePassProduct;
 import emu.grasscutter.net.proto.BattlePassRewardPlanOption._BattlePassRewardPlanOption;
 import emu.grasscutter.net.proto.BattlePassScheduleOuterClass.BattlePassSchedule;
 import emu.grasscutter.net.proto.BattlePassUnlockStatusOuterClass.BattlePassUnlockStatus;
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.temporal.TemporalAdjusters;
+import emu.grasscutter.utils.GameDay;
+import java.time.Instant;
 
 /** Builds the compatibility schedule with generated protobuf classes only. */
 public final class SafeBattlePassSchedule {
@@ -22,25 +17,25 @@ public final class SafeBattlePassSchedule {
     private SafeBattlePassSchedule() {}
 
     public static BattlePassSchedule build(BattlePassManager battlePassManager) {
+        return build(battlePassManager, Instant.now().getEpochSecond());
+    }
+
+    static BattlePassSchedule build(BattlePassManager battlePassManager, long now) {
         int level = battlePassManager != null ? battlePassManager.getLevel() : 0;
         int point = battlePassManager != null ? battlePassManager.getPoint() : 0;
         int cyclePoints = battlePassManager != null ? battlePassManager.getCyclePoints() : 0;
         boolean paid = battlePassManager != null && battlePassManager.isPaid();
         int plan =
                 battlePassManager != null && battlePassManager.getPlayer() != null
-                        ? Math.max(1, BattlePassCompatHelper.getSelectedPlan(battlePassManager.getPlayer()))
+                        ? Math.max(
+                                1,
+                                BattlePassCompatHelper.getSelectedPlan(
+                                        battlePassManager.getPlayer()))
                         : 1;
 
-        LocalDate today = LocalDate.now();
-        LocalDate nextSunday =
-                today.getDayOfWeek() == DayOfWeek.SUNDAY
-                        ? today
-                        : today.with(TemporalAdjusters.next(DayOfWeek.SUNDAY));
-        int cycleEnd =
-                (int)
-                        LocalDateTime.of(nextSunday, java.time.LocalTime.of(23, 59, 59))
-                                .atZone(ZoneId.systemDefault())
-                                .toEpochSecond();
+        long activeTime = Math.clamp(now, BEGIN_TIME, END_TIME);
+        int cycleStart = (int) Math.max(BEGIN_TIME, GameDay.weeklyResetTime(activeTime));
+        int cycleEnd = (int) Math.min(END_TIME, GameDay.nextWeeklyResetTime(activeTime) - 1);
 
         BattlePassProduct product =
                 BattlePassProduct.newBuilder()
@@ -56,12 +51,14 @@ public final class SafeBattlePassSchedule {
                         .setIsViewed(true)
                         .setUnlockStatus(
                                 paid
-                                        ? BattlePassUnlockStatus.BattlePassUnlockStatus_BATTLE_PASS_UNLOCK_PAID
-                                        : BattlePassUnlockStatus.BattlePassUnlockStatus_BATTLE_PASS_UNLOCK_FREE)
+                                        ? BattlePassUnlockStatus
+                                                .BattlePassUnlockStatus_BATTLE_PASS_UNLOCK_PAID
+                                        : BattlePassUnlockStatus
+                                                .BattlePassUnlockStatus_BATTLE_PASS_UNLOCK_FREE)
                         .setEndTime(END_TIME)
                         .setCurCycle(
                                 BattlePassCycle.newBuilder()
-                                        .setBeginTime(BEGIN_TIME)
+                                        .setBeginTime(cycleStart)
                                         .setEndTime(cycleEnd)
                                         .setCycleIdx(1)
                                         .build())

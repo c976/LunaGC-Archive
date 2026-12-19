@@ -10,9 +10,9 @@ import emu.grasscutter.game.inventory.GameItem;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.ActionReason;
 import emu.grasscutter.game.world.Scene;
+import emu.grasscutter.utils.FileUtils;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import emu.grasscutter.utils.FileUtils;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -21,9 +21,8 @@ import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Open-world Common/Elite drops from InvestigationMonster reward previews
- * (bounty handbook "chance to obtain"). Official killDropId rows are energy-only, so materials
- * never land without this.
+ * Open-world Common/Elite drops from InvestigationMonster reward previews (bounty handbook "chance
+ * to obtain"). Official killDropId rows are energy-only, so materials never land without this.
  */
 public final class InvestigationMonsterDropHelper {
     // Resolved through FileUtils, so these follow the configured resource folder. Hardcoding
@@ -61,16 +60,19 @@ public final class InvestigationMonsterDropHelper {
             try {
                 Map<Integer, List<MatRate>> previews = loadPreviews();
                 JsonArray invest =
-                        JsonParser.parseString(Files.readString(INVEST_FILE, StandardCharsets.UTF_8))
+                        JsonParser.parseString(
+                                        Files.readString(INVEST_FILE, StandardCharsets.UTF_8))
                                 .getAsJsonArray();
                 int linked = 0;
                 for (JsonElement el : invest) {
                     JsonObject o = el.getAsJsonObject();
-                    String cat = o.has("monsterCategory") ? o.get("monsterCategory").getAsString() : "";
+                    String cat =
+                            o.has("monsterCategory") ? o.get("monsterCategory").getAsString() : "";
                     if (!"Common".equals(cat) && !"Elite".equals(cat)) {
                         continue;
                     }
-                    int previewId = o.has("rewardPreviewId") ? o.get("rewardPreviewId").getAsInt() : 0;
+                    int previewId =
+                            o.has("rewardPreviewId") ? o.get("rewardPreviewId").getAsInt() : 0;
                     List<MatRate> rates = previews.get(previewId);
                     if (rates == null || rates.isEmpty()) {
                         continue;

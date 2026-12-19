@@ -58,7 +58,8 @@ import sun.misc.Unsafe;
 @ExtendWith(ServerResourceFixture.class)
 class CombatFixesTest {
     // One handler serves every session, as in the server.
-    private static final HandlerCombatInvocationsNotify COMBAT = new HandlerCombatInvocationsNotify();
+    private static final HandlerCombatInvocationsNotify COMBAT =
+            new HandlerCombatInvocationsNotify();
 
     @Test
     void lockHpAlsoStopsLethalHits() throws Exception {
@@ -71,12 +72,17 @@ class CombatFixesTest {
     @Test
     void standaloneCombatNotifyAppliesItsHits() throws Exception {
         var f = fixture();
-        var attack = AttackResult.newBuilder()
-                .setAttackerId(f.entity.getId()).setDefenseId(f.entity.getId()).setDamage(10);
+        var attack =
+                AttackResult.newBuilder()
+                        .setAttackerId(f.entity.getId())
+                        .setDefenseId(f.entity.getId())
+                        .setDamage(10);
         var hit = EvtBeingHitInfo.newBuilder().setAttackResult(attack).build();
-        send(f, CombatInvokeEntry.newBuilder()
-                .setArgumentType(CombatTypeArgument.CombatTypeArgument_COMBAT_EVT_BEING_HIT)
-                .setCombatData(hit.toByteString()));
+        send(
+                f,
+                CombatInvokeEntry.newBuilder()
+                        .setArgumentType(CombatTypeArgument.CombatTypeArgument_COMBAT_EVT_BEING_HIT)
+                        .setCombatData(hit.toByteString()));
         assertEquals(90, f.entity.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP));
     }
 
@@ -97,10 +103,16 @@ class CombatFixesTest {
     @Test
     void drowningKillsOnlyTheCurrentAvatarThatLastMoved() throws Exception {
         var f = fixture();
-        set(f.stamina, StaminaManager.class, "currentState", MotionState.MotionState_MOTION_SWIM_MOVE);
-        f.stamina.handleCombatInvocationsNotify(f.session, EntityMoveInfo.getDefaultInstance(), f.entity);
+        set(
+                f.stamina,
+                StaminaManager.class,
+                "currentState",
+                MotionState.MotionState_MOTION_SWIM_MOVE);
+        f.stamina.handleCombatInvocationsNotify(
+                f.session, EntityMoveInfo.getDefaultInstance(), f.entity);
         // Movement of an entity the player doesn't control is ignored.
-        f.stamina.handleCombatInvocationsNotify(f.session, EntityMoveInfo.getDefaultInstance(), avatar(f, 2));
+        f.stamina.handleCombatInvocationsNotify(
+                f.session, EntityMoveInfo.getDefaultInstance(), avatar(f, 2));
         drown(f);
         assertSame(f.entity, f.stamina.killed);
 
@@ -146,15 +158,23 @@ class CombatFixesTest {
             set(f.player, Player.class, "energyManager", new TestEnergy(f.player));
 
             f.entity.setFightProperty(FightProperty.FIGHT_PROP_CUR_FIRE_ENERGY, 70);
-            assertTrue(new ActionReviveElemEnergy().execute(ability(f), action, ByteString.EMPTY, f.entity));
+            assertTrue(
+                    new ActionReviveElemEnergy()
+                            .execute(ability(f), action, ByteString.EMPTY, f.entity));
             assertEquals(73, f.entity.getFightProperty(FightProperty.FIGHT_PROP_CUR_FIRE_ENERGY));
             f.entity.setFightProperty(FightProperty.FIGHT_PROP_CUR_FIRE_ENERGY, 79);
-            assertTrue(new ReviveElemEnergyMixin().execute(ability(f), mixin, ByteString.EMPTY, f.entity));
+            assertTrue(
+                    new ReviveElemEnergyMixin()
+                            .execute(ability(f), mixin, ByteString.EMPTY, f.entity));
             assertEquals(80, f.entity.getFightProperty(FightProperty.FIGHT_PROP_CUR_FIRE_ENERGY));
 
             var special = new AvatarSkillData();
             special.specialEnergyMin = 100;
-            set(f.entity.getAvatar().getSkillDepot(), AvatarSkillDepotData.class, "energySkillData", special);
+            set(
+                    f.entity.getAvatar().getSkillDepot(),
+                    AvatarSkillDepotData.class,
+                    "energySkillData",
+                    special);
             f.entity.setFightProperty(FightProperty.FIGHT_PROP_CUR_FIRE_ENERGY, 0);
             new ActionReviveElemEnergy().execute(ability(f), action, ByteString.EMPTY, f.entity);
             assertEquals(0, f.entity.getFightProperty(FightProperty.FIGHT_PROP_CUR_FIRE_ENERGY));
@@ -197,7 +217,9 @@ class CombatFixesTest {
             var action = new AbilityModifierAction();
             action.type = AbilityModifierAction.Type.ReviveElemEnergy;
             action.ratio = new DynamicFloat(3);
-            f.player.getAbilityManager().executeAction(ability(f), action, ByteString.EMPTY, f.entity);
+            f.player
+                    .getAbilityManager()
+                    .executeAction(ability(f), action, ByteString.EMPTY, f.entity);
 
             for (int i = 0; i < 200 && team.lookups < 2; i++) Thread.sleep(10);
             Thread.sleep(100);
@@ -228,11 +250,18 @@ class CombatFixesTest {
     }
 
     private static void move(Fixture f, MotionState state, float speed) throws Exception {
-        var motion = MotionInfo.newBuilder().setState(state).setSpeed(Vector.newBuilder().setY(speed));
-        var info = EntityMoveInfo.newBuilder().setEntityId(f.entity.getId()).setMotionInfo(motion).build();
-        send(f, CombatInvokeEntry.newBuilder()
-                .setArgumentType(CombatTypeArgument.CombatTypeArgument_ENTITY_MOVE)
-                .setCombatData(info.toByteString()));
+        var motion =
+                MotionInfo.newBuilder().setState(state).setSpeed(Vector.newBuilder().setY(speed));
+        var info =
+                EntityMoveInfo.newBuilder()
+                        .setEntityId(f.entity.getId())
+                        .setMotionInfo(motion)
+                        .build();
+        send(
+                f,
+                CombatInvokeEntry.newBuilder()
+                        .setArgumentType(CombatTypeArgument.CombatTypeArgument_ENTITY_MOVE)
+                        .setCombatData(info.toByteString()));
     }
 
     private static void drown(Fixture f) throws Exception {
@@ -268,8 +297,16 @@ class CombatFixesTest {
         set(f.player, Player.class, "energyManager", new TestEnergy(f.player));
         set(f.player, Player.class, "abilityManager", new AbilityManager(f.player));
         set(f.player, Player.class, "attackResults", new ArrayDeque<>());
-        set(f.player, Player.class, "combatInvokeHandler", new InvokeHandler<>(PacketCombatInvocationsNotify.class));
-        set(f.player, Player.class, "abilityInvokeHandler", new InvokeHandler<>(PacketAbilityInvocationsNotify.class));
+        set(
+                f.player,
+                Player.class,
+                "combatInvokeHandler",
+                new InvokeHandler<>(PacketCombatInvocationsNotify.class));
+        set(
+                f.player,
+                Player.class,
+                "abilityInvokeHandler",
+                new InvokeHandler<>(PacketAbilityInvocationsNotify.class));
         f.session = allocate(GameSession.class);
         set(f.session, GameSession.class, "player", f.player);
         f.player.setSession(f.session);
@@ -291,7 +328,11 @@ class CombatFixesTest {
         var entity = allocate(TestEntity.class);
         set(entity, EntityAvatar.class, "avatar", avatar);
         set(entity, GameEntity.class, "scene", f.scene);
-        set(entity, GameEntity.class, "globalAbilityValues", new ConcurrentHashMap<String, Float>());
+        set(
+                entity,
+                GameEntity.class,
+                "globalAbilityValues",
+                new ConcurrentHashMap<String, Float>());
         set(entity, GameEntity.class, "instancedModifiers", new ConcurrentHashMap<>());
         entity.setId(id);
         entity.setFightProperty(FightProperty.FIGHT_PROP_CUR_HP, 100);
@@ -308,7 +349,8 @@ class CombatFixesTest {
         return type.cast(((Unsafe) field.get(null)).allocateInstance(type));
     }
 
-    private static void set(Object instance, Class<?> owner, String name, Object value) throws Exception {
+    private static void set(Object instance, Class<?> owner, String name, Object value)
+            throws Exception {
         var field = owner.getDeclaredField(name);
         field.setAccessible(true);
         field.set(instance, value);
@@ -326,33 +368,75 @@ class CombatFixesTest {
     /** Reports membership on the first lookup only, as if the avatar left the team afterwards. */
     static class LeavingTeam extends java.util.ArrayList<EntityAvatar> {
         volatile int lookups;
-        @Override public boolean contains(Object o) { return ++lookups <= 1 && super.contains(o); }
+
+        @Override
+        public boolean contains(Object o) {
+            return ++lookups <= 1 && super.contains(o);
+        }
     }
 
     static class TestAvatar extends Avatar {
-        @Override public void save() {}
+        @Override
+        public void save() {}
     }
 
     static class TestEntity extends EntityAvatar {
-        TestEntity() { super((Avatar) null); }
-        @Override public Position getPosition() { return new Position(); }
-        @Override public Position getRotation() { return new Position(); }
-        @Override public void checkIfDead() {}
-        @Override public void runLuaCallbacks(EntityDamageEvent event) {}
+        TestEntity() {
+            super((Avatar) null);
+        }
+
+        @Override
+        public Position getPosition() {
+            return new Position();
+        }
+
+        @Override
+        public Position getRotation() {
+            return new Position();
+        }
+
+        @Override
+        public void checkIfDead() {}
+
+        @Override
+        public void runLuaCallbacks(EntityDamageEvent event) {}
     }
 
     static class TestPlayer extends Player {
         TestScene scene;
-        @Override public Scene getScene() { return scene; }
-        @Override public World getWorld() { return scene.world; }
-        @Override public Position getPosition() { return new Position(); }
-        @Override public void sendPacket(BasePacket packet) { scene.packets.add(packet); }
+
+        @Override
+        public Scene getScene() {
+            return scene;
+        }
+
+        @Override
+        public World getWorld() {
+            return scene.world;
+        }
+
+        @Override
+        public Position getPosition() {
+            return new Position();
+        }
+
+        @Override
+        public void sendPacket(BasePacket packet) {
+            scene.packets.add(packet);
+        }
     }
 
     static class TestWorld extends World {
         List<BasePacket> packets;
-        TestWorld() { super((Player) null); }
-        @Override public void broadcastPacket(BasePacket packet) { packets.add(packet); }
+
+        TestWorld() {
+            super((Player) null);
+        }
+
+        @Override
+        public void broadcastPacket(BasePacket packet) {
+            packets.add(packet);
+        }
     }
 
     static class TestScene extends Scene {
@@ -360,35 +444,87 @@ class CombatFixesTest {
         Map<Integer, GameEntity> entities;
         List<Player> players;
         TestWorld world;
-        TestScene() { super(null, null); }
-        @Override public World getWorld() { return world; }
-        @Override public List<Player> getPlayers() { return players; }
-        @Override public GameEntity getEntityById(int id) { return entities.get(id); }
-        @Override public Map<Integer, GameEntity> getEntities() { return entities; }
-        @Override public synchronized void replaceEntity(EntityAvatar oldEntity, EntityAvatar newEntity) {}
-        @Override public void broadcastPacket(BasePacket packet) { packets.add(packet); }
-        @Override public void handleAttack(AttackResult attack) {
+
+        TestScene() {
+            super(null, null);
+        }
+
+        @Override
+        public World getWorld() {
+            return world;
+        }
+
+        @Override
+        public List<Player> getPlayers() {
+            return players;
+        }
+
+        @Override
+        public GameEntity getEntityById(int id) {
+            return entities.get(id);
+        }
+
+        @Override
+        public Map<Integer, GameEntity> getEntities() {
+            return entities;
+        }
+
+        @Override
+        public synchronized void replaceEntity(EntityAvatar oldEntity, EntityAvatar newEntity) {}
+
+        @Override
+        public void broadcastPacket(BasePacket packet) {
+            packets.add(packet);
+        }
+
+        @Override
+        public void handleAttack(AttackResult attack) {
             var entity = entities.get(attack.getDefenseId());
-            if (entity != null) entity.damage(attack.getDamage(), attack.getAttackerId(), ElementType.None);
+            if (entity != null)
+                entity.damage(attack.getDamage(), attack.getAttackerId(), ElementType.None);
         }
     }
 
     static class TestEnergy extends EnergyManager {
-        TestEnergy(Player player) { super(player); }
-        @Override public void handleAttackHit(EvtBeingHitInfo hit) {}
+        TestEnergy(Player player) {
+            super(player);
+        }
+
+        @Override
+        public void handleAttackHit(EvtBeingHitInfo hit) {}
     }
 
     static class TestStamina extends StaminaManager {
         GameEntity killed;
         int spent;
-        TestStamina(Player player) { super(player); }
-        @Override public int updateStaminaRelative(GameSession session, Consumption consumption, boolean character) {
+
+        TestStamina(Player player) {
+            super(player);
+        }
+
+        @Override
+        public int updateStaminaRelative(
+                GameSession session, Consumption consumption, boolean character) {
             spent += consumption.amount;
             return 0;
         }
-        @Override public int getCurrentCharacterStamina() { return 0; }
-        @Override public int getMaxCharacterStamina() { return 24000; }
-        @Override public void killAvatar(GameSession session, GameEntity entity, PlayerDieType reason) { killed = entity; }
-        @Override public void startSustainedStaminaHandler() {}
+
+        @Override
+        public int getCurrentCharacterStamina() {
+            return 0;
+        }
+
+        @Override
+        public int getMaxCharacterStamina() {
+            return 24000;
+        }
+
+        @Override
+        public void killAvatar(GameSession session, GameEntity entity, PlayerDieType reason) {
+            killed = entity;
+        }
+
+        @Override
+        public void startSustainedStaminaHandler() {}
     }
 }

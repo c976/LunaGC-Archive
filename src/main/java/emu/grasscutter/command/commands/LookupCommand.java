@@ -5,7 +5,6 @@ import emu.grasscutter.command.CommandHandler;
 import emu.grasscutter.command.CommandOutput;
 import emu.grasscutter.data.NameIndex;
 import emu.grasscutter.game.player.Player;
-import java.util.List;
 import picocli.CommandLine;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
@@ -23,7 +22,9 @@ public final class LookupCommand implements CommandHandler {
         return new CommandLine(new Args(sender));
     }
 
-    @CommandLine.Command(name = "lookup", description = "Search item, avatar, monster and gadget names.")
+    @CommandLine.Command(
+            name = "lookup",
+            description = "Search item, avatar, monster and gadget names.")
     private static final class Args implements Runnable {
         private final Player sender;
 
@@ -47,7 +48,8 @@ public final class LookupCommand implements CommandHandler {
             String query = String.join(" ", words);
             var found = NameIndex.searchPage(query, page, PAGE_SIZE);
             if (found.total() == 0) {
-                CommandOutput.sendMessage(sender, "Nothing is called anything like \"" + query + "\".");
+                CommandOutput.sendMessage(
+                        sender, "Nothing is called anything like \"" + query + "\".");
                 return;
             }
 
@@ -57,13 +59,20 @@ public final class LookupCommand implements CommandHandler {
                 return;
             }
 
-            CommandOutput.sendMessage(sender,
-                    found.total() + " match(es) for \"" + query + "\" (page "
-                            + page + "/" + pages + "):");
+            CommandOutput.sendMessage(
+                    sender,
+                    found.total()
+                            + " match(es) for \""
+                            + query
+                            + "\" (page "
+                            + page
+                            + "/"
+                            + pages
+                            + "):");
             found.results().forEach(entry -> CommandOutput.sendMessage(sender, "  " + entry));
             if (page < pages) {
-                CommandOutput.sendMessage(sender,
-                        "Next: lookup " + query + " --page " + (page + 1));
+                CommandOutput.sendMessage(
+                        sender, "Next: lookup " + query + " --page " + (page + 1));
             }
         }
     }

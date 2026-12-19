@@ -12,6 +12,7 @@ import emu.grasscutter.game.props.*;
 import emu.grasscutter.net.proto.BattlePassRewardTakeOptionOuterClass.BattlePassRewardTakeOption;
 import emu.grasscutter.net.proto.BattlePassScheduleOuterClass.BattlePassSchedule;
 import emu.grasscutter.net.proto.BattlePassUnlockStatusOuterClass.BattlePassUnlockStatus;
+import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 import emu.grasscutter.server.packet.send.*;
 import java.util.*;
 import lombok.Getter;
@@ -77,20 +78,17 @@ public class BattlePassManager extends BasePlayerDataManager {
             return;
         }
 
-        this.point += amount;
-        this.cyclePoints += amount;
+        long total = this.point + (long) amount;
+        if (isWeekly) this.cyclePoints += amount;
 
-        if (this.point >= GameConstants.BATTLE_PASS_POINT_PER_LEVEL
-                && this.getLevel() < GameConstants.BATTLE_PASS_MAX_LEVEL) {
-            int levelups = Math.floorDiv(this.point, GameConstants.BATTLE_PASS_POINT_PER_LEVEL);
-
-            // Make sure player cant go above max BP level
-            levelups = Math.min(levelups, GameConstants.BATTLE_PASS_MAX_LEVEL - levelups);
-
-            // Set new points after level up
-            this.point = this.point - (levelups * GameConstants.BATTLE_PASS_POINT_PER_LEVEL);
-            this.level += levelups;
-        }
+        int remainingLevels = Math.max(0, GameConstants.BATTLE_PASS_MAX_LEVEL - this.level);
+        int levelups =
+                (int) Math.min(total / GameConstants.BATTLE_PASS_POINT_PER_LEVEL, remainingLevels);
+        this.level += levelups;
+        this.point =
+                levelups == remainingLevels
+                        ? 0
+                        : (int) (total % GameConstants.BATTLE_PASS_POINT_PER_LEVEL);
     }
 
     public Map<Integer, BattlePassMission> getMissions() {
@@ -149,14 +147,16 @@ public class BattlePassManager extends BasePlayerDataManager {
 
             BattlePassMission mission = this.loadMissionById(id);
 
-            if (mission.getData() == null) {
+            var data = mission.getData();
+            if (data == null) {
                 this.getMissions().remove(mission.getId());
                 continue;
             }
+            if (!data.isValidRefreshType()) continue;
 
             // Take reward
             if (mission.getStatus() == BattlePassMissionStatus.MISSION_STATUS_FINISHED) {
-                this.addPointsDirectly(mission.getData().getAddPoint(), mission.getData().isCycleRefresh());
+                this.addPointsDirectly(data.getAddPoint(), data.isCycleRefresh());
                 mission.setStatus(BattlePassMissionStatus.MISSION_STATUS_POINT_TAKEN);
 
                 updatedMissions.add(mission);
@@ -173,131 +173,88 @@ public class BattlePassManager extends BasePlayerDataManager {
         }
     }
 
-    private void takeRewardsFromSelectChest(
-            ItemData rewardItemData, int index, ItemParamData entry, List<GameItem> rewardItems) {
-        // Sanity checks.
-        if (rewardItemData.getItemUse().size() < 1) {
-            return;
-        }
+    public synchronized void takeReward(List<BattlePassRewardTakeOption> takeOptions) {
+        var player = getPlayer();
+        var claimed = new ArrayList<BattlePassRewardTakeOption>();
+        var granted = new ArrayList<GameItem>();
+        int failure = Retcode.RET_SUCC_VALUE;
 
-        // Get possible item choices.
-        String[] choices = rewardItemData.getItemUse().get(0).getUseParam()[0].split(",");
-        if (choices.length < index) {
-            return;
-        }
+        for (var option : takeOptions) {
+            if (option == null || !option.hasTag()) continue;
+            var tag = option.getTag();
+            int rewardId = tag.getRewardId();
+            if (getTakenRewards().containsKey(rewardId)) continue;
+            var status = BattlePassCompatHelper.rewardStatus(this, tag.getLevel(), rewardId);
+            if (status == BattlePassUnlockStatus.BattlePassUnlockStatus_BATTLE_PASS_UNLOCK_INVALID)
+                continue;
 
-        // Get data for the selected item.
-        // This depends on the type of chest.
-        int chosenId = Integer.parseInt(choices[index - 1]);
+            List<GameItem> items = buildRewardItems(rewardId, option.getOptionIdx());
+            if (items.isEmpty()) continue;
 
-        // For ITEM_USE_ADD_SELECT_ITEM chests, we can directly add the item specified in the chest's
-        // data.
-        if (rewardItemData.getItemUse().get(0).getUseOp() == ItemUseOp.ITEM_USE_ADD_SELECT_ITEM) {
-            GameItem rewardItem =
-                    new GameItem(GameData.getItemDataMap().get(chosenId), entry.getItemCount());
-            rewardItems.add(rewardItem);
-        }
-        // For ITEM_USE_GRANT_SELECT_REWARD chests, we have to again look up reward data.
-        else if (rewardItemData.getItemUse().get(0).getUseOp()
-                == ItemUseOp.ITEM_USE_GRANT_SELECT_REWARD) {
-            RewardData selectedReward = GameData.getRewardDataMap().get(chosenId);
-
-            for (var r : selectedReward.getRewardItemList()) {
-                GameItem rewardItem =
-                        new GameItem(GameData.getItemDataMap().get(r.getItemId()), r.getItemCount());
-                rewardItems.add(rewardItem);
+            boolean paid =
+                    status == BattlePassUnlockStatus.BattlePassUnlockStatus_BATTLE_PASS_UNLOCK_PAID;
+            var reason =
+                    paid ? ActionReason.BattlePassPaidReward : ActionReason.BattlePassLevelReward;
+            if (!player.getInventory().addItems(items, reason).allAccepted()) {
+                failure = Retcode.RET_ITEM_EXCEED_LIMIT_VALUE;
+                continue;
             }
-        } else {
-            Grasscutter.getLogger().error("Invalid chest type for BP reward.");
+
+            getTakenRewards().put(rewardId, new BattlePassReward(tag.getLevel(), rewardId, paid));
+            claimed.add(option.toBuilder().setTag(tag.toBuilder().setUnlockStatus(status)).build());
+            granted.addAll(items);
+        }
+
+        if (!claimed.isEmpty()) {
+            save();
+            player.sendPacket(new PacketBattlePassCurScheduleUpdateNotify(player));
+        }
+        player.sendPacket(
+                new PacketTakeBattlePassRewardRsp(
+                        claimed, granted, claimed.isEmpty() ? failure : Retcode.RET_SUCC_VALUE));
+
+        if (!claimed.isEmpty()) {
+            player.sendPacket(new PacketBeyondBattlePassCurScheduleUpdateNotify(player));
         }
     }
 
-    public void takeReward(List<BattlePassRewardTakeOption> takeOptionList) {
-        List<BattlePassRewardTakeOption> rewardList = new ArrayList<>();
+    private static List<GameItem> buildRewardItems(int rewardId, int choiceIndex) {
+        var reward = GameData.getRewardDataMap().get(rewardId);
+        if (reward == null || reward.getRewardItemList() == null) return List.of();
 
-        for (BattlePassRewardTakeOption option : takeOptionList) {
-            // Duplicate check
-            if (option.getTag().getRewardId() == 0
-                    || getTakenRewards().containsKey(option.getTag().getRewardId())) {
-                continue;
-            }
+        var items = new ArrayList<GameItem>();
+        try {
+            for (ItemParamData entry : reward.getRewardItemList()) {
+                if (entry == null || entry.getItemId() <= 0) continue;
+                var definition = GameData.getItemDataMap().get(entry.getItemId());
+                if (definition == null) return List.of();
 
-            // Level check
-            if (option.getTag().getLevel() > this.getLevel()) {
-                continue;
-            }
-
-            BattlePassRewardData rewardData =
-                    GameData.getBattlePassRewardDataMap()
-                            .get(GameConstants.BATTLE_PASS_CURRENT_INDEX * 100 + option.getTag().getLevel());
-
-            // Sanity check with excel data
-            if (rewardData.getFreeRewardIdList().contains(option.getTag().getRewardId())) {
-                rewardList.add(option);
-            } else if (this.isPaid()
-                    && rewardData.getPaidRewardIdList().contains(option.getTag().getRewardId())) {
-                rewardList.add(option);
-            } else {
-                Grasscutter.getLogger().info("Not in rewards list: {}", option.getTag().getRewardId());
-            }
-        }
-
-        // Get rewards
-        List<GameItem> rewardItems = null;
-
-        if (!rewardList.isEmpty()) {
-            rewardItems = new ArrayList<>();
-
-            for (var option : rewardList) {
-                var tag = option.getTag();
-                int index = option.getOptionIdx();
-
-                // Make sure we have reward data.
-                RewardData reward = GameData.getRewardDataMap().get(tag.getRewardId());
-                if (reward == null) {
-                    continue;
+                if (definition.getMaterialType() == MaterialType.MATERIAL_SELECTABLE_CHEST) {
+                    var selected =
+                            BattlePassSelectChestHelper.resolveItems(
+                                    definition, choiceIndex, entry.getItemCount());
+                    if (selected.isEmpty()) return List.of();
+                    items.addAll(selected);
+                } else {
+                    int count =
+                            BattlePassCompatHelper.scaledCount(
+                                    entry.getItemId(), entry.getItemCount());
+                    items.addAll(InventoryGrantBuilder.create(definition, count, 1));
                 }
-
-                // Add reward items.
-                for (var entry : reward.getRewardItemList()) {
-                    ItemData rewardItemData = GameData.getItemDataMap().get(entry.getItemId());
-
-                    // Some rewards are chests where the user can select the item they want.
-                    if (rewardItemData.getMaterialType() == MaterialType.MATERIAL_SELECTABLE_CHEST) {
-                        this.takeRewardsFromSelectChest(rewardItemData, index, entry, rewardItems);
-                    }
-                    // All other rewards directly give us the right item.
-                    else {
-                        GameItem rewardItem = new GameItem(rewardItemData, entry.getItemCount());
-                        rewardItems.add(rewardItem);
-                    }
-                }
-
-                // Construct the reward and set as taken.
-                BattlePassReward bpReward =
-                        new BattlePassReward(
-                                tag.getLevel(),
-                                tag.getRewardId(),
-                                tag.getUnlockStatus() == BattlePassUnlockStatus.BattlePassUnlockStatus_BATTLE_PASS_UNLOCK_PAID);
-                this.getTakenRewards().put(bpReward.getRewardId(), bpReward);
             }
-
-            // Save to db
-            this.save();
-
-            // Add items and send battle pass schedule packet
-            getPlayer().getInventory().addItems(rewardItems);
-            getPlayer().sendPacket(new PacketBattlePassCurScheduleUpdateNotify(getPlayer()));
+        } catch (IllegalArgumentException | ArithmeticException e) {
+            Grasscutter.getLogger().warn("Invalid battle pass reward {}", rewardId, e);
+            return List.of();
         }
-
-        getPlayer().sendPacket(new PacketTakeBattlePassRewardRsp(takeOptionList, rewardItems));
+        return items;
     }
 
     /** A validated purchase quote, shared by GM and client-level purchases. */
     public record LevelPurchase(int levels, int cost) {}
 
     public static LevelPurchase quoteLevelPurchase(int currentLevel, int requestedLevels) {
-        if (requestedLevels <= 0 || currentLevel < 0
+        if (requestedLevels <= 0
+                || currentLevel < 0
                 || currentLevel >= GameConstants.BATTLE_PASS_MAX_LEVEL) {
             return new LevelPurchase(0, 0);
         }
@@ -306,8 +263,8 @@ public class BattlePassManager extends BasePlayerDataManager {
     }
 
     /**
-     * Purchase levels through the same path for both the BP UI and GM command.
-     * A rejected or cancelled primogem debit must not advance the BP level.
+     * Purchase levels through the same path for both the BP UI and GM command. A rejected or
+     * cancelled primogem debit must not advance the BP level.
      */
     public synchronized int buyLevels(int requestedLevels) {
         LevelPurchase quote = quoteLevelPurchase(this.level, requestedLevels);
@@ -360,7 +317,8 @@ public class BattlePassManager extends BasePlayerDataManager {
 
         for (var mission : this.missions.values()) {
             if (mission.getData().getRefreshType()
-                    == BattlePassMissionRefreshType.BATTLE_PASS_MISSION_REFRESH_CYCLE_CROSS_SCHEDULE) {
+                    == BattlePassMissionRefreshType
+                            .BATTLE_PASS_MISSION_REFRESH_CYCLE_CROSS_SCHEDULE) {
                 mission.setStatus(BattlePassMissionStatus.MISSION_STATUS_UNFINISHED);
                 mission.setProgress(0);
 

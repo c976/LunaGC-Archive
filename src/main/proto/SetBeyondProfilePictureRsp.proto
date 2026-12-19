@@ -1,0 +1,9 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+// 7.2 AGKLAHDDFAC / 5467. Unresolved scalar names retained from native metadata.
+message SetBeyondProfilePictureRsp {
+  int32 retcode = 2;
+  uint32 GOLIGBNCFBH = 9;
+  bool JEKNGDGAGGK = 10;
+  uint32 profile_picture_id = 11;
+}

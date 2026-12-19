@@ -15,9 +15,9 @@ public class PacketGetInvestigationMonsterRsp extends BasePacket {
 
         var resp = GetInvestigationMonsterRspOuterClass.GetInvestigationMonsterRsp.newBuilder();
 
-        cityIdListList.forEach(
-                id ->
-                        resp.addAllMonsterList(worldDataManager.getInvestigationMonstersByCityId(player, id)));
+        cityIdListList.forEach(id ->
+                resp.addAllMonsterList(
+                        worldDataManager.getInvestigationMonstersByCityId(player, id)));
 
         this.setData(resp.build());
     }

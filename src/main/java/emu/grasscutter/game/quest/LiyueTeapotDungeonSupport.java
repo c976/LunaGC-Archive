@@ -10,8 +10,11 @@ public final class LiyueTeapotDungeonSupport {
 
     public static boolean isTargetScene(Scene scene) {
         var dungeon = scene != null ? scene.getDungeonManager() : null;
-        return scene != null && scene.getId() == 1017 && dungeon != null
-                && dungeon.getDungeonData() != null && dungeon.getDungeonData().getId() == 11;
+        return scene != null
+                && scene.getId() == 1017
+                && dungeon != null
+                && dungeon.getDungeonData() != null
+                && dungeon.getDungeonData().getId() == 11;
     }
 
     public static boolean isTimerGroup(Scene scene, int group) {
@@ -33,11 +36,12 @@ public final class LiyueTeapotDungeonSupport {
     }
 
     public static void prepareCobweb(EntityGadget gadget) {
-        if (!isCobweb(gadget) || Float.isFinite(gadget.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP)))
-            return;
+        if (!isCobweb(gadget)
+                || Float.isFinite(gadget.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP))) return;
         var config = gadget.getConfigGadget();
-        if (config == null || config.getCombat() == null || config.getCombat().getProperty() == null)
-            return;
+        if (config == null
+                || config.getCombat() == null
+                || config.getCombat().getProperty() == null) return;
         float hp = config.getCombat().getProperty().getHP();
         if (!Float.isFinite(hp) || hp <= 0) return;
         // Native destruction uses an animator-driven hit sequence. Until that sequence is

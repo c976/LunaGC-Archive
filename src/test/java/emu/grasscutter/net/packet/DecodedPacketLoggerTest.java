@@ -14,12 +14,30 @@ import org.junit.jupiter.api.Test;
 final class DecodedPacketLoggerTest {
     @Test
     void decodesByOpcodeEvenWhenHandlerHasAnotherName() {
-        byte[] payload = EvtBulletDeactiveNotify.newBuilder()
-                .setEntityId(42).build().toByteArray();
-        String rendered = DecodedPacketLogger.formatPayload(
-                PacketOpcodes.EvtBulletDeactiveNotify, payload, new HandlerUnionCmdNotify());
+        byte[] payload = EvtBulletDeactiveNotify.newBuilder().setEntityId(42).build().toByteArray();
+        String rendered =
+                DecodedPacketLogger.formatPayload(
+                        PacketOpcodes.EvtBulletDeactiveNotify,
+                        payload,
+                        new HandlerUnionCmdNotify());
         assertTrue(rendered.contains("entity_id: 42"));
         assertFalse(rendered.contains("payload="));
+    }
+
+    @Test
+    void includesRawWireFieldsAlongsideDecodedPayloadWhenEnabled() {
+        byte[] payload = EvtBulletDeactiveNotify.newBuilder().setEntityId(42).build().toByteArray();
+
+        String decodedOnly =
+                DecodedPacketLogger.formatPayload(
+                        PacketOpcodes.EvtBulletDeactiveNotify, payload, null);
+        String decodedAndRaw =
+                DecodedPacketLogger.formatPayload(
+                        PacketOpcodes.EvtBulletDeactiveNotify, payload, null, true);
+
+        assertFalse(decodedOnly.contains("rawWireFields="));
+        assertTrue(decodedAndRaw.contains("entity_id: 42"));
+        assertTrue(decodedAndRaw.contains("rawWireFields=#5=varint(42)"));
     }
 
     @Test
@@ -32,8 +50,9 @@ final class DecodedPacketLoggerTest {
 
     @Test
     void malformedNamedPayloadRetainsItsOriginalBytes() {
-        String rendered = DecodedPacketLogger.formatPayload(
-                PacketOpcodes.EvtBulletDeactiveNotify, new byte[] {(byte) 0x80}, null);
+        String rendered =
+                DecodedPacketLogger.formatPayload(
+                        PacketOpcodes.EvtBulletDeactiveNotify, new byte[] {(byte) 0x80}, null);
         assertTrue(rendered.contains("payload=80"));
         assertTrue(rendered.contains("non-protobuf payload"));
     }
@@ -49,8 +68,9 @@ final class DecodedPacketLoggerTest {
             GAME_INFO.logPackets = ServerDebugMode.ALL;
             assertTrue(DecodedPacketLogger.shouldDump(987654));
             assertFalse(DecodedPacketLogger.shouldDump(PacketOpcodes.PingReq));
-            assertFalse(DecodedPacketLogger.shouldDump(
-                    PacketOpcodes.WorldOwnerBlossomScheduleInfoNotify));
+            assertFalse(
+                    DecodedPacketLogger.shouldDump(
+                            PacketOpcodes.WorldOwnerBlossomScheduleInfoNotify));
 
             SERVER.debugWhitelist = Set.of(987654);
             GAME_INFO.logPackets = ServerDebugMode.WHITELIST;
@@ -61,6 +81,11 @@ final class DecodedPacketLoggerTest {
             GAME_INFO.logPackets = ServerDebugMode.BLACKLIST;
             assertFalse(DecodedPacketLogger.shouldDump(987654));
             assertTrue(DecodedPacketLogger.shouldDump(123456));
+
+            GAME_INFO.logPackets = ServerDebugMode.MISSING;
+            assertTrue(DecodedPacketLogger.shouldDump(987654, true, null));
+            assertFalse(DecodedPacketLogger.shouldDump(987654, false, null));
+            assertFalse(DecodedPacketLogger.shouldDump(987654, true, new HandlerUnionCmdNotify()));
         } finally {
             GAME_INFO.logPackets = oldMode;
             GAME_INFO.isShowLoopPackets = oldLoops;

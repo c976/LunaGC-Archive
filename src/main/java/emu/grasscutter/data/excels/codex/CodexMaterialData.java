@@ -7,6 +7,7 @@ import emu.grasscutter.data.*;
 public class CodexMaterialData extends GameResource {
     @SerializedName(value = "id", alternate = "Id")
     private int Id;
+
     private int materialId;
     private int sortOrder;
 

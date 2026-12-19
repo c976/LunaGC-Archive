@@ -1,0 +1,11 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+import "Vector.proto";
+// Pinned 7.2 reference; unresolved field names retained.
+message HFLHAECFNGC {
+  uint32 guid = 8;
+  Vector spawn_pos = 9;
+  int32 KEOOGELLBMP = 10;
+  Vector spawn_rot = 12;
+  uint32 HJEBFPAOPEH = 14;
+}

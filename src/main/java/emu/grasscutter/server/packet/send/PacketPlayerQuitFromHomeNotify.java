@@ -10,6 +10,7 @@ public class PacketPlayerQuitFromHomeNotify extends BasePacket {
         super(PacketOpcodes.PlayerQuitFromHomeNotify);
 
         this.setData(
-                PlayerQuitFromHomeNotifyOuterClass.PlayerQuitFromHomeNotify.newBuilder().setReason(reason));
+                PlayerQuitFromHomeNotifyOuterClass.PlayerQuitFromHomeNotify.newBuilder()
+                        .setReason(reason));
     }
 }

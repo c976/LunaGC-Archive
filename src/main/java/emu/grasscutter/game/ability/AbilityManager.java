@@ -5,62 +5,48 @@ import emu.grasscutter.*;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.binout.*;
 import emu.grasscutter.data.binout.AbilityModifier.AbilityModifierAction;
-import emu.grasscutter.data.GameData;
+import emu.grasscutter.data.excels.ProudSkillData;
+import emu.grasscutter.data.excels.avatar.AvatarSkillDepotData;
 import emu.grasscutter.game.ability.actions.*;
 import emu.grasscutter.game.ability.mixins.*;
 import emu.grasscutter.game.avatar.Avatar;
-
-import emu.grasscutter.net.proto.AbilityMetaSpecialEnergyOuterClass;
-import emu.grasscutter.net.proto.DetailAbilityInfo._DetailAbilityInfo;
 import emu.grasscutter.game.entity.EntityAvatar;
 import emu.grasscutter.game.entity.EntityClientGadget;
 import emu.grasscutter.game.entity.EntityMonster;
 import emu.grasscutter.game.entity.GameEntity;
-import emu.grasscutter.data.excels.ProudSkillData;
-import emu.grasscutter.data.excels.avatar.AvatarSkillDepotData;
 import emu.grasscutter.game.player.*;
+import emu.grasscutter.game.props.*;
 import emu.grasscutter.game.props.FightProperty;
 import emu.grasscutter.game.tps.TpsWeaponSystem;
+import emu.grasscutter.net.proto.AbilityInvokeArgumentOuterClass.AbilityInvokeArgument;
+import emu.grasscutter.net.proto.AbilityInvokeEntryHeadOuterClass.AbilityInvokeEntryHead;
 import emu.grasscutter.net.proto.AbilityInvokeEntryOuterClass.AbilityInvokeEntry;
 import emu.grasscutter.net.proto.AbilityMetaAddAbilityOuterClass.AbilityMetaAddAbility;
 import emu.grasscutter.net.proto.AbilityMetaModifierChangeOuterClass.AbilityMetaModifierChange;
-import emu.grasscutter.server.packet.send.PacketMonsterSummonTagNotify;
 import emu.grasscutter.net.proto.AbilityMetaReInitOverrideMapOuterClass.AbilityMetaReInitOverrideMap;
 import emu.grasscutter.net.proto.AbilityMetaSetKilledStateOuterClass.AbilityMetaSetKilledState;
+import emu.grasscutter.net.proto.AbilityMetaSpecialEnergyOuterClass;
 import emu.grasscutter.net.proto.AbilityMetaUpdateMoonOvergrowValueOuterClass.AbilityMetaUpdateMoonOvergrowValue;
-import emu.grasscutter.net.proto.AbilityScalarTypeOuterClass.AbilityScalarType;
 import emu.grasscutter.net.proto.AbilityScalarValueEntryOuterClass.AbilityScalarValueEntry;
+import emu.grasscutter.net.proto.AbilityStringOuterClass.AbilityString;
+import emu.grasscutter.net.proto.DetailAbilityInfo._DetailAbilityInfo;
 import emu.grasscutter.net.proto.ModifierActionOuterClass.ModifierAction;
 import emu.grasscutter.server.event.player.PlayerUseSkillEvent;
-import emu.grasscutter.net.proto.AbilityStringOuterClass;
-import emu.grasscutter.net.proto.AbilityStringOuterClass.AbilityString;
-import emu.grasscutter.utils.Utils;
-
-import emu.grasscutter.net.proto.AbilityInvokeArgumentOuterClass.AbilityInvokeArgument;
-import emu.grasscutter.net.proto.AbilityInvokeEntryHeadOuterClass.AbilityInvokeEntryHead;
-import emu.grasscutter.net.proto.ChangeHpDebtsReason;
-import emu.grasscutter.net.proto.PropChangeReasonOuterClass;
 import emu.grasscutter.server.packet.send.PacketAbilityInvocationsNotify;
-import emu.grasscutter.server.packet.send.PacketAvatarFightPropNotify;
-import emu.grasscutter.server.packet.send.PacketEntityFightPropChangeReasonNotify;
-import emu.grasscutter.server.packet.send.PacketEntityFightPropUpdateNotify;
-import emu.grasscutter.server.packet.send.PacketPlayerEnterSceneInfoNotify;
-import emu.grasscutter.server.packet.send.PacketServerGlobalValueChangeNotify;
-import emu.grasscutter.game.props.*;
+import emu.grasscutter.utils.Utils;
 import io.netty.util.concurrent.FastThreadLocalThread;
-
 import java.util.*;
 import java.util.concurrent.*;
-
 import lombok.Getter;
 
 public final class AbilityManager extends BasePlayerManager {
-    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(AbilityManager.class);
+    private static final org.slf4j.Logger log =
+            org.slf4j.LoggerFactory.getLogger(AbilityManager.class);
 
     private static final HashMap<AbilityModifierAction.Type, AbilityActionHandler> actionHandlers =
-        new HashMap<>();
+            new HashMap<>();
     public static final HashMap<AbilityMixinData.Type, AbilityMixinHandler> mixinHandlers =
-        new HashMap<>();
+            new HashMap<>();
 
     /**
      * onAdded actions the server is responsible for even when the modifier orchestrates nothing.
@@ -73,17 +59,22 @@ public final class AbilityManager extends BasePlayerManager {
      * reads as 1. Damage, healing and energy stay off the list: the client resolves those itself.
      */
     private static final java.util.EnumSet<AbilityModifierAction.Type> SERVER_OWNED_ON_ADDED =
-        java.util.EnumSet.of(
-            AbilityModifierAction.Type.Predicated,
-            AbilityModifierAction.Type.CreateGadget,
-            AbilityModifierAction.Type.SetGlobalValue,
-            // A Summon whose born block is keyed on a global position reads that position back from
-            // the server's copy. Leaving SetGlobalPos out meant the key was never written, so the
-            // summon fell back to the position packed in the notify - none, for a modifier removal -
-            // and spawned at the world origin thousands of units from its caster, where it fell
-            // through the floor and was culled by die_y. The Perpetual Mechanical Array's split
-            // minions were gone before the player could see them.
-            AbilityModifierAction.Type.SetGlobalPos);
+            java.util.EnumSet.of(
+                    AbilityModifierAction.Type.Predicated,
+                    AbilityModifierAction.Type.CreateGadget,
+                    AbilityModifierAction.Type.SetGlobalValue,
+                    // A Summon whose born block is keyed on a global position reads that position
+                    // back from
+                    // the server's copy. Leaving SetGlobalPos out meant the key was never written,
+                    // so the
+                    // summon fell back to the position packed in the notify - none, for a modifier
+                    // removal -
+                    // and spawned at the world origin thousands of units from its caster, where it
+                    // fell
+                    // through the floor and was culled by die_y. The Perpetual Mechanical Array's
+                    // split
+                    // minions were gone before the player could see them.
+                    AbilityModifierAction.Type.SetGlobalPos);
 
     /**
      * What a server owned chain may run, at any depth.
@@ -94,13 +85,13 @@ public final class AbilityManager extends BasePlayerManager {
      * outright, with no damage event behind it. Only state and spawning is allowed through.
      */
     private static final java.util.EnumSet<AbilityModifierAction.Type> SERVER_OWNED_CHAIN =
-        java.util.EnumSet.of(
-            AbilityModifierAction.Type.Predicated,
-            AbilityModifierAction.Type.CreateGadget,
-            AbilityModifierAction.Type.SetGlobalValue,
-            AbilityModifierAction.Type.AddGlobalValue,
-            AbilityModifierAction.Type.ClearGlobalValue,
-            AbilityModifierAction.Type.CopyGlobalValue);
+            java.util.EnumSet.of(
+                    AbilityModifierAction.Type.Predicated,
+                    AbilityModifierAction.Type.CreateGadget,
+                    AbilityModifierAction.Type.SetGlobalValue,
+                    AbilityModifierAction.Type.AddGlobalValue,
+                    AbilityModifierAction.Type.ClearGlobalValue,
+                    AbilityModifierAction.Type.CopyGlobalValue);
 
     public static boolean isAllowedInServerOwnedChain(AbilityModifierAction.Type type) {
         return type != null && SERVER_OWNED_CHAIN.contains(type);
@@ -109,12 +100,12 @@ public final class AbilityManager extends BasePlayerManager {
     /**
      * Set while the server runs a modifier chain the client did not ask it to run.
      *
-     * <p>Values written in there are the server's own bookkeeping - a mark one block sets so a later
-     * block can test it - and the client has already worked them out for itself. Pushing them back
-     * overwrites state that was correct, so those writes stay local.
+     * <p>Values written in there are the server's own bookkeeping - a mark one block sets so a
+     * later block can test it - and the client has already worked them out for itself. Pushing them
+     * back overwrites state that was correct, so those writes stay local.
      */
     private static final ThreadLocal<Boolean> serverOwnedChain =
-        ThreadLocal.withInitial(() -> Boolean.FALSE);
+            ThreadLocal.withInitial(() -> Boolean.FALSE);
 
     public static boolean isServerOwnedChain() {
         return serverOwnedChain.get();
@@ -140,14 +131,14 @@ public final class AbilityManager extends BasePlayerManager {
 
     static {
         eventExecutor =
-            new ThreadPoolExecutor(
-                4,
-                4,
-                60,
-                TimeUnit.SECONDS,
-                new LinkedBlockingDeque<>(1000),
-                FastThreadLocalThread::new,
-                new ThreadPoolExecutor.AbortPolicy());
+                new ThreadPoolExecutor(
+                        4,
+                        4,
+                        60,
+                        TimeUnit.SECONDS,
+                        new LinkedBlockingDeque<>(1000),
+                        FastThreadLocalThread::new,
+                        new ThreadPoolExecutor.AbortPolicy());
 
         registerHandlers();
     }
@@ -162,19 +153,21 @@ public final class AbilityManager extends BasePlayerManager {
     /**
      * Mixins the server runs itself when the client attaches the modifier carrying them.
      *
-     * <p>Most mixins are a reaction the client reports: it invokes the local id and the server runs the
-     * handler. {@code TryEnterVehicleMixin} is the other shape - the client attaches {@code Avatar_Perform}
-     * and then only plays an animation, so nothing ever invokes it. Captures of Natlan's soul-attach
-     * (龙之魂附) show the hold producing a scan invoke, four modifier attaches and a
-     * {@code MOTION_NATSAURUS_ENTERING} state change, and no invoke against local id 4 at all. Without the
-     * server firing it the animation runs out and the camera falls back to the character.
+     * <p>Most mixins are a reaction the client reports: it invokes the local id and the server runs
+     * the handler. {@code TryEnterVehicleMixin} is the other shape - the client attaches {@code
+     * Avatar_Perform} and then only plays an animation, so nothing ever invokes it. Captures of
+     * Natlan's soul-attach (龙之魂附) show the hold producing a scan invoke, four modifier attaches and
+     * a {@code MOTION_NATSAURUS_ENTERING} state change, and no invoke against local id 4 at all.
+     * Without the server firing it the animation runs out and the camera falls back to the
+     * character.
      */
     private static final java.util.EnumSet<AbilityMixinData.Type> SERVER_OWNED_MIXIN_ON_ATTACH =
-        java.util.EnumSet.of(AbilityMixinData.Type.TryEnterVehicleMixin);
+            java.util.EnumSet.of(AbilityMixinData.Type.TryEnterVehicleMixin);
 
     /**
-     * The entity the scan mixin last picked up, held between the scan invoke and the modifier attach that
-     * follows it. The attach carries no reference to the Saurian, so this is the only link between the two.
+     * The entity the scan mixin last picked up, held between the scan invoke and the modifier
+     * attach that follows it. The attach carries no reference to the Saurian, so this is the only
+     * link between the two.
      */
     @Getter private volatile GameEntity scanTarget;
 
@@ -213,22 +206,22 @@ public final class AbilityManager extends BasePlayerManager {
         boolean skillInvincibility = modifier.state == AbilityModifier.State.Invincible;
         if (modifier.onAdded != null) {
             skillInvincibility |=
-                Arrays.stream(modifier.onAdded)
-                    .filter(
-                        action ->
-                            action.type == AbilityModifierAction.Type.AttachAbilityStateResistance
-                                && action.resistanceListID == 11002)
-                    .toList()
-                    .size()
-                    > 0;
+                    Arrays.stream(modifier.onAdded)
+                                    .filter(action ->
+                                            action.type
+                                                            == AbilityModifierAction.Type
+                                                                    .AttachAbilityStateResistance
+                                                    && action.resistanceListID == 11002)
+                                    .toList()
+                                    .size()
+                            > 0;
         }
 
         if (this.burstCasterId == entityId
-            && (ability.getAvatarSkillStartIds().contains(this.burstSkillId) || skillInvincibility)) {
+                && (ability.getAvatarSkillStartIds().contains(this.burstSkillId)
+                        || skillInvincibility)) {
             Grasscutter.getLogger()
-                .trace(
-                    "Caster ID's {} burst successful, setting invulnerability",
-                    entityId);
+                    .trace("Caster ID's {} burst successful, setting invulnerability", entityId);
             this.abilityInvulnerable = true;
             int confirmedSkillId = this.burstSkillId;
             this.removePendingEnergyClear();
@@ -267,7 +260,8 @@ public final class AbilityManager extends BasePlayerManager {
         for (var obj : handlerClassesMixin) {
             try {
                 if (obj.isAnnotationPresent(AbilityMixin.class)) {
-                    AbilityMixinData.Type abilityMixin = obj.getAnnotation(AbilityMixin.class).value();
+                    AbilityMixinData.Type abilityMixin =
+                            obj.getAnnotation(AbilityMixin.class).value();
                     mixinHandlers.put(abilityMixin, obj.getDeclaredConstructor().newInstance());
                 } else {
                     continue;
@@ -279,7 +273,10 @@ public final class AbilityManager extends BasePlayerManager {
     }
 
     public void executeAction(
-        Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+            Ability ability,
+            AbilityModifierAction action,
+            ByteString abilityData,
+            GameEntity target) {
         try {
             if (ability != null && target != null) ClorindeBoLUtil.onAbilityAction(ability, target);
         } catch (Throwable ignored) {
@@ -289,28 +286,33 @@ public final class AbilityManager extends BasePlayerManager {
         if (handler == null || ability == null) {
             if (DebugConstants.LOG_MISSING_ABILITY_HANDLERS) {
                 Grasscutter.getLogger()
-                    .debug("Missing ability action handler for {} (invoker: {}).", action.type, ability);
+                        .debug(
+                                "Missing ability action handler for {} (invoker: {}).",
+                                action.type,
+                                ability);
             }
 
             return;
         }
 
         boolean ownerWasLive = isLive(ability.getOwner());
-        eventExecutor.submit(
-            () -> {
-                try {
-                    if (ownerWasLive && !isLive(ability.getOwner())) return;
-                    if (!handler.execute(ability, action, abilityData, target)) {
-                        Grasscutter.getLogger()
-                            .debug("Ability execute action failed for {} at {}.", action.type, ability);
-                    }
-                } catch (Throwable e) {
-                    // submit() parks anything thrown in a Future nobody reads, so an action that
-                    // blew up left no trace at all - the skill just quietly did nothing.
+        eventExecutor.submit(() -> {
+            try {
+                if (ownerWasLive && !isLive(ability.getOwner())) return;
+                if (!handler.execute(ability, action, abilityData, target)) {
                     Grasscutter.getLogger()
-                        .error("Ability action {} threw at {}.", action.type, ability, e);
+                            .debug(
+                                    "Ability execute action failed for {} at {}.",
+                                    action.type,
+                                    ability);
                 }
-            });
+            } catch (Throwable e) {
+                // submit() parks anything thrown in a Future nobody reads, so an action that
+                // blew up left no trace at all - the skill just quietly did nothing.
+                Grasscutter.getLogger()
+                        .error("Ability action {} threw at {}.", action.type, ability, e);
+            }
+        });
     }
 
     /**
@@ -321,12 +323,18 @@ public final class AbilityManager extends BasePlayerManager {
      * that whatever they were guarding happens an invocation late, or not at all.
      */
     public void executeActionNow(
-        Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+            Ability ability,
+            AbilityModifierAction action,
+            ByteString abilityData,
+            GameEntity target) {
         var handler = actionHandlers.get(action.type);
         if (handler == null || ability == null) {
             if (DebugConstants.LOG_MISSING_ABILITY_HANDLERS) {
                 Grasscutter.getLogger()
-                    .debug("Missing ability action handler for {} (invoker: {}).", action.type, ability);
+                        .debug(
+                                "Missing ability action handler for {} (invoker: {}).",
+                                action.type,
+                                ability);
             }
 
             return;
@@ -335,10 +343,11 @@ public final class AbilityManager extends BasePlayerManager {
         try {
             if (!handler.execute(ability, action, abilityData, target)) {
                 Grasscutter.getLogger()
-                    .debug("Ability execute action failed for {} at {}.", action.type, ability);
+                        .debug("Ability execute action failed for {} at {}.", action.type, ability);
             }
         } catch (Throwable e) {
-            Grasscutter.getLogger().error("Ability action {} threw at {}.", action.type, ability, e);
+            Grasscutter.getLogger()
+                    .error("Ability action {} threw at {}.", action.type, ability, e);
         }
     }
 
@@ -347,42 +356,49 @@ public final class AbilityManager extends BasePlayerManager {
         var handler = mixinHandlers.get(mixinData.type);
         GameEntity target = ability.getOwner();
 
-        // This mixin has no handler; it only marks Clorinde and Arlecchino as converting heals to HP debt.
+        // This mixin has no handler; it only marks Clorinde and Arlecchino as converting heals to
+        // HP debt.
         if (mixinData.type == AbilityMixinData.Type.SwitchHealToHPDebtsMixin
                 && target instanceof EntityAvatar avatar
-                && (avatar.getAvatar().getAvatarId() == 10000098 || avatar.getAvatar().getAvatarId() == 10000096)) {
+                && (avatar.getAvatar().getAvatarId() == 10000098
+                        || avatar.getAvatar().getAvatarId() == 10000096)) {
             target.setConvertToHpDebt(true);
         }
 
         if (handler == null) {
             Grasscutter.getLogger()
-                .trace("Could not execute ability mixin {} at {}", mixinData.type, ability);
+                    .trace("Could not execute ability mixin {} at {}", mixinData.type, ability);
             return;
         }
 
         boolean ownerWasLive = isLive(target);
-        eventExecutor.submit(
-            () -> {
-                try {
-                    if (ownerWasLive && !isLive(target)) return;
-                    if (!handler.execute(ability, mixinData, abilityData, target)) {
-                        Grasscutter.getLogger()
-                            .error("Ability execute action failed for {} at {}.", mixinData.type, ability);
-                    }
-                } catch (Throwable e) {
+        eventExecutor.submit(() -> {
+            try {
+                if (ownerWasLive && !isLive(target)) return;
+                if (!handler.execute(ability, mixinData, abilityData, target)) {
                     Grasscutter.getLogger()
-                        .error("Ability mixin {} threw at {}.", mixinData.type, ability, e);
+                            .error(
+                                    "Ability execute action failed for {} at {}.",
+                                    mixinData.type,
+                                    ability);
                 }
-            });
+            } catch (Throwable e) {
+                Grasscutter.getLogger()
+                        .error("Ability mixin {} threw at {}.", mixinData.type, ability, e);
+            }
+        });
     }
 
     /** Queued work is dropped for an entity that has since left the player's scene or world. */
     private boolean isLive(GameEntity entity) {
         if (entity instanceof EntityAvatar a) {
-            return this.player.getWorld() != null && this.player.getTeamManager().getActiveTeam().contains(a);
+            return this.player.getWorld() != null
+                    && this.player.getTeamManager().getActiveTeam().contains(a);
         }
-        // Scene identity, not entity-map membership: queued actions run on a pool in no fixed order,
-        // so a gadget's HealHP can run after its own KillSelf removed it, and that heal still counts.
+        // Scene identity, not entity-map membership: queued actions run on a pool in no fixed
+        // order,
+        // so a gadget's HealHP can run after its own KillSelf removed it, and that heal still
+        // counts.
         var scene = this.player.getWorld() == null ? null : this.player.getScene();
         return entity != null && scene != null && entity.getScene() == scene;
     }
@@ -407,68 +423,76 @@ public final class AbilityManager extends BasePlayerManager {
 
     public void onAbilityInvoke(AbilityInvokeEntry invoke) throws Exception {
         if (invoke.getArgumentType()
-            == AbilityInvokeArgument.AbilityInvokeArgument_ABILITY_META_CHANGE_NYX_VALUE) {
+                == AbilityInvokeArgument.AbilityInvokeArgument_ABILITY_META_CHANGE_NYX_VALUE) {
             NyxHelper.handleChangeNyxValue(this.player, invoke);
             return;
         }
         if (invoke.getArgumentType()
-            == AbilityInvokeArgument.AbilityInvokeArgument_ABILITY_META_ADD_SPECIAL_ENERGY_VALUE) {
+                == AbilityInvokeArgument
+                        .AbilityInvokeArgument_ABILITY_META_ADD_SPECIAL_ENERGY_VALUE) {
             this.handleAddSpecialEnergy(invoke);
             return;
         }
         if (invoke.getArgumentType()
-            == AbilityInvokeArgument.AbilityInvokeArgument_ABILITY_META_UPDATE_TPS_WEAPON_AMMUNITION) {
+                == AbilityInvokeArgument
+                        .AbilityInvokeArgument_ABILITY_META_UPDATE_TPS_WEAPON_AMMUNITION) {
             TpsWeaponSystem.onAmmunitionInvoke(this.player, invoke);
             return;
         }
         Grasscutter.getLogger()
-            .trace(
-                "Ability invoke: "
-                    + invoke
-                    + " "
-                    + invoke.getArgumentType()
-                    + " ("
-                    + invoke.getArgumentTypeValue()
-                    + "): "
-                    + this.player.getScene().getEntityById(invoke.getEntityId()));
+                .trace(
+                        "Ability invoke: "
+                                + invoke
+                                + " "
+                                + invoke.getArgumentType()
+                                + " ("
+                                + invoke.getArgumentTypeValue()
+                                + "): "
+                                + this.player.getScene().getEntityById(invoke.getEntityId()));
         var entity = this.player.getScene().getEntityById(invoke.getEntityId());
         try {
             SkirkInvokeLog.maybeLog(this.player, invoke, entity);
         } catch (Throwable ignored) {
             // Logging must never affect the invoke path.
         }
-        if (entity instanceof EntityAvatar avatarEntity && avatarEntity.getInstancedAbilities().isEmpty()) {
+        if (entity instanceof EntityAvatar avatarEntity
+                && avatarEntity.getInstancedAbilities().isEmpty()) {
             initializeEntityAbilities(avatarEntity);
         }
         if (entity != null) {
             Grasscutter.getLogger()
-                .trace(
-                    "Entity {} has a group of {} and a config of {}.",
-                    invoke.getEntityId(),
-                    entity.getGroupId(),
-                    entity.getConfigId());
+                    .trace(
+                            "Entity {} has a group of {} and a config of {}.",
+                            invoke.getEntityId(),
+                            entity.getGroupId(),
+                            entity.getConfigId());
 
             Grasscutter.getLogger()
-                .trace(
-                    "Invoke type of {} ({}) has entity {}.",
-                    invoke.getArgumentType(),
-                    invoke.getArgumentTypeValue(),
-                    entity.getId());
+                    .trace(
+                            "Invoke type of {} ({}) has entity {}.",
+                            invoke.getArgumentType(),
+                            invoke.getArgumentTypeValue(),
+                            entity.getId());
         } else if (DebugConstants.LOG_ABILITIES) {
             Grasscutter.getLogger()
-                .debug(
-                    "Invoke type of {} ({}) has no entity. (referring to {})",
-                    invoke.getArgumentType(),
-                    invoke.getArgumentTypeValue(),
-                    invoke.getEntityId());
+                    .debug(
+                            "Invoke type of {} ({}) has no entity. (referring to {})",
+                            invoke.getArgumentType(),
+                            invoke.getArgumentTypeValue(),
+                            invoke.getEntityId());
         }
 
         if (invoke.getHead().getTargetId() != 0) {
             Grasscutter.getLogger()
-                .trace("Target: " + this.player.getScene().getEntityById(invoke.getHead().getTargetId()));
+                    .trace(
+                            "Target: "
+                                    + this.player
+                                            .getScene()
+                                            .getEntityById(invoke.getHead().getTargetId()));
         }
         if (invoke.getArgumentType()
-                == AbilityInvokeArgument.AbilityInvokeArgument_ABILITY_MIXIN_CHANGE_SNEZHNAYA_FRIGID_VAR) {
+                == AbilityInvokeArgument
+                        .AbilityInvokeArgument_ABILITY_MIXIN_CHANGE_SNEZHNAYA_FRIGID_VAR) {
             this.logSnezhnayaFrigidInvoke(invoke);
             emu.grasscutter.game.player.SnezhnayaFrigid.onInvoke(this.player, invoke);
             return;
@@ -480,33 +504,48 @@ public final class AbilityManager extends BasePlayerManager {
         }
 
         switch (invoke.getArgumentType()) {
-            case AbilityInvokeArgument_ABILITY_META_OVERRIDE_PARAM -> this.handleOverrideParam(invoke);
+            case AbilityInvokeArgument_ABILITY_META_OVERRIDE_PARAM ->
+                    this.handleOverrideParam(invoke);
 
-            case AbilityInvokeArgument_ABILITY_META_REINIT_OVERRIDEMAP -> this.handleReinitOverrideMap(invoke);
-            case AbilityInvokeArgument_ABILITY_META_MODIFIER_CHANGE -> this.handleModifierChange(invoke);
-            case AbilityInvokeArgument_ABILITY_MIXIN_COST_STAMINA -> this.handleMixinCostStamina(invoke);
-            case AbilityInvokeArgument_ABILITY_ACTION_GENERATE_ELEM_BALL -> this.handleGenerateElemBall(invoke);
-            case AbilityInvokeArgument_ABILITY_META_GLOBAL_FLOAT_VALUE -> this.handleGlobalFloatValue(invoke);
+            case AbilityInvokeArgument_ABILITY_META_REINIT_OVERRIDEMAP ->
+                    this.handleReinitOverrideMap(invoke);
+            case AbilityInvokeArgument_ABILITY_META_MODIFIER_CHANGE ->
+                    this.handleModifierChange(invoke);
+            case AbilityInvokeArgument_ABILITY_MIXIN_COST_STAMINA ->
+                    this.handleMixinCostStamina(invoke);
+            case AbilityInvokeArgument_ABILITY_ACTION_GENERATE_ELEM_BALL ->
+                    this.handleGenerateElemBall(invoke);
+            case AbilityInvokeArgument_ABILITY_META_GLOBAL_FLOAT_VALUE ->
+                    this.handleGlobalFloatValue(invoke);
             case AbilityInvokeArgument_ABILITY_META_CLEAR_GLOBAL_FLOAT_VALUE ->
-                this.handleClearGlobalFloatValue(invoke);
-            case AbilityInvokeArgument_ABILITY_META_MODIFIER_DURABILITY_CHANGE -> this
-                .handleModifierDurabilityChange(invoke);
-            case AbilityInvokeArgument_ABILITY_META_ADD_NEW_ABILITY -> this.handleAddNewAbility(invoke);
+                    this.handleClearGlobalFloatValue(invoke);
+            case AbilityInvokeArgument_ABILITY_META_MODIFIER_DURABILITY_CHANGE ->
+                    this.handleModifierDurabilityChange(invoke);
+            case AbilityInvokeArgument_ABILITY_META_ADD_NEW_ABILITY ->
+                    this.handleAddNewAbility(invoke);
 
-            case AbilityInvokeArgument_ABILITY_META_SET_KILLED_SETATE -> this.handleKillState(invoke);
-            case AbilityInvokeArgument_ABILITY_META_ADD_SPECIAL_ENERGY_VALUE -> this.handleAddSpecialEnergy(invoke);
+            case AbilityInvokeArgument_ABILITY_META_SET_KILLED_SETATE ->
+                    this.handleKillState(invoke);
+            case AbilityInvokeArgument_ABILITY_META_ADD_SPECIAL_ENERGY_VALUE ->
+                    this.handleAddSpecialEnergy(invoke);
             case AbilityInvokeArgument_ABILITY_META_UPDATE_MOON_OVERGROW_VALUE ->
-                this.handleUpdateMoonOvergrowValue(invoke);
+                    this.handleUpdateMoonOvergrowValue(invoke);
 
             default -> {
                 int typeVal = invoke.getArgumentTypeValue();
                 if (typeVal > 100) {
-                    Grasscutter.getLogger().trace("UnknownAbilityInvoke: type={} entityId={} dataSize={}",
-                        typeVal, invoke.getEntityId(), invoke.getAbilityData().size());
+                    Grasscutter.getLogger()
+                            .trace(
+                                    "UnknownAbilityInvoke: type={} entityId={} dataSize={}",
+                                    typeVal,
+                                    invoke.getEntityId(),
+                                    invoke.getAbilityData().size());
                 }
                 if (DebugConstants.LOG_MISSING_ABILITIES) {
                     Grasscutter.getLogger()
-                        .trace("Missing invoke handler for ability {}.", invoke.getArgumentType().name());
+                            .trace(
+                                    "Missing invoke handler for ability {}.",
+                                    invoke.getArgumentType().name());
                 }
             }
         }
@@ -516,12 +555,13 @@ public final class AbilityManager extends BasePlayerManager {
     private int snezhnayaFrigidInvokesLogged = 0;
 
     /**
-     * Logs ABILITY_MIXIN_CHANGE_SNEZHNAYA_FRIGID_VAR invokes raw at debug level (start the server with
-     * -debug). Their payload has no named message in the 7.1 protocol, and it is what the server must act
-     * on to move the Frigid meter.
+     * Logs ABILITY_MIXIN_CHANGE_SNEZHNAYA_FRIGID_VAR invokes raw at debug level (start the server
+     * with -debug). Their payload has no named message in the 7.1 protocol, and it is what the
+     * server must act on to move the Frigid meter.
      */
     private void logSnezhnayaFrigidInvoke(AbilityInvokeEntry invoke) {
-        if (!Grasscutter.getLogger().isDebugEnabled() || this.snezhnayaFrigidInvokesLogged >= 200) return;
+        if (!Grasscutter.getLogger().isDebugEnabled() || this.snezhnayaFrigidInvokesLogged >= 200)
+            return;
         this.snezhnayaFrigidInvokesLogged++;
         var head = invoke.getHead();
         Grasscutter.getLogger()
@@ -536,7 +576,7 @@ public final class AbilityManager extends BasePlayerManager {
     }
 
     private void handleClearGlobalFloatValue(AbilityInvokeEntry invoke)
-        throws InvalidProtocolBufferException {
+            throws InvalidProtocolBufferException {
         var entity = this.player.getScene().getEntityById(invoke.getEntityId());
 
         if (entity == null) return;
@@ -599,9 +639,10 @@ public final class AbilityManager extends BasePlayerManager {
      * evaluates ByTargetGlobalValue(MoonOvergrowPoint_All, Team) and would otherwise read zero.
      */
     private void handleUpdateMoonOvergrowValue(AbilityInvokeEntry invoke)
-        throws InvalidProtocolBufferException {
+            throws InvalidProtocolBufferException {
         var update = AbilityMetaUpdateMoonOvergrowValue.parseFrom(invoke.getAbilityData());
-        if (update.getUpdateType() != AbilityMetaUpdateMoonOvergrowValue._UpdateType._UpdateType_SET) return;
+        if (update.getUpdateType()
+                != AbilityMetaUpdateMoonOvergrowValue._UpdateType._UpdateType_SET) return;
 
         var entity = this.player.getScene().getEntityById(invoke.getEntityId());
         if (entity == null) entity = this.player.getTeamManager().getEntity();
@@ -614,9 +655,12 @@ public final class AbilityManager extends BasePlayerManager {
         }
     }
 
-    private void handleAddSpecialEnergy(AbilityInvokeEntry invoke) throws InvalidProtocolBufferException {
+    private void handleAddSpecialEnergy(AbilityInvokeEntry invoke)
+            throws InvalidProtocolBufferException {
         var head = invoke.getHead();
-        AbilityMetaSpecialEnergyOuterClass.AbilityMetaSpecialEnergy abilityMetaSpecialEnergy = AbilityMetaSpecialEnergyOuterClass.AbilityMetaSpecialEnergy.parseFrom(invoke.getAbilityData());
+        AbilityMetaSpecialEnergyOuterClass.AbilityMetaSpecialEnergy abilityMetaSpecialEnergy =
+                AbilityMetaSpecialEnergyOuterClass.AbilityMetaSpecialEnergy.parseFrom(
+                        invoke.getAbilityData());
         var entity = this.player.getScene().getEntityById(invoke.getEntityId());
         if (entity == null) {
             Grasscutter.getLogger().trace("Entity not found: {}", invoke.getEntityId());
@@ -626,12 +670,14 @@ public final class AbilityManager extends BasePlayerManager {
         if (target == null) target = entity;
         float specialEnergyAdd = abilityMetaSpecialEnergy.getValue();
         if (NyxHelper.isSkirkEntity(target) && target instanceof EntityAvatar) {
-            // Client often sends 0: ability JSON has ratio=0.0 alongside value=Pickable_Energy_Revive,
+            // Client often sends 0: ability JSON has ratio=0.0 alongside
+            // value=Pickable_Energy_Revive,
             // and Gson keeps only ratio. Recover from the Pickable_Handler ability when present.
             if (Math.abs(specialEnergyAdd) < 0.01f) {
                 Ability ability = null;
                 if (head.getInstancedAbilityId() != 0
-                        && (head.getInstancedAbilityId() - 1) < entity.getInstancedAbilities().size()) {
+                        && (head.getInstancedAbilityId() - 1)
+                                < entity.getInstancedAbilities().size()) {
                     ability = entity.getInstancedAbilities().get(head.getInstancedAbilityId() - 1);
                 }
                 if (ability == null) {
@@ -656,9 +702,12 @@ public final class AbilityManager extends BasePlayerManager {
 
         var entity = this.player.getScene().getEntityById(invoke.getEntityId());
         if (entity == null) {
-            Grasscutter.getLogger().trace(
-                "handleServerInvoke: entity not found: entityId={} localId={} type={}",
-                invoke.getEntityId(), head.getLocalId(), invoke.getArgumentType());
+            Grasscutter.getLogger()
+                    .trace(
+                            "handleServerInvoke: entity not found: entityId={} localId={} type={}",
+                            invoke.getEntityId(),
+                            head.getLocalId(),
+                            invoke.getArgumentType());
             return;
         }
 
@@ -668,33 +717,39 @@ public final class AbilityManager extends BasePlayerManager {
         Ability ability = null;
 
         if (head.getInstancedModifierId() != 0
-            && entity.getInstancedModifiers().containsKey(head.getInstancedModifierId())) {
-            ability = entity.getInstancedModifiers().get(head.getInstancedModifierId()).getAbility();
+                && entity.getInstancedModifiers().containsKey(head.getInstancedModifierId())) {
+            ability =
+                    entity.getInstancedModifiers().get(head.getInstancedModifierId()).getAbility();
         }
 
         if (ability == null
-            && head.getInstancedAbilityId() != 0
-            && (head.getInstancedAbilityId() - 1) < entity.getInstancedAbilities().size()) {
+                && head.getInstancedAbilityId() != 0
+                && (head.getInstancedAbilityId() - 1) < entity.getInstancedAbilities().size()) {
             ability = entity.getInstancedAbilities().get(head.getInstancedAbilityId() - 1);
         }
 
         if (ability == null) {
-            Grasscutter.getLogger().trace(
-                "[InvokeMiss] ability not found: entity={} abilId={} modId={} listSize={}",
-                entity.getId(), head.getInstancedAbilityId(), head.getInstancedModifierId(),
-                entity.getInstancedAbilities().size());
+            Grasscutter.getLogger()
+                    .trace(
+                            "[InvokeMiss] ability not found: entity={} abilId={} modId={} listSize={}",
+                            entity.getId(),
+                            head.getInstancedAbilityId(),
+                            head.getInstancedModifierId(),
+                            entity.getInstancedAbilities().size());
             return;
         }
         if (ability != null && target != null) {
 
             var data = ability.getData();
 
-            var detailAbility = _DetailAbilityInfo.newBuilder()
-                .setParentAbilityName(AbilityString.newBuilder().setStr(data.abilityName))
-                .setInstancedAbilityId(head.getInstancedAbilityId())
-                .setInstancedModifierId(head.getInstancedModifierId())
-                .setLocalId(head.getLocalId())
-                .build();
+            var detailAbility =
+                    _DetailAbilityInfo.newBuilder()
+                            .setParentAbilityName(
+                                    AbilityString.newBuilder().setStr(data.abilityName))
+                            .setInstancedAbilityId(head.getInstancedAbilityId())
+                            .setInstancedModifierId(head.getInstancedModifierId())
+                            .setLocalId(head.getLocalId())
+                            .build();
 
             target.setDetailAbilityInfo(detailAbility);
         }
@@ -714,12 +769,13 @@ public final class AbilityManager extends BasePlayerManager {
             }
         }
 
-        Grasscutter.getLogger().trace(
-            "handleServerInvoke: action/mixin not found: localId={} ability={} knownActionIds={} knownMixinIds={}",
-            head.getLocalId(),
-            ability.getData().abilityName,
-            ability.getData().localIdToAction.keySet(),
-            ability.getData().localIdToMixin.keySet());
+        Grasscutter.getLogger()
+                .trace(
+                        "handleServerInvoke: action/mixin not found: localId={} ability={} knownActionIds={} knownMixinIds={}",
+                        head.getLocalId(),
+                        ability.getData().abilityName,
+                        ability.getData().localIdToAction.keySet(),
+                        ability.getData().localIdToMixin.keySet());
     }
 
     public void onSkillStart(Player player, int skillId, int casterId) {
@@ -749,7 +805,8 @@ public final class AbilityManager extends BasePlayerManager {
             // Compatibility hook must not cancel the normal skill event.
         }
 
-        // Clorinde BoL: E, Q and Swift Hunt all go through ClorindeBoLUtil. E grants nothing, Q follows the
+        // Clorinde BoL: E, Q and Swift Hunt all go through ClorindeBoLUtil. E grants nothing, Q
+        // follows the
         // passive, and Swift Hunt grants on firing.
         // The old stock applyClorindeBoL(0.35/0.66) wrongly granted on E and has been dropped.
 
@@ -811,11 +868,11 @@ public final class AbilityManager extends BasePlayerManager {
 
         ability.getAbilitySpecials().put(key, valueChange.getFloatValue());
         Grasscutter.getLogger()
-            .trace(
-                "Ability {} changed {} to {}",
-                ability.getData().abilityName,
-                key,
-                valueChange.getFloatValue());
+                .trace(
+                        "Ability {} changed {} to {}",
+                        ability.getData().abilityName,
+                        key,
+                        valueChange.getFloatValue());
     }
 
     private void handleOverrideParam(AbilityInvokeEntry invoke) throws Exception {
@@ -828,7 +885,8 @@ public final class AbilityManager extends BasePlayerManager {
         }
 
         var instancedAbilityIndex = head.getInstancedAbilityId() - 1;
-        if (instancedAbilityIndex < 0 || instancedAbilityIndex >= entity.getInstancedAbilities().size()) {
+        if (instancedAbilityIndex < 0
+                || instancedAbilityIndex >= entity.getInstancedAbilities().size()) {
             Grasscutter.getLogger().trace("Ability not found {}", head.getInstancedAbilityId());
             return;
         }
@@ -853,60 +911,79 @@ public final class AbilityManager extends BasePlayerManager {
         Map<String, Float> computedVarOverrides = new HashMap<>();
 
         if (entity instanceof EntityClientGadget clientGadget) {
-            var ownerEntity = player.getScene().getEntityById(clientGadget.getOriginalOwnerEntityId());
+            var ownerEntity =
+                    player.getScene().getEntityById(clientGadget.getOriginalOwnerEntityId());
             if (ownerEntity instanceof EntityAvatar avatarOwner) {
                 var avatar = avatarOwner.getAvatar();
-                AvatarSkillDepotData depot = GameData.getAvatarSkillDepotDataMap().get(avatar.getSkillDepotId());
+                AvatarSkillDepotData depot =
+                        GameData.getAvatarSkillDepotDataMap().get(avatar.getSkillDepotId());
                 List<AbilityInvokeEntry> overrides = new ArrayList<>();
 
                 for (var variableChange : valueChanges.getOverrideMapList()) {
-                    String varName = variableChange.getKey().hasStr()
-                        ? variableChange.getKey().getStr()
-                        : GameData.getAbilityHashes().get(variableChange.getKey().getHash());
+                    String varName =
+                            variableChange.getKey().hasStr()
+                                    ? variableChange.getKey().getStr()
+                                    : GameData.getAbilityHashes()
+                                            .get(variableChange.getKey().getHash());
                     if (varName == null || varName.isEmpty()) continue;
 
                     var talentVarList = GameData.getVarNameToTalentVars().get(varName);
                     if (talentVarList == null || talentVarList.isEmpty()) continue;
 
                     for (var tv : talentVarList) {
-                        Integer groupId = GameData.getOpenConfigToProudSkillGroup().get(tv.openConfigName());
+                        Integer groupId =
+                                GameData.getOpenConfigToProudSkillGroup().get(tv.openConfigName());
                         if (groupId == null) continue;
 
                         int skillLevel = 1;
                         if (depot != null) {
                             int resolvedGroupId = groupId;
-                            skillLevel = depot.getSkillsAndEnergySkill()
-                                .filter(sid -> {
-                                    var sc = GameData.getAvatarSkillDataMap().get(sid);
-                                    return sc != null && sc.getProudSkillGroupId() == resolvedGroupId;
-                                })
-                                .mapToObj(sid -> avatar.getSkillLevelMap().getOrDefault(sid, 1))
-                                .findFirst()
-                                .orElse(1);
+                            skillLevel =
+                                    depot.getSkillsAndEnergySkill()
+                                            .filter(sid -> {
+                                                var sc = GameData.getAvatarSkillDataMap().get(sid);
+                                                return sc != null
+                                                        && sc.getProudSkillGroupId()
+                                                                == resolvedGroupId;
+                                            })
+                                            .mapToObj(sid ->
+                                                    avatar.getSkillLevelMap().getOrDefault(sid, 1))
+                                            .findFirst()
+                                            .orElse(1);
                         }
 
-                        ProudSkillData proudSkill = GameData.getProudSkillDataMap().get(groupId * 100 + skillLevel);
+                        ProudSkillData proudSkill =
+                                GameData.getProudSkillDataMap().get(groupId * 100 + skillLevel);
                         if (proudSkill == null) continue;
                         float[] paramList = proudSkill.getParamList();
                         if (paramList == null || tv.paramIndex() >= paramList.length) continue;
 
                         float value = paramList[tv.paramIndex()];
                         computedVarOverrides.put(varName, value);
-                        overrides.add(AbilityInvokeEntry.newBuilder()
-                            .setEntityId(entity.getId())
-                            .setArgumentType(AbilityInvokeArgument.AbilityInvokeArgument_ABILITY_META_OVERRIDE_PARAM)
-                            .setHead(AbilityInvokeEntryHead.newBuilder()
-                                .setInstancedAbilityId(head.getInstancedAbilityId())
-                                .build())
-                            .setAbilityData(AbilityScalarValueEntry.newBuilder()
-                                .setKey(AbilityString.newBuilder()
-                                    .setStr(varName)
-                                    .setHash(Utils.abilityHash(varName))
-                                    .build())
-                                .setFloatValue(value)
-                                .build()
-                                .toByteString())
-                            .build());
+                        overrides.add(
+                                AbilityInvokeEntry.newBuilder()
+                                        .setEntityId(entity.getId())
+                                        .setArgumentType(
+                                                AbilityInvokeArgument
+                                                        .AbilityInvokeArgument_ABILITY_META_OVERRIDE_PARAM)
+                                        .setHead(
+                                                AbilityInvokeEntryHead.newBuilder()
+                                                        .setInstancedAbilityId(
+                                                                head.getInstancedAbilityId())
+                                                        .build())
+                                        .setAbilityData(
+                                                AbilityScalarValueEntry.newBuilder()
+                                                        .setKey(
+                                                                AbilityString.newBuilder()
+                                                                        .setStr(varName)
+                                                                        .setHash(
+                                                                                Utils.abilityHash(
+                                                                                        varName))
+                                                                        .build())
+                                                        .setFloatValue(value)
+                                                        .build()
+                                                        .toByteString())
+                                        .build());
                         break;
                     }
                 }
@@ -925,8 +1002,8 @@ public final class AbilityManager extends BasePlayerManager {
                         for (var tv : mapEntry.getValue()) {
                             if (computedVarOverrides.containsKey(tv.varName())) {
                                 varToAbilityNames
-                                    .computeIfAbsent(tv.varName(), k -> new HashSet<>())
-                                    .add(abilName);
+                                        .computeIfAbsent(tv.varName(), k -> new HashSet<>())
+                                        .add(abilName);
                             }
                         }
                     }
@@ -943,27 +1020,35 @@ public final class AbilityManager extends BasePlayerManager {
                         for (var e : computedVarOverrides.entrySet()) {
                             Set<String> owners = varToAbilityNames.get(e.getKey());
                             if (owners == null || !owners.contains(abName)) continue;
-                            avatarPatch.add(AbilityInvokeEntry.newBuilder()
-                                .setEntityId(avatarOwner.getId())
-                                .setArgumentType(AbilityInvokeArgument.AbilityInvokeArgument_ABILITY_META_OVERRIDE_PARAM)
-                                .setHead(AbilityInvokeEntryHead.newBuilder()
-                                    .setInstancedAbilityId(i + 1)
-                                    .build())
-                                .setAbilityData(AbilityScalarValueEntry.newBuilder()
-                                    .setKey(AbilityString.newBuilder()
-                                        .setStr(e.getKey())
-                                        .setHash(Utils.abilityHash(e.getKey()))
-                                        .build())
-                                    .setFloatValue(e.getValue())
-                                    .build()
-                                    .toByteString())
-                                .build());
+                            avatarPatch.add(
+                                    AbilityInvokeEntry.newBuilder()
+                                            .setEntityId(avatarOwner.getId())
+                                            .setArgumentType(
+                                                    AbilityInvokeArgument
+                                                            .AbilityInvokeArgument_ABILITY_META_OVERRIDE_PARAM)
+                                            .setHead(
+                                                    AbilityInvokeEntryHead.newBuilder()
+                                                            .setInstancedAbilityId(i + 1)
+                                                            .build())
+                                            .setAbilityData(
+                                                    AbilityScalarValueEntry.newBuilder()
+                                                            .setKey(
+                                                                    AbilityString.newBuilder()
+                                                                            .setStr(e.getKey())
+                                                                            .setHash(
+                                                                                    Utils
+                                                                                            .abilityHash(
+                                                                                                    e
+                                                                                                            .getKey()))
+                                                                            .build())
+                                                            .setFloatValue(e.getValue())
+                                                            .build()
+                                                            .toByteString())
+                                            .build());
                             ab.getAbilitySpecials().put(e.getKey(), e.getValue());
                             matched = true;
                         }
-                        if (matched) {
-
-                        }
+                        if (matched) {}
                     }
                     if (!avatarPatch.isEmpty()) {
                         player.sendPacket(new PacketAbilityInvocationsNotify(avatarPatch));
@@ -973,7 +1058,8 @@ public final class AbilityManager extends BasePlayerManager {
         }
 
         var instancedAbilityIndex = head.getInstancedAbilityId() - 1;
-        if (instancedAbilityIndex < 0 || instancedAbilityIndex >= entity.getInstancedAbilities().size()) {
+        if (instancedAbilityIndex < 0
+                || instancedAbilityIndex >= entity.getInstancedAbilities().size()) {
             Grasscutter.getLogger().trace("Ability not found {}", head.getInstancedAbilityId());
             return;
         }
@@ -993,7 +1079,10 @@ public final class AbilityManager extends BasePlayerManager {
         var resolvedAbility = ability;
         if (resolvedAbility == null) {
             for (var ab : entity.getInstancedAbilities()) {
-                if (ab != null) { resolvedAbility = ab; break; }
+                if (ab != null) {
+                    resolvedAbility = ab;
+                    break;
+                }
             }
         }
         final var finalAbility = resolvedAbility;
@@ -1008,7 +1097,8 @@ public final class AbilityManager extends BasePlayerManager {
         var head = invoke.getHead();
 
         boolean isRemove = modChange.getAction() == ModifierAction.ModifierAction_REMOVED;
-        if ((head.getInstancedAbilityId() == 0 && !isRemove) || head.getInstancedModifierId() > 2000) {
+        if ((head.getInstancedAbilityId() == 0 && !isRemove)
+                || head.getInstancedModifierId() > 2000) {
             return;
         }
 
@@ -1055,7 +1145,8 @@ public final class AbilityManager extends BasePlayerManager {
                         var index = head.getInstancedAbilityId() - 1;
                         if (index >= 0 && index < targetEntity.getInstancedAbilities().size()) {
                             instancedAbility = targetEntity.getInstancedAbilities().get(index);
-                            if (instancedAbility != null) instancedAbilityData = instancedAbility.getData();
+                            if (instancedAbility != null)
+                                instancedAbilityData = instancedAbility.getData();
                         }
                     }
                 }
@@ -1069,10 +1160,15 @@ public final class AbilityManager extends BasePlayerManager {
                 }
             }
 
-            var parentAbilityName = resolvedParentName != null ? resolvedParentName : parentAbStr.getStr();
+            var parentAbilityName =
+                    resolvedParentName != null ? resolvedParentName : parentAbStr.getStr();
 
             if (instancedAbilityData == null) {
-                Grasscutter.getLogger().trace("handleModifierChange: no ability data found for entityId={} parentAbility={}", invoke.getEntityId(), parentAbilityName);
+                Grasscutter.getLogger()
+                        .trace(
+                                "handleModifierChange: no ability data found for entityId={} parentAbility={}",
+                                invoke.getEntityId(),
+                                parentAbilityName);
                 return;
             }
 
@@ -1081,35 +1177,43 @@ public final class AbilityManager extends BasePlayerManager {
             }
 
             if (instancedAbilityData.modifiers == null) {
-                Grasscutter.getLogger().trace("handleModifierChange: modifiers map is null for ability={} entityId={}", instancedAbilityData.abilityName, invoke.getEntityId());
+                Grasscutter.getLogger()
+                        .trace(
+                                "handleModifierChange: modifiers map is null for ability={} entityId={}",
+                                instancedAbilityData.abilityName,
+                                invoke.getEntityId());
                 return;
             }
             var modifierLocalId = modChange.getModifierLocalId();
             var modifierData = instancedAbilityData.modifierAt(modifierLocalId);
             if (modifierData == null) {
-                Grasscutter.getLogger().trace(
-                    "handleModifierChange: modifierLocalId={} out of bounds for ability={} (modifierCount={}), entityId={} modId={}",
-                    modifierLocalId, instancedAbilityData.abilityName, instancedAbilityData.modifierCount(),
-                    invoke.getEntityId(), head.getInstancedModifierId());
+                Grasscutter.getLogger()
+                        .trace(
+                                "handleModifierChange: modifierLocalId={} out of bounds for ability={} (modifierCount={}), entityId={} modId={}",
+                                modifierLocalId,
+                                instancedAbilityData.abilityName,
+                                instancedAbilityData.modifierCount(),
+                                invoke.getEntityId(),
+                                head.getInstancedModifierId());
                 return;
             }
 
             if (entity.getInstancedModifiers().containsKey(head.getInstancedModifierId())) {
                 Grasscutter.getLogger()
-                    .trace(
-                        "Replacing entity {} modifier id {} with ability {} modifier {}",
-                        invoke.getEntityId(),
-                        head.getInstancedModifierId(),
-                        instancedAbilityData.abilityName,
-                        modifierData);
+                        .trace(
+                                "Replacing entity {} modifier id {} with ability {} modifier {}",
+                                invoke.getEntityId(),
+                                head.getInstancedModifierId(),
+                                instancedAbilityData.abilityName,
+                                modifierData);
             } else {
                 Grasscutter.getLogger()
-                    .trace(
-                        "Adding entity {} modifier id {} with ability {} modifier {}",
-                        invoke.getEntityId(),
-                        head.getInstancedModifierId(),
-                        instancedAbilityData.abilityName,
-                        modifierData);
+                        .trace(
+                                "Adding entity {} modifier id {} with ability {} modifier {}",
+                                invoke.getEntityId(),
+                                head.getInstancedModifierId(),
+                                instancedAbilityData.abilityName,
+                                modifierData);
             }
 
             if (instancedAbility != null) {
@@ -1146,7 +1250,8 @@ public final class AbilityManager extends BasePlayerManager {
             }
 
             AbilityModifierController modifier =
-                new AbilityModifierController(instancedAbility, instancedAbilityData, modifierData);
+                    new AbilityModifierController(
+                            instancedAbility, instancedAbilityData, modifierData);
 
             if (!fromParentName || !hasOrchestration) {
                 entity.getInstancedModifiers().put(head.getInstancedModifierId(), modifier);
@@ -1154,10 +1259,11 @@ public final class AbilityManager extends BasePlayerManager {
 
             runServerOwnedMixinsOnAttach(instancedAbility, modifierData, invoke.getAbilityData());
 
-            // Light-lock gadgets report modifier additions by instance ID, without parentAbilityName.
-            // Their Lua receiver and follower cleanup must also run for that explicit client request.
-            if (((fromParentName && hasOrchestration)
-                    || isLightLockAbility(instancedAbilityData))
+            // Light-lock gadgets report modifier additions by instance ID, without
+            // parentAbilityName.
+            // Their Lua receiver and follower cleanup must also run for that explicit client
+            // request.
+            if (((fromParentName && hasOrchestration) || isLightLockAbility(instancedAbilityData))
                     && modifierData.onAdded != null) {
                 final var finalAbility = instancedAbility;
                 final var finalEntity = entity;
@@ -1165,27 +1271,29 @@ public final class AbilityManager extends BasePlayerManager {
                     executeActionNow(finalAbility, a, invoke.getAbilityData(), finalEntity);
                 }
             } else if (modifierData.onAdded != null) {
-                // A modifier whose onAdded neither attaches nor applies another modifier used to run
+                // A modifier whose onAdded neither attaches nor applies another modifier used to
+                // run
                 // nothing at all here, so anything the server alone is meant to do - spawning an
                 // avatar's summon, most visibly - never happened. Only the state and spawn actions
                 // are run: damage, healing and energy stay off this path, since the client already
                 // resolves those and running them again would double them up.
                 final var ownedAbility = instancedAbility;
                 final var ownedEntity = entity;
-                runServerOwned(
-                    () -> {
-                        for (var a : modifierData.onAdded) {
-                            if (a != null && SERVER_OWNED_ON_ADDED.contains(a.type)) {
-                                executeActionNow(ownedAbility, a, invoke.getAbilityData(), ownedEntity);
-                            }
+                runServerOwned(() -> {
+                    for (var a : modifierData.onAdded) {
+                        if (a != null && SERVER_OWNED_ON_ADDED.contains(a.type)) {
+                            executeActionNow(ownedAbility, a, invoke.getAbilityData(), ownedEntity);
                         }
-                    });
+                    }
+                });
             }
 
-            // Lauma C1: HealHP usually arrives only as MODIFIER_CHANGE, never through ApplyModifier.
+            // Lauma C1: HealHP usually arrives only as MODIFIER_CHANGE, never through
+            // ApplyModifier.
             try {
                 if (LaumaC1HealHelper.isLaumaC1Ability(instancedAbilityData.abilityName)) {
-                    LaumaC1HealHelper.onModifierAdded(this.player, instancedAbilityData.abilityName, modifierData);
+                    LaumaC1HealHelper.onModifierAdded(
+                            this.player, instancedAbilityData.abilityName, modifierData);
                 }
             } catch (Throwable ignored) {
             }
@@ -1193,7 +1301,8 @@ public final class AbilityManager extends BasePlayerManager {
             try {
                 String lohenModName =
                         instancedAbilityData.modifierNameAt(modChange.getModifierLocalId());
-                if (LohenExtraArtSkillLevelHelper.isExtraArtModifier(lohenModName) && instancedAbility != null) {
+                if (LohenExtraArtSkillLevelHelper.isExtraArtModifier(lohenModName)
+                        && instancedAbility != null) {
                     LohenExtraArtSkillLevelHelper.onModifierApplied(
                             instancedAbility, head.getInstancedModifierId());
                 }
@@ -1214,12 +1323,14 @@ public final class AbilityManager extends BasePlayerManager {
                     resolvedModName =
                             instancedAbilityData.modifierNameAt(modChange.getModifierLocalId());
                 }
-                if (resolvedModName != null && AbilityMaxHpRatioHelper.hasMaxHpRatio(modifierData)) {
+                if (resolvedModName != null
+                        && AbilityMaxHpRatioHelper.hasMaxHpRatio(modifierData)) {
                     AbilityMaxHpRatioHelper.onModifierAdded(
                             instancedAbility, resolvedModName, modifierData, entity);
                 }
             } catch (Throwable t) {
-                Grasscutter.getLogger().warn("[MaxHPRatio] modifierChange add failed: {}", t.toString());
+                Grasscutter.getLogger()
+                        .warn("[MaxHPRatio] modifierChange add failed: {}", t.toString());
             }
 
             // Hypostasis LockHP / Invincible / ShieldBar arrive as client MODIFIER_CHANGE.
@@ -1280,7 +1391,8 @@ public final class AbilityManager extends BasePlayerManager {
                 emu.grasscutter.game.quest.LiyueAmberQuestSupport.onModifierRemoved(
                         this.player, entity, removed.getAbilityData(), removed.getModifierData());
             }
-            if (removed != null && isLightLockAbility(removed.getAbilityData())
+            if (removed != null
+                    && isLightLockAbility(removed.getAbilityData())
                     && removed.getModifierData().onRemoved != null) {
                 for (var action : removed.getModifierData().onRemoved) {
                     executeActionNow(removed.getAbility(), action, invoke.getAbilityData(), entity);
@@ -1292,7 +1404,8 @@ public final class AbilityManager extends BasePlayerManager {
             } catch (Throwable ignored) {
             }
             try {
-                if (removed != null && AbilityMaxHpRatioHelper.hasMaxHpRatio(removed.getModifierData())) {
+                if (removed != null
+                        && AbilityMaxHpRatioHelper.hasMaxHpRatio(removed.getModifierData())) {
                     String modName = null;
                     if (removed.getAbilityData() != null) {
                         for (var e : removed.getAbilityData().modifiers.entrySet()) {
@@ -1305,10 +1418,12 @@ public final class AbilityManager extends BasePlayerManager {
                     if (modName == null) {
                         modName = "instanced_" + head.getInstancedModifierId();
                     }
-                    AbilityMaxHpRatioHelper.onModifierRemoved(removed.getAbility(), modName, entity);
+                    AbilityMaxHpRatioHelper.onModifierRemoved(
+                            removed.getAbility(), modName, entity);
                 }
             } catch (Throwable t) {
-                Grasscutter.getLogger().warn("[MaxHPRatio] modifierChange remove failed: {}", t.toString());
+                Grasscutter.getLogger()
+                        .warn("[MaxHPRatio] modifierChange remove failed: {}", t.toString());
             }
             try {
                 entity.refreshModifierLockHP();
@@ -1357,25 +1472,27 @@ public final class AbilityManager extends BasePlayerManager {
     private static boolean isLightLockAbility(AbilityData data) {
         if (data == null || data.abilityName == null) return false;
         return switch (data.abilityName) {
-            case "Test_LightLock_Point", "Test_LightLock_Seal",
-                    "Test_LightLock_Seal_Logic", "Test_LightLock_Bullet" -> true;
+            case "Test_LightLock_Point",
+                    "Test_LightLock_Seal",
+                    "Test_LightLock_Seal_Logic",
+                    "Test_LightLock_Bullet" ->
+                    true;
             default -> false;
         };
     }
 
     private void handleMixinCostStamina(AbilityInvokeEntry invoke)
-        throws InvalidProtocolBufferException {
-    }
+            throws InvalidProtocolBufferException {}
 
     private void handleGenerateElemBall(AbilityInvokeEntry invoke)
-        throws InvalidProtocolBufferException {
+            throws InvalidProtocolBufferException {
         // Client energy orbs arrive as GENERATE_ELEM_BALL invokes; the ability-action
         // path alone misses many avatars (Arlecchino / Nicole / etc.).
         this.player.getEnergyManager().handleGenerateElemBall(invoke);
     }
 
     private void handleGlobalFloatValue(AbilityInvokeEntry invoke)
-        throws InvalidProtocolBufferException {
+            throws InvalidProtocolBufferException {
         var entity = this.player.getScene().getEntityById(invoke.getEntityId());
         if (entity == null && this.player.getTeamManager() != null) {
             var teamEntity = this.player.getTeamManager().getEntity();
@@ -1405,14 +1522,17 @@ public final class AbilityManager extends BasePlayerManager {
         // configs. Never force-echo a fake value - that wiped Columbina PermanentSkill_2's
         // mountain dew grants and broke AddGlobalValue(max=3) bookkeeping.
 
-        if ("_ABILITY_Clorinde_Dodge_HealFlag".equals(key) && value == 0f
+        if ("_ABILITY_Clorinde_Dodge_HealFlag".equals(key)
+                && value == 0f
                 && entity instanceof EntityAvatar clorinde
                 && clorinde.getAvatar().getAvatarId() == 10000098) {
-            // Stock clearing the flag would wrongly grant BoL - delegated to the util, which no-ops.
+            // Stock clearing the flag would wrongly grant BoL - delegated to the util, which
+            // no-ops.
             applyClorindeBoL(clorinde);
         }
 
-        // Skirk void-rift absorb: AddSpecialEnergy is muteRemoteAction and never reaches the server.
+        // Skirk void-rift absorb: AddSpecialEnergy is muteRemoteAction and never reaches the
+        // server.
         // The client still syncs pickable count GVs - use those as the grant signal.
         float previous = entity.getGlobalAbilityValues().getOrDefault(key, 0f);
         try {
@@ -1421,7 +1541,8 @@ public final class AbilityManager extends BasePlayerManager {
         }
 
         // Mavuika: the client drains Nightsoul through GLOBAL_FLOAT, not NyxSet/ChangeNyxValue.
-        // The hook must run before the put, otherwise Fighting Spirit cannot convert from that drain.
+        // The hook must run before the put, otherwise Fighting Spirit cannot convert from that
+        // drain.
         try {
             if ("NyxValue".equals(key)
                     || "_ABILITY_Mavuika_IsNyxState".equals(key)
@@ -1513,8 +1634,10 @@ public final class AbilityManager extends BasePlayerManager {
         }
         if (index >= abilities.size()) return; // No fully initialized default-ability sequence.
         var current = abilities.get(index);
-        boolean present = current != null && current.getData() != null
-                && "DynamicAbility_Phlogiston".equals(current.getData().abilityName);
+        boolean present =
+                current != null
+                        && current.getData() != null
+                        && "DynamicAbility_Phlogiston".equals(current.getData().abilityName);
         if (inNatlan && !present) {
             var name = GameData.getAbilityHashes().get(phlogistonHash);
             var data = name == null ? null : GameData.getAbilityData(name);
@@ -1538,24 +1661,24 @@ public final class AbilityManager extends BasePlayerManager {
         for (int hash : player.getTeamManager().getTeamResonancesConfig()) {
             addAbilityByHash(avatar, hash);
         }
-        var skillDepot = GameData.getAvatarSkillDepotDataMap().get(avatar.getAvatar().getSkillDepotId());
+        var skillDepot =
+                GameData.getAvatarSkillDepotDataMap().get(avatar.getAvatar().getSkillDepotId());
         if (skillDepot != null && skillDepot.getAbilities() != null) {
             for (int hash : skillDepot.getAbilities()) addAbilityByHash(avatar, hash);
         }
         for (String name : avatar.getAvatar().getExtraAbilityEmbryos()) {
             var data = GameData.getAbilityData(name);
-            avatar.getInstancedAbilities().add(data != null ? new Ability(data, avatar, player) : null);
+            avatar.getInstancedAbilities()
+                    .add(data != null ? new Ability(data, avatar, player) : null);
         }
         emu.grasscutter.game.icecreature.IceCreatureAbilities.addInstances(player, avatar);
     }
 
     private void invokeAction(
-        AbilityModifierAction action, GameEntity target, GameEntity sourceEntity) {
-    }
+            AbilityModifierAction action, GameEntity target, GameEntity sourceEntity) {}
 
     private void handleModifierDurabilityChange(AbilityInvokeEntry invoke)
-        throws InvalidProtocolBufferException {
-    }
+            throws InvalidProtocolBufferException {}
 
     private static volatile Set<Integer> moonLightAbilityHashes;
 
@@ -1575,11 +1698,12 @@ public final class AbilityManager extends BasePlayerManager {
     }
 
     private void handleAddNewAbility(AbilityInvokeEntry invoke)
-        throws InvalidProtocolBufferException {
+            throws InvalidProtocolBufferException {
         var entity = this.player.getScene().getEntityById(invoke.getEntityId());
 
         if (entity == null) {
-            Grasscutter.getLogger().trace("handleAddNewAbility: entity not found: {}", invoke.getEntityId());
+            Grasscutter.getLogger()
+                    .trace("handleAddNewAbility: entity not found: {}", invoke.getEntityId());
             return;
         }
 
@@ -1595,27 +1719,37 @@ public final class AbilityManager extends BasePlayerManager {
         while (abilities.size() < targetIndex) abilities.add(null);
 
         int abHash = abString.hasHash() ? abString.getHash() : 0;
-        boolean isTeamMoonPhase = "TeamAbility_MoonPhase".equals(abilityName)
-            || abHash == Utils.abilityHash("TeamAbility_MoonPhase");
+        boolean isTeamMoonPhase =
+                "TeamAbility_MoonPhase".equals(abilityName)
+                        || abHash == Utils.abilityHash("TeamAbility_MoonPhase");
         boolean isMoonLightAbility =
-            (abilityName != null && abilityName.startsWith("Avatar_") && abilityName.endsWith("_MoonLight"))
-            || getMoonLightAbilityHashes().contains(abHash);
+                (abilityName != null
+                                && abilityName.startsWith("Avatar_")
+                                && abilityName.endsWith("_MoonLight"))
+                        || getMoonLightAbilityHashes().contains(abHash);
 
         // Repeated here: the client only wires the Moonsign up once its ability exists.
         if (isTeamMoonPhase || isMoonLightAbility) {
             var teamManager = this.player.getTeamManager();
             teamManager.sendMoonsignState();
-            log.debug("{} loaded: re-sent Moonsign level={} to team entity={}",
-                abilityName, teamManager.getMoonsignLevel(), teamManager.getEntity().getId());
+            log.debug(
+                    "{} loaded: re-sent Moonsign level={} to team entity={}",
+                    abilityName,
+                    teamManager.getMoonsignLevel(),
+                    teamManager.getEntity().getId());
         }
 
         if (abilityData == null) {
-            Grasscutter.getLogger().trace(
-                "handleAddNewAbility: ability data not found (stub at {}): entity={} name={} hash={}",
-                targetIndex, entity.getId(), abilityName,
-                abString.hasHash() ? abString.getHash() : 0);
+            Grasscutter.getLogger()
+                    .trace(
+                            "handleAddNewAbility: ability data not found (stub at {}): entity={} name={} hash={}",
+                            targetIndex,
+                            entity.getId(),
+                            abilityName,
+                            abString.hasHash() ? abString.getHash() : 0);
             if (targetIndex == abilities.size()) abilities.add(null);
-            else if (targetIndex < abilities.size() && abilities.get(targetIndex) == null) abilities.set(targetIndex, null);
+            else if (targetIndex < abilities.size() && abilities.get(targetIndex) == null)
+                abilities.set(targetIndex, null);
             return;
         }
 
@@ -1629,50 +1763,70 @@ public final class AbilityManager extends BasePlayerManager {
         if (abilityName != null && entity instanceof EntityClientGadget clientGadget) {
             var talentVars = GameData.getAbilityTalentVarMap().get(abilityName);
             if (talentVars != null && !talentVars.isEmpty()) {
-                var ownerEntity = player.getScene().getEntityById(clientGadget.getOriginalOwnerEntityId());
+                var ownerEntity =
+                        player.getScene().getEntityById(clientGadget.getOriginalOwnerEntityId());
                 if (ownerEntity instanceof EntityAvatar avatarOwner) {
                     var avatar = avatarOwner.getAvatar();
-                    AvatarSkillDepotData depot = GameData.getAvatarSkillDepotDataMap().get(avatar.getSkillDepotId());
+                    AvatarSkillDepotData depot =
+                            GameData.getAvatarSkillDepotDataMap().get(avatar.getSkillDepotId());
                     List<AbilityInvokeEntry> overrides = new ArrayList<>();
 
                     for (var tv : talentVars) {
-                        Integer groupId = GameData.getOpenConfigToProudSkillGroup().get(tv.openConfigName());
+                        Integer groupId =
+                                GameData.getOpenConfigToProudSkillGroup().get(tv.openConfigName());
                         if (groupId == null) continue;
 
                         int skillLevel = 1;
                         if (depot != null) {
                             int resolvedGroupId = groupId;
-                            skillLevel = depot.getSkillsAndEnergySkill()
-                                .filter(skillId -> {
-                                    var sc = GameData.getAvatarSkillDataMap().get(skillId);
-                                    return sc != null && sc.getProudSkillGroupId() == resolvedGroupId;
-                                })
-                                .mapToObj(skillId -> avatar.getSkillLevelMap().getOrDefault(skillId, 1))
-                                .findFirst()
-                                .orElse(1);
+                            skillLevel =
+                                    depot.getSkillsAndEnergySkill()
+                                            .filter(skillId -> {
+                                                var sc =
+                                                        GameData.getAvatarSkillDataMap()
+                                                                .get(skillId);
+                                                return sc != null
+                                                        && sc.getProudSkillGroupId()
+                                                                == resolvedGroupId;
+                                            })
+                                            .mapToObj(skillId ->
+                                                    avatar.getSkillLevelMap()
+                                                            .getOrDefault(skillId, 1))
+                                            .findFirst()
+                                            .orElse(1);
                         }
 
-                        ProudSkillData proudSkill = GameData.getProudSkillDataMap().get(groupId * 100 + skillLevel);
+                        ProudSkillData proudSkill =
+                                GameData.getProudSkillDataMap().get(groupId * 100 + skillLevel);
                         if (proudSkill == null) continue;
                         float[] paramList = proudSkill.getParamList();
                         if (paramList == null || tv.paramIndex() >= paramList.length) continue;
 
                         float value = paramList[tv.paramIndex()];
-                        overrides.add(AbilityInvokeEntry.newBuilder()
-                            .setEntityId(entity.getId())
-                            .setArgumentType(AbilityInvokeArgument.AbilityInvokeArgument_ABILITY_META_OVERRIDE_PARAM)
-                            .setHead(AbilityInvokeEntryHead.newBuilder()
-                                .setInstancedAbilityId(targetIndex + 1)
-                                .build())
-                            .setAbilityData(AbilityScalarValueEntry.newBuilder()
-                                .setKey(AbilityString.newBuilder()
-                                    .setStr(tv.varName())
-                                    .setHash(Utils.abilityHash(tv.varName()))
-                                    .build())
-                                .setFloatValue(value)
-                                .build()
-                                .toByteString())
-                            .build());
+                        overrides.add(
+                                AbilityInvokeEntry.newBuilder()
+                                        .setEntityId(entity.getId())
+                                        .setArgumentType(
+                                                AbilityInvokeArgument
+                                                        .AbilityInvokeArgument_ABILITY_META_OVERRIDE_PARAM)
+                                        .setHead(
+                                                AbilityInvokeEntryHead.newBuilder()
+                                                        .setInstancedAbilityId(targetIndex + 1)
+                                                        .build())
+                                        .setAbilityData(
+                                                AbilityScalarValueEntry.newBuilder()
+                                                        .setKey(
+                                                                AbilityString.newBuilder()
+                                                                        .setStr(tv.varName())
+                                                                        .setHash(
+                                                                                Utils.abilityHash(
+                                                                                        tv
+                                                                                                .varName()))
+                                                                        .build())
+                                                        .setFloatValue(value)
+                                                        .build()
+                                                        .toByteString())
+                                        .build());
                     }
 
                     if (!overrides.isEmpty()) {
@@ -1681,7 +1835,6 @@ public final class AbilityManager extends BasePlayerManager {
                 }
             }
         }
-
     }
 
     private void handleKillState(AbilityInvokeEntry invoke) throws InvalidProtocolBufferException {
@@ -1689,7 +1842,7 @@ public final class AbilityManager extends BasePlayerManager {
         var entity = scene.getEntityById(invoke.getEntityId());
         if (entity == null) {
             Grasscutter.getLogger()
-                .trace("Entity of ID {} was not found in the scene.", invoke.getEntityId());
+                    .trace("Entity of ID {} was not found in the scene.", invoke.getEntityId());
             return;
         }
 
@@ -1716,15 +1869,15 @@ public final class AbilityManager extends BasePlayerManager {
             if (entity instanceof EntityAvatar) {
 
                 Grasscutter.getLogger()
-                    .trace("Entity of ID {} is EntityAvatar. Ignoring", invoke.getEntityId());
+                        .trace("Entity of ID {} is EntityAvatar. Ignoring", invoke.getEntityId());
                 return;
             }
             // Entities with no combat state of their own used to answer null here; they now answer
             // an empty map, and reviving something that never had hit points is still meaningless.
             if (entity.getFightProperties().isEmpty()) return;
             entity.setFightProperty(
-                FightProperty.FIGHT_PROP_CUR_HP,
-                entity.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP));
+                    FightProperty.FIGHT_PROP_CUR_HP,
+                    entity.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP));
         }
     }
 
@@ -1737,7 +1890,8 @@ public final class AbilityManager extends BasePlayerManager {
         var talentVars = GameData.getAbilityTalentVarMap().get(abilityName);
         if (talentVars == null || talentVars.isEmpty()) return;
 
-        AvatarSkillDepotData depot = GameData.getAvatarSkillDepotDataMap().get(avatar.getSkillDepotId());
+        AvatarSkillDepotData depot =
+                GameData.getAvatarSkillDepotDataMap().get(avatar.getSkillDepotId());
         for (var tv : talentVars) {
             Integer groupId = GameData.getOpenConfigToProudSkillGroup().get(tv.openConfigName());
             if (groupId == null) continue;
@@ -1745,20 +1899,24 @@ public final class AbilityManager extends BasePlayerManager {
             int skillLevel = 1;
             if (depot != null) {
                 int resolvedGroupId = groupId;
-                skillLevel = depot.getSkillsAndEnergySkill()
-                    .filter(sid -> {
-                        var sc = GameData.getAvatarSkillDataMap().get(sid);
-                        return sc != null && sc.getProudSkillGroupId() == resolvedGroupId;
-                    })
-                    .mapToObj(sid -> avatar.getSkillLevelMap().getOrDefault(sid, 1))
-                    .findFirst()
-                    .orElse(1);
+                skillLevel =
+                        depot.getSkillsAndEnergySkill()
+                                .filter(sid -> {
+                                    var sc = GameData.getAvatarSkillDataMap().get(sid);
+                                    return sc != null
+                                            && sc.getProudSkillGroupId() == resolvedGroupId;
+                                })
+                                .mapToObj(sid -> avatar.getSkillLevelMap().getOrDefault(sid, 1))
+                                .findFirst()
+                                .orElse(1);
             }
 
-            ProudSkillData proudSkill = GameData.getProudSkillDataMap().get(groupId * 100 + skillLevel);
+            ProudSkillData proudSkill =
+                    GameData.getProudSkillDataMap().get(groupId * 100 + skillLevel);
             if (proudSkill == null) continue;
             float[] paramList = proudSkill.getParamList();
-            if (paramList == null || tv.paramIndex() < 0 || tv.paramIndex() >= paramList.length) continue;
+            if (paramList == null || tv.paramIndex() < 0 || tv.paramIndex() >= paramList.length)
+                continue;
             ability.getAbilitySpecials().put(tv.varName(), paramList[tv.paramIndex()]);
         }
     }
@@ -1768,7 +1926,8 @@ public final class AbilityManager extends BasePlayerManager {
         var ownerEntity = player.getScene().getEntityById(gadget.getOriginalOwnerEntityId());
         if (!(ownerEntity instanceof EntityAvatar avatarOwner)) return result;
         var avatar = avatarOwner.getAvatar();
-        AvatarSkillDepotData depot = GameData.getAvatarSkillDepotDataMap().get(avatar.getSkillDepotId());
+        AvatarSkillDepotData depot =
+                GameData.getAvatarSkillDepotDataMap().get(avatar.getSkillDepotId());
 
         List<String> abilityNames = new ArrayList<>();
         if (gadget.getConfigGadget() != null && gadget.getConfigGadget().getAbilities() != null) {
@@ -1785,21 +1944,25 @@ public final class AbilityManager extends BasePlayerManager {
             var talentVars = GameData.getAbilityTalentVarMap().get(abilityName);
             if (talentVars == null) continue;
             for (var tv : talentVars) {
-                Integer groupId = GameData.getOpenConfigToProudSkillGroup().get(tv.openConfigName());
+                Integer groupId =
+                        GameData.getOpenConfigToProudSkillGroup().get(tv.openConfigName());
                 if (groupId == null) continue;
                 int skillLevel = 1;
                 if (depot != null) {
                     int resolvedGroupId = groupId;
-                    skillLevel = depot.getSkillsAndEnergySkill()
-                        .filter(sid -> {
-                            var sc = GameData.getAvatarSkillDataMap().get(sid);
-                            return sc != null && sc.getProudSkillGroupId() == resolvedGroupId;
-                        })
-                        .mapToObj(sid -> avatar.getSkillLevelMap().getOrDefault(sid, 1))
-                        .findFirst()
-                        .orElse(1);
+                    skillLevel =
+                            depot.getSkillsAndEnergySkill()
+                                    .filter(sid -> {
+                                        var sc = GameData.getAvatarSkillDataMap().get(sid);
+                                        return sc != null
+                                                && sc.getProudSkillGroupId() == resolvedGroupId;
+                                    })
+                                    .mapToObj(sid -> avatar.getSkillLevelMap().getOrDefault(sid, 1))
+                                    .findFirst()
+                                    .orElse(1);
                 }
-                ProudSkillData proudSkill = GameData.getProudSkillDataMap().get(groupId * 100 + skillLevel);
+                ProudSkillData proudSkill =
+                        GameData.getProudSkillDataMap().get(groupId * 100 + skillLevel);
                 if (proudSkill == null) continue;
                 float[] paramList = proudSkill.getParamList();
                 if (paramList == null || tv.paramIndex() >= paramList.length) continue;
@@ -1821,9 +1984,11 @@ public final class AbilityManager extends BasePlayerManager {
         // config defaults (Hexenzirkel_NormalAttack_Ratio=0). Without proud-skill Apply here the
         // client may hit for 0 and the server combat fallback also sees ratio 0.
         if (entity instanceof EntityClientGadget clientGadget) {
-            var ownerEntity = player.getScene() != null
-                    ? player.getScene().getEntityById(clientGadget.getOriginalOwnerEntityId())
-                    : null;
+            var ownerEntity =
+                    player.getScene() != null
+                            ? player.getScene()
+                                    .getEntityById(clientGadget.getOriginalOwnerEntityId())
+                            : null;
             if (ownerEntity instanceof EntityAvatar avatarOwner) {
                 applyAvatarTalentSpecials(ability, avatarOwner.getAvatar());
             }

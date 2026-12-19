@@ -9,7 +9,8 @@ public class KillMonsterCountTrigger extends ChallengeTrigger {
     public void onBegin(WorldChallenge challenge) {
         challenge
                 .getScene()
-                .broadcastPacket(new PacketChallengeDataNotify(challenge, 1, challenge.getScore().get()));
+                .broadcastPacket(
+                        new PacketChallengeDataNotify(challenge, 1, challenge.getScore().get()));
     }
 
     @Override

@@ -1,0 +1,16 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+import "Vector.proto";
+import "_CostumeInfo.proto";
+import "_PrimitiveAvatarInfo.proto";
+// Pinned author 7.2 reference; unresolved field names retained.
+message DCDBLACLIKF {
+  uint32 PKDHLICMCAM = 2;
+  Vector rot = 3;
+  Vector pos = 5;
+  uint32 uid = 6;
+  oneof detail {
+    _PrimitiveAvatarInfo PrimitiveAvatarInfo = 8;
+    _CostumeInfo CostumeInfo = 12;
+  }
+}

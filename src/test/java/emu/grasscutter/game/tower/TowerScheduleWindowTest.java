@@ -1,21 +1,18 @@
 package emu.grasscutter.game.tower;
 
 import static emu.grasscutter.config.Configuration.GAME_OPTIONS;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 import emu.grasscutter.ServerResourceFixture;
 import emu.grasscutter.config.ConfigContainer.GameOptions.TowerOptions;
-
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Date;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.ResourceLock;
-
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.util.Date;
 
 @ExtendWith(ServerResourceFixture.class)
 @ResourceLock("GameData")

@@ -9,11 +9,15 @@ import java.util.Arrays;
 @QuestValueExec(QuestExec.QUEST_EXEC_DEL_SCENE_TAG)
 public final class ExecDelSceneTag extends QuestExecHandler {
     @Override
-    public boolean execute(GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
+    public boolean execute(
+            GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
         var param =
-                Arrays.stream(paramStr).filter(i -> !i.isBlank()).mapToInt(Integer::parseInt).toArray();
-		quest.getOwner().getProgressManager().delSceneTag(param[0], param[1]);
-		
+                Arrays.stream(paramStr)
+                        .filter(i -> !i.isBlank())
+                        .mapToInt(Integer::parseInt)
+                        .toArray();
+        quest.getOwner().getProgressManager().delSceneTag(param[0], param[1]);
+
         return true;
     }
 }

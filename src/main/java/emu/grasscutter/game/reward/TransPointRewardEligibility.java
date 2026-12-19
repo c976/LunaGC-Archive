@@ -4,7 +4,11 @@ import emu.grasscutter.data.common.PointData;
 
 /** Identifies eligible first-time scene-point activation events. */
 public final class TransPointRewardEligibility {
-    public enum Kind { WAYPOINT, STATUE, DOMAIN }
+    public enum Kind {
+        WAYPOINT,
+        STATUE,
+        DOMAIN
+    }
 
     private TransPointRewardEligibility() {}
 

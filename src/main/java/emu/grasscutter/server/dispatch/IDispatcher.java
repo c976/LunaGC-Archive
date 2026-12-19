@@ -22,7 +22,7 @@ public interface IDispatcher {
                     .create();
 
     Function<JsonElement, JsonObject> DEFAULT_PARSER =
-            (packet) -> IDispatcher.decode(packet, JsonObject.class);
+            packet -> IDispatcher.decode(packet, JsonObject.class);
 
     /**
      * Decodes an escaped JSON message.
@@ -178,7 +178,8 @@ public interface IDispatcher {
         if (packetId != PacketIds.LoginNotify) {
             if (socket.getAttachment() instanceof Boolean authenticated) {
                 if (!authenticated) {
-                    this.getLogger().warn("Received packet ID {} from unauthenticated client.", packetId);
+                    this.getLogger()
+                            .warn("Received packet ID {} from unauthenticated client.", packetId);
                     socket.close();
                     return;
                 }

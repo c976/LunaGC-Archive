@@ -27,10 +27,10 @@ import java.util.Comparator;
 import java.util.List;
 import picocli.CommandLine;
 import picocli.CommandLine.ArgGroup;
+import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
 import picocli.CommandLine.Spec;
-import picocli.CommandLine.Model.CommandSpec;
 
 /** Unified player-owned character operations. The player target is selected by CommandMap. */
 @Command(label = "avatar", targetRequirement = Command.TargetRequirement.ONLINE)
@@ -81,8 +81,10 @@ public final class AvatarCommand implements CommandHandler {
 
     /** Re-check targets and the original stat permission after nested-command routing. */
     static boolean permitted(Player sender, Player target, String permission) {
-        if (target == null || !target.isOnline()
-                || target.getSession() == null || !target.getSession().isActive()) {
+        if (target == null
+                || !target.isOnline()
+                || target.getSession() == null
+                || !target.getSession().isActive()) {
             CommandOutput.sendMessage(sender, "Avatar operations require an online player.");
             return false;
         }
@@ -220,9 +222,14 @@ public final class AvatarCommand implements CommandHandler {
             owned.sort(Comparator.comparingInt(Avatar::getAvatarId));
             CommandOutput.sendMessage(sender, "Owned avatars (" + owned.size() + "):");
             for (Avatar avatar : owned) {
-                CommandOutput.sendMessage(sender,
-                        avatar.getAvatarId() + " - " + avatar.getAvatarData().getName()
-                                + " (level " + avatar.getLevel() + ")");
+                CommandOutput.sendMessage(
+                        sender,
+                        avatar.getAvatarId()
+                                + " - "
+                                + avatar.getAvatarData().getName()
+                                + " (level "
+                                + avatar.getLevel()
+                                + ")");
             }
         }
     }
@@ -258,8 +265,11 @@ public final class AvatarCommand implements CommandHandler {
             if (selection != null && selection.all) {
                 CommandOutput.sendTranslatedMessage(sender, "commands.setConst.successall", level);
             } else {
-                CommandOutput.sendTranslatedMessage(sender, "commands.setConst.success",
-                        avatars.get(0).getAvatarData().getName(), level);
+                CommandOutput.sendTranslatedMessage(
+                        sender,
+                        "commands.setConst.success",
+                        avatars.get(0).getAvatarData().getName(),
+                        level);
             }
         }
     }
@@ -280,7 +290,9 @@ public final class AvatarCommand implements CommandHandler {
             if (selection != null && selection.all) {
                 CommandOutput.sendTranslatedMessage(sender, "commands.resetConst.reset_all");
             } else {
-                CommandOutput.sendTranslatedMessage(sender, "commands.resetConst.success",
+                CommandOutput.sendTranslatedMessage(
+                        sender,
+                        "commands.resetConst.success",
                         avatars.get(0).getAvatarData().getName());
             }
         }
@@ -330,12 +342,17 @@ public final class AvatarCommand implements CommandHandler {
         }
     }
 
-    private enum Slot { NORMAL, SKILL, BURST }
+    private enum Slot {
+        NORMAL,
+        SKILL,
+        BURST
+    }
 
     @CommandLine.Command(name = "normal")
     private static final class TalentSlot extends BatchTalentAction {
         @Parameters(index = "0", paramLabel = "<level>")
         private int level;
+
         private final Slot slot;
 
         private TalentSlot(Player sender, Player target, Slot slot) {
@@ -355,11 +372,12 @@ public final class AvatarCommand implements CommandHandler {
                     CommandOutput.sendTranslatedMessage(sender, "commands.talent.invalid_skill_id");
                     continue;
                 }
-                int skillId = switch (slot) {
-                    case NORMAL -> skills.get(0);
-                    case SKILL -> skills.get(1);
-                    case BURST -> depot.getEnergySkill();
-                };
+                int skillId =
+                        switch (slot) {
+                            case NORMAL -> skills.get(0);
+                            case SKILL -> skills.get(1);
+                            case BURST -> depot.getEnergySkill();
+                        };
                 setTalentLevel(sender, avatar, skillId, level);
             }
         }
@@ -385,7 +403,8 @@ public final class AvatarCommand implements CommandHandler {
             for (Avatar avatar : avatars) {
                 AvatarSkillDepotData depot = skillDepot(avatar);
                 if (depot == null) continue;
-                depot.getSkillsAndEnergySkill().forEach(id -> setTalentLevel(sender, avatar, id, level));
+                depot.getSkillsAndEnergySkill()
+                        .forEach(id -> setTalentLevel(sender, avatar, id, level));
             }
         }
     }
@@ -404,15 +423,17 @@ public final class AvatarCommand implements CommandHandler {
             AvatarSkillDepotData depot = skillDepot(avatar);
             if (depot == null) return;
             var skillMap = GameData.getAvatarSkillDataMap();
-            depot.getSkillsAndEnergySkill().forEach(id -> {
-                var skill = skillMap.get(id);
-                if (skill == null) return;
-                Object name = Language.getTextMapKey(skill.getNameTextMapHash());
-                Object desc = Language.getTextMapKey(skill.getDescTextMapHash());
-                if (name == null) name = id;
-                if (desc == null) desc = "";
-                CommandOutput.sendTranslatedMessage(sender, "commands.talent.id_desc", id, name, desc);
-            });
+            depot.getSkillsAndEnergySkill()
+                    .forEach(id -> {
+                        var skill = skillMap.get(id);
+                        if (skill == null) return;
+                        Object name = Language.getTextMapKey(skill.getNameTextMapHash());
+                        Object desc = Language.getTextMapKey(skill.getDescTextMapHash());
+                        if (name == null) name = id;
+                        if (desc == null) desc = "";
+                        CommandOutput.sendTranslatedMessage(
+                                sender, "commands.talent.id_desc", id, name, desc);
+                    });
         }
     }
 
@@ -421,7 +442,8 @@ public final class AvatarCommand implements CommandHandler {
             var skill = GameData.getAvatarSkillDataMap().get(skillId);
             Object name = skill != null ? Language.getTextMapKey(skill.getNameTextMapHash()) : null;
             if (name == null) name = skillId;
-            CommandOutput.sendTranslatedMessage(sender, "commands.talent.set_id", skillId, name, level);
+            CommandOutput.sendTranslatedMessage(
+                    sender, "commands.talent.set_id", skillId, name, level);
         } else {
             CommandOutput.sendTranslatedMessage(sender, "commands.talent.out_of_range");
         }
@@ -440,7 +462,8 @@ public final class AvatarCommand implements CommandHandler {
         public void run() {
             if (!permitted("player.setfetterlevel")) return;
             if (level < 0 || level > 10) {
-                CommandOutput.sendMessage(sender, translate(sender, "commands.setFetterLevel.range_error"));
+                CommandOutput.sendMessage(
+                        sender, translate(sender, "commands.setFetterLevel.range_error"));
                 return;
             }
             List<Avatar> avatars = selectMany(selection);
@@ -454,8 +477,13 @@ public final class AvatarCommand implements CommandHandler {
                 target.sendPacket(new PacketAvatarFetterDataNotify(avatar));
             }
             if (!avatars.isEmpty()) {
-                CommandOutput.sendMessage(sender,
-                        "Set friendship level " + level + " for " + avatars.size() + " character(s).");
+                CommandOutput.sendMessage(
+                        sender,
+                        "Set friendship level "
+                                + level
+                                + " for "
+                                + avatars.size()
+                                + " character(s).");
             }
         }
     }
@@ -473,12 +501,22 @@ public final class AvatarCommand implements CommandHandler {
             if (avatar == null) return;
             int previousLevel = avatar.getLevel();
             if (AvatarExtraLevelHelper.upgradeAvatar(target, avatar)) {
-                CommandOutput.sendMessage(sender, "Extra level OK: avatar " + avatar.getAvatarId()
-                        + " " + previousLevel + " -> " + avatar.getLevel() + " (cost 104300)");
+                CommandOutput.sendMessage(
+                        sender,
+                        "Extra level OK: avatar "
+                                + avatar.getAvatarId()
+                                + " "
+                                + previousLevel
+                                + " -> "
+                                + avatar.getLevel()
+                                + " (cost 104300)");
             } else {
-                CommandOutput.sendMessage(sender,
+                CommandOutput.sendMessage(
+                        sender,
                         "Extra level failed: need promote=6 and level 90 or 95, plus enough 104300. Now level="
-                                + avatar.getLevel() + " promote=" + avatar.getPromoteLevel());
+                                + avatar.getLevel()
+                                + " promote="
+                                + avatar.getPromoteLevel());
             }
         }
     }
@@ -499,8 +537,8 @@ public final class AvatarCommand implements CommandHandler {
             if (selection != null && selection.all) {
                 CommandOutput.sendMessage(sender, "Maxed out " + avatars.size() + " characters.");
             } else {
-                CommandOutput.sendMessage(sender,
-                        "Maxed out " + avatars.get(0).getAvatarData().getName() + ".");
+                CommandOutput.sendMessage(
+                        sender, "Maxed out " + avatars.get(0).getAvatarData().getName() + ".");
             }
         }
     }
@@ -512,15 +550,14 @@ public final class AvatarCommand implements CommandHandler {
         var depot = avatar.getSkillDepot();
         if (depot != null) {
             depot.getSkillsAndEnergySkill()
-                    .forEach(
-                            id -> {
-                                var levels = GameData.getAvatarSkillLevels(id);
-                                int max =
-                                        levels == null || levels.isEmpty()
-                                                ? DEFAULT_MAX_TALENT
-                                                : levels.intStream().max().orElse(DEFAULT_MAX_TALENT);
-                                avatar.setSkillLevel(id, max);
-                            });
+                    .forEach(id -> {
+                        var levels = GameData.getAvatarSkillLevels(id);
+                        int max =
+                                levels == null || levels.isEmpty()
+                                        ? DEFAULT_MAX_TALENT
+                                        : levels.intStream().max().orElse(DEFAULT_MAX_TALENT);
+                        avatar.setSkillLevel(id, max);
+                    });
         }
 
         avatar.forceConstellationLevel(MAX_CONSTELLATION);
@@ -567,19 +604,19 @@ public final class AvatarCommand implements CommandHandler {
     private void healActiveTeam(Player player) {
         player.getTeamManager()
                 .getActiveTeam()
-                .forEach(
-                        entity -> {
-                            if (entity.isAlive()) {
-                                entity.setFightProperty(
-                                        FightProperty.FIGHT_PROP_CUR_HP,
-                                        entity.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP));
-                                entity.getWorld()
-                                        .broadcastPacket(
-                                                new PacketAvatarFightPropUpdateNotify(
-                                                        entity.getAvatar(), FightProperty.FIGHT_PROP_CUR_HP));
-                            } else {
-                                entity.reviveToRatio(1f);
-                            }
-                        });
+                .forEach(entity -> {
+                    if (entity.isAlive()) {
+                        entity.setFightProperty(
+                                FightProperty.FIGHT_PROP_CUR_HP,
+                                entity.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP));
+                        entity.getWorld()
+                                .broadcastPacket(
+                                        new PacketAvatarFightPropUpdateNotify(
+                                                entity.getAvatar(),
+                                                FightProperty.FIGHT_PROP_CUR_HP));
+                    } else {
+                        entity.reviveToRatio(1f);
+                    }
+                });
     }
 }

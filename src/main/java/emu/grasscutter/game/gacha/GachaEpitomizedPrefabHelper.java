@@ -43,29 +43,35 @@ public class GachaEpitomizedPrefabHelper {
     public static synchronized void load() {
         SKINS.clear();
         try {
-            List<PrefabEntry> entries = DataLoader.loadTableToList("GachaEpitomizedPrefabMap", PrefabEntry.class);
+            List<PrefabEntry> entries =
+                    DataLoader.loadTableToList("GachaEpitomizedPrefabMap", PrefabEntry.class);
             if (entries == null || entries.isEmpty()) {
-                Grasscutter.getLogger().debug("GachaEpitomizedPrefabMap empty; dedicated epitomized UI uses defaults only.");
+                Grasscutter.getLogger()
+                        .debug(
+                                "GachaEpitomizedPrefabMap empty; dedicated epitomized UI uses defaults only.");
                 return;
             }
             for (PrefabEntry entry : entries) {
-                if (entry.itemId <= 0 || entry.prefabPath == null || entry.prefabPath.isEmpty()) continue;
+                if (entry.itemId <= 0 || entry.prefabPath == null || entry.prefabPath.isEmpty())
+                    continue;
                 Object preview = entry.previewPrefabPath;
-                if (preview == null || ((String)preview).isEmpty()) {
+                if (preview == null || ((String) preview).isEmpty()) {
                     preview = "UI_Tab_" + entry.prefabPath;
                 }
-                int[] display = entry.displayItemIds == null ? new int[]{} : entry.displayItemIds;
-                SKINS.put(entry.itemId, new Skin(entry.prefabPath, (String)preview, entry.titlePath, display));
+                int[] display = entry.displayItemIds == null ? new int[] {} : entry.displayItemIds;
+                SKINS.put(
+                        entry.itemId,
+                        new Skin(entry.prefabPath, (String) preview, entry.titlePath, display));
             }
-            Grasscutter.getLogger().debug("Loaded {} epitomized banner skins.", (Object)SKINS.size());
-        }
-        catch (Exception ex) {
+            Grasscutter.getLogger()
+                    .debug("Loaded {} epitomized banner skins.", (Object) SKINS.size());
+        } catch (Exception ex) {
             Grasscutter.getLogger().warn("Failed to load GachaEpitomizedPrefabMap.json", ex);
         }
     }
 
     public static Skin resolve(int itemId) {
-        return (Skin)SKINS.get(itemId);
+        return (Skin) SKINS.get(itemId);
     }
 
     public static int[] resolveWeaponDisplayPair(int wishItemId) {
@@ -73,18 +79,21 @@ public class GachaEpitomizedPrefabHelper {
             return new int[0];
         }
         Skin skin = GachaEpitomizedPrefabHelper.resolve(wishItemId);
-        if (skin != null && GachaEpitomizedPrefabHelper.containsItem(skin.getDisplayItemIds(), wishItemId)) {
+        if (skin != null
+                && GachaEpitomizedPrefabHelper.containsItem(skin.getDisplayItemIds(), wishItemId)) {
             return skin.getDisplayItemIds();
         }
         for (Skin candidate : SKINS.values()) {
             int[] displayItemIds = candidate.getDisplayItemIds();
-            if (displayItemIds.length < 2 || !GachaEpitomizedPrefabHelper.containsItem(displayItemIds, wishItemId)) continue;
+            if (displayItemIds.length < 2
+                    || !GachaEpitomizedPrefabHelper.containsItem(displayItemIds, wishItemId))
+                continue;
             return displayItemIds;
         }
         if (skin != null && skin.getDisplayItemIds().length > 0) {
             return skin.getDisplayItemIds();
         }
-        return new int[]{wishItemId};
+        return new int[] {wishItemId};
     }
 
     private static boolean containsItem(int[] itemIds, int itemId) {
@@ -112,11 +121,15 @@ public class GachaEpitomizedPrefabHelper {
         private final String titlePath;
         private final int[] displayItemIds;
 
-        public Skin(String prefabPath, String previewPrefabPath, String titlePath, int[] displayItemIds) {
+        public Skin(
+                String prefabPath,
+                String previewPrefabPath,
+                String titlePath,
+                int[] displayItemIds) {
             this.prefabPath = prefabPath;
             this.previewPrefabPath = previewPrefabPath;
             this.titlePath = titlePath;
-            this.displayItemIds = displayItemIds == null ? new int[]{} : displayItemIds;
+            this.displayItemIds = displayItemIds == null ? new int[] {} : displayItemIds;
         }
 
         public String getPrefabPath() {

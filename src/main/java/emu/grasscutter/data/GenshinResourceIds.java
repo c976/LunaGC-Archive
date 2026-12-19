@@ -7,9 +7,9 @@ import emu.grasscutter.utils.lang.Language;
 import java.util.*;
 
 /**
- * Resolves semantic IDs against native resources, preserving their different domains:
- * inventory items/weapons, artifact sets, avatars, and cooking recipes.
- * A recipe is a CookRecipeData ID, not its collectible recipe-scroll item.
+ * Resolves semantic IDs against native resources, preserving their different domains: inventory
+ * items/weapons, artifact sets, avatars, and cooking recipes. A recipe is a CookRecipeData ID, not
+ * its collectible recipe-scroll item.
  */
 public final class GenshinResourceIds {
     private static volatile GenshinResourceIds active;
@@ -19,8 +19,10 @@ public final class GenshinResourceIds {
     private final Set<String> ambiguousAvatars;
     private final Set<String> ambiguousRecipes;
 
-    public GenshinResourceIds(ItemIdRegistry items, Map<Integer, String> avatarNames,
-                              Map<Integer, String> recipeNames) {
+    public GenshinResourceIds(
+            ItemIdRegistry items,
+            Map<Integer, String> avatarNames,
+            Map<Integer, String> recipeNames) {
         this.items = Objects.requireNonNull(items);
         var avatarIndex = new HashMap<String, Integer>();
         var recipeIndex = new HashMap<String, Integer>();
@@ -34,8 +36,8 @@ public final class GenshinResourceIds {
         ambiguousRecipes = Set.copyOf(recipeCollisions);
     }
 
-    private static void add(Map<String, Integer> index, Set<String> collisions,
-                            int id, String sourceName) {
+    private static void add(
+            Map<String, Integer> index, Set<String> collisions, int id, String sourceName) {
         if (id <= 0) throw new IllegalArgumentException("Invalid native resource ID: " + id);
         String name = ItemIdRegistry.slug(sourceName);
         if (name.isEmpty()) return; // The native resource has no verified English identity.
@@ -55,24 +57,27 @@ public final class GenshinResourceIds {
 
     public static GenshinResourceIds fromGameResources() {
         var avatarNames = new HashMap<Integer, String>();
-        GameData.getAvatarDataMap().values().forEach(avatar -> {
-            String name = english(avatar.getNameTextMapHash());
-            if (name == null) name = avatar.getName(); // Native prefab identifier.
-            if (name != null) avatarNames.put(avatar.getId(), name);
-        });
+        GameData.getAvatarDataMap()
+                .values()
+                .forEach(avatar -> {
+                    String name = english(avatar.getNameTextMapHash());
+                    if (name == null) name = avatar.getName(); // Native prefab identifier.
+                    if (name != null) avatarNames.put(avatar.getId(), name);
+                });
 
         var recipeNames = new HashMap<Integer, String>();
         for (CookRecipeData recipe : GameData.getCookRecipeDataMap().values()) {
             if (recipe.getQualityOutputVec() == null) continue;
             var dishes = new ArrayList<String>();
-            recipe.getQualityOutputVec().forEach(output -> {
-                if (output == null) return;
-                ItemData item = GameData.getItemDataMap().get(output.getId());
-                if (item != null) {
-                    String name = english(item.getNameTextMapHash());
-                    if (name != null) dishes.add(name);
-                }
-            });
+            recipe.getQualityOutputVec()
+                    .forEach(output -> {
+                        if (output == null) return;
+                        ItemData item = GameData.getItemDataMap().get(output.getId());
+                        if (item != null) {
+                            String name = english(item.getNameTextMapHash());
+                            if (name != null) dishes.add(name);
+                        }
+                    });
             String name = unmodifiedDishName(dishes);
             if (name != null) recipeNames.put(recipe.getId(), name);
         }
@@ -90,8 +95,10 @@ public final class GenshinResourceIds {
     static String unmodifiedDishName(Collection<String> dishNames) {
         var base = new HashSet<String>();
         for (String name : dishNames) {
-            if (name == null || name.isBlank()
-                    || name.startsWith("Suspicious ") || name.startsWith("Delicious ")) continue;
+            if (name == null
+                    || name.isBlank()
+                    || name.startsWith("Suspicious ")
+                    || name.startsWith("Delicious ")) continue;
             base.add(name);
         }
         return base.size() == 1 ? base.iterator().next() : null;
@@ -104,9 +111,10 @@ public final class GenshinResourceIds {
         }
         return switch (resource.segment(1)) {
             case "avatar" -> lookup(avatars, ambiguousAvatars, resource);
-            case "recipe" -> ItemIdRegistry.isInventoryResourcePath(resource)
-                    ? items.resolve(resource.toString())
-                    : lookup(recipes, ambiguousRecipes, resource);
+            case "recipe" ->
+                    ItemIdRegistry.isInventoryResourcePath(resource)
+                            ? items.resolve(resource.toString())
+                            : lookup(recipes, ambiguousRecipes, resource);
             case "artifact" -> {
                 int setId = ArtifactResolver.nativeSetId(resource.tail(2));
                 if (!GameData.getReliquarySetDataMap().containsKey(setId)) {
@@ -118,13 +126,14 @@ public final class GenshinResourceIds {
                 if (ItemIdRegistry.isInventoryResourceType(resource.segment(1))) {
                     yield items.resolve(resource.toString());
                 }
-                throw new IllegalArgumentException("Unsupported Genshin resource type: "
-                        + resource.segment(1));
+                throw new IllegalArgumentException(
+                        "Unsupported Genshin resource type: " + resource.segment(1));
             }
         };
     }
 
-    private static int lookup(Map<String, Integer> index, Set<String> ambiguous, ResourceId resource) {
+    private static int lookup(
+            Map<String, Integer> index, Set<String> ambiguous, ResourceId resource) {
         if (ambiguous.contains(resource.tail(2))) {
             throw new IllegalArgumentException("Ambiguous native resource: " + resource);
         }

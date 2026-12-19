@@ -27,9 +27,9 @@ import org.junit.jupiter.api.Test;
 public final class RouteUniquenessTest {
     private static final Path SOURCE_ROOT = Path.of("src/main/java/emu/grasscutter");
 
-    /** Matches javalin.get("/path", ...) and the other verbs. */
+    /** Matches routes.get("/path", ...) and the other verbs. */
     private static final Pattern ROUTE =
-            Pattern.compile("javalin\\s*\\.\\s*(get|post|put|patch|delete)\\s*\\(\\s*\"([^\"]+)\"");
+            Pattern.compile("routes\\s*\\.\\s*(get|post|put|patch|delete)\\s*\\(\\s*\"([^\"]+)\"");
 
     @Test
     @DisplayName("no method and path is registered twice")
@@ -50,10 +50,9 @@ public final class RouteUniquenessTest {
         }
 
         var duplicates = new ArrayList<String>();
-        registrations.forEach(
-                (route, files) -> {
-                    if (files.size() > 1) duplicates.add(route + " <- " + files);
-                });
+        registrations.forEach((route, files) -> {
+            if (files.size() > 1) duplicates.add(route + " <- " + files);
+        });
 
         assertTrue(
                 duplicates.isEmpty(),

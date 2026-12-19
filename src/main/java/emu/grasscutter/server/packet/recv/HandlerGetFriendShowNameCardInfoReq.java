@@ -13,7 +13,8 @@ public class HandlerGetFriendShowNameCardInfoReq extends PacketHandler {
     @Override
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
         var req =
-                GetFriendShowNameCardInfoReqOuterClass.GetFriendShowNameCardInfoReq.parseFrom(payload);
+                GetFriendShowNameCardInfoReqOuterClass.GetFriendShowNameCardInfoReq.parseFrom(
+                        payload);
 
         int targetUid = req.getUid();
         Player target = session.getServer().getPlayerByUid(targetUid, true);
@@ -25,6 +26,7 @@ public class HandlerGetFriendShowNameCardInfoReq extends PacketHandler {
             return;
         }
         session.send(
-                new PacketGetFriendShowNameCardInfoRsp(targetUid, target.getShowNameCardInfoList()));
+                new PacketGetFriendShowNameCardInfoRsp(
+                        targetUid, target.getShowNameCardInfoList()));
     }
 }

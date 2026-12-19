@@ -3,7 +3,6 @@ package emu.grasscutter.data;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.ResourceLoader.AvatarConfig;
 import emu.grasscutter.data.excels.reliquary.*;
-import emu.grasscutter.game.managers.blossom.BlossomConfig;
 import emu.grasscutter.game.world.SpawnDataEntry;
 import emu.grasscutter.utils.objects.WeightedList;
 import it.unimi.dsi.fastutil.ints.*;
@@ -29,15 +28,14 @@ public class GameDepot {
     private static HashMap<SpawnDataEntry.GridBlockId, ArrayList<SpawnDataEntry>> spawnLists =
             new HashMap<>();
 
-    @Getter @Setter private static BlossomConfig blossomConfig;
-
     public static void load() {
         for (ReliquaryMainPropData data : GameData.getReliquaryMainPropDataMap().values()) {
             if (data.getWeight() <= 0 || data.getPropDepotId() <= 0) {
                 continue;
             }
             List<ReliquaryMainPropData> list =
-                    relicMainPropDepot.computeIfAbsent(data.getPropDepotId(), k -> new ArrayList<>());
+                    relicMainPropDepot.computeIfAbsent(
+                            data.getPropDepotId(), k -> new ArrayList<>());
             list.add(data);
             WeightedList<ReliquaryMainPropData> weightedList =
                     relicRandomMainPropDepot.computeIfAbsent(
@@ -94,14 +92,13 @@ public class GameDepot {
         depot.stream()
                 .collect(Collectors.groupingBy(ReliquaryAffixData::getFightProp))
                 .values()
-                .forEach(
-                        rolls -> {
-                            rolls.sort(Comparator.comparingDouble(ReliquaryAffixData::getPropValue));
-                            for (int i = 0; i < rolls.size(); i++) {
-                                relicAffixValueTier.put(rolls.get(i).getId(), i);
-                                relicAffixValueTierCount.put(rolls.get(i).getId(), rolls.size());
-                            }
-                        });
+                .forEach(rolls -> {
+                    rolls.sort(Comparator.comparingDouble(ReliquaryAffixData::getPropValue));
+                    for (int i = 0; i < rolls.size(); i++) {
+                        relicAffixValueTier.put(rolls.get(i).getId(), i);
+                        relicAffixValueTierCount.put(rolls.get(i).getId(), rolls.size());
+                    }
+                });
     }
 
     public static void addSpawnListById(

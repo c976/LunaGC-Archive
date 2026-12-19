@@ -6,6 +6,10 @@ import emu.grasscutter.net.proto.TakeInvestigationRewardRspOuterClass.TakeInvest
 public class PacketTakeInvestigationRewardRsp extends BasePacket {
     public PacketTakeInvestigationRewardRsp(int chapterId, int retcode) {
         super(PacketOpcodes.TakeInvestigationRewardRsp);
-        this.setData(TakeInvestigationRewardRsp.newBuilder().setId(chapterId).setRetcode(retcode).build());
+        this.setData(
+                TakeInvestigationRewardRsp.newBuilder()
+                        .setId(chapterId)
+                        .setRetcode(retcode)
+                        .build());
     }
 }

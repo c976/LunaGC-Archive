@@ -27,8 +27,8 @@ import emu.grasscutter.server.packet.send.PacketEntityFightPropChangeReasonNotif
 import emu.grasscutter.server.packet.send.PacketEntityFightPropUpdateNotify;
 import emu.grasscutter.server.packet.send.PacketServerGlobalValueChangeNotify;
 import emu.grasscutter.utils.Utils;
-import it.unimi.dsi.fastutil.ints.Int2LongMaps;
 import it.unimi.dsi.fastutil.ints.Int2LongMap;
+import it.unimi.dsi.fastutil.ints.Int2LongMaps;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
 
@@ -37,9 +37,11 @@ import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
  *
  * <ul>
  *   <li>Casting E grants no BoL
- *   <li>During Night Vigil each Swift Hunt shot (GunShot / ShotGun_Attack) grants +35% MaxHP while BoL &lt; 100% MaxHP
+ *   <li>During Night Vigil each Swift Hunt shot (GunShot / ShotGun_Attack) grants +35% MaxHP while
+ *       BoL &lt; 100% MaxHP
  *   <li>The burst grants BoL per her passive
- *   <li>During Night Vigil: healing other than Impale the Night converts to BoL; Impale the Night heals and pays BoL down
+ *   <li>During Night Vigil: healing other than Impale the Night converts to BoL; Impale the Night
+ *       heals and pays BoL down
  * </ul>
  */
 public final class ClorindeBoLUtil {
@@ -51,27 +53,46 @@ public final class ClorindeBoLUtil {
 
     private static final String ACTIVE_FLAG = "_ABILITY_Clorinde_ElementalArt_Active_Flag";
     private static final String DODGE_HEAL_FLAG = "_ABILITY_Clorinde_Dodge_HealFlag";
-    private static final String HP_DEBTS_ENHANCED = "_ABILITY_Clorinde_ElementalArt_HpDebts_Enhanced";
+    private static final String HP_DEBTS_ENHANCED =
+            "_ABILITY_Clorinde_ElementalArt_HpDebts_Enhanced";
     private static final String DODGE_ENHANCED = "_ABILITY_Clorinde_DodgeEnhanced";
 
     private static final float SHOT_RATIO = 0.35f;
     private static final float HEAL_TO_BOL_RATIO = 0.8f;
-    /** Passive defaults for Impale the Night healing: BoL &lt; 100% / BoL &ge; 100% (104% / 110% in the detail panel). */
+
+    /**
+     * Passive defaults for Impale the Night healing: BoL &lt; 100% / BoL &ge; 100% (104% / 110% in
+     * the detail panel).
+     */
     private static final float DODGE_HEAL_RATIO_HAS_DEBT = 1.04f;
+
     private static final float DODGE_HEAL_RATIO_FULL_DEBT = 1.10f;
     private static final String FORBID_FOOD_HEAL = "_ABILITY_Avatar_ForbidFoodHeal";
+
     /** Dedupes Impale the Night healing; the skill-start settle and HealHP can both fire. */
     private static final long DODGE_HEAL_ICD_MS = 500L;
-    /** Dedupes multiple actions from one shot; must be shorter than the Swift Hunt burst interval. */
+
+    /**
+     * Dedupes multiple actions from one shot; must be shorter than the Swift Hunt burst interval.
+     */
     private static final long SHOT_ICD_MS = 220L;
+
     private static final long VIGIL_MS = 9000L;
-    /** Short Impale the Night window, used only to help identify healing - no longer gates Swift Hunt BoL. */
+
+    /**
+     * Short Impale the Night window, used only to help identify healing - no longer gates Swift
+     * Hunt BoL.
+     */
     private static final long DODGE_WINDOW_MS = 800L;
 
-    private static final Int2LongMap LAST_SHOT_GRANT_MS = Int2LongMaps.synchronize(new Int2LongOpenHashMap());
-    private static final Int2LongMap LAST_DODGE_HEAL_MS = Int2LongMaps.synchronize(new Int2LongOpenHashMap());
-    private static final Int2LongMap VIGIL_UNTIL_MS = Int2LongMaps.synchronize(new Int2LongOpenHashMap());
-    private static final Int2LongMap DODGE_UNTIL_MS = Int2LongMaps.synchronize(new Int2LongOpenHashMap());
+    private static final Int2LongMap LAST_SHOT_GRANT_MS =
+            Int2LongMaps.synchronize(new Int2LongOpenHashMap());
+    private static final Int2LongMap LAST_DODGE_HEAL_MS =
+            Int2LongMaps.synchronize(new Int2LongOpenHashMap());
+    private static final Int2LongMap VIGIL_UNTIL_MS =
+            Int2LongMaps.synchronize(new Int2LongOpenHashMap());
+    private static final Int2LongMap DODGE_UNTIL_MS =
+            Int2LongMaps.synchronize(new Int2LongOpenHashMap());
     private static final ThreadLocal<Float> HEAL_SAVED_BOL = new ThreadLocal<>();
 
     private ClorindeBoLUtil() {}
@@ -96,7 +117,8 @@ public final class ClorindeBoLUtil {
         if (avatar == null) {
             return false;
         }
-        // Use the short window only. Do not trust the sticky global Dodge_HealFlag: it stays 1 after
+        // Use the short window only. Do not trust the sticky global Dodge_HealFlag: it stays 1
+        // after
         // Impale the Night, which would block every later BoL grant.
         long until = DODGE_UNTIL_MS.getOrDefault(avatar.getId(), 0L);
         long now = System.currentTimeMillis();
@@ -135,9 +157,9 @@ public final class ClorindeBoLUtil {
     }
 
     /**
-     * After damage, re-push HP_DEBTS and the enhancement tier via UpdateNotify.
-     * A full AvatarFightPropNotify must not carry BoL (HP would stop dropping), but skipping the
-     * re-push loses the BoL bar and the Impale the Night tier.
+     * After damage, re-push HP_DEBTS and the enhancement tier via UpdateNotify. A full
+     * AvatarFightPropNotify must not carry BoL (HP would stop dropping), but skipping the re-push
+     * loses the BoL bar and the Impale the Night tier.
      */
     public static void onDamaged(EntityAvatar avatar) {
         if (!isClorinde(avatar)) {
@@ -180,7 +202,8 @@ public final class ClorindeBoLUtil {
             pushGlobalFloat(avatar, ACTIVE_FLAG, 1f);
             pushGlobalFloat(avatar, DODGE_HEAL_FLAG, 0f);
             VIGIL_UNTIL_MS.put(avatar.getId(), System.currentTimeMillis() + VIGIL_MS);
-            // Refresh the tier from the real BoL, clearing any fake full-BoL left by the previous keepTier.
+            // Refresh the tier from the real BoL, clearing any fake full-BoL left by the previous
+            // keepTier.
             float bolNow = avatar.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS);
             float maxHp = avatar.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP);
             syncClorindeDebtTiers(avatar, bolNow, maxHp, true);
@@ -194,7 +217,8 @@ public final class ClorindeBoLUtil {
         }
         if (skillId == SKILL_DODGE) {
             DODGE_UNTIL_MS.put(avatar.getId(), System.currentTimeMillis() + DODGE_WINDOW_MS);
-            // Lock the tier to the current BoL before Impale the Night starts; the tier must not drop
+            // Lock the tier to the current BoL before Impale the Night starts; the tier must not
+            // drop
             // to 0 the moment healing pays the BoL down.
             float bolNow = avatar.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS);
             float maxHp = avatar.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP);
@@ -206,7 +230,8 @@ public final class ClorindeBoLUtil {
                                     + debtTier(bolNow, maxHp)
                                     + " bol="
                                     + bolNow);
-            // Do not wait for the client's Predicated flag: if there is BoL, settle heal as BoL x ratio.
+            // Do not wait for the client's Predicated flag: if there is BoL, settle heal as BoL x
+            // ratio.
             tryDodgeHealFromSkill(avatar);
             return;
         }
@@ -214,7 +239,8 @@ public final class ClorindeBoLUtil {
             onBurst(avatar);
             return;
         }
-        // NA skill reporting is unreliable and double-counts with GunShot; the main grant path is gunshot-action.
+        // NA skill reporting is unreliable and double-counts with GunShot; the main grant path is
+        // gunshot-action.
     }
 
     public static void onBurst(EntityAvatar avatar) {
@@ -225,9 +251,9 @@ public final class ClorindeBoLUtil {
     }
 
     /**
-     * Any GunShot action executing means the pistolet fired (official onAbilityStart.AddHPDebts); no hit required.
-     * Do NOT gate the grant on the isDodgeHeal window: repeated Impale casts keep refreshing it, which
-     * would stop every later Swift Hunt from ever granting BoL.
+     * Any GunShot action executing means the pistolet fired (official onAbilityStart.AddHPDebts);
+     * no hit required. Do NOT gate the grant on the isDodgeHeal window: repeated Impale casts keep
+     * refreshing it, which would stop every later Swift Hunt from ever granting BoL.
      */
     public static void onAbilityAction(Ability ability, GameEntity target) {
         EntityAvatar avatar = resolveAvatar(ability, target);
@@ -244,7 +270,8 @@ public final class ClorindeBoLUtil {
     }
 
     /**
-     * The Swift Hunt animation modifier (ShotGun_Attack*) attaching means the shot fired; no hit required.
+     * The Swift Hunt animation modifier (ShotGun_Attack*) attaching means the shot fired; no hit
+     * required.
      */
     public static void onModifierChange(Player player, AbilityInvokeEntry entry) {
         if (player == null || entry == null || entry.getAbilityData() == null) {
@@ -293,7 +320,10 @@ public final class ClorindeBoLUtil {
         }
     }
 
-    /** Hit fallback for builds where the GunShot action is not reported. Shares the fire ICD to avoid double grants. */
+    /**
+     * Hit fallback for builds where the GunShot action is not reported. Shares the fire ICD to
+     * avoid double grants.
+     */
     public static boolean isSwiftHuntHit(AttackResult attackResult) {
         if (attackResult == null) {
             return true;
@@ -331,13 +361,15 @@ public final class ClorindeBoLUtil {
         if (!isClorinde(avatar) || !isNightVigil(avatar)) {
             return;
         }
-        // The Impale window no longer gates grants; repeated casts refresh it and would starve Swift Hunt.
+        // The Impale window no longer gates grants; repeated casts refresh it and would starve
+        // Swift Hunt.
         float maxHp = avatar.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP);
         if (maxHp <= 1f) {
             return;
         }
         float bol = avatar.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS);
-        // BoL already full: no further grant, but the tier must be kept or the client stops recognising
+        // BoL already full: no further grant, but the tier must be kept or the client stops
+        // recognising
         // the enhanced normal attack.
         if (bol + 0.5f >= maxHp) {
             syncClorindeDebtTiers(avatar, bol, maxHp, true);
@@ -345,7 +377,8 @@ public final class ClorindeBoLUtil {
         }
         int eid = avatar.getId();
         long now = System.currentTimeMillis();
-        // executeAction runs concurrently on the pool, so the ICD must be synchronised or one shot double-grants.
+        // executeAction runs concurrently on the pool, so the ICD must be synchronised or one shot
+        // double-grants.
         synchronized (LAST_SHOT_GRANT_MS) {
             if (LAST_SHOT_GRANT_MS.containsKey(eid)
                     && now - LAST_SHOT_GRANT_MS.get(eid) < SHOT_ICD_MS) {
@@ -383,11 +416,10 @@ public final class ClorindeBoLUtil {
         }
         String name = abilityName(ability);
         boolean dodge =
-                name.contains("Dodge")
-                        || name.contains("ElementalArt_Heal")
-                        || isDodgeHeal(avatar);
+                name.contains("Dodge") || name.contains("ElementalArt_Heal") || isDodgeHeal(avatar);
         if (!dodge) {
-            Grasscutter.getLogger().info("[BoL][Clorinde] block ReduceHPDebts in vigil name=" + name);
+            Grasscutter.getLogger()
+                    .info("[BoL][Clorinde] block ReduceHPDebts in vigil name=" + name);
             return true;
         }
         return false;
@@ -395,7 +427,8 @@ public final class ClorindeBoLUtil {
 
     public static boolean handleHealHp(
             Ability ability, AbilityModifierAction action, GameEntity target) {
-        // Vigil conversion and Impale healing key off whether the HEAL TARGET is Clorinde, not the ability owner.
+        // Vigil conversion and Impale healing key off whether the HEAL TARGET is Clorinde, not the
+        // ability owner.
         EntityAvatar avatar = resolveClorindeHealTarget(ability, target);
         if (!isClorinde(avatar)) {
             return false;
@@ -441,7 +474,9 @@ public final class ClorindeBoLUtil {
         return false;
     }
 
-    /** Settles directly when skill 10983 is reported. Shares the HealHP ICD to avoid settling twice. */
+    /**
+     * Settles directly when skill 10983 is reported. Shares the HealHP ICD to avoid settling twice.
+     */
     private static void tryDodgeHealFromSkill(EntityAvatar avatar) {
         float bol = avatar.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS);
         if (bol <= 0.5f) {
@@ -452,11 +487,11 @@ public final class ClorindeBoLUtil {
     }
 
     /**
-     * Impale the Night: heal amount = current BoL x the HasDebt/FullDebt ratio (104%/110% from the passive).
-     * Officially the BoL is not cleared separately; the heal simply exceeds it, and {@link GameEntity#heal}
-     * pays the BoL down first and then restores HP.
-     * This must avoid ActionHealHP's x0.8 path under ForbidFoodHeal/convertToHpDebt, which pays down BoL
-     * without restoring any HP.
+     * Impale the Night: heal amount = current BoL x the HasDebt/FullDebt ratio (104%/110% from the
+     * passive). Officially the BoL is not cleared separately; the heal simply exceeds it, and
+     * {@link GameEntity#heal} pays the BoL down first and then restores HP. This must avoid
+     * ActionHealHP's x0.8 path under ForbidFoodHeal/convertToHpDebt, which pays down BoL without
+     * restoring any HP.
      */
     private static boolean executeDodgeHeal(
             Ability ability, AbilityModifierAction action, EntityAvatar avatar, String reason) {
@@ -479,14 +514,16 @@ public final class ClorindeBoLUtil {
         float ratio = resolveDodgeHealRatio(ability, bol, maxHp);
         float expected = Math.max(0f, bol) * ratio;
 
-        // The config stack often computes 0 or too little because FullDebtHealHpRatio is not injected;
+        // The config stack often computes 0 or too little because FullDebtHealHpRatio is not
+        // injected;
         // Impale the Night uses BoL x ratio as the source of truth.
         float healAmount = resolveHealAmount(ability, action, avatar);
         if (healAmount < expected * 0.5f) {
             healAmount = expected;
         }
 
-        // The opening tier must use the pre-heal BoL. Setting DodgeEnhanced=0 right after the BoL is paid
+        // The opening tier must use the pre-heal BoL. Setting DodgeEnhanced=0 right after the BoL
+        // is paid
         // down makes the client fall back to the weak Impale.
         float castTier = debtTier(bol, maxHp);
         syncClorindeDebtTiers(avatar, bol, maxHp, true);
@@ -526,7 +563,10 @@ public final class ClorindeBoLUtil {
         return true;
     }
 
-    /** 0 = no BoL, 1 = partial BoL, 2 = BoL &ge; 100% MaxHP (maps to DodgeFlag_Rank / enhanced Impale). */
+    /**
+     * 0 = no BoL, 1 = partial BoL, 2 = BoL &ge; 100% MaxHP (maps to DodgeFlag_Rank / enhanced
+     * Impale).
+     */
     private static float debtTier(float bol, float maxHp) {
         if (bol <= 0.5f || maxHp <= 1f) {
             return 0f;
@@ -535,10 +575,10 @@ public final class ClorindeBoLUtil {
     }
 
     /**
-     * Pushes Clorinde's enhancement tier. force=true recomputes from bol even inside the Impale window.
-     * When bol is about 0 after Impale pays it down, the opening tier is briefly kept for the animation;
-     * as soon as BoL starts stacking again the tier follows the real value, so the UI cannot show a full-BoL
-     * enhancement while the server only has 35%/70%.
+     * Pushes Clorinde's enhancement tier. force=true recomputes from bol even inside the Impale
+     * window. When bol is about 0 after Impale pays it down, the opening tier is briefly kept for
+     * the animation; as soon as BoL starts stacking again the tier follows the real value, so the
+     * UI cannot show a full-BoL enhancement while the server only has 35%/70%.
      */
     private static void syncClorindeDebtTiers(
             EntityAvatar avatar, float bol, float maxHp, boolean force) {
@@ -550,7 +590,8 @@ public final class ClorindeBoLUtil {
                 DODGE_UNTIL_MS.getOrDefault(avatar.getId(), 0L) > System.currentTimeMillis();
         if (!force && inDodge) {
             float cur = globalFlag(avatar, DODGE_ENHANCED);
-            // Empty right after payback: keep the animation tier. Already restacking: follow the real bol,
+            // Empty right after payback: keep the animation tier. Already restacking: follow the
+            // real bol,
             // never a fake full value.
             if (bol <= 0.5f && tier + 0.1f < cur) {
                 return;
@@ -558,7 +599,8 @@ public final class ClorindeBoLUtil {
         }
         pushGlobalFloat(avatar, HP_DEBTS_ENHANCED, tier);
         pushGlobalFloat(avatar, DODGE_ENHANCED, tier);
-        // The full-BoL High tier also needs HealFlag==0; stuck at 1 it fails High and never reaches Medium.
+        // The full-BoL High tier also needs HealFlag==0; stuck at 1 it fails High and never reaches
+        // Medium.
         if (tier >= 1f) {
             pushGlobalFloat(avatar, DODGE_HEAL_FLAG, 0f);
         }
@@ -597,7 +639,8 @@ public final class ClorindeBoLUtil {
             player.sendPacket(new PacketServerGlobalValueChangeNotify(avatar, key, value));
             if (avatar.getScene() != null) {
                 avatar.getScene()
-                        .broadcastPacket(new PacketServerGlobalValueChangeNotify(avatar, key, value));
+                        .broadcastPacket(
+                                new PacketServerGlobalValueChangeNotify(avatar, key, value));
             }
             AbilityScalarValueEntry entry =
                     AbilityScalarValueEntry.newBuilder()
@@ -620,7 +663,11 @@ public final class ClorindeBoLUtil {
             player.sendPacket(new PacketAbilityInvocationsNotify(invoke));
         } catch (Exception e) {
             Grasscutter.getLogger()
-                    .debug("[BoL][Clorinde] pushGlobalFloat {}={} fail: {}", key, value, e.toString());
+                    .debug(
+                            "[BoL][Clorinde] pushGlobalFloat {}={} fail: {}",
+                            key,
+                            value,
+                            e.toString());
         }
     }
 
@@ -650,7 +697,10 @@ public final class ClorindeBoLUtil {
         }
     }
 
-    /** Prefer the target when the heal target is Clorinde; otherwise fall back to resolving the caster. */
+    /**
+     * Prefer the target when the heal target is Clorinde; otherwise fall back to resolving the
+     * caster.
+     */
     private static EntityAvatar resolveClorindeHealTarget(Ability ability, GameEntity target) {
         if (target instanceof EntityAvatar ea && isClorinde(ea)) {
             return ea;
@@ -743,7 +793,10 @@ public final class ClorindeBoLUtil {
         if (gained <= 0.01f) {
             return;
         }
-        pushBoL(avatar, next, _ChangeHpDebtsReason._ChangeHpDebtsReason_CHANGE_HP_DEBTS_ADD_ABILITY);
+        pushBoL(
+                avatar,
+                next,
+                _ChangeHpDebtsReason._ChangeHpDebtsReason_CHANGE_HP_DEBTS_ADD_ABILITY);
         Grasscutter.getLogger()
                 .info(
                         "[BoL][Clorinde] grant "
@@ -760,17 +813,17 @@ public final class ClorindeBoLUtil {
     }
 
     /**
-     * Clorinde BoL sync: push only FIGHT_PROP_CUR_HP_DEBTS (the BoL bar) plus her own tier GV.
-     * Does not use Arlecchino's Cur_HPDebts/_HPDebts, and does not send AvatarFightPropNotify - that strips
-     * HP_DEBTS and the bar only reappears after switching characters.
+     * Clorinde BoL sync: push only FIGHT_PROP_CUR_HP_DEBTS (the BoL bar) plus her own tier GV. Does
+     * not use Arlecchino's Cur_HPDebts/_HPDebts, and does not send AvatarFightPropNotify - that
+     * strips HP_DEBTS and the bar only reappears after switching characters.
      */
     public static void pushBoL(EntityAvatar avatar, float debts, _ChangeHpDebtsReason reason) {
         pushBoL(avatar, debts, reason, Float.NaN);
     }
 
     /**
-     * @param keepTier NaN recomputes the tier from debts; a value keeps the opening tier after Impale pays
-     *     the BoL down, while animations and VFX are still reading DodgeEnhanced
+     * @param keepTier NaN recomputes the tier from debts; a value keeps the opening tier after
+     *     Impale pays the BoL down, while animations and VFX are still reading DodgeEnhanced
      */
     public static void pushBoL(
             EntityAvatar avatar, float debts, _ChangeHpDebtsReason reason, float keepTier) {
@@ -858,7 +911,8 @@ public final class ClorindeBoLUtil {
                 }
                 i++;
             }
-            // In some versions localId corresponds to a field inside AbilityModifier; try scanning by value.
+            // In some versions localId corresponds to a field inside AbilityModifier; try scanning
+            // by value.
             for (var e : data.modifiers.entrySet()) {
                 AbilityModifier mod = e.getValue();
                 if (mod != null) {

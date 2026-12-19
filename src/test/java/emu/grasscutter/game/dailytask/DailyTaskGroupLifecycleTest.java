@@ -1,26 +1,26 @@
 package emu.grasscutter.game.dailytask;
 
 import com.google.gson.Gson;
-
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.binout.ScriptSceneData;
 import emu.grasscutter.data.excels.DailyTaskData;
+import emu.grasscutter.data.excels.ItemData;
 import emu.grasscutter.game.entity.*;
+import emu.grasscutter.game.inventory.GameItem;
+import emu.grasscutter.game.inventory.InventoryAddResult;
 import emu.grasscutter.game.managers.blossom.BlossomManager;
 import emu.grasscutter.game.player.Player;
+import emu.grasscutter.game.props.ActionReason;
 import emu.grasscutter.game.props.FightProperty;
 import emu.grasscutter.game.props.SceneType;
 import emu.grasscutter.game.world.*;
 import emu.grasscutter.net.packet.BasePacket;
 import emu.grasscutter.scripts.SceneScriptManager;
 import emu.grasscutter.scripts.data.*;
-
 import it.unimi.dsi.fastutil.ints.*;
-
-import sun.misc.Unsafe;
-
 import java.util.*;
 import java.util.concurrent.Future;
+import sun.misc.Unsafe;
 
 /** Real manager and scene lifecycle with in-memory entity, persistence and transport boundaries. */
 @org.junit.jupiter.api.extension.ExtendWith(emu.grasscutter.ServerResourceFixture.class)
@@ -33,6 +33,7 @@ public final class DailyTaskGroupLifecycleTest {
                         GameData.getDailyTaskDataMap(),
                         GameData.getScriptSceneDataMap(),
                         GameData.getMonsterDataMap(),
+                        GameData.getItemDataMap(),
                         GameData.getRewardPreviewDataMap());
         var backups = maps.stream().map(HashMap::new).toList();
         var cacheField = DailyTaskManager.class.getDeclaredField("GROUP_RESOURCE_SUPPORT_CACHE");
@@ -493,7 +494,9 @@ public final class DailyTaskGroupLifecycleTest {
                         "{\"taskId\":10102,\"finishProgress\":8,\"rewardId\":991001}",
                         DailyTask.class);
         manager.getDailyTasks().add(combatTask);
-        set(DailyTaskManager.class, manager, "lastGenerationDate", 20261017);
+        manager.today = 20261017;
+        check(manager.getActiveGroupIds().isEmpty(), "expired board cannot offer active groups");
+        set(DailyTaskManager.class, manager, "lastGenerationDate", manager.today);
         owner.position = center.clone();
         int initialRefreshes = scripts.refreshes;
         manager.loadActiveGroups(scene);
@@ -568,6 +571,11 @@ public final class DailyTaskGroupLifecycleTest {
         owner.inventory = alloc(RInventory.class);
         owner.saves = 0;
         manager.saves = 0;
+        GameData.getItemDataMap()
+                .put(
+                        201,
+                        gson.fromJson(
+                                "{\"id\":201,\"itemType\":\"ITEM_VIRTUAL\"}", ItemData.class));
         GameData.getRewardPreviewDataMap()
                 .put(
                         991001,
@@ -646,6 +654,12 @@ public final class DailyTaskGroupLifecycleTest {
 
     static final class M extends DailyTaskManager {
         int saves, recoveryRequests, polls;
+        int today = 20261016;
+
+        @Override
+        int getCurrentDateKey() {
+            return today;
+        }
 
         @Override
         public synchronized int loadActiveGroups(Scene scene) {
@@ -974,11 +988,18 @@ public final class DailyTaskGroupLifecycleTest {
         }
 
         @Override
-        public void addItemParamDatas(
-                Collection<emu.grasscutter.data.common.ItemParamData> items,
-                emu.grasscutter.game.props.ActionReason reason) {
+        public InventoryAddResult addItems(Collection<GameItem> items, ActionReason reason) {
             receipts++;
             for (var i : items) count += i.getCount();
+            return new InventoryAddResult(
+                    items.stream()
+                            .map(i ->
+                                    new InventoryAddResult.Entry(
+                                            i.getItemId(),
+                                            i.getCount(),
+                                            i.getCount(),
+                                            InventoryAddResult.Status.ADDED))
+                            .toList());
         }
     }
 

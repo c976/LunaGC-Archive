@@ -25,12 +25,14 @@ public final class RelicWeightDefaultsTest {
     public void sandsMainProp() {
         assertEquals(
                 1000,
-                mainProp("{\"id\":10007,\"propDepotId\":1000,\"propType\":\"FIGHT_PROP_CHARGE_EFFICIENCY\"}")
+                mainProp(
+                                "{\"id\":10007,\"propDepotId\":1000,\"propType\":\"FIGHT_PROP_CHARGE_EFFICIENCY\"}")
                         .getWeight());
         // Sands rows for stats the slot never rolls stay out of the pool.
         assertEquals(
                 0,
-                mainProp("{\"id\":10009,\"propDepotId\":1000,\"propType\":\"FIGHT_PROP_FIRE_SUB_HURT\"}")
+                mainProp(
+                                "{\"id\":10009,\"propDepotId\":1000,\"propType\":\"FIGHT_PROP_FIRE_SUB_HURT\"}")
                         .getWeight());
     }
 
@@ -48,16 +50,23 @@ public final class RelicWeightDefaultsTest {
     public void explicitWeightKept() {
         assertEquals(
                 42,
-                mainProp("{\"id\":10001,\"propDepotId\":1000,\"propType\":\"FIGHT_PROP_HP_PERCENT\",\"weight\":42}")
+                mainProp(
+                                "{\"id\":10001,\"propDepotId\":1000,\"propType\":\"FIGHT_PROP_HP_PERCENT\",\"weight\":42}")
                         .getWeight());
     }
 
     @Test
     @DisplayName("substats with no weight roll 6 : 4 : 3 with even upgrade odds")
     public void affixWeights() {
-        var flat = affix("{\"id\":501021,\"depotId\":501,\"propType\":\"FIGHT_PROP_HP\",\"propValue\":209.13}");
-        var percent = affix("{\"id\":501031,\"depotId\":501,\"propType\":\"FIGHT_PROP_HP_PERCENT\",\"propValue\":0.04}");
-        var crit = affix("{\"id\":501201,\"depotId\":501,\"propType\":\"FIGHT_PROP_CRITICAL\",\"propValue\":0.027}");
+        var flat =
+                affix(
+                        "{\"id\":501021,\"depotId\":501,\"propType\":\"FIGHT_PROP_HP\",\"propValue\":209.13}");
+        var percent =
+                affix(
+                        "{\"id\":501031,\"depotId\":501,\"propType\":\"FIGHT_PROP_HP_PERCENT\",\"propValue\":0.04}");
+        var crit =
+                affix(
+                        "{\"id\":501201,\"depotId\":501,\"propType\":\"FIGHT_PROP_CRITICAL\",\"propValue\":0.027}");
         assertEquals(150, flat.getWeight());
         assertEquals(100, percent.getWeight());
         assertEquals(75, crit.getWeight());
@@ -74,7 +83,9 @@ public final class RelicWeightDefaultsTest {
         };
         int sum = 0;
         for (var p : goblet) {
-            sum += mainProp("{\"propDepotId\":5000,\"propType\":\"FIGHT_PROP_" + p + "\"}").getWeight();
+            sum +=
+                    mainProp("{\"propDepotId\":5000,\"propType\":\"FIGHT_PROP_" + p + "\"}")
+                            .getWeight();
         }
         assertEquals(10000, sum);
     }

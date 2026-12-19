@@ -23,6 +23,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 @ExtendWith(ServerResourceFixture.class)
 class SceneGroupProgressMongoTest {
     @Test
+    @SuppressWarnings("removal") // Morphia 2.4+ deprecates Mapper.map in favour of config mapping.
     void completedPuzzleLoadsItsSavedSuiteAndVariablesAfterMongoReconnect() {
         String name = "astaps_group_progress_test_" + UUID.randomUUID().toString().replace("-", "");
         String uri = "mongodb://127.0.0.1:27017/?serverSelectionTimeoutMS=3000";
@@ -59,17 +60,24 @@ class SceneGroupProgressMongoTest {
                 assertNotNull(progress);
                 assertNull(progress.getLuaGroup());
                 progress.setLuaGroup(group);
-                var scene = new TestWorld.TestScene(TestWorld.create(player), 3, SceneType.SCENE_WORLD);
+                var scene =
+                        new TestWorld.TestScene(TestWorld.create(player), 3, SceneType.SCENE_WORLD);
                 var created = new ArrayList<Integer>();
-                var scripts = new SceneScriptManager(scene) {
-                    @Override public void addGroupSuite(SceneGroupInstance state, SceneSuite suite,
-                            List<emu.grasscutter.game.entity.GameEntity> entities) {
-                        created.addAll(suite.gadgets);
-                    }
-                    @Override public Future<?> callEvent(ScriptArgs args) {
-                        return CompletableFuture.completedFuture(null);
-                    }
-                };
+                var scripts =
+                        new SceneScriptManager(scene) {
+                            @Override
+                            public void addGroupSuite(
+                                    SceneGroupInstance state,
+                                    SceneSuite suite,
+                                    List<emu.grasscutter.game.entity.GameEntity> entities) {
+                                created.addAll(suite.gadgets);
+                            }
+
+                            @Override
+                            public Future<?> callEvent(ScriptArgs args) {
+                                return CompletableFuture.completedFuture(null);
+                            }
+                        };
                 assertEquals(2, DailyTaskGroupLifecycle.load(scripts, progress, 0));
                 assertEquals(List.of(61001, 61004), created);
                 assertEquals(1, progress.getCachedVariables().get("solved"));
@@ -77,7 +85,9 @@ class SceneGroupProgressMongoTest {
             }
         } finally {
             Grasscutter.getConfig().server.game.enableScriptInBigWorld = oldScripts;
-            try (var client = MongoClients.create(uri)) { client.getDatabase(name).drop(); }
+            try (var client = MongoClients.create(uri)) {
+                client.getDatabase(name).drop();
+            }
         }
     }
 }

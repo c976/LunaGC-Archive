@@ -24,9 +24,11 @@ public final class DailyTaskCommandTest {
         assertDoesNotThrow(() -> command.createCommandLine(null, null).parseArgs("list"));
         assertDoesNotThrow(() -> command.createCommandLine(null, null).parseArgs("load"));
         assertDoesNotThrow(() -> command.createCommandLine(null, null).parseArgs("reset"));
-        assertDoesNotThrow(() -> command.createCommandLine(null, null).parseArgs("city", "mondstadt"));
+        assertDoesNotThrow(
+                () -> command.createCommandLine(null, null).parseArgs("city", "mondstadt"));
         assertDoesNotThrow(() -> command.createCommandLine(null, null).parseArgs("city", "2026"));
-        assertDoesNotThrow(() -> command.createCommandLine(null, null).parseArgs("finish", "10001"));
+        assertDoesNotThrow(
+                () -> command.createCommandLine(null, null).parseArgs("finish", "10001"));
         assertDoesNotThrow(() -> command.createCommandLine(null, null).parseArgs("bonus"));
         assertThrows(
                 CommandLine.ParameterException.class,

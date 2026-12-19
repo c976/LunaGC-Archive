@@ -11,7 +11,8 @@ public class HandlerSetChatEmojiCollectionReq extends PacketHandler {
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
         var req = SetChatEmojiCollectionReqOuterClass.SetChatEmojiCollectionReq.parseFrom(payload);
 
-        session.getPlayer().setChatEmojiIdList(req.getChatEmojiCollectionData().getEmojiIdListList());
+        session.getPlayer()
+                .setChatEmojiIdList(req.getChatEmojiCollectionData().getEmojiIdListList());
         session.send(new PacketSetChatEmojiCollectionRsp());
     }
 }

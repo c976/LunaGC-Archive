@@ -44,12 +44,14 @@ public final class TpsAvatarSystemTest {
         // The TPS traveler's icon is the traveler's, so the icon name alone picks PlayerGirl's set.
         var data =
                 JsonUtils.decode(
-                        "{\"id\": 10000135, \"iconName\": \"UI_AvatarIcon_PlayerGirl\"}", AvatarData.class);
+                        "{\"id\": 10000135, \"iconName\": \"UI_AvatarIcon_PlayerGirl\"}",
+                        AvatarData.class);
         data.buildEmbryo();
 
         assertEquals("LumineShadow", data.getName());
         assertTrue(data.getAbilities().contains(Utils.abilityHash("Avatar_TPS_Innate_Ability")));
-        assertTrue(data.getAbilities().contains(Utils.abilityHash("Avatar_TPS_PlayerGirl_Ability")));
+        assertTrue(
+                data.getAbilities().contains(Utils.abilityHash("Avatar_TPS_PlayerGirl_Ability")));
     }
 
     @Test

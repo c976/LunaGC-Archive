@@ -188,7 +188,8 @@ public final class Utils {
             if (zonedDateTime.getHour() < hour) {
                 zonedDateTime = zonedDateTime.withHour(hour).withMinute(0).withSecond(0);
             } else {
-                zonedDateTime = zonedDateTime.plusDays(1).withHour(hour).withMinute(0).withSecond(0);
+                zonedDateTime =
+                        zonedDateTime.plusDays(1).withHour(hour).withMinute(0).withSecond(0);
             }
         }
         return (int) zonedDateTime.toInstant().atZone(ZoneOffset.UTC).toEpochSecond();
@@ -197,9 +198,13 @@ public final class Utils {
     public static int getNextTimestampOfThisHourInNextWeek(int hour, String timeZone, int param) {
         ZonedDateTime zonedDateTime = ZonedDateTime.now(ZoneId.of(timeZone));
         for (int i = 0; i < param; i++) {
-            if (zonedDateTime.getDayOfWeek() == DayOfWeek.MONDAY && zonedDateTime.getHour() < hour) {
+            if (zonedDateTime.getDayOfWeek() == DayOfWeek.MONDAY
+                    && zonedDateTime.getHour() < hour) {
                 zonedDateTime =
-                        ZonedDateTime.now(ZoneId.of(timeZone)).withHour(hour).withMinute(0).withSecond(0);
+                        ZonedDateTime.now(ZoneId.of(timeZone))
+                                .withHour(hour)
+                                .withMinute(0)
+                                .withSecond(0);
             } else {
                 zonedDateTime =
                         zonedDateTime
@@ -217,7 +222,10 @@ public final class Utils {
         for (int i = 0; i < param; i++) {
             if (zonedDateTime.getDayOfMonth() == 1 && zonedDateTime.getHour() < hour) {
                 zonedDateTime =
-                        ZonedDateTime.now(ZoneId.of(timeZone)).withHour(hour).withMinute(0).withSecond(0);
+                        ZonedDateTime.now(ZoneId.of(timeZone))
+                                .withHour(hour)
+                                .withMinute(0)
+                                .withSecond(0);
             } else {
                 zonedDateTime =
                         zonedDateTime
@@ -272,7 +280,8 @@ public final class Utils {
             }
         } catch (IndexOutOfBoundsException e) {
             Grasscutter.getLogger()
-                    .error("Malformed lerp point array. Must be of form [[x0, y0], ..., [xN, yN]].");
+                    .error(
+                            "Malformed lerp point array. Must be of form [[x0, y0], ..., [xN, yN]].");
         }
         return 0;
     }
@@ -310,7 +319,9 @@ public final class Utils {
 
     public static <T> T drawRandomListElement(List<T> list, List<Integer> probabilities) {
 
-        if (probabilities == null || probabilities.size() <= 1 || probabilities.size() != list.size()) {
+        if (probabilities == null
+                || probabilities.size() <= 1
+                || probabilities.size() != list.size()) {
             int index = ThreadLocalRandom.current().nextInt(0, list.size());
             return list.get(index);
         }
@@ -337,7 +348,9 @@ public final class Utils {
     public static List<String> nonRegexSplit(String input, int separator) {
         var output = new ArrayList<String>();
         int start = 0;
-        for (int next = input.indexOf(separator); next > 0; next = input.indexOf(separator, start)) {
+        for (int next = input.indexOf(separator);
+                next > 0;
+                next = input.indexOf(separator, start)) {
             output.add(input.substring(start, next));
             start = next + 1;
         }

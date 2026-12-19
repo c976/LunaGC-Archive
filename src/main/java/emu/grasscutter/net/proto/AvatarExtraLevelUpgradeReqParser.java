@@ -23,7 +23,8 @@ public final class AvatarExtraLevelUpgradeReqParser {
         if (guid <= 0) {
             throw invalid("Missing avatar guid in JDCOOPLLALE payload");
         }
-        return new ParsedExtraLevelUpgradeReq(guid, fields.getOrDefault(11, 0L).intValue(), "JDCOOPLLALE");
+        return new ParsedExtraLevelUpgradeReq(
+                guid, fields.getOrDefault(11, 0L).intValue(), "JDCOOPLLALE");
     }
 
     public static ParsedExtraLevelUpgradeReq parseKampStrict(byte[] payload)
@@ -33,7 +34,8 @@ public final class AvatarExtraLevelUpgradeReqParser {
         if (guid <= 0) {
             throw invalid("Missing avatar guid in KAMPJKIGBFB payload");
         }
-        return new ParsedExtraLevelUpgradeReq(guid, fields.getOrDefault(9, 0L).intValue(), "KAMPJKIGBFB");
+        return new ParsedExtraLevelUpgradeReq(
+                guid, fields.getOrDefault(9, 0L).intValue(), "KAMPJKIGBFB");
     }
 
     public static ParsedExtraLevelUpgradeReq parseAnyStrict(byte[] payload)
@@ -64,7 +66,10 @@ public final class AvatarExtraLevelUpgradeReqParser {
         for (int field : new int[] {1, 5, 7, 11, 12, 13, 14, 15}) {
             long guid = fields.getOrDefault(field, 0L);
             if (guid > 0) {
-                int target = fields.containsKey(9) ? fields.get(9).intValue() : fields.getOrDefault(11, 0L).intValue();
+                int target =
+                        fields.containsKey(9)
+                                ? fields.get(9).intValue()
+                                : fields.getOrDefault(11, 0L).intValue();
                 return new ParsedExtraLevelUpgradeReq(guid, target, "fallback");
             }
         }

@@ -5,8 +5,8 @@ import static emu.grasscutter.utils.lang.Language.translate;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.command.Command;
 import emu.grasscutter.command.CommandHandler;
-import emu.grasscutter.command.CommandOutput;
 import emu.grasscutter.command.CommandMap;
+import emu.grasscutter.command.CommandOutput;
 import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.mail.Mail;
 import emu.grasscutter.game.mail.SystemMailHelper;
@@ -38,7 +38,8 @@ public final class MailCommand implements CommandHandler {
         commandLine.setExpandAtFiles(false);
         commandLine.addSubcommand("send", new Send(sender));
         commandLine.addSubcommand("system", createSystemCommand(sender));
-        CommandHandler.registerConverterTree(commandLine,
+        CommandHandler.registerConverterTree(
+                commandLine,
                 Recipient.class,
                 value -> {
                     if (value.equalsIgnoreCase("all")) return new Recipient(null);
@@ -48,7 +49,8 @@ public final class MailCommand implements CommandHandler {
                         throw new CommandLine.TypeConversionException(invalid.getMessage());
                     }
                 });
-        CommandHandler.registerConverterTree(commandLine,
+        CommandHandler.registerConverterTree(
+                commandLine,
                 Attachment.class,
                 value -> {
                     String[] parts = value.split(":");
@@ -60,7 +62,8 @@ public final class MailCommand implements CommandHandler {
                         int itemId = Integer.parseInt(parts[0]);
                         int count = Integer.parseInt(parts[1]);
                         int level = parts.length == 3 ? Integer.parseInt(parts[2]) : 1;
-                        if (itemId <= 0 || count <= 0 || level <= 0) throw new NumberFormatException();
+                        if (itemId <= 0 || count <= 0 || level <= 0)
+                            throw new NumberFormatException();
                         return new Attachment(itemId, count, level);
                     } catch (NumberFormatException ignored) {
                         throw new CommandLine.TypeConversionException(
@@ -104,7 +107,8 @@ public final class MailCommand implements CommandHandler {
 
         @Override
         public void run() {
-            CommandOutput.sendMessage(sender, "Usage: mail system <send|update|retitle|delete|clear> ...");
+            CommandOutput.sendMessage(
+                    sender, "Usage: mail system <send|update|retitle|delete|clear> ...");
         }
     }
 
@@ -139,16 +143,15 @@ public final class MailCommand implements CommandHandler {
             if (recipient.all()) {
                 int[] count = {0};
                 DatabaseHelper.getByGameClass(Player.class)
-                        .forEach(
-                                storedPlayer -> {
-                                    Player target =
-                                            Objects.requireNonNullElse(
-                                                    Grasscutter.getGameServer()
-                                                            .getPlayerByUid(storedPlayer.getUid(), false),
-                                                    storedPlayer);
-                                    target.sendMail(cloneMail(mail, false));
-                                    count[0]++;
-                                });
+                        .forEach(storedPlayer -> {
+                            Player target =
+                                    Objects.requireNonNullElse(
+                                            Grasscutter.getGameServer()
+                                                    .getPlayerByUid(storedPlayer.getUid(), false),
+                                            storedPlayer);
+                            target.sendMail(cloneMail(mail, false));
+                            count[0]++;
+                        });
                 CommandOutput.sendMessage(
                         sender,
                         translate(sender, "commands.sendMail.send_all_done")
@@ -212,16 +215,15 @@ public final class MailCommand implements CommandHandler {
 
             int[] sent = {0};
             DatabaseHelper.getByGameClass(Player.class)
-                    .forEach(
-                            storedPlayer -> {
-                                Player target =
-                                        Objects.requireNonNullElse(
-                                                Grasscutter.getGameServer()
-                                                        .getPlayerByUid(storedPlayer.getUid(), false),
-                                                storedPlayer);
-                                target.sendMail(cloneMail(mail, true));
-                                sent[0]++;
-                            });
+                    .forEach(storedPlayer -> {
+                        Player target =
+                                Objects.requireNonNullElse(
+                                        Grasscutter.getGameServer()
+                                                .getPlayerByUid(storedPlayer.getUid(), false),
+                                        storedPlayer);
+                        target.sendMail(cloneMail(mail, true));
+                        sent[0]++;
+                    });
             CommandOutput.sendMessage(
                     sender,
                     "Sent a system mail to " + sent[0] + " player(s): " + mail.mailContent.title);
@@ -332,8 +334,7 @@ public final class MailCommand implements CommandHandler {
         }
         for (Attachment attachment : attachments) {
             mail.itemList.add(
-                    new Mail.MailItem(
-                            attachment.itemId(), attachment.count(), attachment.level()));
+                    new Mail.MailItem(attachment.itemId(), attachment.count(), attachment.level()));
         }
     }
 

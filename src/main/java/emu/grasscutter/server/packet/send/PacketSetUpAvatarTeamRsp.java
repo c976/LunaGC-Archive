@@ -10,7 +10,8 @@ public class PacketSetUpAvatarTeamRsp extends BasePacket {
         super(PacketOpcodes.SetUpAvatarTeamRsp);
 
         int maskedTeamId = (teamId - 65504) ^ 27354;
-        long maskedCurAvatarGuid = (player.getTeamManager().getCurrentCharacterGuid() + 3667L) ^ 14049L;
+        long maskedCurAvatarGuid =
+                (player.getTeamManager().getCurrentCharacterGuid() + 3667L) ^ 14049L;
         int maskedRetcode = (0 - 51228) ^ 9379;
 
         SetUpAvatarTeamRsp.Builder proto =

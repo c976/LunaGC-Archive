@@ -13,9 +13,12 @@ public class PacketTakeAllForgeOutputRsp extends BasePacket {
         _TakeAllForgeOutputRsp.Builder builder =
                 _TakeAllForgeOutputRsp.newBuilder()
                         .setRetcode(retcode)
-                        .addAllOutputItemList(output.stream().map(GameItem::toItemHintProto).toList())
-                        .addAllExtraOutputItemList(extra.stream().map(GameItem::toItemHintProto).toList())
-                        .addAllReturnItemList(refund.stream().map(GameItem::toItemHintProto).toList());
+                        .addAllOutputItemList(
+                                output.stream().map(GameItem::toItemHintProto).toList())
+                        .addAllExtraOutputItemList(
+                                extra.stream().map(GameItem::toItemHintProto).toList())
+                        .addAllReturnItemList(
+                                refund.stream().map(GameItem::toItemHintProto).toList());
 
         setData(builder.build());
     }

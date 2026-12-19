@@ -38,13 +38,12 @@ public class TowerDungeonSettleListener implements DungeonSettleListener {
 
         // Mid-half (upper done, lower pending): stage is set to 1. Do not settle the chamber yet.
         if (scene.getLoadedGroups().stream()
-                .anyMatch(
-                        g -> {
-                            var variables = scene.getScriptManager().getVariables(g.id);
-                            return variables != null
-                                    && variables.containsKey("stage")
-                                    && variables.get("stage") == 1;
-                        })) {
+                .anyMatch(g -> {
+                    var variables = scene.getScriptManager().getVariables(g.id);
+                    return variables != null
+                            && variables.containsKey("stage")
+                            && variables.get("stage") == 1;
+                })) {
             return;
         }
         var floorId = towerManager.getCurrentFloorId();

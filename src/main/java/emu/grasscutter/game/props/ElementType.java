@@ -73,11 +73,10 @@ public enum ElementType implements IntValueEnum {
     static {
         // Create bindings for each value.
         Stream.of(ElementType.values())
-                .forEach(
-                        entry -> {
-                            map.put(entry.getValue(), entry);
-                            stringMap.put(entry.name(), entry);
-                        });
+                .forEach(entry -> {
+                    map.put(entry.getValue(), entry);
+                    stringMap.put(entry.name(), entry);
+                });
     }
 
     @Getter private final int value;

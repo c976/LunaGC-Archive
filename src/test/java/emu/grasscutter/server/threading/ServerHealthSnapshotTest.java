@@ -17,7 +17,18 @@ public final class ServerHealthSnapshotTest {
     private static ServerRuntimeSnapshot runtime(
             double processCpu, long usedJvm, long maxJvm, long freeSystem, long totalSystem) {
         return new ServerRuntimeSnapshot(
-                0L, 0L, 0L, processCpu, 0.0D, usedJvm, maxJvm, maxJvm, freeSystem, totalSystem, 0L, 0L);
+                0L,
+                0L,
+                0L,
+                processCpu,
+                0.0D,
+                usedJvm,
+                maxJvm,
+                maxJvm,
+                freeSystem,
+                totalSystem,
+                0L,
+                0L);
     }
 
     /** A calm host: 10% CPU, 10% of both memories used. */
@@ -28,8 +39,24 @@ public final class ServerHealthSnapshotTest {
     private static ThreadPoolSnapshot pool(
             String name, ThreadPoolHealth health, ThreadPoolDiagnosis diagnosis) {
         return new ThreadPoolSnapshot(
-                name, ThreadPoolType.DATABASE, 0L, "RUNNING", 1, 1, 1, 0, 0, 10, 0L, 0L, 0L, 0L, 0L,
-                0L, health, diagnosis);
+                name,
+                ThreadPoolType.DATABASE,
+                0L,
+                "RUNNING",
+                1,
+                1,
+                1,
+                0,
+                0,
+                10,
+                0L,
+                0L,
+                0L,
+                0L,
+                0L,
+                0L,
+                health,
+                diagnosis);
     }
 
     @Test
@@ -37,7 +64,8 @@ public final class ServerHealthSnapshotTest {
     public void quietServer() {
         var health =
                 ServerHealthSnapshot.from(
-                        calmHost(), List.of(pool("A", ThreadPoolHealth.NORMAL, ThreadPoolDiagnosis.NONE)));
+                        calmHost(),
+                        List.of(pool("A", ThreadPoolHealth.NORMAL, ThreadPoolDiagnosis.NONE)));
 
         assertEquals(ThreadPoolHealth.NORMAL, health.health());
         assertEquals("none", health.bottleneck());
@@ -51,8 +79,14 @@ public final class ServerHealthSnapshotTest {
                 ServerHealthSnapshot.from(
                         calmHost(),
                         List.of(
-                                pool("BUSY_ONE", ThreadPoolHealth.BUSY, ThreadPoolDiagnosis.ELEVATED_LOAD),
-                                pool("BAD_ONE", ThreadPoolHealth.DANGER, ThreadPoolDiagnosis.REJECTED_TASKS),
+                                pool(
+                                        "BUSY_ONE",
+                                        ThreadPoolHealth.BUSY,
+                                        ThreadPoolDiagnosis.ELEVATED_LOAD),
+                                pool(
+                                        "BAD_ONE",
+                                        ThreadPoolHealth.DANGER,
+                                        ThreadPoolDiagnosis.REJECTED_TASKS),
                                 pool("OK_ONE", ThreadPoolHealth.NORMAL, ThreadPoolDiagnosis.NONE)));
 
         assertEquals(ThreadPoolHealth.DANGER, health.health());
@@ -68,7 +102,11 @@ public final class ServerHealthSnapshotTest {
         var health =
                 ServerHealthSnapshot.from(
                         runtime(0.95D, 100L, 1000L, 900L, 1000L),
-                        List.of(pool("BAD_ONE", ThreadPoolHealth.DANGER, ThreadPoolDiagnosis.REJECTED_TASKS)));
+                        List.of(
+                                pool(
+                                        "BAD_ONE",
+                                        ThreadPoolHealth.DANGER,
+                                        ThreadPoolDiagnosis.REJECTED_TASKS)));
 
         assertEquals(ThreadPoolHealth.DANGER, health.health());
         assertEquals("CPU", health.bottleneck());

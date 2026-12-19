@@ -9,12 +9,18 @@ import emu.grasscutter.game.quest.*;
 public class ContentCompleteTalk extends BaseContent {
     @Override
     public boolean execute(
-            GameQuest quest, QuestData.QuestContentCondition condition, String paramStr, int... params) {
-        if (params.length == 0 || condition.getParam() == null || condition.getParam().length == 0) {
+            GameQuest quest,
+            QuestData.QuestContentCondition condition,
+            String paramStr,
+            int... params) {
+        if (params.length == 0
+                || condition.getParam() == null
+                || condition.getParam().length == 0) {
             return false;
         }
 
-        // COMPLETE_TALK carries the talk that just completed. Historical talk state must not make an
+        // COMPLETE_TALK carries the talk that just completed. Historical talk state must not make
+        // an
         // unrelated later talk satisfy this condition.
         return condition.getParam()[0] == params[0];
     }

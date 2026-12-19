@@ -11,14 +11,14 @@ public class PacketGetMapAreaRsp extends BasePacket {
     public PacketGetMapAreaRsp(Player player) {
         super(PacketOpcodes.GetMapAreaRsp);
 
-        // Only the configured areas: the old fixed 1..200 named ids that do not exist and opened both
+        // Only the configured areas: the old fixed 1..200 named ids that do not exist and opened
+        // both
         // halves of every on/off pair.
         GetMapAreaRsp.Builder p = GetMapAreaRsp.newBuilder();
         MapAreaStates.forPlayer(player)
-                .forEach(
-                        (id, open) ->
-                                p.addMapAreaInfoList(
-                                        MapAreaInfo.newBuilder().setMapAreaId(id).setIsOpen(open).build()));
+                .forEach((id, open) ->
+                        p.addMapAreaInfoList(
+                                MapAreaInfo.newBuilder().setMapAreaId(id).setIsOpen(open).build()));
 
         this.setData(p);
     }

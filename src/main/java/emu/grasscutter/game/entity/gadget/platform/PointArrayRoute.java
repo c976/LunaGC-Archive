@@ -25,6 +25,7 @@ public class PointArrayRoute extends BaseRoute {
     public PlatformInfoOuterClass.PlatformInfo.Builder toProto() {
         return super.toProto()
                 .setMovingPlatformType(
-                        MovingPlatformTypeOuterClass.MovingPlatformType.MovingPlatformType_MOVING_PLATFORM_ROUTE);
+                        MovingPlatformTypeOuterClass.MovingPlatformType
+                                .MovingPlatformType_MOVING_PLATFORM_ROUTE);
     }
 }

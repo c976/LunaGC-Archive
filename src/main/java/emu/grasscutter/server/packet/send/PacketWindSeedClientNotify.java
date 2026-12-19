@@ -6,7 +6,6 @@ import emu.grasscutter.config.Configuration;
 import emu.grasscutter.net.packet.BasePacket;
 import emu.grasscutter.net.packet.PacketOpcodes;
 import emu.grasscutter.net.proto.WindSeedType1NotifyOuterClass.WindSeedType1Notify;
-
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -16,21 +15,25 @@ import java.nio.file.Paths;
 public class PacketWindSeedClientNotify extends BasePacket {
     public static final int CMD = PacketOpcodes.WindSeedType1Notify;
     public static final int FIELD = WindSeedType1Notify.PAYLOAD_FIELD_NUMBER;
+
     /**
-     * The message is `WindSeedType1Notify` - in 7.1 CmdId 29056, `{bytes payload = 5, uint32
-     * config_id = 10}` (7.0 called it `_PlayerNormalLuaShellNotify`, CmdId 27286, payload 6).
+     * The message is `WindSeedType1Notify`, which the dumps call `_PlayerNormalLuaShellNotify`: 7.2
+     * CmdId 21002 `{bytes _payload = 15, uint32 config_id = 10}`, 7.1 CmdId 29056 with the payload
+     * on 5, 7.0 CmdId 27286 with the payload on 6.
      *
      * <p>It is NOT `WindSeedClientNotify`. That is a different message (a oneof carrying
      * area/refresh/wind-bullet arms), and pointing this at it is what crashed the client: its
-     * `area_notify` arm really is executed, so a structurally wrong payload took the game down.
-     * The payload here is a single flat bytes field, exactly as the original code had it.
+     * `area_notify` arm really is executed, so a structurally wrong payload took the game down. The
+     * payload here is a single flat bytes field, exactly as the original code had it.
      */
     static int cmdId() {
         int configured = Configuration.GAME_OPTIONS.watermark.cmdId;
         return configured > 0 ? configured : PacketOpcodes.WindSeedType1Notify;
     }
 
-    /** `payload` on WindSeedType1Notify: 5 in 7.1 (7.0 had it at 6, 6.7 at 11, 6.6 at 8). */
+    /**
+     * `payload` on WindSeedType1Notify: 15 in 7.2, 5 in 7.1 (7.0 had it at 6, 6.7 at 11, 6.6 at 8).
+     */
     private static final int DEFAULT_PAYLOAD_FIELD = WindSeedType1Notify.PAYLOAD_FIELD_NUMBER;
 
     /**
@@ -90,7 +93,10 @@ public class PacketWindSeedClientNotify extends BasePacket {
         this.setData(encode(data));
     }
 
-    /** One candidate of a sweep: an explicit CmdId and payload field rather than the configured pair. */
+    /**
+     * One candidate of a sweep: an explicit CmdId and payload field rather than the configured
+     * pair.
+     */
     public PacketWindSeedClientNotify(byte[] data, int cmdId, int payloadField) {
         super(cmdId);
         this.setData(encode(data, payloadField));

@@ -15,22 +15,18 @@ import emu.grasscutter.net.proto.PropChangeReasonOuterClass.PropChangeReason;
 import emu.grasscutter.server.packet.send.PacketEntityFightPropChangeReasonNotify;
 import emu.grasscutter.server.packet.send.PacketEntityFightPropUpdateNotify;
 import emu.grasscutter.server.packet.send.PacketEvtBeingHealedNotify;
-
 import it.unimi.dsi.fastutil.ints.Int2FloatMap;
 import it.unimi.dsi.fastutil.ints.Int2FloatOpenHashMap;
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-
-import sun.misc.Unsafe;
-
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import sun.misc.Unsafe;
 
 @ExtendWith(ServerResourceFixture.class)
 final class ArlecchinoBurstHealTest {
@@ -126,20 +122,17 @@ final class ArlecchinoBurstHealTest {
         Worker second;
         synchronized (avatar) {
             first =
-                    start(
-                            () ->
-                                    assertEquals(
-                                            100f,
-                                            ArlecchinoBoLUtil.applyBurstHeal(avatar, 100f, true)));
+                    start(() ->
+                            assertEquals(
+                                    100f, ArlecchinoBoLUtil.applyBurstHeal(avatar, 100f, true)));
             second =
-                    start(
-                            () ->
-                                    assertEquals(
-                                            200f,
-                                            ordinaryHeal
-                                                    ? avatar.heal(200f, true)
-                                                    : ArlecchinoBoLUtil.applyBurstHeal(
-                                                            avatar, 200f, true)));
+                    start(() ->
+                            assertEquals(
+                                    200f,
+                                    ordinaryHeal
+                                            ? avatar.heal(200f, true)
+                                            : ArlecchinoBoLUtil.applyBurstHeal(
+                                                    avatar, 200f, true)));
             awaitBlocked(first.thread());
             awaitBlocked(second.thread());
             assertEquals(100f, avatar.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP));

@@ -7,8 +7,15 @@ import org.junit.jupiter.api.Test;
 
 final class DomainClaimPaymentPreflightTest {
     private static boolean affordable(
-            DomainStatueClaimHelper.ClaimMode mode, int costId, int costCount,
-            boolean enabled, int resin, int condensed, int fragile, int used, int primos) {
+            DomainStatueClaimHelper.ClaimMode mode,
+            int costId,
+            int costCount,
+            boolean enabled,
+            int resin,
+            int condensed,
+            int fragile,
+            int used,
+            int primos) {
         return DomainClaimPaymentPreflight.affordable(
                 mode, costId, costCount, enabled, resin, condensed, fragile, used, primos);
     }

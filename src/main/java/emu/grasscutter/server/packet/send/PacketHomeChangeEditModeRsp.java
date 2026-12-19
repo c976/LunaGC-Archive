@@ -19,6 +19,7 @@ public class PacketHomeChangeEditModeRsp extends BasePacket {
         super(PacketOpcodes.HomeChangeEditModeRsp);
 
         this.setData(
-                HomeChangeEditModeRspOuterClass.HomeChangeEditModeRsp.newBuilder().setRetcode(retcode));
+                HomeChangeEditModeRspOuterClass.HomeChangeEditModeRsp.newBuilder()
+                        .setRetcode(retcode));
     }
 }

@@ -26,9 +26,9 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Fontaine dive / absorb ShareCD.
  *
- * {@code _cd_end_time} must be scene-time based (ms since scene start), matching
- * {@link emu.grasscutter.game.world.Scene#getSceneTime()}. Wall-clock millis makes the client
- * show remaining ≈ unixTimestamp (e.g. 1787614000.0) on the attack button.
+ * <p>{@code _cd_end_time} must be scene-time based (ms since scene start), matching {@link
+ * emu.grasscutter.game.world.Scene#getSceneTime()}. Wall-clock millis makes the client show
+ * remaining ≈ unixTimestamp (e.g. 1787614000.0) on the attack button.
  */
 public final class ShareCDHelper {
     private ShareCDHelper() {}
@@ -58,7 +58,8 @@ public final class ShareCDHelper {
                         continue;
                     }
                     int id = row.get("id").getAsInt();
-                    int maxCharge = row.has("maxChargeNum") ? row.get("maxChargeNum").getAsInt() : 1;
+                    int maxCharge =
+                            row.has("maxChargeNum") ? row.get("maxChargeNum").getAsInt() : 1;
                     charges.put(id, Math.max(1, maxCharge));
                     float cd = 0f;
                     if (row.has("INAFFABEFEK") && row.get("INAFFABEFEK").isJsonArray()) {
@@ -76,7 +77,10 @@ public final class ShareCDHelper {
                 }
                 Grasscutter.getLogger().info("[ShareCD] loaded {} entries from excel", cds.size());
             } catch (Throwable t) {
-                Grasscutter.getLogger().warn("[ShareCD] excel load failed, using dive fallbacks: {}", t.toString());
+                Grasscutter.getLogger()
+                        .warn(
+                                "[ShareCD] excel load failed, using dive fallbacks: {}",
+                                t.toString());
                 cds.put(20046, 1.0f);
                 cds.put(20050, 4.0f);
                 cds.put(20059, 2.0f);
@@ -122,14 +126,15 @@ public final class ShareCDHelper {
         try {
             player.sendPacket(new PacketAllShareCDDataNotify(skillId, 0, endMs, false));
         } catch (Throwable t) {
-            Grasscutter.getLogger().warn("[ShareCD] notify failed skillId={}: {}", skillId, t.toString());
+            Grasscutter.getLogger()
+                    .warn("[ShareCD] notify failed skillId={}: {}", skillId, t.toString());
         }
         syncAvatarSkillCharges(player, skillId);
     }
 
     /**
-     * After AddAvatarSkillInfo: only sync max charges. Do NOT push AllShareCDDataNotify here —
-     * a wall-clock / wrong ready end freezes the dive attack button at a huge number.
+     * After AddAvatarSkillInfo: only sync max charges. Do NOT push AllShareCDDataNotify here — a
+     * wall-clock / wrong ready end freezes the dive attack button at a huge number.
      */
     public static void addAvatarSkillInfo(Player player, int skillId) {
         if (player == null || skillId <= 0) {
@@ -155,9 +160,10 @@ public final class ShareCDHelper {
 
     private static void syncAvatarSkillCharges(Player player, int skillId) {
         try {
-            EntityAvatar entity = player.getTeamManager() != null
-                    ? player.getTeamManager().getCurrentAvatarEntity()
-                    : null;
+            EntityAvatar entity =
+                    player.getTeamManager() != null
+                            ? player.getTeamManager().getCurrentAvatarEntity()
+                            : null;
             if (entity == null) {
                 return;
             }

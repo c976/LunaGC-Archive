@@ -3,13 +3,11 @@
  */
 package emu.grasscutter.game.ability;
 
-import emu.grasscutter.game.ability.SkirkCunningBridge;
 import emu.grasscutter.game.entity.EntityAvatar;
 import emu.grasscutter.game.player.Player;
 
 public final class SkirkNyxDisplay {
-    private SkirkNyxDisplay() {
-    }
+    private SkirkNyxDisplay() {}
 
     public static void applyGain(Player player, EntityAvatar entityAvatar, float f) {
         SkirkCunningBridge.applyDelta(player, entityAvatar, f);

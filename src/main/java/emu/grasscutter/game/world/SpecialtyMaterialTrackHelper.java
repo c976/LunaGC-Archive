@@ -1,5 +1,8 @@
 package emu.grasscutter.game.world;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.game.managers.mapmark.MapMark;
 import emu.grasscutter.game.managers.mapmark.MapMarksManager;
@@ -8,9 +11,6 @@ import emu.grasscutter.net.proto.MapMarkFromTypeOuterClass.MapMarkFromType;
 import emu.grasscutter.net.proto.MapMarkPointTypeOuterClass.MapMarkPointType;
 import emu.grasscutter.server.packet.send.PacketMarkMapRsp;
 import emu.grasscutter.server.packet.send.PacketOneoffGatherPointDetectorDataNotify;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -22,10 +22,10 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Substitute for the inventory "go gather" action.
- * Official material-icon pins are drawn by the client from Scene gather data (not MapMarks).
- * PS builds often lack that data for Natlan, so the button does nothing.
- * We place named MapMarks + optional detector hints from specialty_materials_points.json.
+ * Substitute for the inventory "go gather" action. Official material-icon pins are drawn by the
+ * client from Scene gather data (not MapMarks). PS builds often lack that data for Natlan, so the
+ * button does nothing. We place named MapMarks + optional detector hints from
+ * specialty_materials_points.json.
  */
 public final class SpecialtyMaterialTrackHelper {
     private static final Path MATERIALS_FILE = Path.of("data", "specialty_materials_points.json");
@@ -51,11 +51,13 @@ public final class SpecialtyMaterialTrackHelper {
                         float x = o.get("x").getAsFloat();
                         float y = o.has("y") ? o.get("y").getAsFloat() : 0f;
                         float z = o.get("z").getAsFloat();
-                        map.computeIfAbsent(itemId, k -> new ArrayList<>()).add(new Position(x, y, z));
+                        map.computeIfAbsent(itemId, k -> new ArrayList<>())
+                                .add(new Position(x, y, z));
                     }
                 }
             } catch (Throwable t) {
-                Grasscutter.getLogger().warn("SpecialtyMaterialTrackHelper load fail: {}", t.toString());
+                Grasscutter.getLogger()
+                        .warn("SpecialtyMaterialTrackHelper load fail: {}", t.toString());
             }
             byItemId = map;
             Grasscutter.getLogger()
@@ -171,8 +173,7 @@ public final class SpecialtyMaterialTrackHelper {
                             MapMarkFromType.MapMarkFromType_NOE,
                             0,
                             0);
-            marks.put(mgr.getMapMarkKey(pos), mark);
-            added++;
+            if (mgr.addMapMark(mark)) added++;
         }
 
         try {

@@ -6,8 +6,10 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import emu.grasscutter.GameConstants;
 import emu.grasscutter.Grasscutter;
+import emu.grasscutter.data.GameData;
 import emu.grasscutter.game.avatar.Avatar;
 import emu.grasscutter.game.inventory.GameItem;
+import emu.grasscutter.game.inventory.InventoryGrantBuilder;
 import emu.grasscutter.game.inventory.ItemType;
 import emu.grasscutter.game.props.ElementType;
 import emu.grasscutter.game.props.WatcherTriggerType;
@@ -15,9 +17,8 @@ import emu.grasscutter.server.packet.send.PacketOpenStateChangeNotify;
 import emu.grasscutter.server.packet.send.PacketPlayerInvestigationAllInfoNotify;
 import emu.grasscutter.server.packet.send.PacketPlayerInvestigationAllInfoNotify.InvestigationInfo;
 import emu.grasscutter.server.packet.send.PacketPlayerInvestigationAllInfoNotify.TargetInfo;
+import emu.grasscutter.utils.FileUtils;
 import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -32,15 +33,12 @@ import java.util.Set;
  * login so already-completed milestones show correctly.
  */
 public final class InvestigationHandbookHelper {
-    private static final Path CONFIG_PATH =
-            Paths.get("resources", "ExcelBinOutput", "InvestigationConfigData.json");
-    private static final Path TARGET_PATH =
-            Paths.get("resources", "ExcelBinOutput", "InvestigationTargetConfigData.json");
-
     /** OPEN_ADVENTURE_MANUAL */
     private static final int OPEN_STATE_MANUAL = 1100;
+
     /** OPEN_ADVENTURE_MANUAL_CITY_MENGDE */
     private static final int OPEN_STATE_MENGDE_MANUAL = 1101;
+
     /** OPEN_ADVENTURE_MANUAL_EDUCATION (preparation). */
     private static final int OPEN_STATE_EDUCATION = 2801;
 
@@ -55,10 +53,13 @@ public final class InvestigationHandbookHelper {
     private static final List<ChapterDef> CHAPTERS = new ArrayList<>();
     private static final Map<Integer, List<TargetDef>> TARGETS_BY_CHAPTER = new HashMap<>();
     private static final Map<Integer, TargetDef> TARGETS_BY_ID = new HashMap<>();
+
     /** Excel questId (e.g. 6000001) → target, for claim req lookup. */
     private static final Map<Integer, TargetDef> TARGETS_BY_QUEST_ID = new HashMap<>();
+
     private static final Map<Integer, ChapterDef> CHAPTERS_BY_ID = new HashMap<>();
-    private static final Map<WatcherTriggerType, List<TargetDef>> TARGETS_BY_TRIGGER = new HashMap<>();
+    private static final Map<WatcherTriggerType, List<TargetDef>> TARGETS_BY_TRIGGER =
+            new HashMap<>();
 
     private InvestigationHandbookHelper() {}
 
@@ -121,7 +122,8 @@ public final class InvestigationHandbookHelper {
                         rewardedCount++;
                     }
                 }
-                int chapterStored = player.getPlayerProgress().getInvestigationChapterState(chapter.id);
+                int chapterStored =
+                        player.getPlayerProgress().getInvestigationChapterState(chapter.id);
                 int chapterState;
                 if (chapterStored == STATE_REWARD_TAKEN) {
                     chapterState = STATE_REWARD_TAKEN;
@@ -133,7 +135,8 @@ public final class InvestigationHandbookHelper {
                 // progress for chapter = claimed targets preferred, else completed
                 int chapterProgress = Math.max(completed, rewardedCount);
                 investigations.add(
-                        new InvestigationInfo(chapter.id, chapterProgress, chapterTotal, chapterState));
+                        new InvestigationInfo(
+                                chapter.id, chapterProgress, chapterTotal, chapterState));
             }
 
             player.getSession()
@@ -157,7 +160,10 @@ public final class InvestigationHandbookHelper {
 
     /** Live progress bump from gameplay events (mirrors BattlePass triggerMission). */
     public static void trigger(Player player, WatcherTriggerType type, int param, int amount) {
-        if (player == null || type == null || type == WatcherTriggerType.TRIGGER_NONE || amount == 0) {
+        if (player == null
+                || type == null
+                || type == WatcherTriggerType.TRIGGER_NONE
+                || amount == 0) {
             return;
         }
         try {
@@ -172,7 +178,8 @@ public final class InvestigationHandbookHelper {
                 if (!matchesTrigger(target, type, param, player)) {
                     continue;
                 }
-                if (!isChapterUnlocked(player, findChapter(target.investigationId), player.getLevel())) {
+                if (!isChapterUnlocked(
+                        player, findChapter(target.investigationId), player.getLevel())) {
                     continue;
                 }
                 int prev = getProgress(player, target.id);
@@ -191,7 +198,9 @@ public final class InvestigationHandbookHelper {
                 }
                 setProgress(player, target.id, next);
                 int state = getTargetState(player, target.id, next, total);
-                changed.add(new TargetInfo(target.investigationId, clientQuestId(target), next, total, state));
+                changed.add(
+                        new TargetInfo(
+                                target.investigationId, clientQuestId(target), next, total, state));
                 changedChapters.add(target.investigationId);
             }
             if (changed.isEmpty() || player.getSession() == null) {
@@ -208,7 +217,9 @@ public final class InvestigationHandbookHelper {
             }
             if (!chapterUpdates.isEmpty()) {
                 player.getSession()
-                        .send(PacketPlayerInvestigationAllInfoNotify.asChapterNotify(chapterUpdates));
+                        .send(
+                                PacketPlayerInvestigationAllInfoNotify.asChapterNotify(
+                                        chapterUpdates));
             }
         } catch (Throwable t) {
             Grasscutter.getLogger().debug("InvestigationHandbook trigger failed: {}", t.toString());
@@ -241,24 +252,31 @@ public final class InvestigationHandbookHelper {
             }
             int progress = getProgress(player, target.id);
             int total = Math.max(1, target.progress);
-            int state = getTargetState(player, target.id, progress, total);
-            if (state == STATE_REWARD_TAKEN) {
-                return 0; // already claimed — idempotent ok
+            synchronized (player) {
+                if (getTargetState(player, target.id, progress, total) == STATE_REWARD_TAKEN) {
+                    return 0;
+                }
+                if (progress < total) {
+                    Grasscutter.getLogger()
+                            .info(
+                                    "Investigation claim refused (incomplete) uid={} questId={} targetId={} progress={}/{}",
+                                    player.getUid(),
+                                    questId,
+                                    target.id,
+                                    progress,
+                                    total);
+                    return 1;
+                }
+                if (!grantReward(
+                        player,
+                        target.rewardId,
+                        emu.grasscutter.game.props.ActionReason.InvestigationTargetReward)) {
+                    return 1;
+                }
+                player.getPlayerProgress()
+                        .setInvestigationTargetState(target.id, STATE_REWARD_TAKEN);
+                player.save();
             }
-            if (progress < total) {
-                Grasscutter.getLogger()
-                        .info(
-                                "Investigation claim refused (incomplete) uid={} questId={} targetId={} progress={}/{}",
-                                player.getUid(),
-                                questId,
-                                target.id,
-                                progress,
-                                total);
-                return 1;
-            }
-            grantReward(player, target.rewardId, emu.grasscutter.game.props.ActionReason.InvestigationTargetReward);
-            player.getPlayerProgress().setInvestigationTargetState(target.id, STATE_REWARD_TAKEN);
-            player.save();
 
             if (player.getSession() != null) {
                 TargetInfo info =
@@ -308,34 +326,38 @@ public final class InvestigationHandbookHelper {
             if (chapter == null) {
                 return 1;
             }
-            if (player.getPlayerProgress().getInvestigationChapterState(chapterId)
-                    == STATE_REWARD_TAKEN) {
-                return 0;
-            }
             List<TargetDef> targets = TARGETS_BY_CHAPTER.getOrDefault(chapterId, List.of());
-            if (targets.isEmpty()) {
-                return 1;
-            }
-            for (TargetDef target : targets) {
-                int progress = getProgress(player, target.id);
-                int total = Math.max(1, target.progress);
-                if (progress < total) {
+            synchronized (player) {
+                if (player.getPlayerProgress().getInvestigationChapterState(chapterId)
+                        == STATE_REWARD_TAKEN) {
+                    return 0;
+                }
+                if (targets.isEmpty()) {
                     return 1;
                 }
-            }
-            if (chapter.rewardId > 0) {
-                grantReward(
+                for (TargetDef target : targets) {
+                    if (getProgress(player, target.id) < Math.max(1, target.progress)) {
+                        return 1;
+                    }
+                }
+                if (!grantReward(
                         player,
                         chapter.rewardId,
-                        emu.grasscutter.game.props.ActionReason.InvestigationReward);
+                        emu.grasscutter.game.props.ActionReason.InvestigationReward)) {
+                    return 1;
+                }
+                player.getPlayerProgress()
+                        .setInvestigationChapterState(chapterId, STATE_REWARD_TAKEN);
+                player.save();
             }
-            player.getPlayerProgress().setInvestigationChapterState(chapterId, STATE_REWARD_TAKEN);
-            player.save();
 
             if (player.getSession() != null) {
                 InvestigationInfo chapterInfo =
                         new InvestigationInfo(
-                                chapterId, targets.size(), Math.max(1, targets.size()), STATE_REWARD_TAKEN);
+                                chapterId,
+                                targets.size(),
+                                Math.max(1, targets.size()),
+                                STATE_REWARD_TAKEN);
                 player.getSession()
                         .send(
                                 PacketPlayerInvestigationAllInfoNotify.asChapterNotify(
@@ -369,28 +391,25 @@ public final class InvestigationHandbookHelper {
         return target.id;
     }
 
-    private static void grantReward(
+    private static boolean grantReward(
             Player player, int rewardId, emu.grasscutter.game.props.ActionReason reason) {
         if (rewardId <= 0) {
-            return;
+            return true;
         }
-        var rewardData = emu.grasscutter.data.GameData.getRewardDataMap().get(rewardId);
-        if (rewardData == null || rewardData.getRewardItemList() == null) {
+        var rewardData = GameData.getRewardDataMap().get(rewardId);
+        if (rewardData == null) {
             Grasscutter.getLogger().warn("Investigation reward missing id={}", rewardId);
-            return;
+            return false;
         }
-        java.util.List<emu.grasscutter.data.common.ItemParamData> scaled = new ArrayList<>();
-        for (var item : rewardData.getRewardItemList()) {
-            if (item == null || item.getId() <= 0) {
-                continue;
-            }
-            scaled.add(
-                    new emu.grasscutter.data.common.ItemParamData(
-                            item.getId(), Math.max(0, item.getCount()) * REWARD_MULTIPLIER));
+        List<GameItem> items = new ArrayList<>();
+        for (var item : rewardData.getAllRewardItems()) {
+            items.addAll(
+                    InventoryGrantBuilder.create(
+                            GameData.getItemDataMap().get(item.getId()),
+                            Math.multiplyExact(item.getCount(), REWARD_MULTIPLIER),
+                            1));
         }
-        if (!scaled.isEmpty()) {
-            player.getInventory().addItemParamDatas(scaled, reason);
-        }
+        return !items.isEmpty() && player.getInventory().addItems(items, reason).allAccepted();
     }
 
     /** Recompute snapshot targets and push changed handbook packets. */
@@ -409,7 +428,8 @@ public final class InvestigationHandbookHelper {
             List<TargetInfo> changed = new ArrayList<>();
             Set<Integer> changedChapters = new HashSet<>();
             for (TargetDef target : TARGETS_BY_ID.values()) {
-                if (!isChapterUnlocked(player, findChapter(target.investigationId), player.getLevel())) {
+                if (!isChapterUnlocked(
+                        player, findChapter(target.investigationId), player.getLevel())) {
                     continue;
                 }
                 int now = getProgress(player, target.id);
@@ -442,7 +462,9 @@ public final class InvestigationHandbookHelper {
             }
             if (!chapterUpdates.isEmpty()) {
                 player.getSession()
-                        .send(PacketPlayerInvestigationAllInfoNotify.asChapterNotify(chapterUpdates));
+                        .send(
+                                PacketPlayerInvestigationAllInfoNotify.asChapterNotify(
+                                        chapterUpdates));
             }
         } catch (Throwable t) {
             Grasscutter.getLogger().debug("InvestigationHandbook refresh failed: {}", t.toString());
@@ -526,7 +548,8 @@ public final class InvestigationHandbookHelper {
             case TRIGGER_AVATAR_PROMOTE, TRIGGER_AVATAR_PROMOTE_EXCLUDING_PLAYER -> {
                 int needPromote = parseInt(p, 0);
                 int element = parseInt(p, 1);
-                boolean excludeTraveler = type == WatcherTriggerType.TRIGGER_AVATAR_PROMOTE_EXCLUDING_PLAYER;
+                boolean excludeTraveler =
+                        type == WatcherTriggerType.TRIGGER_AVATAR_PROMOTE_EXCLUDING_PLAYER;
                 yield hasAvatarPromote(player, needPromote, element, excludeTraveler) ? 1 : 0;
             }
             case TRIGGER_AVATAR_UPGRADE -> {
@@ -547,7 +570,9 @@ public final class InvestigationHandbookHelper {
         return switch (type) {
             case TRIGGER_UNLOCK_AREA -> param == 0 || param == parseInt(p, 0);
             case TRIGGER_OPEN_CHEST_WITH_GADGET_ID ->
-                    param == 0 || target.gadgetIdSet.isEmpty() || target.gadgetIdSet.contains(param);
+                    param == 0
+                            || target.gadgetIdSet.isEmpty()
+                            || target.gadgetIdSet.contains(param);
             case TRIGGER_CITY_LEVEL_UP -> {
                 int cityId = parseInt(p, 0);
                 int needLevel = parseInt(p, 1);
@@ -682,7 +707,9 @@ public final class InvestigationHandbookHelper {
             }
             if (elementValue > 0) {
                 ElementType el =
-                        avatar.getSkillDepot() != null ? avatar.getSkillDepot().getElementType() : null;
+                        avatar.getSkillDepot() != null
+                                ? avatar.getSkillDepot().getElementType()
+                                : null;
                 if (el == null || el.getValue() != elementValue) {
                     continue;
                 }
@@ -748,9 +775,13 @@ public final class InvestigationHandbookHelper {
         if (chapterTargets.isEmpty()) {
             return null;
         }
-        if (player.getPlayerProgress().getInvestigationChapterState(chapterId) == STATE_REWARD_TAKEN) {
+        if (player.getPlayerProgress().getInvestigationChapterState(chapterId)
+                == STATE_REWARD_TAKEN) {
             return new InvestigationInfo(
-                    chapterId, chapterTargets.size(), Math.max(1, chapterTargets.size()), STATE_REWARD_TAKEN);
+                    chapterId,
+                    chapterTargets.size(),
+                    Math.max(1, chapterTargets.size()),
+                    STATE_REWARD_TAKEN);
         }
         int completed = 0;
         for (TargetDef target : chapterTargets) {
@@ -808,7 +839,10 @@ public final class InvestigationHandbookHelper {
             }
         } catch (Throwable t) {
             Grasscutter.getLogger()
-                    .warn("InvestigationHandbook openState {} failed: {}", openStateId, t.toString());
+                    .warn(
+                            "InvestigationHandbook openState {} failed: {}",
+                            openStateId,
+                            t.toString());
         }
     }
 
@@ -844,9 +878,11 @@ public final class InvestigationHandbookHelper {
         TARGETS_BY_QUEST_ID.clear();
         TARGETS_BY_TRIGGER.clear();
         try {
-            if (Files.exists(CONFIG_PATH)) {
+            var configPath =
+                    FileUtils.getResourcePath("ExcelBinOutput/InvestigationConfigData.json");
+            if (Files.exists(configPath)) {
                 JsonArray arr =
-                        JsonParser.parseReader(Files.newBufferedReader(CONFIG_PATH)).getAsJsonArray();
+                        JsonParser.parseString(Files.readString(configPath)).getAsJsonArray();
                 for (JsonElement el : arr) {
                     JsonObject obj = el.getAsJsonObject();
                     int id = obj.get("id").getAsInt();
@@ -855,16 +891,19 @@ public final class InvestigationHandbookHelper {
                     }
                     ChapterDef def = new ChapterDef();
                     def.id = id;
-                    def.unlockLevel = obj.has("unlockLevel") ? obj.get("unlockLevel").getAsInt() : 1;
+                    def.unlockLevel =
+                            obj.has("unlockLevel") ? obj.get("unlockLevel").getAsInt() : 1;
                     def.openStateId = resolveOpenStateId(obj);
                     def.rewardId = obj.has("rewardId") ? obj.get("rewardId").getAsInt() : 0;
                     CHAPTERS.add(def);
                     CHAPTERS_BY_ID.put(def.id, def);
                 }
             }
-            if (Files.exists(TARGET_PATH)) {
+            var targetPath =
+                    FileUtils.getResourcePath("ExcelBinOutput/InvestigationTargetConfigData.json");
+            if (Files.exists(targetPath)) {
                 JsonArray arr =
-                        JsonParser.parseReader(Files.newBufferedReader(TARGET_PATH)).getAsJsonArray();
+                        JsonParser.parseString(Files.readString(targetPath)).getAsJsonArray();
                 for (JsonElement el : arr) {
                     JsonObject obj = el.getAsJsonObject();
                     int investigationId = obj.get("investigationId").getAsInt();
@@ -908,12 +947,15 @@ public final class InvestigationHandbookHelper {
                         def.triggerType = WatcherTriggerType.TRIGGER_NONE;
                         def.params = List.of();
                     }
-                    TARGETS_BY_CHAPTER.computeIfAbsent(investigationId, k -> new ArrayList<>()).add(def);
+                    TARGETS_BY_CHAPTER
+                            .computeIfAbsent(investigationId, k -> new ArrayList<>())
+                            .add(def);
                     TARGETS_BY_ID.put(def.id, def);
                     if (def.questId > 0) {
                         TARGETS_BY_QUEST_ID.put(def.questId, def);
                     }
-                    if (def.triggerType != null && def.triggerType != WatcherTriggerType.TRIGGER_NONE) {
+                    if (def.triggerType != null
+                            && def.triggerType != WatcherTriggerType.TRIGGER_NONE) {
                         TARGETS_BY_TRIGGER
                                 .computeIfAbsent(def.triggerType, k -> new ArrayList<>())
                                 .add(def);

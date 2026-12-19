@@ -19,9 +19,10 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Lupus Boreas, Dominator of Wolves:
+ *
  * <ul>
- *   <li>Starting the trial runs suite3 for the intro VFX and reminder, spawning the boss about 4 seconds
- *       later so the intro animation is not skipped
+ *   <li>Starting the trial runs suite3 for the intro VFX and reminder, spawning the boss about 4
+ *       seconds later so the intro animation is not skipped
  *   <li>After claiming the trounce blossom nothing respawns until the trial is started again
  *   <li>WorldBossSpawnHelper must not auto-spawn for this group
  * </ul>
@@ -41,11 +42,13 @@ public final class AndriusTrialStartHelper {
     public static final float FLOWER_X = 1984.880f;
     public static final float FLOWER_Y = 250.190f;
     public static final float FLOWER_Z = -246.872f;
+
     /** Intro reminder used by lua GADGET_CREATE_343. */
     public static final int INTRO_REMINDER_ID = 30020121;
+
     /**
-     * Combat gadgets created by LupiBoreas abilities (ice ring / missiles / anchors).
-     * Many use lifeInfinite=true and survive after the boss model is gone.
+     * Combat gadgets created by LupiBoreas abilities (ice ring / missiles / anchors). Many use
+     * lifeInfinite=true and survive after the boss model is gone.
      */
     private static final int[] ANDRIUS_COMBAT_GADGET_IDS =
             new int[] {
@@ -56,11 +59,12 @@ public final class AndriusTrialStartHelper {
             };
 
     /** sceneId -> intro already scheduled (avoid double suite3). */
-    private static final ConcurrentHashMap<Integer, Long> INTRO_UNTIL_MS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Integer, Long> INTRO_UNTIL_MS =
+            new ConcurrentHashMap<>();
+
     /**
-     * After the kill, and while the trounce blossom exists, keep the "start trial" option off for the
-     * death animation and claim phase.
-     * Cleared in {@link #onFlowerClaimed}.
+     * After the kill, and while the trounce blossom exists, keep the "start trial" option off for
+     * the death animation and claim phase. Cleared in {@link #onFlowerClaimed}.
      */
     private static final ConcurrentHashMap<Integer, Boolean> SUPPRESS_START_OPTIONS =
             new ConcurrentHashMap<>();
@@ -141,9 +145,7 @@ public final class AndriusTrialStartHelper {
         return true;
     }
 
-    /**
-     * After flower claim: clear arena to idle suite4 + worktop options, no boss.
-     */
+    /** After flower claim: clear arena to idle suite4 + worktop options, no boss. */
     public static void onFlowerClaimed(Scene scene) {
         if (scene == null) {
             return;
@@ -156,7 +158,8 @@ public final class AndriusTrialStartHelper {
         } catch (Throwable ignored) {
         }
         restoreIdleArena(scene);
-        Grasscutter.getLogger().info("AndriusTrialStartHelper flower claimed - idle arena, no auto respawn");
+        Grasscutter.getLogger()
+                .info("AndriusTrialStartHelper flower claimed - idle arena, no auto respawn");
     }
 
     public static void onBossKilled(EntityMonster monster) {
@@ -167,7 +170,9 @@ public final class AndriusTrialStartHelper {
         // The story wolf is removed by MQ454's cutscene cleanup, not a weekly-boss kill.
         if (emu.grasscutter.game.quest.RazorWolfQuestSupport.isStoryWolf(
                 monster.getScene() != null ? monster.getScene().getId() : 0,
-                monster.getGroupId(), monster.getConfigId(), mid)) return;
+                monster.getGroupId(),
+                monster.getConfigId(),
+                mid)) return;
         if (mid != MONSTER_ID && mid != 29020101) {
             return;
         }
@@ -285,8 +290,8 @@ public final class AndriusTrialStartHelper {
     }
 
     /**
-     * Remove lingering phase-2 ice ring / combat gadgets and turn off arena weather.
-     * Boss model death alone does not despawn lifeInfinite IceGadgetArea entities.
+     * Remove lingering phase-2 ice ring / combat gadgets and turn off arena weather. Boss model
+     * death alone does not despawn lifeInfinite IceGadgetArea entities.
      */
     private static void clearArenaAftermath(Scene scene) {
         if (scene == null) {
@@ -312,7 +317,8 @@ public final class AndriusTrialStartHelper {
                         } catch (Throwable ignored) {
                         }
                     }
-                    // Keep suite5 off while the flower or suppression is active - avoids "start trial" on death.
+                    // Keep suite5 off while the flower or suppression is active - avoids "start
+                    // trial" on death.
                     if (suite5 != null && shouldHideStartOptions(scene)) {
                         try {
                             sm.removeGroupSuite(group, suite5);
@@ -437,8 +443,7 @@ public final class AndriusTrialStartHelper {
                 }
             }
         } catch (Throwable t) {
-            Grasscutter.getLogger()
-                    .warn("AndriusTrialStartHelper suite3 failed: {}", t.toString());
+            Grasscutter.getLogger().warn("AndriusTrialStartHelper suite3 failed: {}", t.toString());
         }
 
         // Do NOT broadcast Reminder here - gadget 2222 create already does ShowReminder.
@@ -466,7 +471,9 @@ public final class AndriusTrialStartHelper {
                                                     .orElse(
                                                             scene.getPlayers().isEmpty()
                                                                     ? null
-                                                                    : scene.getPlayers().iterator().next());
+                                                                    : scene.getPlayers()
+                                                                            .iterator()
+                                                                            .next());
                                     spawnAndriusFromGroupMeta(scene);
                                     if (!hasAliveAndrius(scene)) {
                                         spawnAndriusNow(scene, host);
@@ -524,7 +531,8 @@ public final class AndriusTrialStartHelper {
                                         return;
                                     }
                                     for (GameEntity ge : scene.getEntities().values()) {
-                                        if (ge instanceof EntityGadget eg && isAndriusStartGadget(eg)) {
+                                        if (ge instanceof EntityGadget eg
+                                                && isAndriusStartGadget(eg)) {
                                             ensureWorktopOption(eg);
                                         }
                                     }
@@ -730,7 +738,8 @@ public final class AndriusTrialStartHelper {
                         flower.buildContent();
                         scene.addEntity(flower);
                         Grasscutter.getLogger()
-                                .info("AndriusTrialStartHelper spawned trounce flower from group meta");
+                                .info(
+                                        "AndriusTrialStartHelper spawned trounce flower from group meta");
                         return;
                     }
                 }
@@ -747,7 +756,8 @@ public final class AndriusTrialStartHelper {
             meta.config_id = FLOWER_CONFIG_ID;
             meta.gadget_id = FLOWER_GADGET_ID;
             meta.pos = pos.clone();
-            // Drop tag keyed against the game data, which is Chinese; escaped to keep this file ASCII.
+            // Drop tag keyed against the game data, which is Chinese; escaped to keep this file
+            // ASCII.
             meta.drop_tag = "\u5317\u98ce\u72fc";
             meta.boss_chest = new emu.grasscutter.scripts.data.SceneBossChest();
             meta.boss_chest.monster_config_id = MONSTER_CONFIG_ID;
@@ -757,7 +767,8 @@ public final class AndriusTrialStartHelper {
             flower.setMetaGadget(meta);
             flower.buildContent();
             scene.addEntity(flower);
-            Grasscutter.getLogger().info("AndriusTrialStartHelper spawned synthetic trounce flower");
+            Grasscutter.getLogger()
+                    .info("AndriusTrialStartHelper spawned synthetic trounce flower");
         } catch (Throwable t) {
             Grasscutter.getLogger()
                     .warn("AndriusTrialStartHelper flower fallback failed: {}", t.toString());
@@ -779,7 +790,9 @@ public final class AndriusTrialStartHelper {
             boolean alive = hasAliveAndrius(scene);
             if (alive) {
                 Grasscutter.getLogger()
-                        .info("AndriusTrialStartHelper spawned via group meta config {}", MONSTER_CONFIG_ID);
+                        .info(
+                                "AndriusTrialStartHelper spawned via group meta config {}",
+                                MONSTER_CONFIG_ID);
             }
             return alive;
         } catch (Throwable t) {

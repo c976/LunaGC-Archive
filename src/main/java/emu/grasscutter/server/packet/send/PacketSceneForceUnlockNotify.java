@@ -9,7 +9,8 @@ public class PacketSceneForceUnlockNotify extends BasePacket {
     public PacketSceneForceUnlockNotify(Collection<Integer> unlocked, boolean isAdd) {
         super(PacketOpcodes.SceneForceUnlockNotify);
 
-        val builder = SceneForceUnlockNotify.newBuilder().addAllForceIdList(unlocked).setIsAdd(isAdd);
+        val builder =
+                SceneForceUnlockNotify.newBuilder().addAllForceIdList(unlocked).setIsAdd(isAdd);
 
         this.setData(builder);
     }

@@ -19,7 +19,9 @@ public final class ExtraTalents {
         if (head.equals("Player") || head.equals("PlayerBoy") || head.equals("PlayerGirl")) {
             int second = openConfig.indexOf('_', first + 1);
             String element =
-                    second < 0 ? openConfig.substring(first + 1) : openConfig.substring(first + 1, second);
+                    second < 0
+                            ? openConfig.substring(first + 1)
+                            : openConfig.substring(first + 1, second);
             return "Player_" + element;
         }
         return head;
@@ -42,7 +44,8 @@ public final class ExtraTalents {
     }
 
     private static boolean isForOtherTravelerBody(String openConfig, String avatarName) {
-        if (!openConfig.startsWith("PlayerBoy_") && !openConfig.startsWith("PlayerGirl_")) return false;
+        if (!openConfig.startsWith("PlayerBoy_") && !openConfig.startsWith("PlayerGirl_"))
+            return false;
         return avatarName == null || !openConfig.startsWith(avatarName + "_");
     }
 

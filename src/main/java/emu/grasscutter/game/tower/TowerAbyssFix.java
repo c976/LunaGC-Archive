@@ -8,7 +8,6 @@ import emu.grasscutter.game.dungeons.DungeonManager;
 import emu.grasscutter.game.entity.EntityAvatar;
 import emu.grasscutter.game.entity.EntityGadget;
 import emu.grasscutter.game.entity.GameEntity;
-import emu.grasscutter.game.entity.gadget.GadgetContent;
 import emu.grasscutter.game.entity.gadget.GadgetWorktop;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.player.TeamManager;
@@ -17,7 +16,6 @@ import emu.grasscutter.game.props.FightProperty;
 import emu.grasscutter.game.props.SceneType;
 import emu.grasscutter.game.world.Position;
 import emu.grasscutter.game.world.Scene;
-import emu.grasscutter.net.proto.ChangeEnergyReasonOuterClass.ChangeEnergyReason;
 import emu.grasscutter.server.packet.send.PacketAvatarFightPropNotify;
 import emu.grasscutter.server.packet.send.PacketAvatarFightPropUpdateNotify;
 import emu.grasscutter.server.packet.send.PacketAvatarLifeStateChangeNotify;
@@ -32,7 +30,8 @@ public final class TowerAbyssFix {
     public static final Position MUSK_REEF_ROT = new Position(0.0f, 181.4546f, 0.0f);
 
     private static final int START_WORKTOP_GADGET_ID = 70360010;
-    private static final ConcurrentHashMap<Integer, EntryAnchor> ENTRY_BY_UID = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Integer, EntryAnchor> ENTRY_BY_UID =
+            new ConcurrentHashMap<>();
 
     private TowerAbyssFix() {}
 
@@ -44,7 +43,8 @@ public final class TowerAbyssFix {
                 player.getUid(),
                 new EntryAnchor(sceneId, player.getPosition(), player.getRotation(), 0));
         try {
-            if (player.getTowerManager() != null && player.getTowerManager().getTowerData() != null) {
+            if (player.getTowerManager() != null
+                    && player.getTowerManager().getTowerData() != null) {
                 player.getTowerManager().getTowerData().entryScene = sceneId;
             }
         } catch (Throwable ignored) {
@@ -102,19 +102,20 @@ public final class TowerAbyssFix {
                 resetHealth(player, entity);
                 resetEnergy(player, entity);
             } catch (Exception exception) {
-                Grasscutter.getLogger().warn(
-                        "Tower first chamber state reset failed uid={} avatar={}: {}",
-                        player.getUid(),
-                        entity.getAvatar().getAvatarId(),
-                        exception.toString());
+                Grasscutter.getLogger()
+                        .warn(
+                                "Tower first chamber state reset failed uid={} avatar={}: {}",
+                                player.getUid(),
+                                entity.getAvatar().getAvatarId(),
+                                exception.toString());
             }
         }
         forceLeadAvatar(player);
     }
 
     /**
-     * Always start a chamber / half in slot 1. {@link TeamManager#useTemporaryTeam} can preserve the
-     * previous half's slot index; setting the index alone does not {@code replaceEntity}.
+     * Always start a chamber / half in slot 1. {@link TeamManager#useTemporaryTeam} can preserve
+     * the previous half's slot index; setting the index alone does not {@code replaceEntity}.
      */
     public static void forceLeadAvatar(Player player) {
         if (player == null || player.getTeamManager() == null) return;
@@ -136,10 +137,7 @@ public final class TowerAbyssFix {
             teamManager.changeAvatar(lead.getAvatar().getGuid());
         } catch (Throwable t) {
             Grasscutter.getLogger()
-                    .warn(
-                            "Tower forceLeadAvatar failed uid={}: {}",
-                            player.getUid(),
-                            t.toString());
+                    .warn("Tower forceLeadAvatar failed uid={}: {}", player.getUid(), t.toString());
             try {
                 if (player.getScene() != null) {
                     player.getScene().replaceEntity(current, lead);
@@ -205,8 +203,11 @@ public final class TowerAbyssFix {
         avatar.setFightProperty(FightProperty.FIGHT_PROP_CUR_HP, maxHp);
         avatar.setFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS, 0);
         avatar.setCurrentHp(maxHp);
-        player.sendPacket(new PacketAvatarFightPropUpdateNotify(avatar, FightProperty.FIGHT_PROP_CUR_HP));
-        player.sendPacket(new PacketAvatarFightPropUpdateNotify(avatar, FightProperty.FIGHT_PROP_CUR_HP_DEBTS));
+        player.sendPacket(
+                new PacketAvatarFightPropUpdateNotify(avatar, FightProperty.FIGHT_PROP_CUR_HP));
+        player.sendPacket(
+                new PacketAvatarFightPropUpdateNotify(
+                        avatar, FightProperty.FIGHT_PROP_CUR_HP_DEBTS));
         player.sendPacket(new PacketAvatarLifeStateChangeNotify(avatar));
     }
 
@@ -222,6 +223,7 @@ public final class TowerAbyssFix {
             current = element.getCurEnergyProp();
         }
 
+        if (current == null) return;
         FightProperty maximum;
         if (current == FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY) {
             maximum = FightProperty.FIGHT_PROP_MAX_SPECIAL_ENERGY;
@@ -239,7 +241,8 @@ public final class TowerAbyssFix {
         player.sendPacket(new PacketAvatarFightPropUpdateNotify(avatar, current));
         player.sendPacket(new PacketAvatarFightPropNotify(avatar));
         if (entity.getScene() != null) {
-            entity.getScene().broadcastPacket(new PacketEntityFightPropUpdateNotify(entity, current));
+            entity.getScene()
+                    .broadcastPacket(new PacketEntityFightPropUpdateNotify(entity, current));
         }
     }
 
@@ -248,7 +251,8 @@ public final class TowerAbyssFix {
         return 3;
     }
 
-    public static Position resolveExitPosition(Player player, int fallbackScene, int fallbackPoint) {
+    public static Position resolveExitPosition(
+            Player player, int fallbackScene, int fallbackPoint) {
         // Always use the dungeon-entry tranPos (point 45), never the remembered feet position —
         // that often lands on the approach beach below the portal.
         int sceneId = 3;
@@ -270,7 +274,9 @@ public final class TowerAbyssFix {
     public static Position resolveExitRotation(Player player) {
         try {
             ScenePointEntry entry = GameData.getScenePointEntryById(3, 45);
-            if (entry != null && entry.getPointData() != null && entry.getPointData().getRot() != null) {
+            if (entry != null
+                    && entry.getPointData() != null
+                    && entry.getPointData().getRot() != null) {
                 return new Position(entry.getPointData().getRot());
             }
         } catch (Throwable ignored) {
@@ -332,7 +338,8 @@ public final class TowerAbyssFix {
 
         private EntryAnchor(int sceneId, Position position, Position rotation, int pointId) {
             this.sceneId = sceneId > 0 ? sceneId : 3;
-            this.position = position == null ? new Position(MUSK_REEF_DOOR) : new Position(position);
+            this.position =
+                    position == null ? new Position(MUSK_REEF_DOOR) : new Position(position);
             this.rotation = rotation == null ? new Position(MUSK_REEF_ROT) : new Position(rotation);
             this.pointId = pointId;
         }

@@ -9,8 +9,8 @@ import emu.grasscutter.net.proto.VectorOuterClass.Vector;
 import java.util.List;
 
 /**
- * Hint circles / material pins used by the gather-point detector widget.
- * Closer to the official material-icon hints than player MapMarks (clover pins).
+ * Hint circles / material pins used by the gather-point detector widget. Closer to the official
+ * material-icon hints than player MapMarks (clover pins).
  */
 public class PacketOneoffGatherPointDetectorDataNotify extends BasePacket {
 

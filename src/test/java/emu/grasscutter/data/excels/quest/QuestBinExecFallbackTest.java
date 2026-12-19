@@ -28,29 +28,36 @@ final class QuestBinExecFallbackTest {
     void actualSubQuestMappingRestoresTravelerWindTutorialWithoutEarlyAmber() {
         // 35301 is still the Traveler's wind-element tutorial. The unwanted trial
         // grant was injected into the 7.1 resources by commit c98b896710.
-        var dialogueExcel = GSON.fromJson(
-                "{\"subId\":35301,\"mainId\":353,\"beginExec\":[],\"finishExec\":[],\"failExec\":[]}",
-                QuestData.class);
-        var dialogueNative = GSON.fromJson(
-                "{\"subId\":35301,\"beginExec\":[{\"type\":\"QUEST_EXEC_REFRESH_GROUP_SUITE\","
-                        + "\"param\":[\"3\",\"133003002,1\"]}]}",
-                MainQuestData.SubQuestData.class);
-        var dialogueBegin = QuestData.effectiveExecList(
-                dialogueExcel.getBeginExec(), dialogueNative.getBeginExec());
+        var dialogueExcel =
+                GSON.fromJson(
+                        "{\"subId\":35301,\"mainId\":353,\"beginExec\":[],\"finishExec\":[],\"failExec\":[]}",
+                        QuestData.class);
+        var dialogueNative =
+                GSON.fromJson(
+                        "{\"subId\":35301,\"beginExec\":[{\"type\":\"QUEST_EXEC_REFRESH_GROUP_SUITE\","
+                                + "\"param\":[\"3\",\"133003002,1\"]}]}",
+                        MainQuestData.SubQuestData.class);
+        var dialogueBegin =
+                QuestData.effectiveExecList(
+                        dialogueExcel.getBeginExec(), dialogueNative.getBeginExec());
         assertEquals(1, dialogueBegin.size());
         assertEquals("133003002,1", dialogueBegin.get(0).getParam()[1]);
-        assertTrue(QuestData.effectiveExecList(
-                dialogueExcel.getFinishExec(), dialogueNative.getFinishExec()).isEmpty());
+        assertTrue(
+                QuestData.effectiveExecList(
+                                dialogueExcel.getFinishExec(), dialogueNative.getFinishExec())
+                        .isEmpty());
 
-        var slimeExcel = GSON.fromJson(
-                "{\"subId\":35302,\"mainId\":353,\"beginExec\":[],\"finishExec\":[],\"failExec\":[]}",
-                QuestData.class);
-        var slimeNative = GSON.fromJson(
-                "{\"subId\":35302,\"beginExec\":[{\"type\":\"QUEST_EXEC_REFRESH_GROUP_SUITE\","
-                        + "\"param\":[\"3\",\"133003002,2\"]}]}",
-                MainQuestData.SubQuestData.class);
-        var slimeBegin = QuestData.effectiveExecList(
-                slimeExcel.getBeginExec(), slimeNative.getBeginExec());
+        var slimeExcel =
+                GSON.fromJson(
+                        "{\"subId\":35302,\"mainId\":353,\"beginExec\":[],\"finishExec\":[],\"failExec\":[]}",
+                        QuestData.class);
+        var slimeNative =
+                GSON.fromJson(
+                        "{\"subId\":35302,\"beginExec\":[{\"type\":\"QUEST_EXEC_REFRESH_GROUP_SUITE\","
+                                + "\"param\":[\"3\",\"133003002,2\"]}]}",
+                        MainQuestData.SubQuestData.class);
+        var slimeBegin =
+                QuestData.effectiveExecList(slimeExcel.getBeginExec(), slimeNative.getBeginExec());
         assertEquals(1, slimeBegin.size());
         assertEquals("QUEST_EXEC_REFRESH_GROUP_SUITE", slimeBegin.get(0).getType().name());
         assertEquals(List.of("3", "133003002,2"), List.of(slimeBegin.get(0).getParam()));
@@ -60,15 +67,16 @@ final class QuestBinExecFallbackTest {
     void amberBowTutorialRestoresNativeLuaNotification() {
         // The native Quest 35404 start event reaches scene group 133003439.
         // That group's QUEST_START -> timer -> gadget-3834 script drives the target.
-        var excel = GSON.fromJson(
-                "{\"subId\":35404,\"mainId\":354,\"beginExec\":[],\"finishExec\":[],\"failExec\":[]}",
-                QuestData.class);
-        var nativeData = GSON.fromJson(
-                "{\"subId\":35404,\"beginExec\":[{\"type\":\"QUEST_EXEC_NOTIFY_GROUP_LUA\","
-                        + "\"param\":[\"3\",\"133003439\"]}]}",
-                MainQuestData.SubQuestData.class);
-        var actions = QuestData.effectiveExecList(
-                excel.getBeginExec(), nativeData.getBeginExec());
+        var excel =
+                GSON.fromJson(
+                        "{\"subId\":35404,\"mainId\":354,\"beginExec\":[],\"finishExec\":[],\"failExec\":[]}",
+                        QuestData.class);
+        var nativeData =
+                GSON.fromJson(
+                        "{\"subId\":35404,\"beginExec\":[{\"type\":\"QUEST_EXEC_NOTIFY_GROUP_LUA\","
+                                + "\"param\":[\"3\",\"133003439\"]}]}",
+                        MainQuestData.SubQuestData.class);
+        var actions = QuestData.effectiveExecList(excel.getBeginExec(), nativeData.getBeginExec());
 
         assertEquals(1, actions.size());
         assertEquals("QUEST_EXEC_NOTIFY_GROUP_LUA", actions.get(0).getType().name());
@@ -98,8 +106,7 @@ final class QuestBinExecFallbackTest {
                 ]}
                 """;
         var nativeMain =
-                GSON.fromJson(
-                        nativeSubquests, emu.grasscutter.data.binout.MainQuestData.class);
+                GSON.fromJson(nativeSubquests, emu.grasscutter.data.binout.MainQuestData.class);
         var subs = nativeMain.getSubQuests();
         assertEquals(35301, subs[0].getSubId());
         assertTrue(QuestData.effectiveExecList(List.of(), subs[0].getFinishExec()).isEmpty());

@@ -1,9 +1,9 @@
 package emu.grasscutter.data.binout;
 
 import dev.morphia.annotations.Entity;
-import emu.grasscutter.data.excels.quest.QuestData;
-import emu.grasscutter.data.common.ItemParamData;
 import emu.grasscutter.data.GameData;
+import emu.grasscutter.data.common.ItemParamData;
+import emu.grasscutter.data.excels.quest.QuestData;
 import emu.grasscutter.game.quest.enums.LogicType;
 import emu.grasscutter.game.quest.enums.QuestType;
 import java.util.*;
@@ -21,11 +21,12 @@ public class MainQuestData {
 
     private SubQuestData[] subQuests;
     private List<TalkData> talks;
+
     /**
      * Nothing reads this: it exists so Gson has somewhere to put the field. It is typed as strings
-     * because the ids outgrew {@code long} in the 4.5-era resources, and a value past
-     * {@link Long#MAX_VALUE} makes Gson throw while parsing QuestData.json, which fails the whole
-     * quest load rather than just this field.
+     * because the ids outgrew {@code long} in the 4.5-era resources, and a value past {@link
+     * Long#MAX_VALUE} makes Gson throw while parsing QuestData.json, which fails the whole quest
+     * load rather than just this field.
      */
     private List<String> preloadLuaList;
 
@@ -67,14 +68,14 @@ public class MainQuestData {
 
         this.talks = this.talks.stream().filter(Objects::nonNull).toList();
         // Apply talk data to the quest talk map.
-        this.talks.forEach(talkData -> GameData.getQuestTalkMap().put(talkData.getId(), this.getId()));
+        this.talks.forEach(
+                talkData -> GameData.getQuestTalkMap().put(talkData.getId(), this.getId()));
         // Apply additional sub-quest data to sub-quests.
         Arrays.stream(this.subQuests)
-                .forEach(
-                        quest -> {
-                            var questData = GameData.getQuestDataMap().get(quest.getSubId());
-                            if (questData != null) questData.applyFrom(quest);
-                        });
+                .forEach(quest -> {
+                    var questData = GameData.getQuestDataMap().get(quest.getSubId());
+                    if (questData != null) questData.applyFrom(quest);
+                });
     }
 
     @Data

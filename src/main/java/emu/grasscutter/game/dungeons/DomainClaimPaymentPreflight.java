@@ -21,33 +21,47 @@ final class DomainClaimPaymentPreflight {
             Player player, DungeonData data, ClaimMode mode, int costId, int costCount) {
         if (player == null || data == null || mode == null) return false;
         return affordable(
-                mode, costId, costCount,
+                mode,
+                costId,
+                costCount,
                 GAME_OPTIONS.resinOptions.resinUsage,
                 player.getProperty(PlayerProperty.PROP_PLAYER_RESIN),
-                player.getInventory().getItemCountById(
-                        DomainStatueClaimHelper.CONDENSED_RESIN_ITEM_ID),
-                player.getInventory().getItemCountById(
-                        DomainStatueClaimHelper.FRAGILE_RESIN_ITEM_ID),
-                player.getResinBuyCount(), player.getPrimogems());
+                player.getInventory()
+                        .getItemCountById(DomainStatueClaimHelper.CONDENSED_RESIN_ITEM_ID),
+                player.getInventory()
+                        .getItemCountById(DomainStatueClaimHelper.FRAGILE_RESIN_ITEM_ID),
+                player.getResinBuyCount(),
+                player.getPrimogems());
     }
 
     static boolean affordable(
-            ClaimMode mode, int costId, int costCount, boolean resinUsage,
-            int resin, int condensed, int fragile, int resinBuyCount, int primogems) {
+            ClaimMode mode,
+            int costId,
+            int costCount,
+            boolean resinUsage,
+            int resin,
+            int condensed,
+            int fragile,
+            int resinBuyCount,
+            int primogems) {
         if (mode == null) return false;
         int base = costCount != 0 ? costCount : 20;
         return switch (mode) {
-            case NORMAL_1X -> !resinUsage || (costId != 0 && costId != 106)
-                    || resin >= (base > 0 ? base : 20);
-            case NORMAL_2X -> !resinUsage || (costId != 0 && costId != 106)
-                    || resin >= 40;
+            case NORMAL_1X ->
+                    !resinUsage
+                            || (costId != 0 && costId != 106)
+                            || resin >= (base > 0 ? base : 20);
+            case NORMAL_2X -> !resinUsage || (costId != 0 && costId != 106) || resin >= 40;
             case CONDENSE -> base == 20 && (!resinUsage || condensed >= 1);
             // The existing FRAGILE claim charges a material even when resin usage
             // is disabled; preserve that behavior in preflight.
             case FRAGILE -> fragile >= 1;
-            case HCOIN -> !resinUsage || (resinBuyCount >= 0
-                    && resinBuyCount < ResinManager.MAX_RESIN_BUYING_COUNT
-                    && primogems >= ResinManager.HCOIN_NUM_TO_BUY_RESIN[resinBuyCount]);
+            case HCOIN ->
+                    !resinUsage
+                            || (resinBuyCount >= 0
+                                    && resinBuyCount < ResinManager.MAX_RESIN_BUYING_COUNT
+                                    && primogems
+                                            >= ResinManager.HCOIN_NUM_TO_BUY_RESIN[resinBuyCount]);
         };
     }
 }

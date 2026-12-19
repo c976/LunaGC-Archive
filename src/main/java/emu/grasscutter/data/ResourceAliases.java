@@ -8,9 +8,9 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Shared namespace aliases. Prefix aliases preserve the remaining resource
- * path, while scoped grade aliases replace the final segment of a resource
- * family ({@code scope.family.grade}). Consumers always see canonical paths.
+ * Shared namespace aliases. Prefix aliases preserve the remaining resource path, while scoped grade
+ * aliases replace the final segment of a resource family ({@code scope.family.grade}). Consumers
+ * always see canonical paths.
  */
 public final class ResourceAliases {
     private final Map<ResourceId, ResourceId> aliases;
@@ -21,12 +21,12 @@ public final class ResourceAliases {
     }
 
     /**
-     * Grade aliases apply uniformly to every family immediately below their
-     * scope. For example, scope "genshin.talent_up" maps "2" to "teachings"
-     * for any talent book family, with no list of subjects to maintain.
+     * Grade aliases apply uniformly to every family immediately below their scope. For example,
+     * scope "genshin.talent_up" maps "2" to "teachings" for any talent book family, with no list of
+     * subjects to maintain.
      */
-    public ResourceAliases(Map<ResourceId, ResourceId> aliases,
-                           Map<ResourceId, Map<String, String>> grades) {
+    public ResourceAliases(
+            Map<ResourceId, ResourceId> aliases, Map<ResourceId, Map<String, String>> grades) {
         this.aliases = Map.copyOf(Objects.requireNonNull(aliases));
         var checkedGrades = new HashMap<ResourceId, Map<String, String>>();
         for (var entry : Objects.requireNonNull(grades).entrySet()) {
@@ -36,8 +36,8 @@ public final class ResourceAliases {
                 validateSegment(grade.getKey());
                 validateSegment(grade.getValue());
                 if (grade.getKey().equals(grade.getValue())) {
-                    throw new IllegalArgumentException("Self-referential grade alias: "
-                            + scope + "." + grade.getKey());
+                    throw new IllegalArgumentException(
+                            "Self-referential grade alias: " + scope + "." + grade.getKey());
                 }
             }
             checkedGrades.put(scope, values);
@@ -45,7 +45,8 @@ public final class ResourceAliases {
         this.grades = Map.copyOf(checkedGrades);
         for (var entry : aliases.entrySet()) {
             if (entry.getValue().startsWith(entry.getKey())) {
-                throw new IllegalArgumentException("Self-referential resource alias: " + entry.getKey());
+                throw new IllegalArgumentException(
+                        "Self-referential resource alias: " + entry.getKey());
             }
             resolve(entry.getKey());
         }
@@ -66,8 +67,8 @@ public final class ResourceAliases {
     public ResourceId resolve(ResourceId input) {
         var path = Objects.requireNonNull(input, "Resource path");
         var seen = new HashSet<ResourceId>();
-        int limit = (aliases.size() + grades.values().stream()
-                .mapToInt(Map::size).sum() + 1) * 4 + 4;
+        int limit =
+                (aliases.size() + grades.values().stream().mapToInt(Map::size).sum() + 1) * 4 + 4;
         for (int steps = 0; steps <= limit; steps++) {
             if (!seen.add(path)) {
                 throw new IllegalArgumentException("Cyclic resource alias: " + input);
@@ -124,19 +125,24 @@ public final class ResourceAliases {
             {"cryo", "shivada_jade"}
         };
         for (String[] family : families) {
-            entries.put(ResourceId.of("genshin", "avatar_ascension", family[0]),
+            entries.put(
+                    ResourceId.of("genshin", "avatar_ascension", family[0]),
                     ResourceId.of("genshin", "avatar_ascension", family[1]));
         }
 
-        return new ResourceAliases(entries, Map.of(
-                ResourceId.of("genshin", "avatar_ascension"), Map.of(
-                        "2", "sliver",
-                        "3", "fragment",
-                        "4", "chunk",
-                        "5", "gemstone"),
-                ResourceId.of("genshin", "talent_up"), Map.of(
-                        "2", "teachings",
-                        "3", "guide",
-                        "4", "philosophies")));
+        return new ResourceAliases(
+                entries,
+                Map.of(
+                        ResourceId.of("genshin", "avatar_ascension"),
+                                Map.of(
+                                        "2", "sliver",
+                                        "3", "fragment",
+                                        "4", "chunk",
+                                        "5", "gemstone"),
+                        ResourceId.of("genshin", "talent_up"),
+                                Map.of(
+                                        "2", "teachings",
+                                        "3", "guide",
+                                        "4", "philosophies")));
     }
 }

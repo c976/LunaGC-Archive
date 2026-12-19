@@ -77,7 +77,8 @@ public final class TsvUtils {
         return (T) primitiveTypeParsers.get(type).apply(string);
     }
 
-    // This is more expensive than parsing as the correct types, but it is more tolerant of mismatched
+    // This is more expensive than parsing as the correct types, but it is more tolerant of
+    // mismatched
     // data like ints with .0
     private static double parseNumber(String string) {
         if (string == null || string.isEmpty()) return 0d;
@@ -90,7 +91,8 @@ public final class TsvUtils {
         return (T) getEnumTypeParser(enumType).apply(string);
     }
 
-    // This is idiotic. I hate it. I'll have to look into how Gson beats the JVM into submission over
+    // This is idiotic. I hate it. I'll have to look into how Gson beats the JVM into submission
+    // over
     // classes where reflection magically fails to find the NoArgsConstructor later.
     public static <T> T newObj(Class<T> objClass) {
         try {
@@ -101,7 +103,8 @@ public final class TsvUtils {
     }
 
     @SuppressWarnings("deprecated")
-    // Field::isAccessible is deprecated because it doesn't do what people think it does. It does what
+    // Field::isAccessible is deprecated because it doesn't do what people think it does. It does
+    // what
     // we want it to, however.
     private static Function<String, Object> makeEnumTypeParser(Class<?> enumClass) {
         if (!enumClass.isEnum()) {
@@ -169,7 +172,8 @@ public final class TsvUtils {
         val fieldMap = new HashMap<String, FieldParser>();
         for (Field field : classType.getDeclaredFields()) {
             field.setAccessible(
-                    true); // Yes, we don't bother setting this back. No, it doesn't matter for this project.
+                    true); // Yes, we don't bother setting this back. No, it doesn't matter for this
+            // project.
             val fieldParser = new FieldParser(field);
 
             val a = field.getDeclaredAnnotation(SerializedName.class);
@@ -209,45 +213,45 @@ public final class TsvUtils {
             return fileReader
                     .lines()
                     .parallel()
-                    .map(
-                            line -> {
-                                // return fileReader.lines().map(line -> {
-                                // System.out.println("Processing line of "+filename+" - "+line);
-                                val tokens = nonRegexSplit(line, '\t');
-                                val m = Math.min(tokens.size(), columns);
-                                int t = 0;
-                                StringValueTree tree = new StringValueTree(stringTree);
-                                try {
-                                    for (t = 0; t < m; t++) {
-                                        String token = tokens.get(t);
-                                        if (!token.isEmpty()) {
-                                            tree.setValue(headerNames.get(t), token);
-                                        }
-                                    }
-                                    // return JsonUtils.decode(tree.toJson(), classType);
-                                    return tree.toClass(classType, null);
-                                } catch (Exception e) {
-                                    Grasscutter.getLogger()
-                                            .warn(
-                                                    "Error deserializing an instance of class "
-                                                            + classType.getCanonicalName());
-                                    Grasscutter.getLogger().warn("At token #" + t + " of #" + m);
-                                    Grasscutter.getLogger().warn("Header names are: " + headerNames);
-                                    Grasscutter.getLogger().warn("Tokens are: " + tokens);
-                                    Grasscutter.getLogger().warn("Stacktrace is: ", e);
-                                    // System.out.println("Error deserializing an instance of class
-                                    // "+classType.getCanonicalName());
-                                    // System.out.println("At token #"+t+" of #"+m);
-                                    // System.out.println("Header names are: "+headerNames.toString());
-                                    // System.out.println("Tokens are: "+tokens.toString());
-                                    // System.out.println("Json is: "+tree.toJson().toString());
-                                    // System.out.println("Stacktrace is: "+ e);
-                                    return null;
+                    .map(line -> {
+                        // return fileReader.lines().map(line -> {
+                        // System.out.println("Processing line of "+filename+" - "+line);
+                        val tokens = nonRegexSplit(line, '\t');
+                        val m = Math.min(tokens.size(), columns);
+                        int t = 0;
+                        StringValueTree tree = new StringValueTree(stringTree);
+                        try {
+                            for (t = 0; t < m; t++) {
+                                String token = tokens.get(t);
+                                if (!token.isEmpty()) {
+                                    tree.setValue(headerNames.get(t), token);
                                 }
-                            })
+                            }
+                            // return JsonUtils.decode(tree.toJson(), classType);
+                            return tree.toClass(classType, null);
+                        } catch (Exception e) {
+                            Grasscutter.getLogger()
+                                    .warn(
+                                            "Error deserializing an instance of class "
+                                                    + classType.getCanonicalName());
+                            Grasscutter.getLogger().warn("At token #" + t + " of #" + m);
+                            Grasscutter.getLogger().warn("Header names are: " + headerNames);
+                            Grasscutter.getLogger().warn("Tokens are: " + tokens);
+                            Grasscutter.getLogger().warn("Stacktrace is: ", e);
+                            // System.out.println("Error deserializing an instance of class
+                            // "+classType.getCanonicalName());
+                            // System.out.println("At token #"+t+" of #"+m);
+                            // System.out.println("Header names are: "+headerNames.toString());
+                            // System.out.println("Tokens are: "+tokens.toString());
+                            // System.out.println("Json is: "+tree.toJson().toString());
+                            // System.out.println("Stacktrace is: "+ e);
+                            return null;
+                        }
+                    })
                     .toList();
         } catch (Exception e) {
-            Grasscutter.getLogger().error("Error loading file '" + filename + "' - Stacktrace is: ", e);
+            Grasscutter.getLogger()
+                    .error("Error loading file '" + filename + "' - Stacktrace is: ", e);
             return null;
         }
     }
@@ -266,35 +270,34 @@ public final class TsvUtils {
             return fileReader
                     .lines()
                     .parallel()
-                    .map(
-                            line -> {
-                                val tokens = nonRegexSplit(line, '\t');
-                                val m = Math.min(tokens.size(), columns);
-                                int t = 0;
-                                try {
-                                    T obj = constructor.newInstance();
-                                    for (t = 0; t < m; t++) {
-                                        val fieldParser = fieldParsers.get(t);
-                                        if (fieldParser == null) continue;
+                    .map(line -> {
+                        val tokens = nonRegexSplit(line, '\t');
+                        val m = Math.min(tokens.size(), columns);
+                        int t = 0;
+                        try {
+                            T obj = constructor.newInstance();
+                            for (t = 0; t < m; t++) {
+                                val fieldParser = fieldParsers.get(t);
+                                if (fieldParser == null) continue;
 
-                                        String token = tokens.get(t);
-                                        if (!token.isEmpty()) {
-                                            fieldParser.parse(obj, token);
-                                        }
-                                    }
-                                    return obj;
-                                } catch (Exception e) {
-                                    Grasscutter.getLogger()
-                                            .warn(
-                                                    "Error deserializing an instance of class "
-                                                            + classType.getCanonicalName());
-                                    Grasscutter.getLogger().warn("At token #" + t + " of #" + m);
-                                    Grasscutter.getLogger().warn("Header names are: " + headerNames);
-                                    Grasscutter.getLogger().warn("Tokens are: " + tokens);
-                                    Grasscutter.getLogger().warn("Stacktrace is: ", e);
-                                    return null;
+                                String token = tokens.get(t);
+                                if (!token.isEmpty()) {
+                                    fieldParser.parse(obj, token);
                                 }
-                            })
+                            }
+                            return obj;
+                        } catch (Exception e) {
+                            Grasscutter.getLogger()
+                                    .warn(
+                                            "Error deserializing an instance of class "
+                                                    + classType.getCanonicalName());
+                            Grasscutter.getLogger().warn("At token #" + t + " of #" + m);
+                            Grasscutter.getLogger().warn("Header names are: " + headerNames);
+                            Grasscutter.getLogger().warn("Tokens are: " + tokens);
+                            Grasscutter.getLogger().warn("Stacktrace is: ", e);
+                            return null;
+                        }
+                    })
                     .toList();
         } catch (NoSuchFileException e) {
             Grasscutter.getLogger()
@@ -304,11 +307,15 @@ public final class TsvUtils {
                                     + "' - File does not exist. You are missing resources. Note that this file may exist in JSON, TSV, or TSJ format, any of which are suitable.");
             return null;
         } catch (IOException e) {
-            Grasscutter.getLogger().error("Error loading file '" + filename + "' - Stacktrace is: ", e);
+            Grasscutter.getLogger()
+                    .error("Error loading file '" + filename + "' - Stacktrace is: ", e);
             return null;
         } catch (NoSuchMethodException e) {
             Grasscutter.getLogger()
-                    .error("Error loading file '" + filename + "' - Class is missing NoArgsConstructor");
+                    .error(
+                            "Error loading file '"
+                                    + filename
+                                    + "' - Class is missing NoArgsConstructor");
             return null;
         }
     }
@@ -317,7 +324,8 @@ public final class TsvUtils {
     // Everything below here is for the AllArgsConstructor TSJ parser
     // -----------------------------------------------------------------
     // Sadly, this is a little bit slower than the SetField version.
-    // I've left it in as an example of an optimization attempt that didn't work out, since the naive
+    // I've left it in as an example of an optimization attempt that didn't work out, since the
+    // naive
     // reflection version will tempt people to try things like this.
     @SuppressWarnings("unchecked")
     private static <T> Pair<Constructor<T>, String[]> getAllArgsConstructor(Class<T> classType) {
@@ -332,8 +340,8 @@ public final class TsvUtils {
         return null;
     }
 
-    public static <T> List<List<T>> loadTsjsToListsConstructor(Class<T> classType, Path... filenames)
-            throws Exception {
+    public static <T> List<List<T>> loadTsjsToListsConstructor(
+            Class<T> classType, Path... filenames) throws Exception {
         val pair = getAllArgsConstructor(classType);
         if (pair == null) {
             Grasscutter.getLogger().error("No AllArgsContructor found for class: " + classType);
@@ -348,8 +356,8 @@ public final class TsvUtils {
             argMap.put(conArgNames[i], i);
         }
 
-        val argTypes =
-                new Type[numArgs]; // constructor.getParameterTypes() returns base types like java.util.List
+        val argTypes = new Type[numArgs]; // constructor.getParameterTypes() returns base types like
+        // java.util.List
         // instead of java.util.List<java.lang.Integer>
         for (Field field : classType.getDeclaredFields()) {
             int index = argMap.getOrDefault(field.getName(), -1);
@@ -375,68 +383,85 @@ public final class TsvUtils {
 
         return Stream.of(filenames)
                 .parallel()
-                .map(
-                        filename -> {
-                            try (val fileReader = Files.newBufferedReader(filename, StandardCharsets.UTF_8)) {
-                                val headerNames = nonRegexSplit(fileReader.readLine(), '\t');
-                                val columns = headerNames.size();
-                                val argPositions =
-                                        headerNames.stream().mapToInt(name -> argMap.getOrDefault(name, -1)).toArray();
+                .map(filename -> {
+                    try (val fileReader =
+                            Files.newBufferedReader(filename, StandardCharsets.UTF_8)) {
+                        val headerNames = nonRegexSplit(fileReader.readLine(), '\t');
+                        val columns = headerNames.size();
+                        val argPositions =
+                                headerNames.stream()
+                                        .mapToInt(name -> argMap.getOrDefault(name, -1))
+                                        .toArray();
 
-                                return fileReader
-                                        .lines()
-                                        .parallel()
-                                        .map(
-                                                line -> {
-                                                    val tokens = nonRegexSplit(line, '\t');
-                                                    val args = defaultArgs.clone();
-                                                    val m = Math.min(tokens.size(), columns);
-                                                    int t = 0;
-                                                    try {
-                                                        for (t = 0; t < m; t++) {
-                                                            val argIndex = argPositions[t];
-                                                            if (argIndex < 0) continue;
+                        return fileReader
+                                .lines()
+                                .parallel()
+                                .map(line -> {
+                                    val tokens = nonRegexSplit(line, '\t');
+                                    val args = defaultArgs.clone();
+                                    val m = Math.min(tokens.size(), columns);
+                                    int t = 0;
+                                    try {
+                                        for (t = 0; t < m; t++) {
+                                            val argIndex = argPositions[t];
+                                            if (argIndex < 0) continue;
 
-                                                            String token = tokens.get(t);
-                                                            if (!token.isEmpty()) {
-                                                                args[argIndex] = argParsers.get(argIndex).apply(token);
-                                                            }
-                                                        }
-                                                        return constructor.newInstance(args);
-                                                    } catch (Exception e) {
-                                                        Grasscutter.getLogger()
-                                                                .warn(
-                                                                        "Error deserializing an instance of class "
-                                                                                + classType.getCanonicalName()
-                                                                                + " : "
-                                                                                + constructor.getName());
-                                                        Grasscutter.getLogger().warn("At token #" + t + " of #" + m);
-                                                        Grasscutter.getLogger()
-                                                                .warn("Arg names are: " + Arrays.toString(conArgNames));
-                                                        Grasscutter.getLogger()
-                                                                .warn("Arg types are: " + Arrays.toString(argTypes));
-                                                        Grasscutter.getLogger()
-                                                                .warn("Default Args are: " + Arrays.toString(defaultArgs));
-                                                        Grasscutter.getLogger().warn("Args are: " + Arrays.toString(args));
-                                                        Grasscutter.getLogger().warn("Header names are: " + headerNames);
-                                                        Grasscutter.getLogger()
-                                                                .warn(
-                                                                        "Header types are: "
-                                                                                + IntStream.of(argPositions)
-                                                                                        .mapToObj(i -> (i >= 0) ? argTypes[i] : null)
-                                                                                        .toList());
-                                                        Grasscutter.getLogger().warn("Tokens are: " + tokens);
-                                                        Grasscutter.getLogger().warn("Stacktrace is: ", e);
-                                                        return null;
-                                                    }
-                                                })
-                                        .toList();
-                            } catch (IOException e) {
-                                Grasscutter.getLogger()
-                                        .error("Error loading file '" + filename + "' - Stacktrace is: ", e);
-                                return null;
-                            }
-                        })
+                                            String token = tokens.get(t);
+                                            if (!token.isEmpty()) {
+                                                args[argIndex] =
+                                                        argParsers.get(argIndex).apply(token);
+                                            }
+                                        }
+                                        return constructor.newInstance(args);
+                                    } catch (Exception e) {
+                                        Grasscutter.getLogger()
+                                                .warn(
+                                                        "Error deserializing an instance of class "
+                                                                + classType.getCanonicalName()
+                                                                + " : "
+                                                                + constructor.getName());
+                                        Grasscutter.getLogger()
+                                                .warn("At token #" + t + " of #" + m);
+                                        Grasscutter.getLogger()
+                                                .warn(
+                                                        "Arg names are: "
+                                                                + Arrays.toString(conArgNames));
+                                        Grasscutter.getLogger()
+                                                .warn(
+                                                        "Arg types are: "
+                                                                + Arrays.toString(argTypes));
+                                        Grasscutter.getLogger()
+                                                .warn(
+                                                        "Default Args are: "
+                                                                + Arrays.toString(defaultArgs));
+                                        Grasscutter.getLogger()
+                                                .warn("Args are: " + Arrays.toString(args));
+                                        Grasscutter.getLogger()
+                                                .warn("Header names are: " + headerNames);
+                                        Grasscutter.getLogger()
+                                                .warn(
+                                                        "Header types are: "
+                                                                + IntStream.of(argPositions)
+                                                                        .mapToObj(i ->
+                                                                                (i >= 0)
+                                                                                        ? argTypes[
+                                                                                                i]
+                                                                                        : null)
+                                                                        .toList());
+                                        Grasscutter.getLogger().warn("Tokens are: " + tokens);
+                                        Grasscutter.getLogger().warn("Stacktrace is: ", e);
+                                        return null;
+                                    }
+                                })
+                                .toList();
+                    } catch (IOException e) {
+                        Grasscutter.getLogger()
+                                .error(
+                                        "Error loading file '" + filename + "' - Stacktrace is: ",
+                                        e);
+                        return null;
+                    }
+                })
                 .toList();
     }
 
@@ -481,18 +506,18 @@ public final class TsvUtils {
     @SuppressWarnings("unchecked")
     private static class StringValueTree {
         public final SortedMap<String, StringValueTree> children = new TreeMap<>();
-        public final Int2ObjectSortedMap<StringValueTree> arrayChildren = new Int2ObjectRBTreeMap<>();
+        public final Int2ObjectSortedMap<StringValueTree> arrayChildren =
+                new Int2ObjectRBTreeMap<>();
         public String value;
 
         public StringValueTree(StringTree from) {
-            from.children.forEach(
-                    (k, v) -> {
-                        try {
-                            this.arrayChildren.put(Integer.parseInt(k), new StringValueTree(v));
-                        } catch (NumberFormatException e) {
-                            this.children.put(k, new StringValueTree(v));
-                        }
-                    });
+            from.children.forEach((k, v) -> {
+                try {
+                    this.arrayChildren.put(Integer.parseInt(k), new StringValueTree(v));
+                } catch (NumberFormatException e) {
+                    this.children.put(k, new StringValueTree(v));
+                }
+            });
         }
 
         public void setValue(String path, String value) {
@@ -524,11 +549,10 @@ public final class TsvUtils {
                 return JsonNull.INSTANCE;
             } else {
                 val obj = new JsonObject();
-                children.forEach(
-                        (k, v) -> {
-                            val j = v.toJson();
-                            if (j != JsonNull.INSTANCE) obj.add(k, v.toJson());
-                        });
+                children.forEach((k, v) -> {
+                    val j = v.toJson();
+                    if (j != JsonNull.INSTANCE) obj.add(k, v.toJson());
+                });
                 return obj;
             }
         }
@@ -549,7 +573,8 @@ public final class TsvUtils {
                 return (T) this.toList(type2Class(elementType), elementType);
             } else if (Map.class.isAssignableFrom(classType)) {
                 // System.out.println("Class: "+classType+" \tClassTypeParams:
-                // "+Arrays.toString(classType.getTypeParameters())+" \tType: "+type+" \tTypeArguments:
+                // "+Arrays.toString(classType.getTypeParameters())+" \tType: "+type+"
+                // \tTypeArguments:
                 // "+Arrays.toString(((ParameterizedType) type).getActualTypeArguments()));
                 // if (type instanceof ParameterizedType)
                 val keyType = ((ParameterizedType) type).getActualTypeArguments()[0];
@@ -565,35 +590,36 @@ public final class TsvUtils {
                 // val obj = objClass.getDeclaredConstructor().newInstance();
                 val obj = newObj(objClass);
                 val fieldMap = getClassFieldMap(objClass);
-                this.children.forEach(
-                        (name, tree) -> {
-                            val field = fieldMap.get(name);
-                            if (field == null) return;
-                            try {
-                                if (primitiveTypes.contains(field.type)) {
-                                    if ((tree.value != null) && !tree.value.isEmpty()) field.parse(obj, tree.value);
-                                } else {
-                                    val value = tree.toClass(field.classType, field.type);
-                                    // System.out.println("Setting field "+name+" to "+value);
-                                    field.field.set(obj, value);
-                                    // field.field.set(obj, tree.toClass(field.classType, field.type));
-                                }
-                            } catch (Exception e) {
-                                // System.out.println("Exception while setting field "+name+" for class "+objClass+"
-                                // - "+e);
-                                Grasscutter.getLogger()
-                                        .error(
-                                                "Exception while setting field "
-                                                        + name
-                                                        + " ("
-                                                        + field.classType
-                                                        + ")"
-                                                        + " for class "
-                                                        + objClass
-                                                        + " - ",
-                                                e);
-                            }
-                        });
+                this.children.forEach((name, tree) -> {
+                    val field = fieldMap.get(name);
+                    if (field == null) return;
+                    try {
+                        if (primitiveTypes.contains(field.type)) {
+                            if ((tree.value != null) && !tree.value.isEmpty())
+                                field.parse(obj, tree.value);
+                        } else {
+                            val value = tree.toClass(field.classType, field.type);
+                            // System.out.println("Setting field "+name+" to "+value);
+                            field.field.set(obj, value);
+                            // field.field.set(obj, tree.toClass(field.classType, field.type));
+                        }
+                    } catch (Exception e) {
+                        // System.out.println("Exception while setting field "+name+" for class
+                        // "+objClass+"
+                        // - "+e);
+                        Grasscutter.getLogger()
+                                .error(
+                                        "Exception while setting field "
+                                                + name
+                                                + " ("
+                                                + field.classType
+                                                + ")"
+                                                + " for class "
+                                                + objClass
+                                                + " - ",
+                                        e);
+                    }
+                });
                 return obj;
             } catch (Exception e) {
                 // System.out.println("Exception while creating object of class "+objClass+" - "+e);
@@ -608,19 +634,23 @@ public final class TsvUtils {
             val containedClass = classType.getComponentType();
             // val arraySize = this.arrayChildren.size();  // Assume dense 0-indexed
             val arraySize = this.arrayChildren.lastIntKey() + 1; // Could be sparse!
-            // System.out.println("toArray called with Class: "+classType+" \tContains: "+containedClass+"
+            // System.out.println("toArray called with Class: "+classType+" \tContains:
+            // "+containedClass+"
             // \tof size: "+arraySize);
             if (containedClass == int.class) {
                 val output = new int[arraySize];
-                this.arrayChildren.forEach((idx, tree) -> output[idx] = (int) parseNumber(tree.value));
+                this.arrayChildren.forEach(
+                        (idx, tree) -> output[idx] = (int) parseNumber(tree.value));
                 return (T) output;
             } else if (containedClass == long.class) {
                 val output = new long[arraySize];
-                this.arrayChildren.forEach((idx, tree) -> output[idx] = (long) parseNumber(tree.value));
+                this.arrayChildren.forEach(
+                        (idx, tree) -> output[idx] = (long) parseNumber(tree.value));
                 return (T) output;
             } else if (containedClass == float.class) {
                 val output = new float[arraySize];
-                this.arrayChildren.forEach((idx, tree) -> output[idx] = (float) parseNumber(tree.value));
+                this.arrayChildren.forEach(
+                        (idx, tree) -> output[idx] = (float) parseNumber(tree.value));
                 return (T) output;
             } else if (containedClass == double.class) {
                 val output = new double[arraySize];
@@ -628,29 +658,33 @@ public final class TsvUtils {
                 return (T) output;
             } else if (containedClass == byte.class) {
                 val output = new byte[arraySize];
-                this.arrayChildren.forEach((idx, tree) -> output[idx] = (byte) parseNumber(tree.value));
+                this.arrayChildren.forEach(
+                        (idx, tree) -> output[idx] = (byte) parseNumber(tree.value));
                 return (T) output;
             } else if (containedClass == char.class) {
                 val output = new char[arraySize];
-                this.arrayChildren.forEach((idx, tree) -> output[idx] = (char) parseNumber(tree.value));
+                this.arrayChildren.forEach(
+                        (idx, tree) -> output[idx] = (char) parseNumber(tree.value));
                 return (T) output;
             } else if (containedClass == short.class) {
                 val output = new short[arraySize];
-                this.arrayChildren.forEach((idx, tree) -> output[idx] = (short) parseNumber(tree.value));
+                this.arrayChildren.forEach(
+                        (idx, tree) -> output[idx] = (short) parseNumber(tree.value));
                 return (T) output;
             } else if (containedClass == boolean.class) {
                 val output = new boolean[arraySize];
-                this.arrayChildren.forEach(
-                        (idx, tree) -> {
-                            val value =
-                                    (tree.value != null) && !tree.value.isEmpty() && Boolean.parseBoolean(tree.value);
-                            output[idx] = value;
-                        });
+                this.arrayChildren.forEach((idx, tree) -> {
+                    val value =
+                            (tree.value != null)
+                                    && !tree.value.isEmpty()
+                                    && Boolean.parseBoolean(tree.value);
+                    output[idx] = value;
+                });
                 return (T) output;
             } else {
                 val output = Array.newInstance(containedClass, arraySize);
-                this.arrayChildren.forEach(
-                        (idx, tree) -> ((Object[]) output)[idx] = tree.toClass(containedClass, null));
+                this.arrayChildren.forEach((idx, tree) ->
+                        ((Object[]) output)[idx] = tree.toClass(containedClass, null));
                 return (T) output;
             }
         }
@@ -662,18 +696,18 @@ public final class TsvUtils {
             val list = new ArrayList<E>(arraySize);
             // Safe sparse version
             for (int i = 0; i < arraySize; i++) list.add(null);
-            this.arrayChildren.forEach((idx, tree) -> list.set(idx, tree.toClass(valueClass, valueType)));
+            this.arrayChildren.forEach(
+                    (idx, tree) -> list.set(idx, tree.toClass(valueClass, valueType)));
             return list;
         }
 
         private <K, V> Map<K, V> toMap(Class<K> keyClass, Class<V> valueClass, Type valueType) {
             val map = new HashMap<K, V>();
             val keyParser = getTypeParser(keyClass);
-            this.children.forEach(
-                    (key, tree) -> {
-                        if ((key != null) && !key.isEmpty())
-                            map.put((K) keyParser.apply(key), tree.toClass(valueClass, valueType));
-                    });
+            this.children.forEach((key, tree) -> {
+                if ((key != null) && !key.isEmpty())
+                    map.put((K) keyParser.apply(key), tree.toClass(valueClass, valueType));
+            });
             return map;
         }
     }

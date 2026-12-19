@@ -9,9 +9,6 @@ import emu.grasscutter.data.binout.AbilityModifier;
 import emu.grasscutter.data.binout.OpenConfigEntry;
 import emu.grasscutter.data.excels.ProudSkillData;
 import emu.grasscutter.data.excels.avatar.AvatarSkillDepotData;
-import emu.grasscutter.game.ability.Ability;
-import emu.grasscutter.game.ability.ArlecchinoBurstBoL;
-import emu.grasscutter.game.ability.ClorindeBoLUtil;
 import emu.grasscutter.game.avatar.Avatar;
 import emu.grasscutter.game.entity.EntityAvatar;
 import emu.grasscutter.game.entity.EntityWeapon;
@@ -24,8 +21,8 @@ import emu.grasscutter.net.proto.AbilityInvokeEntryOuterClass;
 import emu.grasscutter.net.proto.AbilityMetaModifierChangeOuterClass;
 import emu.grasscutter.net.proto.AbilityStringOuterClass;
 import emu.grasscutter.net.proto.AttackResultOuterClass;
-import emu.grasscutter.net.proto.ChangeHpDebtsReason;
 import emu.grasscutter.net.proto.ChangHpReasonOuterClass;
+import emu.grasscutter.net.proto.ChangeHpDebtsReason;
 import emu.grasscutter.net.proto.ModifierActionOuterClass;
 import emu.grasscutter.net.proto.PropChangeReasonOuterClass;
 import emu.grasscutter.server.packet.send.PacketAbilityChangeNotify;
@@ -35,11 +32,11 @@ import emu.grasscutter.server.packet.send.PacketEntityFightPropChangeReasonNotif
 import emu.grasscutter.server.packet.send.PacketEntityFightPropUpdateNotify;
 import emu.grasscutter.server.packet.send.PacketEvtBeingHealedNotify;
 import emu.grasscutter.server.packet.send.PacketServerGlobalValueChangeNotify;
-import it.unimi.dsi.fastutil.ints.Int2LongMaps;
-import it.unimi.dsi.fastutil.ints.Int2LongMap;
-import it.unimi.dsi.fastutil.ints.Int2FloatMaps;
 import it.unimi.dsi.fastutil.ints.Int2FloatMap;
+import it.unimi.dsi.fastutil.ints.Int2FloatMaps;
 import it.unimi.dsi.fastutil.ints.Int2FloatOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2LongMap;
+import it.unimi.dsi.fastutil.ints.Int2LongMaps;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2FloatMap;
@@ -70,10 +67,12 @@ public final class ArlecchinoBoLUtil {
     public static final long MARK_RECYCLE_WINDOW_MS = 3000L;
     public static final long NA_REDUCE_ICD_MS = 30L;
     public static final long SKILL_HIT_BLOCK_MS = 2500L;
-    private static final ConcurrentHashMap<Integer, Long> SKILL_HIT_BLOCK_UNTIL = new ConcurrentHashMap();
+    private static final ConcurrentHashMap<Integer, Long> SKILL_HIT_BLOCK_UNTIL =
+            new ConcurrentHashMap();
     public static final long BURST_PENDING_TIMEOUT_MS = 4000L;
     public static final long BURST_MIN_CAST_MS = 1200L;
-    private static final ConcurrentHashMap<Integer, Long> BURST_PENDING_SINCE = new ConcurrentHashMap();
+    private static final ConcurrentHashMap<Integer, Long> BURST_PENDING_SINCE =
+            new ConcurrentHashMap();
     public static final float C4_ENERGY = 15.0f;
     public static final long C4_ICD_MS = 10000L;
     public static final String BURST_ATTACK_ABILITY = "Avatar_Arlecchino_ElementalBurst_Attack";
@@ -90,54 +89,105 @@ public final class ArlecchinoBoLUtil {
     public static final long WEAPON_BOL_CD_MS = 14000L;
     public static final int ARLECCHINO_A1_TALENT_ID = 961;
     public static final int ARLECCHINO_C2_TALENT_ID = 962;
-    private static final Int2LongMap LAST_NA_REDUCE_MS = Int2LongMaps.synchronize(new Int2LongOpenHashMap());
-    private static final Int2LongMap LAST_C4_MS = Int2LongMaps.synchronize(new Int2LongOpenHashMap());
-    private static final ConcurrentHashMap<Integer, Long> MARK_RECYCLE_UNTIL = new ConcurrentHashMap();
+    private static final Int2LongMap LAST_NA_REDUCE_MS =
+            Int2LongMaps.synchronize(new Int2LongOpenHashMap());
+    private static final Int2LongMap LAST_C4_MS =
+            Int2LongMaps.synchronize(new Int2LongOpenHashMap());
+    private static final ConcurrentHashMap<Integer, Long> MARK_RECYCLE_UNTIL =
+            new ConcurrentHashMap();
     private static final ConcurrentHashMap<Integer, Long> E_GRANT_UNTIL = new ConcurrentHashMap();
-    private static final Int2FloatMap E_GRANT_ACCUM = Int2FloatMaps.synchronize(new Int2FloatOpenHashMap());
+    private static final Int2FloatMap E_GRANT_ACCUM =
+            Int2FloatMaps.synchronize(new Int2FloatOpenHashMap());
     private static final ConcurrentHashMap<Integer, Long> LAST_E_SKILL_MS = new ConcurrentHashMap();
-    private static final ConcurrentHashMap<Integer, Long> LAST_CA_SKILL_MS = new ConcurrentHashMap();
-    private static final ConcurrentHashMap<Integer, Long> LAST_SERVER_RECYCLE_MS = new ConcurrentHashMap();
+    private static final ConcurrentHashMap<Integer, Long> LAST_CA_SKILL_MS =
+            new ConcurrentHashMap();
+    private static final ConcurrentHashMap<Integer, Long> LAST_SERVER_RECYCLE_MS =
+            new ConcurrentHashMap();
     private static final long E_PLACEMENT_GUARD_MS = 1500L;
     private static final long SERVER_RECYCLE_ICD_MS = 1200L;
     private static final long MARK_UPGRADE_MS = 5000L;
-    private static final ConcurrentHashMap<Integer, Long> GATE_MIRROR_UNTIL = new ConcurrentHashMap();
-    private static final ConcurrentHashMap<Integer, Boolean> GATE_TAKEN_OVER = new ConcurrentHashMap();
-    private static final ConcurrentHashMap<Integer, Long> WEAPON_BOL_CD_UNTIL = new ConcurrentHashMap();
-    private static final ConcurrentHashMap<Integer, Long> RECENT_MARK_CLEAR_MS = new ConcurrentHashMap();
-    private static final ConcurrentHashMap<Integer, ESkillRound> E_SKILL_ROUNDS = new ConcurrentHashMap();
-    private static final ConcurrentHashMap<Integer, Integer> PENDING_MARK_CHARGES = new ConcurrentHashMap();
-    private static final ConcurrentHashMap<Integer, Boolean> BURST_PENDING = new ConcurrentHashMap();
-    private static final ConcurrentHashMap<Integer, Long> BURST_POST_CLEAR_UNTIL = new ConcurrentHashMap();
+    private static final ConcurrentHashMap<Integer, Long> GATE_MIRROR_UNTIL =
+            new ConcurrentHashMap();
+    private static final ConcurrentHashMap<Integer, Boolean> GATE_TAKEN_OVER =
+            new ConcurrentHashMap();
+    private static final ConcurrentHashMap<Integer, Long> WEAPON_BOL_CD_UNTIL =
+            new ConcurrentHashMap();
+    private static final ConcurrentHashMap<Integer, Long> RECENT_MARK_CLEAR_MS =
+            new ConcurrentHashMap();
+    private static final ConcurrentHashMap<Integer, ESkillRound> E_SKILL_ROUNDS =
+            new ConcurrentHashMap();
+    private static final ConcurrentHashMap<Integer, Integer> PENDING_MARK_CHARGES =
+            new ConcurrentHashMap();
+    private static final ConcurrentHashMap<Integer, Boolean> BURST_PENDING =
+            new ConcurrentHashMap();
+    private static final ConcurrentHashMap<Integer, Long> BURST_POST_CLEAR_UNTIL =
+            new ConcurrentHashMap();
     private static final long BURST_POST_CLEAR_MS = 2500L;
     private static final ConcurrentHashMap<Integer, Boolean> BURST_DONE = new ConcurrentHashMap();
-    private static final Int2FloatMap LAST_BURST_SNAP = Int2FloatMaps.synchronize(new Int2FloatOpenHashMap());
-    private static final Int2FloatMap BURST_PENDING_SNAP = Int2FloatMaps.synchronize(new Int2FloatOpenHashMap());
-    private static final ConcurrentHashMap<Integer, EntityAvatar> BURST_PENDING_AVATAR = new ConcurrentHashMap();
-    private static final Int2FloatMap AUTHORITATIVE_BOL = Int2FloatMaps.synchronize(new Int2FloatOpenHashMap());
-    private static final ThreadLocal<Boolean> ALLOW_BOL_MUTATE = ThreadLocal.withInitial(() -> false);
-    private static final ThreadLocal<Boolean> TRUST_BOL_INCREASE = ThreadLocal.withInitial(() -> false);
-    private static final Int2LongMap LAST_DRAIN_RESYNC_LOG_MS = Int2LongMaps.synchronize(new Int2LongOpenHashMap());
+    private static final Int2FloatMap LAST_BURST_SNAP =
+            Int2FloatMaps.synchronize(new Int2FloatOpenHashMap());
+    private static final Int2FloatMap BURST_PENDING_SNAP =
+            Int2FloatMaps.synchronize(new Int2FloatOpenHashMap());
+    private static final ConcurrentHashMap<Integer, EntityAvatar> BURST_PENDING_AVATAR =
+            new ConcurrentHashMap();
+    private static final Int2FloatMap AUTHORITATIVE_BOL =
+            Int2FloatMaps.synchronize(new Int2FloatOpenHashMap());
+    private static final ThreadLocal<Boolean> ALLOW_BOL_MUTATE =
+            ThreadLocal.withInitial(() -> false);
+    private static final ThreadLocal<Boolean> TRUST_BOL_INCREASE =
+            ThreadLocal.withInitial(() -> false);
+    private static final Int2LongMap LAST_DRAIN_RESYNC_LOG_MS =
+            Int2LongMaps.synchronize(new Int2LongOpenHashMap());
     private static final long NA_SETTLE_MS = 800L;
     private static final ConcurrentHashMap<Integer, Long> NA_SETTLE_UNTIL = new ConcurrentHashMap();
     private static final long CA_NO_CONSUME_MS = 600L;
-    private static final ConcurrentHashMap<Integer, Long> CA_NO_CONSUME_UNTIL = new ConcurrentHashMap();
+    private static final ConcurrentHashMap<Integer, Long> CA_NO_CONSUME_UNTIL =
+            new ConcurrentHashMap();
     private static final long FIRE_ATTACK_REDUCE_WINDOW_MS = 250L;
-    private static final ConcurrentHashMap<Integer, Long> FIRE_ATTACK_REDUCE_UNTIL = new ConcurrentHashMap();
+    private static final ConcurrentHashMap<Integer, Long> FIRE_ATTACK_REDUCE_UNTIL =
+            new ConcurrentHashMap();
     public static final String BURST_HEAL_TAG = "Arlecchino_ElementalBurst_Heal";
-    public static final String FIRE_ATTACK_REDUCE_MODIFIER = "Avatar_Arlecchino_FireAttack_ReduceHPDebts";
+    public static final String FIRE_ATTACK_REDUCE_MODIFIER =
+            "Avatar_Arlecchino_FireAttack_ReduceHPDebts";
     public static final String CLEAR_HP_DEBTS_MARK_HANDLER = "Arlecchino_Clear_HPDebtsMark_Handler";
-    public static final String EXTRA_ATTACK_ADD_HP_DEBTS_1 = "UNIQUE_Avatar_Arlecchino_ExtraAttack_AddHpDebts_1";
-    public static final String EXTRA_ATTACK_ADD_HP_DEBTS_2 = "UNIQUE_Avatar_Arlecchino_ExtraAttack_AddHpDebts_2";
-    private static final ConcurrentHashMap<Integer, Integer> BOL_KEEPALIVE_TASK = new ConcurrentHashMap();
-    private static final ConcurrentHashMap<Integer, EntityAvatar> BOL_KEEPALIVE_AVATAR = new ConcurrentHashMap();
-    private static final Int2LongMap LAST_FORCE_PUSH_MS = Int2LongMaps.synchronize(new Int2LongOpenHashMap());
-    private static final Int2LongMap LAST_CLORINDE_HIT_LOG_MS = Int2LongMaps.synchronize(new Int2LongOpenHashMap());
-    private static final String[] OFFICIAL_NA_ANIM_EVENTS = new String[]{"ATK01_Plus", "ATK02_Plus", "ATK03_Plus", "ATK04_Plus", "ATK04_1_Plus", "ATK04_2_Plus", "ATK05_Plus", "ATK06_Plus", "Arlecchino_Attack01_Plus", "Arlecchino_Attack02_Plus", "Arlecchino_Attack03_Plus", "Arlecchino_Attack04_Plus", "Arlecchino_Attack05_Plus", "Arlecchino_Attack06_Plus"};
-    private static final String[] OFFICIAL_CA_ANIM_EVENTS = new String[]{"ExtraAttack", "ExtraAttack_Plus", "Arlecchino_ExtraAttack", "Arlecchino_ExtraAttack_Plus"};
+    public static final String EXTRA_ATTACK_ADD_HP_DEBTS_1 =
+            "UNIQUE_Avatar_Arlecchino_ExtraAttack_AddHpDebts_1";
+    public static final String EXTRA_ATTACK_ADD_HP_DEBTS_2 =
+            "UNIQUE_Avatar_Arlecchino_ExtraAttack_AddHpDebts_2";
+    private static final ConcurrentHashMap<Integer, Integer> BOL_KEEPALIVE_TASK =
+            new ConcurrentHashMap();
+    private static final ConcurrentHashMap<Integer, EntityAvatar> BOL_KEEPALIVE_AVATAR =
+            new ConcurrentHashMap();
+    private static final Int2LongMap LAST_FORCE_PUSH_MS =
+            Int2LongMaps.synchronize(new Int2LongOpenHashMap());
+    private static final Int2LongMap LAST_CLORINDE_HIT_LOG_MS =
+            Int2LongMaps.synchronize(new Int2LongOpenHashMap());
+    private static final String[] OFFICIAL_NA_ANIM_EVENTS =
+            new String[] {
+                "ATK01_Plus",
+                "ATK02_Plus",
+                "ATK03_Plus",
+                "ATK04_Plus",
+                "ATK04_1_Plus",
+                "ATK04_2_Plus",
+                "ATK05_Plus",
+                "ATK06_Plus",
+                "Arlecchino_Attack01_Plus",
+                "Arlecchino_Attack02_Plus",
+                "Arlecchino_Attack03_Plus",
+                "Arlecchino_Attack04_Plus",
+                "Arlecchino_Attack05_Plus",
+                "Arlecchino_Attack06_Plus"
+            };
+    private static final String[] OFFICIAL_CA_ANIM_EVENTS =
+            new String[] {
+                "ExtraAttack",
+                "ExtraAttack_Plus",
+                "Arlecchino_ExtraAttack",
+                "Arlecchino_ExtraAttack_Plus"
+            };
 
-    private ArlecchinoBoLUtil() {
-    }
+    private ArlecchinoBoLUtil() {}
 
     /** Releases combat state that is indexed by a player or one of their scene entities. */
     public static void clearPlayerState(Player player) {
@@ -148,7 +198,8 @@ public final class ArlecchinoBoLUtil {
         List<Integer> keys = new ArrayList<>();
         keys.add(player.getUid());
         if (player.getTeamManager() != null) {
-            for (EntityAvatar entityAvatar : new ArrayList<>(player.getTeamManager().getActiveTeam())) {
+            for (EntityAvatar entityAvatar :
+                    new ArrayList<>(player.getTeamManager().getActiveTeam())) {
                 if (entityAvatar != null) {
                     keys.add(entityAvatar.getId());
                 }
@@ -244,7 +295,8 @@ public final class ArlecchinoBoLUtil {
         return 1;
     }
 
-    private static int resolveDirectiveRecycleLevel(EntityAvatar entityAvatar, DirectiveEntry directiveEntry) {
+    private static int resolveDirectiveRecycleLevel(
+            EntityAvatar entityAvatar, DirectiveEntry directiveEntry) {
         long l;
         Avatar avatar;
         Avatar avatar2 = avatar = entityAvatar != null ? entityAvatar.getAvatar() : null;
@@ -254,21 +306,38 @@ public final class ArlecchinoBoLUtil {
         if (directiveEntry == null) {
             return 1;
         }
-        if (ArlecchinoBoLUtil.hasA1(avatar) && (l = System.currentTimeMillis() - directiveEntry.placedAtMs) >= 5000L) {
+        if (ArlecchinoBoLUtil.hasA1(avatar)
+                && (l = System.currentTimeMillis() - directiveEntry.placedAtMs) >= 5000L) {
             return 2;
         }
         return 1;
     }
 
-    private static int resolveAndConsumeRecycleLevel(Player player, EntityAvatar entityAvatar, int n) {
+    private static int resolveAndConsumeRecycleLevel(
+            Player player, EntityAvatar entityAvatar, int n) {
         Avatar avatar = entityAvatar != null ? entityAvatar.getAvatar() : null;
         DirectiveEntry directiveEntry = ArlecchinoBoLUtil.popOneDirective(player);
         if (directiveEntry == null) {
-            Grasscutter.getLogger().info("[BoL] mark-clear skip (no ledger left, already reclaimed?) clientClaimed=" + n);
+            Grasscutter.getLogger()
+                    .info(
+                            "[BoL] mark-clear skip (no ledger left, already reclaimed?) clientClaimed="
+                                    + n);
             return 0;
         }
-        int n2 = ArlecchinoBoLUtil.hasC2(avatar) ? 2 : ArlecchinoBoLUtil.resolveDirectiveRecycleLevel(entityAvatar, directiveEntry);
-        Grasscutter.getLogger().info("[BoL] recycle from ledger ageMs=" + (System.currentTimeMillis() - directiveEntry.placedAtMs) + " -> lv=" + n2 + " (clientClaimed=" + n + ")");
+        int n2 =
+                ArlecchinoBoLUtil.hasC2(avatar)
+                        ? 2
+                        : ArlecchinoBoLUtil.resolveDirectiveRecycleLevel(
+                                entityAvatar, directiveEntry);
+        Grasscutter.getLogger()
+                .info(
+                        "[BoL] recycle from ledger ageMs="
+                                + (System.currentTimeMillis() - directiveEntry.placedAtMs)
+                                + " -> lv="
+                                + n2
+                                + " (clientClaimed="
+                                + n
+                                + ")");
         return n2;
     }
 
@@ -280,7 +349,11 @@ public final class ArlecchinoBoLUtil {
         if (eSkillRound == null || eSkillRound.targets.isEmpty()) {
             return null;
         }
-        Integer n = (Integer)((ConcurrentHashMap.KeySetView)eSkillRound.targets.keySet()).iterator().next();
+        Integer n =
+                (Integer)
+                        ((ConcurrentHashMap.KeySetView) eSkillRound.targets.keySet())
+                                .iterator()
+                                .next();
         return eSkillRound.targets.remove(n);
     }
 
@@ -306,15 +379,30 @@ public final class ArlecchinoBoLUtil {
             return;
         }
         ESkillRound eSkillRound = ArlecchinoBoLUtil.getOrCreateRound(n2);
-        if (eSkillRound.targets.size() >= 10 && !eSkillRound.targets.containsKey(gameEntity.getId())) {
+        if (eSkillRound.targets.size() >= 10
+                && !eSkillRound.targets.containsKey(gameEntity.getId())) {
             return;
         }
         DirectiveEntry directiveEntry = eSkillRound.targets.get(gameEntity.getId());
         long l4 = directiveEntry != null ? directiveEntry.placedAtMs : l;
         Avatar avatar = entityAvatar.getAvatar();
-        int n3 = ArlecchinoBoLUtil.hasC2(avatar) ? 2 : (ArlecchinoBoLUtil.hasA1(avatar) && l - l4 >= 5000L ? 2 : 1);
+        int n3 =
+                ArlecchinoBoLUtil.hasC2(avatar)
+                        ? 2
+                        : (ArlecchinoBoLUtil.hasA1(avatar) && l - l4 >= 5000L ? 2 : 1);
         eSkillRound.targets.put(gameEntity.getId(), new DirectiveEntry(n3, l4));
-        Grasscutter.getLogger().info("[BoL] directive placed target=" + gameEntity.getId() + " lv=" + n3 + " ageMs=" + (l - l4) + " clientClaimed=" + n + " roundTargets=" + eSkillRound.targets.size());
+        Grasscutter.getLogger()
+                .info(
+                        "[BoL] directive placed target="
+                                + gameEntity.getId()
+                                + " lv="
+                                + n3
+                                + " ageMs="
+                                + (l - l4)
+                                + " clientClaimed="
+                                + n
+                                + " roundTargets="
+                                + eSkillRound.targets.size());
     }
 
     private static void startESkillRound(Player player) {
@@ -332,7 +420,8 @@ public final class ArlecchinoBoLUtil {
         Grasscutter.getLogger().info("[BoL] E round started (ledger reset, no BoL yet)");
     }
 
-    private static void recycleAllDirectivesNow(Player player, EntityAvatar entityAvatar, String string) {
+    private static void recycleAllDirectivesNow(
+            Player player, EntityAvatar entityAvatar, String string) {
         Serializable serializable;
         if (player == null || entityAvatar == null) {
             return;
@@ -343,24 +432,38 @@ public final class ArlecchinoBoLUtil {
         if (eSkillRound == null || eSkillRound.targets.isEmpty()) {
             return;
         }
-        if (string != null && !"Q".equals(string) && (serializable = LAST_SERVER_RECYCLE_MS.get(n)) != null && l - (Long)serializable < 1200L) {
+        if (string != null
+                && !"Q".equals(string)
+                && (serializable = LAST_SERVER_RECYCLE_MS.get(n)) != null
+                && l - (Long) serializable < 1200L) {
             eSkillRound.targets.clear();
-            Grasscutter.getLogger().info("[BoL] reclaim ICD skip (" + string + ") cleared leftover stamps");
+            Grasscutter.getLogger()
+                    .info("[BoL] reclaim ICD skip (" + string + ") cleared leftover stamps");
             return;
         }
         serializable = new ArrayList<DirectiveEntry>(eSkillRound.targets.values());
         eSkillRound.targets.clear();
         LAST_SERVER_RECYCLE_MS.put(n, l);
         ArlecchinoBoLUtil.openMarkRecycleWindow(player);
-        Grasscutter.getLogger().info("[BoL] blood-debt reclaim (" + string + ") count=" + ((ArrayList)serializable).size());
-        Iterator iterator = ((ArrayList)serializable).iterator();
+        Grasscutter.getLogger()
+                .info(
+                        "[BoL] blood-debt reclaim ("
+                                + string
+                                + ") count="
+                                + ((ArrayList) serializable).size());
+        Iterator iterator = ((ArrayList) serializable).iterator();
         while (iterator.hasNext()) {
-            DirectiveEntry directiveEntry = (DirectiveEntry)iterator.next();
+            DirectiveEntry directiveEntry = (DirectiveEntry) iterator.next();
             int n2 = ArlecchinoBoLUtil.resolveDirectiveRecycleLevel(entityAvatar, directiveEntry);
             ArlecchinoBoLUtil.grantMarkBoLResolved(player, entityAvatar, n2, false);
         }
         float f = ArlecchinoBoLUtil.getAuthBoL(entityAvatar);
-        ArlecchinoBoLUtil.forcePushBoL(entityAvatar, f, ChangeHpDebtsReason._ChangeHpDebtsReason._ChangeHpDebtsReason_CHANGE_HP_DEBTS_ADD_ABILITY, true);
+        ArlecchinoBoLUtil.forcePushBoL(
+                entityAvatar,
+                f,
+                ChangeHpDebtsReason._ChangeHpDebtsReason
+                        ._ChangeHpDebtsReason_CHANGE_HP_DEBTS_ADD_ABILITY,
+                true);
         ArlecchinoBoLUtil.ensureBoLKeepalive(entityAvatar);
         ArlecchinoBoLUtil.pinBoLToClientUi(entityAvatar, f);
     }
@@ -382,9 +485,9 @@ public final class ArlecchinoBoLUtil {
             player.sendPacket(new PacketAbilityChangeNotify(entityAvatar));
             player.sendPacket(new PacketAvatarFightPropNotify(entityAvatar.getAvatar()));
             player.sendPacket(new PacketServerGlobalValueChangeNotify(entityAvatar, "_HPDebts", f));
-            player.sendPacket(new PacketServerGlobalValueChangeNotify(entityAvatar, "Cur_HPDebts", f));
-        }
-        catch (Exception exception) {
+            player.sendPacket(
+                    new PacketServerGlobalValueChangeNotify(entityAvatar, "Cur_HPDebts", f));
+        } catch (Exception exception) {
             // empty catch block
         }
     }
@@ -399,7 +502,7 @@ public final class ArlecchinoBoLUtil {
             entityAvatar = player.getTeamManager().getCurrentAvatarEntity();
         }
         if (entityAvatar == null && ability.getOwner() instanceof EntityAvatar) {
-            entityAvatar = (EntityAvatar)ability.getOwner();
+            entityAvatar = (EntityAvatar) ability.getOwner();
         }
         if (entityAvatar == null && ability.getPlayerOwner() != null) {
             player = ability.getPlayerOwner();
@@ -413,20 +516,27 @@ public final class ArlecchinoBoLUtil {
         }
         ESkillRound eSkillRound = E_SKILL_ROUNDS.get(player.getUid());
         if (eSkillRound == null || eSkillRound.targets.isEmpty()) {
-            ArlecchinoBoLUtil.pinBoLToClientUi(entityAvatar, ArlecchinoBoLUtil.getAuthBoL(entityAvatar));
+            ArlecchinoBoLUtil.pinBoLToClientUi(
+                    entityAvatar, ArlecchinoBoLUtil.getAuthBoL(entityAvatar));
             return;
         }
         ArlecchinoBoLUtil.openMarkRecycleWindow(player);
         ArlecchinoBoLUtil.recycleAllDirectivesNow(player, entityAvatar, "AddHpDebts-Apply");
     }
 
-    public static void onArlecchinoModifierChange(Player player, AbilityInvokeEntryOuterClass.AbilityInvokeEntry abilityInvokeEntry) {
-        block11: {
-            if (player == null || abilityInvokeEntry == null || abilityInvokeEntry.getAbilityData() == null) {
+    public static void onArlecchinoModifierChange(
+            Player player, AbilityInvokeEntryOuterClass.AbilityInvokeEntry abilityInvokeEntry) {
+        block11:
+        {
+            if (player == null
+                    || abilityInvokeEntry == null
+                    || abilityInvokeEntry.getAbilityData() == null) {
                 return;
             }
             EntityAvatar entityAvatar = player.getTeamManager().getCurrentAvatarEntity();
-            if (entityAvatar == null || entityAvatar.getAvatar() == null || entityAvatar.getAvatar().getAvatarId() != 10000096) {
+            if (entityAvatar == null
+                    || entityAvatar.getAvatar() == null
+                    || entityAvatar.getAvatar().getAvatarId() != 10000096) {
                 return;
             }
             ESkillRound eSkillRound = E_SKILL_ROUNDS.get(player.getUid());
@@ -436,46 +546,78 @@ public final class ArlecchinoBoLUtil {
             boolean bl2 = l != null && l2 - l <= 35000L;
             boolean bl3 = bl || bl2;
             try {
-                AbilityMetaModifierChangeOuterClass.AbilityMetaModifierChange abilityMetaModifierChange = AbilityMetaModifierChangeOuterClass.AbilityMetaModifierChange.parseFrom(abilityInvokeEntry.getAbilityData());
+                AbilityMetaModifierChangeOuterClass.AbilityMetaModifierChange
+                        abilityMetaModifierChange =
+                                AbilityMetaModifierChangeOuterClass.AbilityMetaModifierChange
+                                        .parseFrom(abilityInvokeEntry.getAbilityData());
                 if (abilityMetaModifierChange == null) {
                     if (bl3) {
                         Grasscutter.getLogger().info("[BoL] ModChange-diag parse=null");
                     }
                     return;
                 }
-                String string = ArlecchinoBoLUtil.resolveAbilityString(abilityMetaModifierChange.getParentAbilityName());
-                String string2 = ArlecchinoBoLUtil.resolveAbilityString(abilityMetaModifierChange.getParentAbilityOverride());
+                String string =
+                        ArlecchinoBoLUtil.resolveAbilityString(
+                                abilityMetaModifierChange.getParentAbilityName());
+                String string2 =
+                        ArlecchinoBoLUtil.resolveAbilityString(
+                                abilityMetaModifierChange.getParentAbilityOverride());
                 if (string == null) {
                     string = string2;
                 }
                 int n = abilityMetaModifierChange.getModifierLocalId();
                 int n2 = abilityMetaModifierChange.getApplyEntityId();
-                String string3 = ArlecchinoBoLUtil.describeAbilityString(abilityMetaModifierChange.getParentAbilityName()) + "|" + ArlecchinoBoLUtil.describeAbilityString(abilityMetaModifierChange.getParentAbilityOverride());
+                String string3 =
+                        ArlecchinoBoLUtil.describeAbilityString(
+                                        abilityMetaModifierChange.getParentAbilityName())
+                                + "|"
+                                + ArlecchinoBoLUtil.describeAbilityString(
+                                        abilityMetaModifierChange.getParentAbilityOverride());
                 if (bl3) {
                     int n3 = eSkillRound != null ? eSkillRound.targets.size() : 0;
-                    Grasscutter.getLogger().info("[BoL] ModChange-diag action=" + String.valueOf(abilityMetaModifierChange.getAction()) + " ability=" + string + " modLocalId=" + n + " applyEntity=" + n2 + " abilityRaw=" + string3 + " ledger=" + n3);
+                    Grasscutter.getLogger()
+                            .info(
+                                    "[BoL] ModChange-diag action="
+                                            + String.valueOf(abilityMetaModifierChange.getAction())
+                                            + " ability="
+                                            + string
+                                            + " modLocalId="
+                                            + n
+                                            + " applyEntity="
+                                            + n2
+                                            + " abilityRaw="
+                                            + string3
+                                            + " ledger="
+                                            + n3);
                 }
                 if (!bl) {
                     return;
                 }
-                if (abilityMetaModifierChange.getAction() != ModifierActionOuterClass.ModifierAction.ModifierAction_ADDED) {
+                if (abilityMetaModifierChange.getAction()
+                        != ModifierActionOuterClass.ModifierAction.ModifierAction_ADDED) {
                     return;
                 }
                 String string4 = string;
-                if (string4 == null || !string4.contains("Arlecchino_ExtraAttack") && !string4.contains("ExtraAttack")) {
+                if (string4 == null
+                        || !string4.contains("Arlecchino_ExtraAttack")
+                                && !string4.contains("ExtraAttack")) {
                     return;
                 }
                 ArlecchinoBoLUtil.openMarkRecycleWindow(player);
-                ArlecchinoBoLUtil.recycleAllDirectivesNow(player, entityAvatar, "ModChange-" + string4);
-            }
-            catch (Exception exception) {
+                ArlecchinoBoLUtil.recycleAllDirectivesNow(
+                        player, entityAvatar, "ModChange-" + string4);
+            } catch (Exception exception) {
                 if (!bl3) break block11;
-                Grasscutter.getLogger().info("[BoL] ModChange-diag exception=" + exception.getClass().getSimpleName());
+                Grasscutter.getLogger()
+                        .info(
+                                "[BoL] ModChange-diag exception="
+                                        + exception.getClass().getSimpleName());
             }
         }
     }
 
-    private static String describeAbilityString(AbilityStringOuterClass.AbilityString abilityString) {
+    private static String describeAbilityString(
+            AbilityStringOuterClass.AbilityString abilityString) {
         if (abilityString == null) {
             return "-";
         }
@@ -485,7 +627,7 @@ public final class ArlecchinoBoLUtil {
         if (abilityString.getHash() != 0) {
             Object v = GameData.getAbilityHashes().get(abilityString.getHash());
             if (v instanceof String) {
-                String string = (String)v;
+                String string = (String) v;
                 return "hash:" + abilityString.getHash() + "=" + string;
             }
             return "hash:" + abilityString.getHash() + "=?";
@@ -493,7 +635,8 @@ public final class ArlecchinoBoLUtil {
         return "empty";
     }
 
-    private static String resolveAbilityString(AbilityStringOuterClass.AbilityString abilityString) {
+    private static String resolveAbilityString(
+            AbilityStringOuterClass.AbilityString abilityString) {
         Object v;
         if (abilityString == null) {
             return null;
@@ -501,8 +644,10 @@ public final class ArlecchinoBoLUtil {
         if (abilityString.hasStr()) {
             return abilityString.getStr();
         }
-        if (abilityString.getHash() != 0 && (v = GameData.getAbilityHashes().get(abilityString.getHash())) instanceof String) {
-            String string = (String)v;
+        if (abilityString.getHash() != 0
+                && (v = GameData.getAbilityHashes().get(abilityString.getHash()))
+                        instanceof String) {
+            String string = (String) v;
             return string;
         }
         return null;
@@ -512,7 +657,9 @@ public final class ArlecchinoBoLUtil {
         if (string == null) {
             return false;
         }
-        return EXTRA_ATTACK_ADD_HP_DEBTS_1.equals(string) || EXTRA_ATTACK_ADD_HP_DEBTS_2.equals(string) || string.contains("ExtraAttack_AddHpDebts");
+        return EXTRA_ATTACK_ADD_HP_DEBTS_1.equals(string)
+                || EXTRA_ATTACK_ADD_HP_DEBTS_2.equals(string)
+                || string.contains("ExtraAttack_AddHpDebts");
     }
 
     private static void recycleAllDirectivesForBurst(Player player, EntityAvatar entityAvatar) {
@@ -527,7 +674,8 @@ public final class ArlecchinoBoLUtil {
         return gameItem != null && gameItem.getItemId() == 13512;
     }
 
-    public static void tryBloodMoonWeaponBoL(EntityAvatar entityAvatar, AttackResultOuterClass.AttackResult attackResult) {
+    public static void tryBloodMoonWeaponBoL(
+            EntityAvatar entityAvatar, AttackResultOuterClass.AttackResult attackResult) {
         if (entityAvatar == null || !ArlecchinoBoLUtil.looksLikeChargedAttack(attackResult)) {
             return;
         }
@@ -551,8 +699,13 @@ public final class ArlecchinoBoLUtil {
             return;
         }
         WEAPON_BOL_CD_UNTIL.put(n, l + 14000L);
-        ArlecchinoBoLUtil.applyBoLChange(entityAvatar, f4, ChangeHpDebtsReason._ChangeHpDebtsReason._ChangeHpDebtsReason_CHANGE_HP_DEBTS_ADD_ABILITY);
-        Grasscutter.getLogger().info("[BoL] BloodMoon weapon +25% MaxHP=" + (f4 - f3) + " (outside 145% cap)");
+        ArlecchinoBoLUtil.applyBoLChange(
+                entityAvatar,
+                f4,
+                ChangeHpDebtsReason._ChangeHpDebtsReason
+                        ._ChangeHpDebtsReason_CHANGE_HP_DEBTS_ADD_ABILITY);
+        Grasscutter.getLogger()
+                .info("[BoL] BloodMoon weapon +25% MaxHP=" + (f4 - f3) + " (outside 145% cap)");
     }
 
     private static float getAuthBoL(EntityAvatar entityAvatar) {
@@ -575,7 +728,9 @@ public final class ArlecchinoBoLUtil {
             long l = System.currentTimeMillis();
             LAST_CA_SKILL_MS.put(player.getUid(), l);
             ArlecchinoBoLUtil.openMarkRecycleWindow(player);
-            if (entityAvatar != null && (eSkillRound = E_SKILL_ROUNDS.get(player.getUid())) != null && !eSkillRound.targets.isEmpty()) {
+            if (entityAvatar != null
+                    && (eSkillRound = E_SKILL_ROUNDS.get(player.getUid())) != null
+                    && !eSkillRound.targets.isEmpty()) {
                 ArlecchinoBoLUtil.recycleAllDirectivesNow(player, entityAvatar, "CA-10961");
             }
             return;
@@ -622,14 +777,12 @@ public final class ArlecchinoBoLUtil {
     }
 
     @Deprecated
-    public static void tryServerSideRecycle(Player player, EntityAvatar entityAvatar, String string) {
-    }
+    public static void tryServerSideRecycle(
+            Player player, EntityAvatar entityAvatar, String string) {}
 
-    public static void armNaConsume() {
-    }
+    public static void armNaConsume() {}
 
-    public static void clearNaConsumeArm() {
-    }
+    public static void clearNaConsumeArm() {}
 
     public static boolean isNaConsumeArmed() {
         return false;
@@ -656,7 +809,7 @@ public final class ArlecchinoBoLUtil {
         }
         GameEntity gameEntity = ability.getOwner();
         if (gameEntity instanceof EntityAvatar) {
-            EntityAvatar entityAvatar = (EntityAvatar)gameEntity;
+            EntityAvatar entityAvatar = (EntityAvatar) gameEntity;
             return entityAvatar;
         }
         if (gameEntity instanceof EntityWeapon && ability.getPlayerOwner() != null) {
@@ -671,10 +824,14 @@ public final class ArlecchinoBoLUtil {
 
     public static boolean isOfficialFireAttackReduce(Ability ability, EntityAvatar entityAvatar) {
         Object object;
-        if (ability != null && ability.getModifiers() != null && ability.getModifiers().containsKey(FIRE_ATTACK_REDUCE_MODIFIER)) {
+        if (ability != null
+                && ability.getModifiers() != null
+                && ability.getModifiers().containsKey(FIRE_ATTACK_REDUCE_MODIFIER)) {
             return true;
         }
-        return entityAvatar != null && (object = FIRE_ATTACK_REDUCE_UNTIL.get(entityAvatar.getId())) != null && System.currentTimeMillis() < (Long)object;
+        return entityAvatar != null
+                && (object = FIRE_ATTACK_REDUCE_UNTIL.get(entityAvatar.getId())) != null
+                && System.currentTimeMillis() < (Long) object;
     }
 
     public static boolean isOfficialFireAttackReduce(Ability ability) {
@@ -719,8 +876,7 @@ public final class ArlecchinoBoLUtil {
         ALLOW_BOL_MUTATE.set(true);
         try {
             ArlecchinoBoLUtil.resyncBoLTo(entityAvatar, f);
-        }
-        finally {
+        } finally {
             ALLOW_BOL_MUTATE.set(false);
         }
     }
@@ -747,21 +903,30 @@ public final class ArlecchinoBoLUtil {
         }
         try {
             entityAvatar.setRestrictedFromHealing(true);
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             // empty catch block
         }
         BOL_KEEPALIVE_AVATAR.put(n, entityAvatar);
         if (BOL_KEEPALIVE_TASK.containsKey(n)) {
             return;
         }
+        var server = Grasscutter.getGameServer();
+        if (server == null || server.getScheduler() == null) {
+            // Unit tests and early startup can resolve an avatar before the game server exists.
+            // There is nothing to schedule on yet; a later call will arm the keepalive.
+            Grasscutter.getLogger().debug("[BoL] keepalive skipped: game server is not running");
+            return;
+        }
         try {
-            int n2 = Grasscutter.getGameServer().getScheduler().scheduleDelayedRepeatingTask(() -> ArlecchinoBoLUtil.tickBoLKeepalive(n), 1, 2);
+            int n2 =
+                    server.getScheduler()
+                            .scheduleDelayedRepeatingTask(
+                                    () -> ArlecchinoBoLUtil.tickBoLKeepalive(n), 1, 2);
             BOL_KEEPALIVE_TASK.put(n, n2);
             Grasscutter.getLogger().info("[BoL] keepalive armed entity=" + n + " auth=" + f);
-        }
-        catch (Exception exception) {
-            Grasscutter.getLogger().warn("[BoL] keepalive schedule failed: " + exception.getMessage());
+        } catch (Exception exception) {
+            Grasscutter.getLogger()
+                    .warn("[BoL] keepalive schedule failed: " + exception.getMessage());
         }
     }
 
@@ -786,9 +951,13 @@ public final class ArlecchinoBoLUtil {
         // E cast / taking a hit) self-corrects within ~1s instead of showing a phantom vanish.
         ALLOW_BOL_MUTATE.set(true);
         try {
-            ArlecchinoBoLUtil.forcePushBoL(entityAvatar, f, ChangeHpDebtsReason._ChangeHpDebtsReason._ChangeHpDebtsReason_CHANGE_HP_DEBTS_ADD_ABILITY, true);
-        }
-        finally {
+            ArlecchinoBoLUtil.forcePushBoL(
+                    entityAvatar,
+                    f,
+                    ChangeHpDebtsReason._ChangeHpDebtsReason
+                            ._ChangeHpDebtsReason_CHANGE_HP_DEBTS_ADD_ABILITY,
+                    true);
+        } finally {
             ALLOW_BOL_MUTATE.set(false);
         }
     }
@@ -799,22 +968,23 @@ public final class ArlecchinoBoLUtil {
         if (n2 != null) {
             try {
                 Grasscutter.getGameServer().getScheduler().cancelTask(n2);
-            }
-            catch (Exception exception) {
+            } catch (Exception exception) {
                 // empty catch block
             }
         }
         if (entityAvatar != null) {
             try {
                 entityAvatar.setRestrictedFromHealing(true);
-            }
-            catch (Exception exception) {
+            } catch (Exception exception) {
                 // empty catch block
             }
         }
     }
 
-    public static boolean handleAddHpDebtsIfArlecchino(Ability ability, AbilityModifier.AbilityModifierAction abilityModifierAction, GameEntity gameEntity) {
+    public static boolean handleAddHpDebtsIfArlecchino(
+            Ability ability,
+            AbilityModifier.AbilityModifierAction abilityModifierAction,
+            GameEntity gameEntity) {
         GameEntity gameEntity2;
         GameEntity gameEntity3 = gameEntity2 = ability != null ? ability.getOwner() : null;
         if (gameEntity2 instanceof EntityWeapon && ability.getPlayerOwner() != null) {
@@ -826,35 +996,50 @@ public final class ArlecchinoBoLUtil {
         if (!(gameEntity2 instanceof EntityAvatar)) {
             return false;
         }
-        EntityAvatar entityAvatar = (EntityAvatar)gameEntity2;
-        if (entityAvatar.getAvatar() == null || entityAvatar.getAvatar().getAvatarId() != 10000096) {
+        EntityAvatar entityAvatar = (EntityAvatar) gameEntity2;
+        if (entityAvatar.getAvatar() == null
+                || entityAvatar.getAvatar().getAvatarId() != 10000096) {
             return false;
         }
         int n = entityAvatar.getId();
         if (ArlecchinoBoLUtil.isBurstPostClear(n)) {
             float f = 0.0f;
             try {
-                Object2FloatOpenHashMap<String> object2FloatOpenHashMap = new Object2FloatOpenHashMap<String>();
+                Object2FloatOpenHashMap<String> object2FloatOpenHashMap =
+                        new Object2FloatOpenHashMap<String>();
                 for (FightProperty fightProperty : FightProperty.values()) {
-                    object2FloatOpenHashMap.put(fightProperty.name(), gameEntity2.getFightProperty(fightProperty));
+                    object2FloatOpenHashMap.put(
+                            fightProperty.name(), gameEntity2.getFightProperty(fightProperty));
                 }
                 if (ability != null) {
-                    object2FloatOpenHashMap.putAll((Map<String, Float>)ability.getAbilitySpecials());
+                    object2FloatOpenHashMap.putAll(
+                            (Map<String, Float>) ability.getAbilitySpecials());
                 }
                 if (abilityModifierAction != null && abilityModifierAction.ratio != null) {
                     f = abilityModifierAction.ratio.get(object2FloatOpenHashMap, 0.0f);
                 }
-            }
-            catch (Exception exception) {
+            } catch (Exception exception) {
                 f = 0.0f;
             }
-            float f2 = ArlecchinoBoLUtil.resolveBurstHealParam(entityAvatar.getAvatar(), "HealHp_Debt_Ratio");
+            float f2 =
+                    ArlecchinoBoLUtil.resolveBurstHealParam(
+                            entityAvatar.getAvatar(), "HealHp_Debt_Ratio");
             float f3 = ArlecchinoBoLUtil.applyBurstHeal(entityAvatar, Math.max(0.0f, f) * f2);
-            Grasscutter.getLogger().info("[BoL] AddHPDebts blocked post-clear; converted ask=" + f + " -> heal=" + f3);
+            Grasscutter.getLogger()
+                    .info(
+                            "[BoL] AddHPDebts blocked post-clear; converted ask="
+                                    + f
+                                    + " -> heal="
+                                    + f3);
             return true;
         }
         String string = abilityModifierAction != null ? abilityModifierAction.modifierName : null;
-        boolean bl = ArlecchinoBoLUtil.isExtraAttackAddHpDebtsModifier(string) || abilityModifierAction != null && abilityModifierAction.abilityName != null && abilityModifierAction.abilityName.contains("ExtraAttack_AddHpDebts");
+        boolean bl =
+                ArlecchinoBoLUtil.isExtraAttackAddHpDebtsModifier(string)
+                        || abilityModifierAction != null
+                                && abilityModifierAction.abilityName != null
+                                && abilityModifierAction.abilityName.contains(
+                                        "ExtraAttack_AddHpDebts");
         Player player = entityAvatar.getPlayer();
         if (player == null && ability != null) {
             player = ability.getPlayerOwner();
@@ -870,12 +1055,16 @@ public final class ArlecchinoBoLUtil {
                 ArlecchinoBoLUtil.openMarkRecycleWindow(player);
                 ArlecchinoBoLUtil.recycleAllDirectivesNow(player, entityAvatar, "AddHpDebts-UI");
             } else {
-                ArlecchinoBoLUtil.forcePushBoL(entityAvatar, ArlecchinoBoLUtil.getAuthBoL(entityAvatar), ChangeHpDebtsReason._ChangeHpDebtsReason._ChangeHpDebtsReason_CHANGE_HP_DEBTS_ADD_ABILITY, true);
+                ArlecchinoBoLUtil.forcePushBoL(
+                        entityAvatar,
+                        ArlecchinoBoLUtil.getAuthBoL(entityAvatar),
+                        ChangeHpDebtsReason._ChangeHpDebtsReason
+                                ._ChangeHpDebtsReason_CHANGE_HP_DEBTS_ADD_ABILITY,
+                        true);
                 try {
                     player.sendPacket(new PacketAbilityChangeNotify(entityAvatar));
                     player.sendPacket(new PacketAvatarFightPropNotify(entityAvatar.getAvatar()));
-                }
-                catch (Exception exception) {
+                } catch (Exception exception) {
                     // empty catch block
                 }
             }
@@ -901,7 +1090,8 @@ public final class ArlecchinoBoLUtil {
         }
         float f2 = entityAvatar.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS);
         ArlecchinoBoLUtil.recordAuthoritativeBoL(n, f2);
-        if (ArlecchinoBoLUtil.isBurstPending(n) && f2 > (f = BURST_PENDING_SNAP.getOrDefault(n, 0.0f))) {
+        if (ArlecchinoBoLUtil.isBurstPending(n)
+                && f2 > (f = BURST_PENDING_SNAP.getOrDefault(n, 0.0f))) {
             BURST_PENDING_SNAP.put(n, f2);
         }
     }
@@ -951,9 +1141,13 @@ public final class ArlecchinoBoLUtil {
             if (f < f4 - 0.5f && ArlecchinoBoLUtil.tryAdoptClientNaPay(entityAvatar, n, f4, f)) {
                 return;
             }
-            if (f < f4 - 0.5f && (!LAST_DRAIN_RESYNC_LOG_MS.containsKey(n) || System.currentTimeMillis() - LAST_DRAIN_RESYNC_LOG_MS.get(n) > 800L)) {
+            if (f < f4 - 0.5f
+                    && (!LAST_DRAIN_RESYNC_LOG_MS.containsKey(n)
+                            || System.currentTimeMillis() - LAST_DRAIN_RESYNC_LOG_MS.get(n)
+                                    > 800L)) {
                 LAST_DRAIN_RESYNC_LOG_MS.put(n, System.currentTimeMillis());
-                Grasscutter.getLogger().info("[BoL] enforce reject client wipe " + f + " -> keep " + f4);
+                Grasscutter.getLogger()
+                        .info("[BoL] enforce reject client wipe " + f + " -> keep " + f4);
             }
             ArlecchinoBoLUtil.resyncBoLTo(entityAvatar, f4);
             return;
@@ -961,7 +1155,8 @@ public final class ArlecchinoBoLUtil {
         ArlecchinoBoLUtil.recordAuthoritativeBoL(n, f4);
     }
 
-    private static boolean tryAdoptClientNaPay(EntityAvatar entityAvatar, int n, float f, float f2) {
+    private static boolean tryAdoptClientNaPay(
+            EntityAvatar entityAvatar, int n, float f, float f2) {
         if (entityAvatar == null || f <= 0.5f || f2 < 0.0f) {
             return false;
         }
@@ -985,19 +1180,39 @@ public final class ArlecchinoBoLUtil {
         for (int i = 1; i <= 3; ++i) {
             if (!(Math.abs((f4 *= 0.925f) - f2) <= f3)) continue;
             LAST_NA_REDUCE_MS.put(n, l);
-            ChangeHpDebtsReason._ChangeHpDebtsReason changeHpDebtsReason = f4 <= 0.5f ? ChangeHpDebtsReason._ChangeHpDebtsReason._ChangeHpDebtsReason_CHANGE_HP_DEBTS_PAY_FINISH : ChangeHpDebtsReason._ChangeHpDebtsReason._ChangeHpDebtsReason_CHANGE_HP_DEBTS_PAY;
+            ChangeHpDebtsReason._ChangeHpDebtsReason changeHpDebtsReason =
+                    f4 <= 0.5f
+                            ? ChangeHpDebtsReason._ChangeHpDebtsReason
+                                    ._ChangeHpDebtsReason_CHANGE_HP_DEBTS_PAY_FINISH
+                            : ChangeHpDebtsReason._ChangeHpDebtsReason
+                                    ._ChangeHpDebtsReason_CHANGE_HP_DEBTS_PAY;
             ArlecchinoBoLUtil.applyBoLChange(entityAvatar, Math.max(0.0f, f4), changeHpDebtsReason);
-            Grasscutter.getLogger().info("[BoL] NA consume " + f + " -> " + f4 + " (client-adopt " + i + "\u00d77.5%)");
+            Grasscutter.getLogger()
+                    .info(
+                            "[BoL] NA consume "
+                                    + f
+                                    + " -> "
+                                    + f4
+                                    + " (client-adopt "
+                                    + i
+                                    + "\u00d77.5%)");
             return true;
         }
         return false;
     }
 
-    private static void forcePushBoL(EntityAvatar entityAvatar, float f, ChangeHpDebtsReason._ChangeHpDebtsReason changeHpDebtsReason) {
+    private static void forcePushBoL(
+            EntityAvatar entityAvatar,
+            float f,
+            ChangeHpDebtsReason._ChangeHpDebtsReason changeHpDebtsReason) {
         ArlecchinoBoLUtil.forcePushBoL(entityAvatar, f, changeHpDebtsReason, false);
     }
 
-    private static void forcePushBoL(EntityAvatar entityAvatar, float f, ChangeHpDebtsReason._ChangeHpDebtsReason changeHpDebtsReason, boolean bl) {
+    private static void forcePushBoL(
+            EntityAvatar entityAvatar,
+            float f,
+            ChangeHpDebtsReason._ChangeHpDebtsReason changeHpDebtsReason,
+            boolean bl) {
         if (entityAvatar == null) {
             return;
         }
@@ -1007,8 +1222,7 @@ public final class ArlecchinoBoLUtil {
         if (ArlecchinoBurstBoL.isConsumeBlocked(entityAvatar)
                 && !ArlecchinoBurstBoL.allowAuthoritativeClear(entityAvatar.getId())
                 && f2 < f3 - 0.01f) {
-            Grasscutter.getLogger()
-                    .info("[BoL] forcePushBoL blocked {}→{} (consume-lock)", f3, f2);
+            Grasscutter.getLogger().info("[BoL] forcePushBoL blocked {}→{} (consume-lock)", f3, f2);
             ArlecchinoBurstBoL.repinClientBoL(entityAvatar);
             return;
         }
@@ -1026,8 +1240,12 @@ public final class ArlecchinoBoLUtil {
             }
             LAST_FORCE_PUSH_MS.put(n, l);
             ArlecchinoBoLUtil.syncHpDebtsAbilityOverrides(entityAvatar, f2);
-            PacketEntityFightPropUpdateNotify packetEntityFightPropUpdateNotify = new PacketEntityFightPropUpdateNotify((GameEntity)entityAvatar, FightProperty.FIGHT_PROP_CUR_HP_DEBTS);
-            PacketAvatarFightPropUpdateNotify packetAvatarFightPropUpdateNotify = new PacketAvatarFightPropUpdateNotify(entityAvatar.getAvatar(), FightProperty.FIGHT_PROP_CUR_HP_DEBTS);
+            PacketEntityFightPropUpdateNotify packetEntityFightPropUpdateNotify =
+                    new PacketEntityFightPropUpdateNotify(
+                            (GameEntity) entityAvatar, FightProperty.FIGHT_PROP_CUR_HP_DEBTS);
+            PacketAvatarFightPropUpdateNotify packetAvatarFightPropUpdateNotify =
+                    new PacketAvatarFightPropUpdateNotify(
+                            entityAvatar.getAvatar(), FightProperty.FIGHT_PROP_CUR_HP_DEBTS);
             Player player = entityAvatar.getPlayer();
             if (player != null) {
                 player.sendPacket(packetEntityFightPropUpdateNotify);
@@ -1042,9 +1260,20 @@ public final class ArlecchinoBoLUtil {
         }
         LAST_FORCE_PUSH_MS.put(n, l);
         ArlecchinoBoLUtil.syncHpDebtsAbilityOverrides(entityAvatar, f2);
-        PacketEntityFightPropUpdateNotify packetEntityFightPropUpdateNotify = new PacketEntityFightPropUpdateNotify((GameEntity)entityAvatar, FightProperty.FIGHT_PROP_CUR_HP_DEBTS);
-        PacketEntityFightPropChangeReasonNotify packetEntityFightPropChangeReasonNotify = new PacketEntityFightPropChangeReasonNotify((GameEntity)entityAvatar, FightProperty.FIGHT_PROP_CUR_HP_DEBTS, Float.valueOf(f4), PropChangeReasonOuterClass.PropChangeReason.PropChangeReason_PROP_CHANGE_ABILITY, changeHpDebtsReason);
-        PacketAvatarFightPropUpdateNotify packetAvatarFightPropUpdateNotify = new PacketAvatarFightPropUpdateNotify(entityAvatar.getAvatar(), FightProperty.FIGHT_PROP_CUR_HP_DEBTS);
+        PacketEntityFightPropUpdateNotify packetEntityFightPropUpdateNotify =
+                new PacketEntityFightPropUpdateNotify(
+                        (GameEntity) entityAvatar, FightProperty.FIGHT_PROP_CUR_HP_DEBTS);
+        PacketEntityFightPropChangeReasonNotify packetEntityFightPropChangeReasonNotify =
+                new PacketEntityFightPropChangeReasonNotify(
+                        (GameEntity) entityAvatar,
+                        FightProperty.FIGHT_PROP_CUR_HP_DEBTS,
+                        Float.valueOf(f4),
+                        PropChangeReasonOuterClass.PropChangeReason
+                                .PropChangeReason_PROP_CHANGE_ABILITY,
+                        changeHpDebtsReason);
+        PacketAvatarFightPropUpdateNotify packetAvatarFightPropUpdateNotify =
+                new PacketAvatarFightPropUpdateNotify(
+                        entityAvatar.getAvatar(), FightProperty.FIGHT_PROP_CUR_HP_DEBTS);
         if (entityAvatar.getScene() != null) {
             entityAvatar.getScene().broadcastPacket(packetEntityFightPropUpdateNotify);
             entityAvatar.getScene().broadcastPacket(packetEntityFightPropChangeReasonNotify);
@@ -1097,8 +1326,7 @@ public final class ArlecchinoBoLUtil {
                 object2FloatMap.put("Cur_HPDebts", f);
                 object2FloatMap.put("Cur_HPDebts_Ratio", f3);
             }
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             // empty catch block
         }
     }
@@ -1107,7 +1335,12 @@ public final class ArlecchinoBoLUtil {
         if (entityAvatar == null) {
             return;
         }
-        ArlecchinoBoLUtil.forcePushBoL(entityAvatar, f, ChangeHpDebtsReason._ChangeHpDebtsReason._ChangeHpDebtsReason_CHANGE_HP_DEBTS_ADD_ABILITY, true);
+        ArlecchinoBoLUtil.forcePushBoL(
+                entityAvatar,
+                f,
+                ChangeHpDebtsReason._ChangeHpDebtsReason
+                        ._ChangeHpDebtsReason_CHANGE_HP_DEBTS_ADD_ABILITY,
+                true);
     }
 
     private static void broadcastBoLUpdate(EntityAvatar entityAvatar) {
@@ -1115,7 +1348,11 @@ public final class ArlecchinoBoLUtil {
             return;
         }
         float f = entityAvatar.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS);
-        ArlecchinoBoLUtil.forcePushBoL(entityAvatar, f, ChangeHpDebtsReason._ChangeHpDebtsReason._ChangeHpDebtsReason_CHANGE_HP_DEBTS_ADD_ABILITY);
+        ArlecchinoBoLUtil.forcePushBoL(
+                entityAvatar,
+                f,
+                ChangeHpDebtsReason._ChangeHpDebtsReason
+                        ._ChangeHpDebtsReason_CHANGE_HP_DEBTS_ADD_ABILITY);
     }
 
     public static boolean isBurstPending(int n) {
@@ -1128,7 +1365,11 @@ public final class ArlecchinoBoLUtil {
         }
         Long l = BURST_PENDING_SINCE.get(n);
         if (l != null && System.currentTimeMillis() - l > 4000L) {
-            Grasscutter.getLogger().info("[BoL] burst pending timeout entity=" + n + " — drop util pending only (BoL clear owned by ArlecchinoBurstBoL)");
+            Grasscutter.getLogger()
+                    .info(
+                            "[BoL] burst pending timeout entity="
+                                    + n
+                                    + " — drop util pending only (BoL clear owned by ArlecchinoBurstBoL)");
             ArlecchinoBoLUtil.clearBurstPendingState(n);
             BURST_DONE.remove(n);
             return false;
@@ -1201,7 +1442,10 @@ public final class ArlecchinoBoLUtil {
         return f > 0.0f && f2 >= f * 0.3f;
     }
 
-    public static void applyBoLChange(EntityAvatar entityAvatar, float f, ChangeHpDebtsReason._ChangeHpDebtsReason changeHpDebtsReason) {
+    public static void applyBoLChange(
+            EntityAvatar entityAvatar,
+            float f,
+            ChangeHpDebtsReason._ChangeHpDebtsReason changeHpDebtsReason) {
         float f2;
         if (entityAvatar == null) {
             return;
@@ -1212,12 +1456,15 @@ public final class ArlecchinoBoLUtil {
         if (ArlecchinoBurstBoL.isConsumeBlocked(entityAvatar)
                 && !ArlecchinoBurstBoL.allowAuthoritativeClear(entityAvatar.getId())
                 && f3 < f4 - 0.01f) {
-            Grasscutter.getLogger().info("[BoL] applyBoLChange blocked {}→{} (consume-lock)", f4, f3);
+            Grasscutter.getLogger()
+                    .info("[BoL] applyBoLChange blocked {}→{} (consume-lock)", f4, f3);
             ArlecchinoBurstBoL.repinClientBoL(entityAvatar);
             return;
         }
         int n = entityAvatar.getId();
-        if (ArlecchinoBoLUtil.isBurstPending(n) && !ALLOW_BOL_MUTATE.get().booleanValue() && f3 < (f2 = BURST_PENDING_SNAP.getOrDefault(n, f4)) - 0.5f) {
+        if (ArlecchinoBoLUtil.isBurstPending(n)
+                && !ALLOW_BOL_MUTATE.get().booleanValue()
+                && f3 < (f2 = BURST_PENDING_SNAP.getOrDefault(n, f4)) - 0.5f) {
             ArlecchinoBoLUtil.resyncBoLTo(entityAvatar, f2);
             return;
         }
@@ -1259,34 +1506,86 @@ public final class ArlecchinoBoLUtil {
                 float maxHp = entityAvatar.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP);
                 float healed = Math.min(Math.max(0.0f, maxHp - currentHp), amount);
                 if (healed <= 0.0f) {
-                    Grasscutter.getLogger().info("[BoL] burst heal skipped (full HP) cur=" + currentHp + " max=" + maxHp + " asked=" + amount);
+                    Grasscutter.getLogger()
+                            .info(
+                                    "[BoL] burst heal skipped (full HP) cur="
+                                            + currentHp
+                                            + " max="
+                                            + maxHp
+                                            + " asked="
+                                            + amount);
                     if (!mute && entityAvatar.getScene() != null) {
-                        entityAvatar.getScene().broadcastPacket(new PacketEvtBeingHealedNotify(entityAvatar, entityAvatar, amount, 0.0f));
+                        entityAvatar
+                                .getScene()
+                                .broadcastPacket(
+                                        new PacketEvtBeingHealedNotify(
+                                                entityAvatar, entityAvatar, amount, 0.0f));
                     }
                     return 0.0f;
                 }
                 entityAvatar.setFightProperty(FightProperty.FIGHT_PROP_CUR_HP, currentHp + healed);
-                var reason = mute
-                        ? PropChangeReasonOuterClass.PropChangeReason.PropChangeReason_PROP_CHANGE_NONE
-                        : PropChangeReasonOuterClass.PropChangeReason.PropChangeReason_PROP_CHANGE_ABILITY;
+                var reason =
+                        mute
+                                ? PropChangeReasonOuterClass.PropChangeReason
+                                        .PropChangeReason_PROP_CHANGE_NONE
+                                : PropChangeReasonOuterClass.PropChangeReason
+                                        .PropChangeReason_PROP_CHANGE_ABILITY;
                 if (entityAvatar.getScene() != null) {
-                    entityAvatar.getScene().broadcastPacket(new PacketEntityFightPropUpdateNotify((GameEntity)entityAvatar, FightProperty.FIGHT_PROP_CUR_HP));
-                    entityAvatar.getScene().broadcastPacket(new PacketEntityFightPropChangeReasonNotify((GameEntity)entityAvatar, FightProperty.FIGHT_PROP_CUR_HP, Float.valueOf(healed), reason, ChangHpReasonOuterClass.ChangHpReason.ChangHpReason_CHANGE_HP_ADD_ABILITY));
+                    entityAvatar
+                            .getScene()
+                            .broadcastPacket(
+                                    new PacketEntityFightPropUpdateNotify(
+                                            (GameEntity) entityAvatar,
+                                            FightProperty.FIGHT_PROP_CUR_HP));
+                    entityAvatar
+                            .getScene()
+                            .broadcastPacket(
+                                    new PacketEntityFightPropChangeReasonNotify(
+                                            (GameEntity) entityAvatar,
+                                            FightProperty.FIGHT_PROP_CUR_HP,
+                                            Float.valueOf(healed),
+                                            reason,
+                                            ChangHpReasonOuterClass.ChangHpReason
+                                                    .ChangHpReason_CHANGE_HP_ADD_ABILITY));
                     if (!mute) {
-                        entityAvatar.getScene().broadcastPacket(new PacketEvtBeingHealedNotify(entityAvatar, entityAvatar, amount, healed));
+                        entityAvatar
+                                .getScene()
+                                .broadcastPacket(
+                                        new PacketEvtBeingHealedNotify(
+                                                entityAvatar, entityAvatar, amount, healed));
                     }
                 } else if (entityAvatar.getWorld() != null) {
                     World world = entityAvatar.getWorld();
-                    world.broadcastPacket(new PacketEntityFightPropUpdateNotify((GameEntity)entityAvatar, FightProperty.FIGHT_PROP_CUR_HP));
-                    world.broadcastPacket(new PacketEntityFightPropChangeReasonNotify((GameEntity)entityAvatar, FightProperty.FIGHT_PROP_CUR_HP, Float.valueOf(healed), reason, ChangHpReasonOuterClass.ChangHpReason.ChangHpReason_CHANGE_HP_ADD_ABILITY));
+                    world.broadcastPacket(
+                            new PacketEntityFightPropUpdateNotify(
+                                    (GameEntity) entityAvatar, FightProperty.FIGHT_PROP_CUR_HP));
+                    world.broadcastPacket(
+                            new PacketEntityFightPropChangeReasonNotify(
+                                    (GameEntity) entityAvatar,
+                                    FightProperty.FIGHT_PROP_CUR_HP,
+                                    Float.valueOf(healed),
+                                    reason,
+                                    ChangHpReasonOuterClass.ChangHpReason
+                                            .ChangHpReason_CHANGE_HP_ADD_ABILITY));
                     if (!mute) {
-                        world.broadcastPacket(new PacketEvtBeingHealedNotify(entityAvatar, entityAvatar, amount, healed));
+                        world.broadcastPacket(
+                                new PacketEvtBeingHealedNotify(
+                                        entityAvatar, entityAvatar, amount, healed));
                     }
                 }
-                Grasscutter.getLogger().info("[BoL] burst HP " + currentHp + "/" + maxHp + " -> " + (currentHp + healed) + " (+" + healed + ")");
+                Grasscutter.getLogger()
+                        .info(
+                                "[BoL] burst HP "
+                                        + currentHp
+                                        + "/"
+                                        + maxHp
+                                        + " -> "
+                                        + (currentHp + healed)
+                                        + " (+"
+                                        + healed
+                                        + ")");
                 return healed;
-            }
-            finally {
+            } finally {
                 entityAvatar.setConvertToHpDebt(convertToHpDebt);
             }
         }
@@ -1299,7 +1598,8 @@ public final class ArlecchinoBoLUtil {
         return ArlecchinoBoLUtil.tryNormalAttackConsumeBoL(entityAvatar, ability, false);
     }
 
-    public static boolean tryNormalAttackConsumeBoL(EntityAvatar entityAvatar, Ability ability, boolean bl) {
+    public static boolean tryNormalAttackConsumeBoL(
+            EntityAvatar entityAvatar, Ability ability, boolean bl) {
         if (entityAvatar == null || entityAvatar.getAvatar() == null) {
             return false;
         }
@@ -1312,7 +1612,8 @@ public final class ArlecchinoBoLUtil {
         if (!ArlecchinoBoLUtil.isRedDeathBanquet(entityAvatar)) {
             return false;
         }
-        if (ArlecchinoBoLUtil.isBurstPending(entityAvatar.getId()) || ArlecchinoBoLUtil.isBurstPostClear(entityAvatar.getId())) {
+        if (ArlecchinoBoLUtil.isBurstPending(entityAvatar.getId())
+                || ArlecchinoBoLUtil.isBurstPostClear(entityAvatar.getId())) {
             return false;
         }
         int n = entityAvatar.getId();
@@ -1328,20 +1629,35 @@ public final class ArlecchinoBoLUtil {
         if (LAST_NA_REDUCE_MS.containsKey(n) && l - LAST_NA_REDUCE_MS.get(n) < 30L) {
             return false;
         }
-        float f = AUTHORITATIVE_BOL.containsKey(n) ? AUTHORITATIVE_BOL.get(n) : entityAvatar.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS);
+        float f =
+                AUTHORITATIVE_BOL.containsKey(n)
+                        ? AUTHORITATIVE_BOL.get(n)
+                        : entityAvatar.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS);
         float f2 = f * 0.075f;
         if (f2 <= 0.0f) {
             return false;
         }
         float f3 = Math.max(0.0f, f - f2);
         LAST_NA_REDUCE_MS.put(n, l);
-        ChangeHpDebtsReason._ChangeHpDebtsReason changeHpDebtsReason = f3 <= 0.5f ? ChangeHpDebtsReason._ChangeHpDebtsReason._ChangeHpDebtsReason_CHANGE_HP_DEBTS_PAY_FINISH : ChangeHpDebtsReason._ChangeHpDebtsReason._ChangeHpDebtsReason_CHANGE_HP_DEBTS_PAY;
+        ChangeHpDebtsReason._ChangeHpDebtsReason changeHpDebtsReason =
+                f3 <= 0.5f
+                        ? ChangeHpDebtsReason._ChangeHpDebtsReason
+                                ._ChangeHpDebtsReason_CHANGE_HP_DEBTS_PAY_FINISH
+                        : ChangeHpDebtsReason._ChangeHpDebtsReason
+                                ._ChangeHpDebtsReason_CHANGE_HP_DEBTS_PAY;
         ArlecchinoBoLUtil.applyBoLChange(entityAvatar, f3, changeHpDebtsReason);
-        Grasscutter.getLogger().info("[BoL] NA consume " + f + " -> " + f3 + (bl ? " (official hit 7.5%)" : " (FireAttack 7.5%)"));
+        Grasscutter.getLogger()
+                .info(
+                        "[BoL] NA consume "
+                                + f
+                                + " -> "
+                                + f3
+                                + (bl ? " (official hit 7.5%)" : " (FireAttack 7.5%)"));
         return true;
     }
 
-    public static void onNormalAttackHit(EntityAvatar entityAvatar, AttackResultOuterClass.AttackResult attackResult) {
+    public static void onNormalAttackHit(
+            EntityAvatar entityAvatar, AttackResultOuterClass.AttackResult attackResult) {
         if (entityAvatar == null || entityAvatar.getAvatar() == null) {
             return;
         }
@@ -1349,11 +1665,20 @@ public final class ArlecchinoBoLUtil {
         if (n == 10000098) {
             int n2 = entityAvatar.getId();
             long l = System.currentTimeMillis();
-            if (!LAST_CLORINDE_HIT_LOG_MS.containsKey(n2) || l - LAST_CLORINDE_HIT_LOG_MS.get(n2) > 800L) {
+            if (!LAST_CLORINDE_HIT_LOG_MS.containsKey(n2)
+                    || l - LAST_CLORINDE_HIT_LOG_MS.get(n2) > 800L) {
                 LAST_CLORINDE_HIT_LOG_MS.put(n2, l);
                 float f = entityAvatar.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS);
-                String string = attackResult != null ? String.valueOf(attackResult.getAnimEventId()) : "";
-                Grasscutter.getLogger().info("[BoL][Clorinde] hit bol=" + f + " anim=" + string + " swift=" + ClorindeBoLUtil.isSwiftHuntHit(attackResult));
+                String string =
+                        attackResult != null ? String.valueOf(attackResult.getAnimEventId()) : "";
+                Grasscutter.getLogger()
+                        .info(
+                                "[BoL][Clorinde] hit bol="
+                                        + f
+                                        + " anim="
+                                        + string
+                                        + " swift="
+                                        + ClorindeBoLUtil.isSwiftHuntHit(attackResult));
             }
             ClorindeBoLUtil.onCombatHit(entityAvatar, attackResult);
             return;
@@ -1386,7 +1711,10 @@ public final class ArlecchinoBoLUtil {
             GameEntity gameEntity;
             int n4;
             Player player = entityAvatar.getPlayer();
-            if (player != null && (n4 = attackResult.getDefenseId()) > 0 && player.getScene() != null && (gameEntity = player.getScene().getEntityById(n4)) != null) {
+            if (player != null
+                    && (n4 = attackResult.getDefenseId()) > 0
+                    && player.getScene() != null
+                    && (gameEntity = player.getScene().getEntityById(n4)) != null) {
                 ArlecchinoBoLUtil.onDirectivePlaced(player, gameEntity, 1);
             }
             return;
@@ -1404,7 +1732,17 @@ public final class ArlecchinoBoLUtil {
         if (entityAvatar.getAvatar().getAvatarId() != 10000098) {
             return;
         }
-        Grasscutter.getLogger().info("[BoL][Clorinde] " + string + " " + f + " -> " + f2 + " (delta=" + (f2 - f) + ")");
+        Grasscutter.getLogger()
+                .info(
+                        "[BoL][Clorinde] "
+                                + string
+                                + " "
+                                + f
+                                + " -> "
+                                + f2
+                                + " (delta="
+                                + (f2 - f)
+                                + ")");
     }
 
     public static void onNormalAttackHit(EntityAvatar entityAvatar) {
@@ -1435,13 +1773,17 @@ public final class ArlecchinoBoLUtil {
         return false;
     }
 
-    private static boolean looksLikeChargedAttack(AttackResultOuterClass.AttackResult attackResult) {
+    private static boolean looksLikeChargedAttack(
+            AttackResultOuterClass.AttackResult attackResult) {
         int n;
         if (attackResult == null) {
             return false;
         }
         String string = attackResult.getAnimEventId();
-        if (ArlecchinoBoLUtil.matchesAbilityEvent(string, n = ArlecchinoBoLUtil.extractHashedAnimEvent(attackResult), OFFICIAL_CA_ANIM_EVENTS)) {
+        if (ArlecchinoBoLUtil.matchesAbilityEvent(
+                string,
+                n = ArlecchinoBoLUtil.extractHashedAnimEvent(attackResult),
+                OFFICIAL_CA_ANIM_EVENTS)) {
             return true;
         }
         if (string == null || string.isEmpty()) {
@@ -1451,7 +1793,8 @@ public final class ArlecchinoBoLUtil {
         return string2.contains("extraattack") || string2.contains("charged");
     }
 
-    private static boolean looksLikeElementalArtHit(AttackResultOuterClass.AttackResult attackResult) {
+    private static boolean looksLikeElementalArtHit(
+            AttackResultOuterClass.AttackResult attackResult) {
         if (attackResult == null) {
             return false;
         }
@@ -1463,12 +1806,16 @@ public final class ArlecchinoBoLUtil {
         return string2.contains("elementalart") || string2.contains("elemental_art");
     }
 
-    /** Used by {@code Scene} for Red Death NA BoL drain. Must stay public — jar Scene calls this. */
-    public static boolean isRedDeathNormalAttackHit(AttackResultOuterClass.AttackResult attackResult) {
+    /**
+     * Used by {@code Scene} for Red Death NA BoL drain. Must stay public — jar Scene calls this.
+     */
+    public static boolean isRedDeathNormalAttackHit(
+            AttackResultOuterClass.AttackResult attackResult) {
         return ArlecchinoBoLUtil.isOfficialRedDeathNaHit(attackResult);
     }
 
-    private static boolean isOfficialRedDeathNaHit(AttackResultOuterClass.AttackResult attackResult) {
+    private static boolean isOfficialRedDeathNaHit(
+            AttackResultOuterClass.AttackResult attackResult) {
         int n;
         if (attackResult == null) {
             return false;
@@ -1477,14 +1824,21 @@ public final class ArlecchinoBoLUtil {
             return false;
         }
         String string = attackResult.getAnimEventId();
-        if (ArlecchinoBoLUtil.matchesAbilityEvent(string, n = ArlecchinoBoLUtil.extractHashedAnimEvent(attackResult), OFFICIAL_NA_ANIM_EVENTS)) {
+        if (ArlecchinoBoLUtil.matchesAbilityEvent(
+                string,
+                n = ArlecchinoBoLUtil.extractHashedAnimEvent(attackResult),
+                OFFICIAL_NA_ANIM_EVENTS)) {
             return true;
         }
         if (string == null || string.isEmpty()) {
             return false;
         }
         String string2 = string.toLowerCase();
-        if (string2.contains("extraattack") || string2.contains("plunge") || string2.contains("burst") || string2.contains("elemental") || string2.contains("charged")) {
+        if (string2.contains("extraattack")
+                || string2.contains("plunge")
+                || string2.contains("burst")
+                || string2.contains("elemental")
+                || string2.contains("charged")) {
             return false;
         }
         return string2.contains("atk") && string2.contains("plus");
@@ -1498,17 +1852,30 @@ public final class ArlecchinoBoLUtil {
             for (Method method : attackResult.getClass().getMethods()) {
                 int n;
                 String string;
-                if (method.getParameterCount() != 0 || method.getReturnType() != Integer.TYPE || !(string = method.getName()).startsWith("get") || string.equals("getAttackerId") || string.equals("getDefenseId") || string.equals("getElementType") || string.equals("getSerializedSize") || string.equals("hashCode") || string.equals("getHitRetreatAngleCompat") || (n = ((Integer)method.invoke(attackResult, new Object[0])).intValue()) == 0 || !ArlecchinoBoLUtil.matchesAbilityEvent(null, n, OFFICIAL_NA_ANIM_EVENTS) && !ArlecchinoBoLUtil.matchesAbilityEvent(null, n, OFFICIAL_CA_ANIM_EVENTS)) continue;
+                if (method.getParameterCount() != 0
+                        || method.getReturnType() != Integer.TYPE
+                        || !(string = method.getName()).startsWith("get")
+                        || string.equals("getAttackerId")
+                        || string.equals("getDefenseId")
+                        || string.equals("getElementType")
+                        || string.equals("getSerializedSize")
+                        || string.equals("hashCode")
+                        || string.equals("getHitRetreatAngleCompat")
+                        || (n = ((Integer) method.invoke(attackResult, new Object[0])).intValue())
+                                == 0
+                        || !ArlecchinoBoLUtil.matchesAbilityEvent(null, n, OFFICIAL_NA_ANIM_EVENTS)
+                                && !ArlecchinoBoLUtil.matchesAbilityEvent(
+                                        null, n, OFFICIAL_CA_ANIM_EVENTS)) continue;
                 return n;
             }
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             // empty catch block
         }
         return 0;
     }
 
-    private static boolean looksLikeRedDeathNormalHit(AttackResultOuterClass.AttackResult attackResult) {
+    private static boolean looksLikeRedDeathNormalHit(
+            AttackResultOuterClass.AttackResult attackResult) {
         return ArlecchinoBoLUtil.isOfficialRedDeathNaHit(attackResult);
     }
 
@@ -1551,7 +1918,8 @@ public final class ArlecchinoBoLUtil {
     /*
      * WARNING - Removed try catching itself - possible behaviour change.
      */
-    private static float grantMarkBoLResolved(Player player, EntityAvatar entityAvatar, int n, boolean bl) {
+    private static float grantMarkBoLResolved(
+            Player player, EntityAvatar entityAvatar, int n, boolean bl) {
         float f;
         float f2;
         float f3;
@@ -1580,14 +1948,24 @@ public final class ArlecchinoBoLUtil {
             f5 = Math.min(f5, f2);
             eSkillRound.grantAccum145 = f3 + f5;
         }
-        if ((f = (f2 = Math.min((f3 = ArlecchinoBoLUtil.getAuthBoL(entityAvatar)) + f5, f4 * 2.0f)) - f3) <= 0.0f) {
+        if ((f =
+                        (f2 =
+                                        Math.min(
+                                                (f3 = ArlecchinoBoLUtil.getAuthBoL(entityAvatar))
+                                                        + f5,
+                                                f4 * 2.0f))
+                                - f3)
+                <= 0.0f) {
             return 0.0f;
         }
         TRUST_BOL_INCREASE.set(true);
         try {
-            ArlecchinoBoLUtil.applyBoLChange(entityAvatar, f2, ChangeHpDebtsReason._ChangeHpDebtsReason._ChangeHpDebtsReason_CHANGE_HP_DEBTS_ADD_ABILITY);
-        }
-        finally {
+            ArlecchinoBoLUtil.applyBoLChange(
+                    entityAvatar,
+                    f2,
+                    ChangeHpDebtsReason._ChangeHpDebtsReason
+                            ._ChangeHpDebtsReason_CHANGE_HP_DEBTS_ADD_ABILITY);
+        } finally {
             TRUST_BOL_INCREASE.set(false);
         }
         if (ArlecchinoBoLUtil.isBurstPending(n2)) {
@@ -1595,7 +1973,17 @@ public final class ArlecchinoBoLUtil {
         }
         RECENT_MARK_CLEAR_MS.put(n3, l);
         float f6 = n >= 2 ? 130.0f : 65.0f;
-        Grasscutter.getLogger().info("[BoL] mark grant " + f3 + " -> " + f2 + " (+" + f + " MaxHP\u00d7" + f6 + "%)");
+        Grasscutter.getLogger()
+                .info(
+                        "[BoL] mark grant "
+                                + f3
+                                + " -> "
+                                + f2
+                                + " (+"
+                                + f
+                                + " MaxHP\u00d7"
+                                + f6
+                                + "%)");
         ArlecchinoBoLUtil.onMarkRecycled(player, entityAvatar);
         return f;
     }
@@ -1636,38 +2024,58 @@ public final class ArlecchinoBoLUtil {
         if (avatar == null) {
             return 0.0f;
         }
-        AvatarSkillDepotData avatarSkillDepotData = (AvatarSkillDepotData)GameData.getAvatarSkillDepotDataMap().get(avatar.getSkillDepotId());
+        AvatarSkillDepotData avatarSkillDepotData =
+                (AvatarSkillDepotData)
+                        GameData.getAvatarSkillDepotDataMap().get(avatar.getSkillDepotId());
         if (avatarSkillDepotData == null) {
             return 0.0f;
         }
         Map<Integer, Integer> map = avatar.getSkillLevelMap();
-        float[] fArray = new float[]{0.0f};
-        avatarSkillDepotData.getSkillsAndEnergySkill().forEach(n -> {
-            if (fArray[0] > 0.0f) {
-                return;
-            }
-            ProudSkillData proudSkillData = ArlecchinoBoLUtil.lookupProudSkill(avatarSkillDepotData, n, map);
-            float f = ArlecchinoBoLUtil.readParamFromProudSkill(proudSkillData, string);
-            if (f > 0.0f) {
-                fArray[0] = f;
-            }
-        });
+        float[] fArray = new float[] {0.0f};
+        avatarSkillDepotData
+                .getSkillsAndEnergySkill()
+                .forEach(n -> {
+                    if (fArray[0] > 0.0f) {
+                        return;
+                    }
+                    ProudSkillData proudSkillData =
+                            ArlecchinoBoLUtil.lookupProudSkill(avatarSkillDepotData, n, map);
+                    float f = ArlecchinoBoLUtil.readParamFromProudSkill(proudSkillData, string);
+                    if (f > 0.0f) {
+                        fArray[0] = f;
+                    }
+                });
         return fArray[0];
     }
 
-    private static ProudSkillData lookupProudSkill(AvatarSkillDepotData avatarSkillDepotData, int n, Map<Integer, Integer> map) {
+    private static ProudSkillData lookupProudSkill(
+            AvatarSkillDepotData avatarSkillDepotData, int n, Map<Integer, Integer> map) {
         int n2;
         int n3;
         ProudSkillData object;
         Int2ObjectMap<ProudSkillData> int2ObjectMap = GameData.getProudSkillDataMap();
         int n4 = map.getOrDefault(n, 1);
-        if (n == avatarSkillDepotData.getEnergySkill() && avatarSkillDepotData.getEnergySkillData() != null && (object = (ProudSkillData)int2ObjectMap.get(avatarSkillDepotData.getEnergySkillData().getProudSkillGroupId() * 100 + n4)) != null) {
+        if (n == avatarSkillDepotData.getEnergySkill()
+                && avatarSkillDepotData.getEnergySkillData() != null
+                && (object =
+                                (ProudSkillData)
+                                        int2ObjectMap.get(
+                                                avatarSkillDepotData
+                                                                        .getEnergySkillData()
+                                                                        .getProudSkillGroupId()
+                                                                * 100
+                                                        + n4))
+                        != null) {
             return object;
         }
         List<Integer> skills = avatarSkillDepotData.getSkills();
         List<Integer> list = avatarSkillDepotData.getSubSkills();
-        if (skills != null && list != null && (n3 = skills.indexOf(n)) >= 0 && n3 < list.size() && (n2 = list.get(n3).intValue()) > 0) {
-            return (ProudSkillData)int2ObjectMap.get(n2 * 100 + n4);
+        if (skills != null
+                && list != null
+                && (n3 = skills.indexOf(n)) >= 0
+                && n3 < list.size()
+                && (n2 = list.get(n3).intValue()) > 0) {
+            return (ProudSkillData) int2ObjectMap.get(n2 * 100 + n4);
         }
         return null;
     }
@@ -1683,7 +2091,8 @@ public final class ArlecchinoBoLUtil {
         if (proudSkillData.getOpenConfig() == null) {
             return 0.0f;
         }
-        OpenConfigEntry openConfigEntry = GameData.getOpenConfigEntries().get(proudSkillData.getOpenConfig());
+        OpenConfigEntry openConfigEntry =
+                GameData.getOpenConfigEntries().get(proudSkillData.getOpenConfig());
         if (openConfigEntry == null || openConfigEntry.getAbilityVarSetters() == null) {
             return 0.0f;
         }
@@ -1691,9 +2100,12 @@ public final class ArlecchinoBoLUtil {
         if (fArray == null) {
             return 0.0f;
         }
-        for (OpenConfigEntry.AbilityVarSetter abilityVarSetter : openConfigEntry.getAbilityVarSetters()) {
+        for (OpenConfigEntry.AbilityVarSetter abilityVarSetter :
+                openConfigEntry.getAbilityVarSetters()) {
             int n;
-            if (!string.equals(abilityVarSetter.getVarName()) || (n = abilityVarSetter.getParamIndex()) < 0 || n >= fArray.length) continue;
+            if (!string.equals(abilityVarSetter.getVarName())
+                    || (n = abilityVarSetter.getParamIndex()) < 0
+                    || n >= fArray.length) continue;
             return fArray[n];
         }
         return 0.0f;
@@ -1704,7 +2116,19 @@ public final class ArlecchinoBoLUtil {
         AvatarSkillDepotData avatarSkillDepotData;
         float f;
         float f2 = f = "HealHp_Atk_Ratio".equals(string) ? 1.5f : 1.5f;
-        if (avatar != null && (avatarSkillDepotData = (AvatarSkillDepotData)GameData.getAvatarSkillDepotDataMap().get(avatar.getSkillDepotId())) != null && (proudSkillData = ArlecchinoBoLUtil.lookupProudSkill(avatarSkillDepotData, avatarSkillDepotData.getEnergySkill(), avatar.getSkillLevelMap())) != null && proudSkillData.getParamList() != null) {
+        if (avatar != null
+                && (avatarSkillDepotData =
+                                (AvatarSkillDepotData)
+                                        GameData.getAvatarSkillDepotDataMap()
+                                                .get(avatar.getSkillDepotId()))
+                        != null
+                && (proudSkillData =
+                                ArlecchinoBoLUtil.lookupProudSkill(
+                                        avatarSkillDepotData,
+                                        avatarSkillDepotData.getEnergySkill(),
+                                        avatar.getSkillLevelMap()))
+                        != null
+                && proudSkillData.getParamList() != null) {
             float[] fArray = proudSkillData.getParamList();
             float f3 = 0.0f;
             if ("HealHp_Debt_Ratio".equals(string) && fArray.length > 1) {
@@ -1738,9 +2162,11 @@ public final class ArlecchinoBoLUtil {
             return;
         }
         LAST_C4_MS.put(n, l);
-        float f = entityAvatar.getFightProperty(entityAvatar.GetEnergyProp(entityAvatar.getAvatar()));
+        float f =
+                entityAvatar.getFightProperty(entityAvatar.GetEnergyProp(entityAvatar.getAvatar()));
         entityAvatar.addEnergy(15.0f);
-        float f2 = entityAvatar.getFightProperty(entityAvatar.GetEnergyProp(entityAvatar.getAvatar()));
+        float f2 =
+                entityAvatar.getFightProperty(entityAvatar.GetEnergyProp(entityAvatar.getAvatar()));
         Grasscutter.getLogger().info("[BoL] C4 recycle energy " + f + " -> " + f2 + " (+15)");
     }
 
@@ -1814,7 +2240,11 @@ public final class ArlecchinoBoLUtil {
         if (f <= 0.0f) {
             return;
         }
-        entityAvatar.getWorld().broadcastPacket(new PacketEntityFightPropUpdateNotify((GameEntity)entityAvatar, FightProperty.FIGHT_PROP_CUR_HP_DEBTS));
+        entityAvatar
+                .getWorld()
+                .broadcastPacket(
+                        new PacketEntityFightPropUpdateNotify(
+                                (GameEntity) entityAvatar, FightProperty.FIGHT_PROP_CUR_HP_DEBTS));
     }
 
     private static final class ESkillRound {
@@ -1822,8 +2252,7 @@ public final class ArlecchinoBoLUtil {
         final ConcurrentHashMap<Integer, DirectiveEntry> targets = new ConcurrentHashMap();
         float grantAccum145;
 
-        private ESkillRound() {
-        }
+        private ESkillRound() {}
 
         void reset(long l) {
             this.roundStartMs = l;

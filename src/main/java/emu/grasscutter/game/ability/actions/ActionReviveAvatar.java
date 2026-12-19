@@ -9,8 +9,10 @@ import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.FightProperty;
 import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
 
-/** Fills in ReviveDeadAvatar, charging the Qiqi or Barbara cooldown by which ability owns the revive so
- * merely having Qiqi in the party cannot burn her cooldown. */
+/**
+ * Fills in ReviveDeadAvatar, charging the Qiqi or Barbara cooldown by which ability owns the revive
+ * so merely having Qiqi in the party cannot burn her cooldown.
+ */
 @AbilityAction({
     AbilityModifierAction.Type.ReviveAvatar,
     AbilityModifierAction.Type.ReviveDeadAvatar
@@ -18,7 +20,10 @@ import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
 public final class ActionReviveAvatar extends AbilityActionHandler {
     @Override
     public boolean execute(
-            Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+            Ability ability,
+            AbilityModifierAction action,
+            ByteString abilityData,
+            GameEntity target) {
         Player player = ability.getPlayerOwner();
         if (player == null) {
             return false;

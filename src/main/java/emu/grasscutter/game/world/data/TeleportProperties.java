@@ -13,6 +13,8 @@ public final class TeleportProperties {
     private final int dungeonId;
     private final PlayerTeleportEvent.TeleportType teleportType;
     private final EnterReason enterReason;
+    private final int prevSceneId;
+    private final Position prevPos;
     private Position teleportTo;
     private Position teleportRot;
     private EnterTypeOuterClass.EnterType enterType;

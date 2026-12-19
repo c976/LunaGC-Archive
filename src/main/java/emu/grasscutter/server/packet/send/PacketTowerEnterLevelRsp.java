@@ -9,16 +9,14 @@ public class PacketTowerEnterLevelRsp extends BasePacket {
     /** Rejected entry. */
     public PacketTowerEnterLevelRsp() {
         super(PacketOpcodes.TowerEnterLevelRsp);
-        this.setData(TowerEnterLevelRsp.newBuilder().setRetcode(Retcode.RET_SVR_ERROR_VALUE).build());
+        this.setData(
+                TowerEnterLevelRsp.newBuilder().setRetcode(Retcode.RET_SVR_ERROR_VALUE).build());
     }
 
     public PacketTowerEnterLevelRsp(int floorId, int levelIndex, List<Integer> towerBuffIds) {
         super(PacketOpcodes.TowerEnterLevelRsp);
 
-        var builder =
-                TowerEnterLevelRsp.newBuilder()
-                        .setFloorId(floorId)
-                        .setLevelIndex(levelIndex);
+        var builder = TowerEnterLevelRsp.newBuilder().setFloorId(floorId).setLevelIndex(levelIndex);
         if (towerBuffIds != null) {
             builder.addAllTowerBuffIdList(towerBuffIds);
         }

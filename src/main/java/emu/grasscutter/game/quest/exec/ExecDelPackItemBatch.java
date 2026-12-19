@@ -8,7 +8,8 @@ import emu.grasscutter.game.quest.handlers.QuestExecHandler;
 @QuestValueExec(QuestExec.QUEST_EXEC_DEL_PACK_ITEM_BATCH)
 public class ExecDelPackItemBatch extends QuestExecHandler {
     @Override
-    public boolean execute(GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
+    public boolean execute(
+            GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
         // input is like this: "100497:999,100498:999,100499:999"
         var items = paramStr[0].split(",");
         boolean success = true;

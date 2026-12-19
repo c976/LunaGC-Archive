@@ -23,17 +23,18 @@ public final class SymphonistWeaponHelper {
     public static final int WEAPON_ID = 13514;
     public static final int AFFIX_BASE_ID = 1135140;
     public static final String OPEN_CONFIG = "Weapon_Pole_Trident";
-    private static final ConcurrentHashMap<Long, Float> APPLIED_ATK_PERCENT = new ConcurrentHashMap();
+    private static final ConcurrentHashMap<Long, Float> APPLIED_ATK_PERCENT =
+            new ConcurrentHashMap();
     private static final ConcurrentHashMap<Long, Integer> EXPIRE_TASK_IDS = new ConcurrentHashMap();
 
-    private SymphonistWeaponHelper() {
-    }
+    private SymphonistWeaponHelper() {}
 
     public static void clearPlayerState(Player player) {
         if (player == null || player.getTeamManager() == null) {
             return;
         }
-        for (EntityAvatar entityAvatar : new java.util.ArrayList<>(player.getTeamManager().getActiveTeam())) {
+        for (EntityAvatar entityAvatar :
+                new java.util.ArrayList<>(player.getTeamManager().getActiveTeam())) {
             if (entityAvatar == null || entityAvatar.getAvatar() == null) {
                 continue;
             }
@@ -59,7 +60,8 @@ public final class SymphonistWeaponHelper {
         }
     }
 
-    public static void onHealPerformed(Player player, EntityAvatar entityAvatar, Collection<EntityAvatar> collection) {
+    public static void onHealPerformed(
+            Player player, EntityAvatar entityAvatar, Collection<EntityAvatar> collection) {
         if (player == null || entityAvatar == null || entityAvatar.getAvatar() == null) {
             return;
         }
@@ -78,12 +80,17 @@ public final class SymphonistWeaponHelper {
         if (collection != null) {
             for (EntityAvatar entityAvatar2 : collection) {
                 long l;
-                if (entityAvatar2 == null || entityAvatar2.getAvatar() == null || hashSet.contains(l = entityAvatar2.getAvatar().getGuid())) continue;
+                if (entityAvatar2 == null
+                        || entityAvatar2.getAvatar() == null
+                        || hashSet.contains(l = entityAvatar2.getAvatar().getGuid())) continue;
                 SymphonistWeaponHelper.applyOrRefresh(player, entityAvatar2, f, n);
                 hashSet.add(l);
             }
         }
-        Grasscutter.getLogger().info("[Symphonist] heal buff ATK%={} dura={}s targets={}", Float.valueOf(f), n, hashSet.size());
+        Grasscutter.getLogger()
+                .info(
+                        "[Symphonist] heal buff ATK%={} dura={}s targets={}",
+                        Float.valueOf(f), n, hashSet.size());
     }
 
     public static void onAfterRecalc(Avatar avatar) {
@@ -111,20 +118,29 @@ public final class SymphonistWeaponHelper {
             return null;
         }
         int n = Math.max(0, Math.min(4, gameItem.getRefinement()));
-        EquipAffixData equipAffixData = (EquipAffixData)GameData.getEquipAffixDataMap().get(1135140 + n);
-        if (equipAffixData == null || equipAffixData.getParamList() == null || equipAffixData.getParamList().length < 4) {
+        EquipAffixData equipAffixData =
+                (EquipAffixData) GameData.getEquipAffixDataMap().get(1135140 + n);
+        if (equipAffixData == null
+                || equipAffixData.getParamList() == null
+                || equipAffixData.getParamList().length < 4) {
             equipAffixData = SymphonistWeaponHelper.findAffixByLevel(n);
         }
-        if (equipAffixData == null || equipAffixData.getParamList() == null || equipAffixData.getParamList().length < 4) {
-            return new float[]{0.32f, 3.0f};
+        if (equipAffixData == null
+                || equipAffixData.getParamList() == null
+                || equipAffixData.getParamList().length < 4) {
+            return new float[] {0.32f, 3.0f};
         }
         float[] fArray = equipAffixData.getParamList();
-        return new float[]{fArray[2], fArray[3]};
+        return new float[] {fArray[2], fArray[3]};
     }
 
     private static EquipAffixData findAffixByLevel(int n) {
         for (EquipAffixData equipAffixData : GameData.getEquipAffixDataMap().values()) {
-            if (equipAffixData == null || !OPEN_CONFIG.equals(equipAffixData.getOpenConfig()) || equipAffixData.getLevel() != n || equipAffixData.getParamList() == null || equipAffixData.getParamList().length < 4) continue;
+            if (equipAffixData == null
+                    || !OPEN_CONFIG.equals(equipAffixData.getOpenConfig())
+                    || equipAffixData.getLevel() != n
+                    || equipAffixData.getParamList() == null
+                    || equipAffixData.getParamList().length < 4) continue;
             return equipAffixData;
         }
         return null;
@@ -146,20 +162,29 @@ public final class SymphonistWeaponHelper {
             Grasscutter.getGameServer().getScheduler().cancelTask(n2);
         }
         int n3 = player.getUid();
-        int n4 = Grasscutter.getGameServer().getScheduler().scheduleDelayedTask(() -> {
-            EXPIRE_TASK_IDS.remove(l);
-            Player currentPlayer = Grasscutter.getGameServer().getPlayerByUid(n3);
-            if (currentPlayer == null) {
-                APPLIED_ATK_PERCENT.remove(l);
-                return;
-            }
-            EntityAvatar currentEntityAvatar = SymphonistWeaponHelper.findEntity(currentPlayer, l);
-            if (currentEntityAvatar != null && currentEntityAvatar.getAvatar() != null) {
-                SymphonistWeaponHelper.removeBonus(currentPlayer, currentEntityAvatar);
-            } else {
-                APPLIED_ATK_PERCENT.remove(l);
-            }
-        }, n);
+        int n4 =
+                Grasscutter.getGameServer()
+                        .getScheduler()
+                        .scheduleDelayedTask(
+                                () -> {
+                                    EXPIRE_TASK_IDS.remove(l);
+                                    Player currentPlayer =
+                                            Grasscutter.getGameServer().getPlayerByUid(n3);
+                                    if (currentPlayer == null) {
+                                        APPLIED_ATK_PERCENT.remove(l);
+                                        return;
+                                    }
+                                    EntityAvatar currentEntityAvatar =
+                                            SymphonistWeaponHelper.findEntity(currentPlayer, l);
+                                    if (currentEntityAvatar != null
+                                            && currentEntityAvatar.getAvatar() != null) {
+                                        SymphonistWeaponHelper.removeBonus(
+                                                currentPlayer, currentEntityAvatar);
+                                    } else {
+                                        APPLIED_ATK_PERCENT.remove(l);
+                                    }
+                                },
+                                n);
         EXPIRE_TASK_IDS.put(l, n4);
     }
 
@@ -201,7 +226,11 @@ public final class SymphonistWeaponHelper {
             ObjectArrayList<FightProperty> objectArrayList = new ObjectArrayList<FightProperty>(2);
             objectArrayList.add(FightProperty.FIGHT_PROP_ATTACK_PERCENT);
             objectArrayList.add(FightProperty.FIGHT_PROP_CUR_ATTACK);
-            entityAvatar.getScene().broadcastPacket(new PacketEntityFightPropUpdateNotify((GameEntity)entityAvatar, objectArrayList));
+            entityAvatar
+                    .getScene()
+                    .broadcastPacket(
+                            new PacketEntityFightPropUpdateNotify(
+                                    (GameEntity) entityAvatar, objectArrayList));
         }
     }
 
@@ -210,7 +239,9 @@ public final class SymphonistWeaponHelper {
             return null;
         }
         for (EntityAvatar entityAvatar : player.getTeamManager().getActiveTeam()) {
-            if (entityAvatar == null || entityAvatar.getAvatar() == null || entityAvatar.getAvatar().getGuid() != l) continue;
+            if (entityAvatar == null
+                    || entityAvatar.getAvatar() == null
+                    || entityAvatar.getAvatar().getGuid() != l) continue;
             return entityAvatar;
         }
         return null;

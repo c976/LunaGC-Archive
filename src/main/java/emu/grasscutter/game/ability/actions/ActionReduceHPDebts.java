@@ -38,7 +38,8 @@ public final class ActionReduceHPDebts extends AbilityActionHandler {
             debtTarget = getTarget(ability, ability.getOwner(), action.target);
         }
         if (!(debtTarget instanceof EntityAvatar avatar)) {
-            Grasscutter.getLogger().warn("[ActionReduceHPDebts] CANNOT REDUCE HP DEBT TO NON AVATAR ENTITY");
+            Grasscutter.getLogger()
+                    .warn("[ActionReduceHPDebts] CANNOT REDUCE HP DEBT TO NON AVATAR ENTITY");
             return false;
         }
 
@@ -55,7 +56,9 @@ public final class ActionReduceHPDebts extends AbilityActionHandler {
     private boolean reduceDebt(
             Ability ability, AbilityModifier.AbilityModifierAction action, EntityAvatar avatar) {
         String abilityName =
-                ability != null && ability.getData() != null && ability.getData().abilityName != null
+                ability != null
+                                && ability.getData() != null
+                                && ability.getData().abilityName != null
                         ? ability.getData().abilityName
                         : "";
 
@@ -134,7 +137,9 @@ public final class ActionReduceHPDebts extends AbilityActionHandler {
         }
         var modifiers = ability.getData().modifiers;
         var modifier =
-                modifiers == null ? null : modifiers.get(ArlecchinoBoLUtil.FIRE_ATTACK_REDUCE_MODIFIER);
+                modifiers == null
+                        ? null
+                        : modifiers.get(ArlecchinoBoLUtil.FIRE_ATTACK_REDUCE_MODIFIER);
         if (modifier == null) return false;
         var events =
                 new AbilityModifier.AbilityModifierAction[][] {

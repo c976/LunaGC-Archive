@@ -20,8 +20,9 @@ class MondstadtChestYamlFixtureTest {
         // The historical fixture retains numeric native IDs. Give them qualified
         // fixture names before passing them to the modern YAML parser.
         yaml = yaml.replaceAll("reward: ([0-9]+)", "reward: genshin.material.fixture_$1");
-        var loot = YamlLootTables.parse(yaml,
-                name -> Integer.parseInt(name.substring(name.lastIndexOf('_') + 1)));
+        var loot =
+                YamlLootTables.parse(
+                        yaml, name -> Integer.parseInt(name.substring(name.lastIndexOf('_') + 1)));
         var lower = sample(loot, "astaps.loot.native_52010000", 13);
         var higher = sample(loot, "astaps.loot.native_52010100", 29);
 
@@ -52,7 +53,10 @@ class MondstadtChestYamlFixtureTest {
             if (reward.containsKey(104012)) fineOre++;
             baseOre += reward.get(104011);
         }
-        return new Sample(weapons / (double) trials, artifacts / (double) trials,
-                fineOre / (double) trials, baseOre / (double) trials);
+        return new Sample(
+                weapons / (double) trials,
+                artifacts / (double) trials,
+                fineOre / (double) trials,
+                baseOre / (double) trials);
     }
 }

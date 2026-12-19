@@ -53,7 +53,6 @@ public final class PlayerCommand implements CommandHandler {
                 : nickname + " (" + uid + ")";
     }
 
-
     @CommandLine.Command(
             name = "info",
             description = "Inspect a player by @UID, username@, or username@UID.")
@@ -82,7 +81,8 @@ public final class PlayerCommand implements CommandHandler {
             }
 
             // Account names and exact location are administrative details.
-            if (sender != null && sender.getUid() != player.getUid()
+            if (sender != null
+                    && sender.getUid() != player.getUid()
                     && (sender.getAccount() == null
                             || !sender.getAccount().hasPermission("server.playerinfo"))) {
                 CommandOutput.sendTranslatedMessage(sender, "commands.generic.permission_error");
@@ -90,23 +90,33 @@ public final class PlayerCommand implements CommandHandler {
             }
 
             var account = player.getAccount();
-            boolean online = player.isOnline()
-                    && player.getSession() != null
-                    && player.getSession().isActive();
-            var details = new StringBuilder()
-                    .append("UID: ").append(player.getUid())
-                    .append("\nNickname: ").append(player.getNickname())
-                    .append("\nAccount: ").append(account == null ? "(unknown)" : account.getUsername())
-                    .append("\nAdventure Rank: ").append(player.getLevel())
-                    .append("\nWorld Level: ").append(player.getWorldLevel())
-                    .append("\nOnline: ").append(online ? "yes" : "no");
+            boolean online =
+                    player.isOnline()
+                            && player.getSession() != null
+                            && player.getSession().isActive();
+            var details =
+                    new StringBuilder()
+                            .append("UID: ")
+                            .append(player.getUid())
+                            .append("\nNickname: ")
+                            .append(player.getNickname())
+                            .append("\nAccount: ")
+                            .append(account == null ? "(unknown)" : account.getUsername())
+                            .append("\nAdventure Rank: ")
+                            .append(player.getLevel())
+                            .append("\nWorld Level: ")
+                            .append(player.getWorldLevel())
+                            .append("\nOnline: ")
+                            .append(online ? "yes" : "no");
             if (online) {
                 details.append("\nScene: ").append(player.getSceneId());
                 var position = player.getPosition();
                 if (position != null) {
                     details.append("\nPosition: ")
-                            .append(position.getX()).append(", ")
-                            .append(position.getY()).append(", ")
+                            .append(position.getX())
+                            .append(", ")
+                            .append(position.getY())
+                            .append(", ")
                             .append(position.getZ());
                 }
             }
@@ -126,12 +136,15 @@ public final class PlayerCommand implements CommandHandler {
         public void run() {
             Map<Integer, Player> playersMap = Grasscutter.getGameServer().getPlayers();
 
-            CommandOutput.sendMessage(sender, translate(sender, "commands.player.success", playersMap.size()));
+            CommandOutput.sendMessage(
+                    sender, translate(sender, "commands.player.success", playersMap.size()));
             if (playersMap.isEmpty()) return;
 
             String players =
                     playersMap.values().stream()
-                            .map(player -> formatPlayer(player.getNickname(), player.getUid(), sender != null))
+                            .map(player ->
+                                    formatPlayer(
+                                            player.getNickname(), player.getUid(), sender != null))
                             .reduce((left, right) -> left + ", " + right)
                             .orElse("");
             CommandOutput.sendMessage(sender, players);

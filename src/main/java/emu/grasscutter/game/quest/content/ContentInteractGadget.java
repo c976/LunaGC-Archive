@@ -10,7 +10,10 @@ public class ContentInteractGadget extends BaseContent {
 
     @Override
     public boolean execute(
-            GameQuest quest, QuestData.QuestContentCondition condition, String paramStr, int... params) {
+            GameQuest quest,
+            QuestData.QuestContentCondition condition,
+            String paramStr,
+            int... params) {
         return params[0] == condition.getParam()[0];
     }
 }

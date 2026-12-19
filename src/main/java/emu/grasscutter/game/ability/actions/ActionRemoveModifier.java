@@ -11,7 +11,10 @@ import emu.grasscutter.game.entity.GameEntity;
 public final class ActionRemoveModifier extends AbilityActionHandler {
     @Override
     public boolean execute(
-            Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+            Ability ability,
+            AbilityModifierAction action,
+            ByteString abilityData,
+            GameEntity target) {
         Grasscutter.getLogger().debug("[Ability] Removing Modifier: {}", action.modifierName);
 
         if (!ability.getModifiers().containsKey(action.modifierName)) {

@@ -36,7 +36,8 @@ public class KillMonsterTimeChallengeFactoryHandler implements ChallengeFactoryH
         val challengeType = challengeData.getChallengeType();
         if (challengeType == ChallengeType.CHALLENGE_KILL_COUNT_FAST) {
             challengeTriggers.add(
-                    new KillMonsterTimeIncTrigger(timeLimit, 0 /* refresh to original limit on kill */));
+                    new KillMonsterTimeIncTrigger(
+                            timeLimit, 0 /* refresh to original limit on kill */));
         }
 
         return new WorldChallenge(

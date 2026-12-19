@@ -97,6 +97,9 @@ public enum ActionReason {
     HomeDefaultFurniture(100),
     ActivityCond(101),
     BattlePassNotify(102),
+    ReliquaryTransfer(126),
+    ReliquaryOffering(127),
+    ReliquaryPurchase(128),
     PlayerUseItem(1001),
     DropItem(1002),
     WeaponUpgrade(1011),
@@ -185,11 +188,10 @@ public enum ActionReason {
 
     static {
         Stream.of(values())
-                .forEach(
-                        e -> {
-                            map.put(e.getValue(), e);
-                            stringMap.put(e.name(), e);
-                        });
+                .forEach(e -> {
+                    map.put(e.getValue(), e);
+                    stringMap.put(e.name(), e);
+                });
     }
 
     private final int value;

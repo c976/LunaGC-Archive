@@ -31,15 +31,27 @@ class NativeLootYamlExporterTest {
 
     @Test
     void preservesIndependentRootAndExclusiveChildPool() {
-        var source = Map.of(
-                100, new NativeLootYamlExporter.NativeTable(1, List.of(
-                        new NativeLootYamlExporter.NativeEntry(202, "300", 10000),
-                        new NativeLootYamlExporter.NativeEntry(200, "1", 7000))),
-                200, new NativeLootYamlExporter.NativeTable(0, List.of(
-                        new NativeLootYamlExporter.NativeEntry(104003, "1", 1000),
-                        new NativeLootYamlExporter.NativeEntry(104002, "2", 1000))));
-        var yaml = NativeLootYamlExporter.export(source, List.of(100), TABLES,
-                NativeLootYamlExporterTest::itemName);
+        var source =
+                Map.of(
+                        100,
+                                new NativeLootYamlExporter.NativeTable(
+                                        1,
+                                        List.of(
+                                                new NativeLootYamlExporter.NativeEntry(
+                                                        202, "300", 10000),
+                                                new NativeLootYamlExporter.NativeEntry(
+                                                        200, "1", 7000))),
+                        200,
+                                new NativeLootYamlExporter.NativeTable(
+                                        0,
+                                        List.of(
+                                                new NativeLootYamlExporter.NativeEntry(
+                                                        104003, "1", 1000),
+                                                new NativeLootYamlExporter.NativeEntry(
+                                                        104002, "2", 1000))));
+        var yaml =
+                NativeLootYamlExporter.export(
+                        source, List.of(100), TABLES, NativeLootYamlExporterTest::itemName);
         assertTrue(yaml.indexOf("character_experience:") < yaml.indexOf("mondstadt_combat:"));
         assertTrue(yaml.contains("reward: genshin.currency.mora"));
         assertTrue(yaml.contains("reward: *character_experience"));
@@ -69,18 +81,27 @@ class NativeLootYamlExporterTest {
 
     @Test
     void nativeIndependentChanceAndNativeCountAreTwoSeparateRolls() {
-        var source = Map.of(100, new NativeLootYamlExporter.NativeTable(1, List.of(
-                new NativeLootYamlExporter.NativeEntry(104003, "2;3", 5000))));
-        var yaml = NativeLootYamlExporter.export(source, List.of(100), TABLES,
-                NativeLootYamlExporterTest::itemName);
-        assertTrue(yaml.contains("reward:\n      - {reward: null, weight: 1}\n"
-                + "      - {reward: genshin.avatar_up.heros_wit, count: \"2;3\", weight: 1}"));
+        var source =
+                Map.of(
+                        100,
+                        new NativeLootYamlExporter.NativeTable(
+                                1,
+                                List.of(
+                                        new NativeLootYamlExporter.NativeEntry(
+                                                104003, "2;3", 5000))));
+        var yaml =
+                NativeLootYamlExporter.export(
+                        source, List.of(100), TABLES, NativeLootYamlExporterTest::itemName);
+        assertTrue(
+                yaml.contains(
+                        "reward:\n      - {reward: null, weight: 1}\n"
+                                + "      - {reward: genshin.avatar_up.heros_wit, count: \"2;3\", weight: 1}"));
         var loot = YamlLootTables.parse(yaml, NativeLootYamlExporterTest::itemId);
         int zero = 0, two = 0, three = 0;
         var random = new Random(9);
         for (int n = 0; n < 30_000; n++) {
-            int count = loot.rollIds("astaps.loot.mondstadt_combat", random)
-                    .getOrDefault(104003, 0);
+            int count =
+                    loot.rollIds("astaps.loot.mondstadt_combat", random).getOrDefault(104003, 0);
             switch (count) {
                 case 0 -> zero++;
                 case 2 -> two++;
@@ -95,10 +116,20 @@ class NativeLootYamlExporterTest {
 
     @Test
     void exporterNormalizesNativeFractionalExpectationsExactly() {
-        var source = Map.of(100, new NativeLootYamlExporter.NativeTable(1, List.of(
-                new NativeLootYamlExporter.NativeEntry(104003, "2.5556", 10000))));
-        String yaml = NativeLootYamlExporter.export(source, List.of(100),
-                Map.of(100, "fractional_bonus"), NativeLootYamlExporterTest::itemName);
+        var source =
+                Map.of(
+                        100,
+                        new NativeLootYamlExporter.NativeTable(
+                                1,
+                                List.of(
+                                        new NativeLootYamlExporter.NativeEntry(
+                                                104003, "2.5556", 10000))));
+        String yaml =
+                NativeLootYamlExporter.export(
+                        source,
+                        List.of(100),
+                        Map.of(100, "fractional_bonus"),
+                        NativeLootYamlExporterTest::itemName);
         assertTrue(yaml.contains("count: \"2:1111, 3:1389\""));
         var loot = YamlLootTables.parse(yaml, NativeLootYamlExporterTest::itemId);
         var rng = new Random(107);
@@ -113,10 +144,17 @@ class NativeLootYamlExporterTest {
 
     @Test
     void subPercentNativeChanceStillHasExactIntegerWeights() {
-        var source = Map.of(100, new NativeLootYamlExporter.NativeTable(1, List.of(
-                new NativeLootYamlExporter.NativeEntry(202, "1", 1))));
-        var yaml = NativeLootYamlExporter.export(source, List.of(100),
-                Map.of(100, "rare"), NativeLootYamlExporterTest::itemName);
+        var source =
+                Map.of(
+                        100,
+                        new NativeLootYamlExporter.NativeTable(
+                                1, List.of(new NativeLootYamlExporter.NativeEntry(202, "1", 1))));
+        var yaml =
+                NativeLootYamlExporter.export(
+                        source,
+                        List.of(100),
+                        Map.of(100, "rare"),
+                        NativeLootYamlExporterTest::itemName);
         assertTrue(yaml.contains("{reward: null, weight: 9999}"));
         assertTrue(yaml.contains("{reward: genshin.currency.mora, weight: 1}"));
         var loot = YamlLootTables.parse(yaml, NativeLootYamlExporterTest::itemId);
@@ -125,47 +163,92 @@ class NativeLootYamlExporterTest {
 
     @Test
     void exporterPreservesNativeArtifactProperties() {
-        var source = Map.of(100, new NativeLootYamlExporter.NativeTable(1, List.of(
-                new NativeLootYamlExporter.NativeEntry(55311, "1", 10000))));
-        var yaml = NativeLootYamlExporter.export(source, List.of(100),
-                Map.of(100, "artifact_chest"),
-                id -> id == 55311 ? "genshin.artifact.berserker" : null,
-                id -> new NativeLootYamlExporter.ArtifactProperties("goblet", 3, 1));
-        assertTrue(yaml.contains(
-                "type: Artifact, set: berserker, properties: {slot: goblet, rarity: 3, substats: 1}"));
-        var artifacts = new ArtifactResolver(List.of(
-                new ArtifactResolver.Variant(55311, "berserker", 4, 3, 1)));
-        var loot = YamlLootTables.parse(yaml,
-                key -> artifacts.resourceIds().getOrDefault(key, -2), artifacts);
-        assertEquals(Map.of(55311, 1),
-                loot.rollIds("astaps.loot.artifact_chest", new Random(1)));
-        assertThrows(IllegalArgumentException.class, () ->
-                NativeLootYamlExporter.export(source, List.of(100),
+        var source =
+                Map.of(
+                        100,
+                        new NativeLootYamlExporter.NativeTable(
+                                1,
+                                List.of(
+                                        new NativeLootYamlExporter.NativeEntry(
+                                                55311, "1", 10000))));
+        var yaml =
+                NativeLootYamlExporter.export(
+                        source,
+                        List.of(100),
                         Map.of(100, "artifact_chest"),
-                        id -> "genshin.artifact.berserker.goblet.3.1",
-                        id -> new NativeLootYamlExporter.ArtifactProperties("goblet", 3, 1)));
+                        id -> id == 55311 ? "genshin.artifact.berserker" : null,
+                        id -> new NativeLootYamlExporter.ArtifactProperties("goblet", 3, 1));
+        assertTrue(
+                yaml.contains(
+                        "type: Artifact, set: berserker, properties: {slot: goblet, rarity: 3, substats: 1}"));
+        var artifacts =
+                new ArtifactResolver(
+                        List.of(new ArtifactResolver.Variant(55311, "berserker", 4, 3, 1)));
+        var loot =
+                YamlLootTables.parse(
+                        yaml, key -> artifacts.resourceIds().getOrDefault(key, -2), artifacts);
+        assertEquals(Map.of(55311, 1), loot.rollIds("astaps.loot.artifact_chest", new Random(1)));
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        NativeLootYamlExporter.export(
+                                source,
+                                List.of(100),
+                                Map.of(100, "artifact_chest"),
+                                id -> "genshin.artifact.berserker.goblet.3.1",
+                                id ->
+                                        new NativeLootYamlExporter.ArtifactProperties(
+                                                "goblet", 3, 1)));
     }
 
     @Test
     void exporterRejectsMissingOrFakeNamesAndCyclicTables() {
         var empty = Map.of(10, new NativeLootYamlExporter.NativeTable(1, List.of()));
-        String yaml = NativeLootYamlExporter.export(empty, List.of(10),
-                Map.of(10, "empty_reward"), NativeLootYamlExporterTest::itemName);
-        assertEquals(Map.of(), YamlLootTables.parse(yaml, NativeLootYamlExporterTest::itemId)
-                .rollIds("astaps.loot.empty_reward", new Random(0)));
+        String yaml =
+                NativeLootYamlExporter.export(
+                        empty,
+                        List.of(10),
+                        Map.of(10, "empty_reward"),
+                        NativeLootYamlExporterTest::itemName);
+        assertEquals(
+                Map.of(),
+                YamlLootTables.parse(yaml, NativeLootYamlExporterTest::itemId)
+                        .rollIds("astaps.loot.empty_reward", new Random(0)));
 
-        var unknown = Map.of(10, new NativeLootYamlExporter.NativeTable(1,
-                List.of(new NativeLootYamlExporter.NativeEntry(202, "1", 10000))));
-        assertThrows(IllegalArgumentException.class, () ->
-                NativeLootYamlExporter.export(unknown, List.of(10), Map.of(),
-                        NativeLootYamlExporterTest::itemName));
-        assertThrows(IllegalArgumentException.class, () ->
-                NativeLootYamlExporter.export(unknown, List.of(10),
-                        Map.of(10, "chest"), ignored -> "genshin.currency.id_202"));
-        var cyclic = Map.of(10, new NativeLootYamlExporter.NativeTable(0,
-                List.of(new NativeLootYamlExporter.NativeEntry(10, "1", 1))));
-        assertThrows(IllegalArgumentException.class, () ->
-                NativeLootYamlExporter.export(cyclic, List.of(10),
-                        Map.of(10, "cycle"), NativeLootYamlExporterTest::itemName));
+        var unknown =
+                Map.of(
+                        10,
+                        new NativeLootYamlExporter.NativeTable(
+                                1,
+                                List.of(new NativeLootYamlExporter.NativeEntry(202, "1", 10000))));
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        NativeLootYamlExporter.export(
+                                unknown,
+                                List.of(10),
+                                Map.of(),
+                                NativeLootYamlExporterTest::itemName));
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        NativeLootYamlExporter.export(
+                                unknown,
+                                List.of(10),
+                                Map.of(10, "chest"),
+                                ignored -> "genshin.currency.id_202"));
+        var cyclic =
+                Map.of(
+                        10,
+                        new NativeLootYamlExporter.NativeTable(
+                                0, List.of(new NativeLootYamlExporter.NativeEntry(10, "1", 1))));
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        NativeLootYamlExporter.export(
+                                cyclic,
+                                List.of(10),
+                                Map.of(10, "cycle"),
+                                NativeLootYamlExporterTest::itemName));
     }
 }

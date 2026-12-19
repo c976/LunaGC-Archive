@@ -16,14 +16,12 @@ public class HandlerHomeKickPlayerReq extends PacketHandler {
         session.getPlayer().getCurHomeWorld().getGuests().stream()
                 .filter(player -> player.getUid() == req.getTargetUid())
                 .findFirst()
-                .ifPresent(
-                        player -> {
-                            success.set(
-                                    session
-                                            .getServer()
-                                            .getHomeWorldMPSystem()
-                                            .kickPlayerFromHome(session.getPlayer(), player.getUid()));
-                        });
+                .ifPresent(player -> {
+                    success.set(
+                            session.getServer()
+                                    .getHomeWorldMPSystem()
+                                    .kickPlayerFromHome(session.getPlayer(), player.getUid()));
+                });
 
         session.send(
                 new PacketHomeKickPlayerRsp(

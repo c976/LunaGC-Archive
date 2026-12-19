@@ -6,8 +6,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.LongSupplier;
 
 /**
- * Tracks only GM-triggered cutscenes within one game session. Client finishes for these
- * packets must be acknowledged, but must not advance scripts or tower transitions.
+ * Tracks only GM-triggered cutscenes within one game session. Client finishes for these packets
+ * must be acknowledged, but must not advance scripts or tower transitions.
  */
 final class ManualCutsceneTracker {
     static final long EXPIRY_NANOS = TimeUnit.MINUTES.toNanos(5);

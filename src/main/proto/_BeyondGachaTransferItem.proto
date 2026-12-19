@@ -1,0 +1,8 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+import "ItemParam.proto";
+// Pinned 7.2 reference; unresolved field names retained.
+message _BeyondGachaTransferItem {
+  bool _is_beyond_gacha_item_new = 13;
+  ItemParam item_param = 14;
+}

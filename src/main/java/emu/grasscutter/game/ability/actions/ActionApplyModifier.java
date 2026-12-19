@@ -19,7 +19,10 @@ import java.util.Map;
 public final class ActionApplyModifier extends AbilityActionHandler {
     @Override
     public boolean execute(
-            Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+            Ability ability,
+            AbilityModifierAction action,
+            ByteString abilityData,
+            GameEntity target) {
         target = resolveTarget(ability, target, action.target);
         if (target == null) return false;
         var selected = AbilityTargetSelector.select(action.otherTargets, ability, target);
@@ -33,11 +36,16 @@ public final class ActionApplyModifier extends AbilityActionHandler {
     }
 
     private boolean apply(
-            Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+            Ability ability,
+            AbilityModifierAction action,
+            ByteString abilityData,
+            GameEntity target) {
         if (action.predicates != null && !action.predicates.isEmpty()) {
             @SuppressWarnings("unchecked")
-            List<Map<String, Object>> preds = (List<Map<String, Object>>) (List<?>) action.predicates;
-            if (!PredicateEvaluator.all(preds, ability, ability.getOwner(), target, action)) return true;
+            List<Map<String, Object>> preds =
+                    (List<Map<String, Object>>) (List<?>) action.predicates;
+            if (!PredicateEvaluator.all(preds, ability, ability.getOwner(), target, action))
+                return true;
         }
         var modifierData = ability.getData().modifiers.get(action.modifierName);
         if (modifierData == null) return false;
@@ -46,29 +54,35 @@ public final class ActionApplyModifier extends AbilityActionHandler {
             ability.getModifiers().remove(action.modifierName);
         }
 
-        AbilityModifierController modifier = new AbilityModifierController(ability, ability.getData(), modifierData);
+        AbilityModifierController modifier =
+                new AbilityModifierController(ability, ability.getData(), modifierData);
         ability.getModifiers().put(action.modifierName, modifier);
         var manager = ability.getManager();
 
-        // Lauma C1: settle the mastery-scaled heal before running onAdded, avoiding a GetFightProperty and
+        // Lauma C1: settle the mastery-scaled heal before running onAdded, avoiding a
+        // GetFightProperty and
         // HealHP race plus target-resolution issues.
-        boolean laumaC1Healed = LaumaC1HealHelper.isHealModifier(action.modifierName)
-                && LaumaC1HealHelper.tryHeal(ability);
+        boolean laumaC1Healed =
+                LaumaC1HealHelper.isHealModifier(action.modifierName)
+                        && LaumaC1HealHelper.tryHeal(ability);
 
         if (modifierData.onAdded != null) {
             for (var a : modifierData.onAdded) {
                 if (a == null) continue;
-                // Skip HealHP when the helper already settled it, to avoid double healing; GetFightProperty
+                // Skip HealHP when the helper already settled it, to avoid double healing;
+                // GetFightProperty
                 // and the VFX still run.
                 if (laumaC1Healed && a.type == AbilityModifierAction.Type.HealHP) {
                     continue;
                 }
-                // onAdded is a sequence: a global value written by one step must be readable by the next.
+                // onAdded is a sequence: a global value written by one step must be readable by the
+                // next.
                 manager.executeActionNow(ability, a, abilityData, target);
             }
         }
         // Defer Lisa's tap-orb hit callbacks until impact; preserve other abilities.
-        if (modifierData.onAttackLanded != null && !isLisaTapProjectileSetup(ability, action, target)) {
+        if (modifierData.onAttackLanded != null
+                && !isLisaTapProjectileSetup(ability, action, target)) {
             for (var b : modifierData.onAttackLanded) {
                 if (b == null) continue;
                 manager.executeActionNow(ability, b, abilityData, target);
@@ -89,8 +103,8 @@ public final class ActionApplyModifier extends AbilityActionHandler {
             LohenExtraArtSkillLevelHelper.onModifierApplied(ability);
         }
 
-            return true;
-        }
+        return true;
+    }
 
     static boolean isLisaTapProjectileSetup(
             Ability ability, AbilityModifierAction action, GameEntity target) {

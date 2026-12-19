@@ -52,7 +52,7 @@ public class Position implements Serializable {
     public Position(List<Float> xyz) {
         switch (xyz.size()) {
             default: // Might want to error on excess elements, but maybe we want to extend to 3+3
-                // representation later.
+            // representation later.
             case 3:
                 this.z = xyz.get(2); // Fall-through
             case 2:

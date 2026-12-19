@@ -23,7 +23,8 @@ public class PacketItemAddHintNotify extends BasePacket {
     public PacketItemAddHintNotify(Collection<GameItem> items, ActionReason reason) {
         super(PacketOpcodes.ItemAddHintNotify);
 
-        ItemAddHintNotify.Builder proto = ItemAddHintNotify.newBuilder().setReason(reason.getValue());
+        ItemAddHintNotify.Builder proto =
+                ItemAddHintNotify.newBuilder().setReason(reason.getValue());
 
         for (GameItem item : items) {
             proto.addItemList(item.toItemHintProto());

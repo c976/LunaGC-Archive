@@ -13,9 +13,11 @@ public class SceneIndexManager {
         return rtree.add(elements.stream().map(e -> Entry.entry(e, extractor.apply(e))).toList());
     }
 
-    public static <T> List<T> queryNeighbors(RTree<T, Geometry> tree, double[] position, int range) {
+    public static <T> List<T> queryNeighbors(
+            RTree<T, Geometry> tree, double[] position, int range) {
         var result = new ArrayList<T>();
-        Rectangle rectangle = Rectangle.create(calRange(position, -range), calRange(position, range));
+        Rectangle rectangle =
+                Rectangle.create(calRange(position, -range), calRange(position, range));
         var queryResult = tree.search(rectangle);
         queryResult.forEach(q -> result.add(q.value()));
         return result;

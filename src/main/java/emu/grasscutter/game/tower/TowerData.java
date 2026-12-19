@@ -45,7 +45,10 @@ public class TowerData {
     /** Which temporary team half was active when the session dropped. */
     int abyssTempTeamIndex = -1;
 
-    /** When true, login should restore {@link #abyssTeamGuids} instead of dumping the player outside. */
+    /**
+     * When true, login should restore {@link #abyssTeamGuids} instead of dumping the player
+     * outside.
+     */
     boolean resumeAbyssOnLogin;
 
     /** Buff cards offered for the current chamber; cleared when the chamber changes. */

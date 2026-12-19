@@ -22,7 +22,6 @@ import emu.grasscutter.net.proto.SceneReliquaryInfoOuterClass.SceneReliquaryInfo
 import emu.grasscutter.net.proto.SceneWeaponInfoOuterClass.SceneWeaponInfo;
 import emu.grasscutter.net.proto.WeaponOuterClass.Weapon;
 import emu.grasscutter.utils.objects.WeightedList;
-
 import java.util.*;
 import lombok.*;
 import org.bson.types.ObjectId;
@@ -52,13 +51,16 @@ public class GameItem {
     // Relic
     @Getter @Setter private int mainPropId;
     @Getter private List<Integer> appendPropIdList;
+
     /** Purple define-mark / star on relic card (Reliquary._is_relic_starred). */
     @Getter @Setter private boolean relicStarred;
+
     /**
-     * Affix ids chosen when defined at the Artifact Transmuter (Reliquary._purchased_append_prop_id_list).
-     * Client uses this for the define icon / tooltip.
+     * Affix ids chosen when defined at the Artifact Transmuter
+     * (Reliquary._purchased_append_prop_id_list). Client uses this for the define icon / tooltip.
      */
     @Getter @Setter private List<Integer> purchasedAppendPropIdList;
+
     /**
      * Affix ids that receive shared upgrade guarantees (Reliquary._definite_append_prop_id_list).
      * Official: at least 2 upgrade hits on these lines by +20, split across them.
@@ -77,8 +79,8 @@ public class GameItem {
     }
 
     /**
-     * Assign an item ID before queueing its first asynchronous write. Reuse it for all writes,
-     * so an early delete cannot race with an insert that Morphia gave a different ID.
+     * Assign an item ID before queueing its first asynchronous write. Reuse it for all writes, so
+     * an early delete cannot race with an insert that Morphia gave a different ID.
      */
     public synchronized ObjectId ensurePersistenceId() {
         if (id == null) id = new ObjectId();
@@ -146,9 +148,9 @@ public class GameItem {
     }
 
     /**
-     * Create an unowned, unsaved copy for a different inventory recipient. Share immutable
-     * item definition data, but never share identity, owner or mutable affix collections.
-     * This also preserves a rolled artifact's stats rather than rolling them again.
+     * Create an unowned, unsaved copy for a different inventory recipient. Share immutable item
+     * definition data, but never share identity, owner or mutable affix collections. This also
+     * preserves a rolled artifact's stats rather than rolling them again.
      */
     public GameItem copyForGrant() {
         GameItem copy = new GameItem();
@@ -169,10 +171,12 @@ public class GameItem {
         copy.relicStarred = this.relicStarred;
         copy.purchasedAppendPropIdList =
                 this.purchasedAppendPropIdList == null
-                        ? null : new ArrayList<>(this.purchasedAppendPropIdList);
+                        ? null
+                        : new ArrayList<>(this.purchasedAppendPropIdList);
         copy.definiteAppendPropIdList =
                 this.definiteAppendPropIdList == null
-                        ? null : new ArrayList<>(this.definiteAppendPropIdList);
+                        ? null
+                        : new ArrayList<>(this.definiteAppendPropIdList);
         // A new recipient must never inherit another owner's equipped-avatar linkage.
         copy.equipCharacter = 0;
         copy.tpsAccessoryIds =
@@ -269,7 +273,8 @@ public class GameItem {
 
     private Set<FightProperty> getAppendFightProperties() {
         Set<FightProperty> props = new HashSet<>();
-        // Previously this would check no more than the first four affixes, however custom artifacts may
+        // Previously this would check no more than the first four affixes, however custom artifacts
+        // may
         // not respect this order.
         for (int appendPropId : this.appendPropIdList) {
             ReliquaryAffixData affixData = GameData.getReliquaryAffixDataMap().get(appendPropId);
@@ -324,7 +329,8 @@ public class GameItem {
         // Build whitelist of fight props already on the relic
         Set<FightProperty> whitelist = this.getAppendFightProperties();
 
-        // Defined artifacts: the chosen substats must gain at least 2 upgrades in total before max level,
+        // Defined artifacts: the chosen substats must gain at least 2 upgrades in total before max
+        // level,
         // split evenly when several are chosen.
         Set<FightProperty> guarantee = this.getDefiniteFightPropsNeedingGuarantee();
         if (!guarantee.isEmpty()) {
@@ -396,9 +402,9 @@ public class GameItem {
     /**
      * Mark as Artifact Transmuter defined: purchased/definite drive the purple guarantee UI.
      *
-     * <p>Do not set {@code relicStarred}. That bit is the bag star toggle
-     * ({@code SetReliquaryStarState}); leaving it true on define pushes clients into a broken
-     * StarUp enhance panel (Lv.00 / Option A / ? cost). e3a3240 set both; production shows only
+     * <p>Do not set {@code relicStarred}. That bit is the bag star toggle ({@code
+     * SetReliquaryStarState}); leaving it true on define pushes clients into a broken StarUp
+     * enhance panel (Lv.00 / Option A / ? cost). e3a3240 set both; production shows only
      * purchased+definite is safe for enhance.
      */
     public void markAsDefinedReliquary(List<Integer> chosenAffixIds) {
@@ -440,12 +446,15 @@ public class GameItem {
     public SceneWeaponInfo createSceneWeaponInfo(int weaponSkinId) {
         var weaponInfo =
                 SceneWeaponInfo.newBuilder()
-                        .setEntityId(this.getWeaponEntity() != null ? this.getWeaponEntity().getId() : 0)
+                        .setEntityId(
+                                this.getWeaponEntity() != null ? this.getWeaponEntity().getId() : 0)
                         .setItemId(this.getItemId())
                         .setGuid(this.getGuid())
                         .setLevel(this.getLevel())
                         .setGadgetId(this.getItemData().getGadgetId())
-                        .setAbilityInfo(AbilitySyncStateInfo.newBuilder().setIsInited(getAffixes().size() > 0));
+                        .setAbilityInfo(
+                                AbilitySyncStateInfo.newBuilder()
+                                        .setIsInited(getAffixes().size() > 0));
 
         if (this.getAffixes() != null && this.getAffixes().size() > 0) {
             for (int affix : this.getAffixes()) {
@@ -510,11 +519,16 @@ public class GameItem {
         switch (getItemType()) {
             case ITEM_WEAPON:
                 Weapon weapon = this.toWeaponProto();
-                proto.setEquip(Equip.newBuilder().setWeapon(weapon).setIsLocked(this.isLocked()).build());
+                proto.setEquip(
+                        Equip.newBuilder().setWeapon(weapon).setIsLocked(this.isLocked()).build());
                 break;
             case ITEM_RELIQUARY:
                 Reliquary relic = this.toReliquaryProto();
-                proto.setEquip(Equip.newBuilder().setReliquary(relic).setIsLocked(this.isLocked()).build());
+                proto.setEquip(
+                        Equip.newBuilder()
+                                .setReliquary(relic)
+                                .setIsLocked(this.isLocked())
+                                .build());
                 break;
             case ITEM_TPS_WEAPON:
                 proto.setTpsWeapon(TpsWeaponSystem.toTpsWeaponProto(this));
@@ -533,12 +547,13 @@ public class GameItem {
     }
 
     public ItemHint toItemHintProto() {
-        var proto = ItemHint.newBuilder()
-            .setItemId(getItemId())
-            .setGuid(this.getGuid())
-            .setCount(getCount())
-            .setIsNew(this.isNewItem())
-            .build();
+        var proto =
+                ItemHint.newBuilder()
+                        .setItemId(getItemId())
+                        .setGuid(this.getGuid())
+                        .setCount(getCount())
+                        .setIsNew(this.isNewItem())
+                        .build();
         return proto;
     }
 

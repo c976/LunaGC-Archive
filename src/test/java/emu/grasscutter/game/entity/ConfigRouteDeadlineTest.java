@@ -13,16 +13,13 @@ import emu.grasscutter.net.proto.*;
 import emu.grasscutter.scripts.*;
 import emu.grasscutter.scripts.data.*;
 import emu.grasscutter.server.scheduler.*;
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-
-import sun.misc.Unsafe;
-
 import java.lang.reflect.Field;
 import java.util.*;
 import java.util.concurrent.*;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import sun.misc.Unsafe;
 
 /** Constructor-free scene fixtures exercise production EntityGadget, ScriptLib, and scheduler. */
 class ConfigRouteDeadlineTest {
@@ -151,9 +148,13 @@ class ConfigRouteDeadlineTest {
         /** Reach-point events only; each waypoint also fires a platform arrival event. */
         List<ScriptArgs> reachEvents() {
             return scene.manager.events.stream()
-                    .filter(e -> e.type == emu.grasscutter.scripts.constants.EventType.EVENT_PLATFORM_REACH_POINT)
+                    .filter(e ->
+                            e.type
+                                    == emu.grasscutter.scripts.constants.EventType
+                                            .EVENT_PLATFORM_REACH_POINT)
                     .toList();
         }
+
         TestGadget gadget;
         ConfigRoute config;
         ScriptLib lib;
@@ -235,7 +236,9 @@ class ConfigRouteDeadlineTest {
             assertEquals(2, f.config.getStartIndex());
             assertEquals(3, f.scene.manager.events.size());
             var arrival = f.scene.manager.events.get(2);
-            assertEquals(emu.grasscutter.scripts.constants.EventType.EVENT_PLATFORM_ARRIVAL, arrival.type);
+            assertEquals(
+                    emu.grasscutter.scripts.constants.EventType.EVENT_PLATFORM_ARRIVAL,
+                    arrival.type);
             assertEquals(174002, arrival.param1);
             assertEquals(300300282, arrival.param2);
             assertEquals(2, arrival.param3);
@@ -310,14 +313,7 @@ class ConfigRouteDeadlineTest {
     @Test
     void malformedOrdinaryPlanFailsAtomicallyIncludingFinalIndexReset() throws Exception {
         for (String bad :
-                List.of(
-                        "negative",
-                        "NaN",
-                        "infinite",
-                        "overflow",
-                        "position",
-                        "null",
-                        "index")) {
+                List.of("negative", "NaN", "infinite", "overflow", "position", "null", "index")) {
             Fixture f = new Fixture(200);
             f.config.setStartIndex(2);
             switch (bad) {

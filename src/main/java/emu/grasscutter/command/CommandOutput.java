@@ -25,8 +25,9 @@ public final class CommandOutput {
     }
 
     /**
-     * Picocli renders usage help with ANSI styles whenever the server runs on a terminal. Those escape
-     * codes are fine on the console but show up as literal "[1m" noise in game chat and the web console.
+     * Picocli renders usage help with ANSI styles whenever the server runs on a terminal. Those
+     * escape codes are fine on the console but show up as literal "[1m" noise in game chat and the
+     * web console.
      */
     static String stripAnsi(String message) {
         return message == null ? null : ANSI_ESCAPE.matcher(message).replaceAll("");

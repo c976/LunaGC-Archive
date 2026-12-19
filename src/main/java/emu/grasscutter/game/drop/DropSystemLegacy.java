@@ -47,23 +47,28 @@ public class DropSystemLegacy extends BaseGameSystem {
     private void addDropEntity(
             DropData dd, Scene dropScene, ItemData itemData, Position pos, int num, Player target) {
         if (!dd.isGive()
-                && (itemData.getItemType() != ItemType.ITEM_VIRTUAL || itemData.getGadgetId() != 0)) {
+                && (itemData.getItemType() != ItemType.ITEM_VIRTUAL
+                        || itemData.getGadgetId() != 0)) {
             EntityItem entity = new EntityItem(dropScene, target, itemData, pos, num, dd.isShare());
             if (!dd.isShare()) dropScene.addEntityToSingleClient(target, entity);
             else dropScene.addEntity(entity);
         } else {
             if (target != null) {
-                target.getInventory().addItem(new GameItem(itemData, num), ActionReason.SubfieldDrop, true);
+                target.getInventory()
+                        .addItem(new GameItem(itemData, num), ActionReason.SubfieldDrop, true);
             } else {
-                // target is null if items will be added are shared. no one could pick it up because of the
+                // target is null if items will be added are shared. no one could pick it up because
+                // of the
                 // combination(give + shared)
                 // so it will be sent to all players' inventories directly.
                 dropScene
                         .getPlayers()
-                        .forEach(
-                                x ->
-                                        x.getInventory()
-                                                .addItem(new GameItem(itemData, num), ActionReason.SubfieldDrop, true));
+                        .forEach(x ->
+                                x.getInventory()
+                                        .addItem(
+                                                new GameItem(itemData, num),
+                                                ActionReason.SubfieldDrop,
+                                                true));
             }
         }
     }

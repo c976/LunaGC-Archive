@@ -9,21 +9,25 @@ import emu.grasscutter.game.entity.GameEntity;
 /**
  * The "is a Saurian in range" scan behind Natlan's soul-attach (龙之魂附).
  *
- * <p>The interaction key is a hold, not a tap: the client scans while the key is down and reports the
- * result as an {@code ABILITY_MIXIN_CHECK_SCAN_ENTITY} invoke whose payload carries the entity it picked.
- * An empty payload means the hold ended without a target. That is the whole signal - the client never
- * sends anything else for this interaction, so dropping the invoke loses the press entirely.
+ * <p>The interaction key is a hold, not a tap: the client scans while the key is down and reports
+ * the result as an {@code ABILITY_MIXIN_CHECK_SCAN_ENTITY} invoke whose payload carries the entity
+ * it picked. An empty payload means the hold ended without a target. That is the whole signal - the
+ * client never sends anything else for this interaction, so dropping the invoke loses the press
+ * entirely.
  *
- * <p>The scanned entity is remembered on the {@link emu.grasscutter.game.ability.AbilityManager} because
- * {@link TryEnterVehicleMixin} runs later, off a modifier attach, and the Saurian is not named anywhere in
- * that invoke.
+ * <p>The scanned entity is remembered on the {@link emu.grasscutter.game.ability.AbilityManager}
+ * because {@link TryEnterVehicleMixin} runs later, off a modifier attach, and the Saurian is not
+ * named anywhere in that invoke.
  */
 @AbilityMixin(value = AbilityMixinData.Type.CheckSubTagScanEntityMixin)
 public class CheckSubTagScanEntityMixin extends AbilityMixinHandler {
 
     @Override
     public boolean execute(
-            Ability ability, AbilityMixinData abilityMixinData, ByteString byteString, GameEntity target) {
+            Ability ability,
+            AbilityMixinData abilityMixinData,
+            ByteString byteString,
+            GameEntity target) {
         if (ability == null || abilityMixinData == null) return false;
 
         GameEntity owner = target != null ? target : ability.getOwner();
@@ -54,9 +58,9 @@ public class CheckSubTagScanEntityMixin extends AbilityMixinHandler {
     /**
      * The scanned entity id out of the invoke payload, or 0 when the client sent an empty one.
      *
-     * <p>The payload is {@code field 2 = packed repeated entity ids}; a capture reads
-     * {@code 12 05 c3 81 80 02 00}, which is entity 4194499 followed by a zero the client pads the list
-     * with. Parsed by hand because 7.1 ships no named message for this invoke.
+     * <p>The payload is {@code field 2 = packed repeated entity ids}; a capture reads {@code 12 05
+     * c3 81 80 02 00}, which is entity 4194499 followed by a zero the client pads the list with.
+     * Parsed by hand because 7.1 ships no named message for this invoke.
      */
     public static int firstScannedEntityId(ByteString byteString) {
         if (byteString == null || byteString.isEmpty()) return 0;

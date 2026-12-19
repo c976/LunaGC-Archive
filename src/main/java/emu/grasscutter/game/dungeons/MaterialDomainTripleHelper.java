@@ -2,7 +2,6 @@ package emu.grasscutter.game.dungeons;
 
 import emu.grasscutter.data.excels.ItemData;
 import emu.grasscutter.data.excels.dungeon.DungeonData;
-import emu.grasscutter.game.dungeons.DungeonManager;
 import emu.grasscutter.game.dungeons.enums.DungeonSubType;
 import emu.grasscutter.game.inventory.GameItem;
 import emu.grasscutter.game.inventory.ItemType;
@@ -10,8 +9,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Domain reward boost: talent/weapon materials ×3. Reliquary domains use
- * DungeonDrop + claim multipliers only.
+ * Domain reward boost: talent/weapon materials ×3. Reliquary domains use DungeonDrop + claim
+ * multipliers only.
  */
 public final class MaterialDomainTripleHelper {
     private static final int TALENT_MULTIPLIER = 3;

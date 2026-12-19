@@ -4,8 +4,6 @@
 package emu.grasscutter.game.ability;
 
 import emu.grasscutter.Grasscutter;
-import emu.grasscutter.game.ability.SkirkCunningBridge;
-import emu.grasscutter.game.ability.SkirkCunningHelper;
 import emu.grasscutter.game.entity.EntityAvatar;
 import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.game.player.Player;
@@ -20,8 +18,7 @@ public final class SkirkInvokeLog {
     private static final long BURST_DEBOUNCE_MS = 1500L;
     private static final ConcurrentHashMap<Integer, Long> lastBurstMs = new ConcurrentHashMap();
 
-    private SkirkInvokeLog() {
-    }
+    private SkirkInvokeLog() {}
 
     public static void clearPlayerState(Player player) {
         if (player == null || player.getTeamManager() == null) {
@@ -38,7 +35,10 @@ public final class SkirkInvokeLog {
         lastBurstMs.remove(entityId);
     }
 
-    public static void maybeLog(Player player, AbilityInvokeEntryOuterClass.AbilityInvokeEntry abilityInvokeEntry, GameEntity gameEntity) {
+    public static void maybeLog(
+            Player player,
+            AbilityInvokeEntryOuterClass.AbilityInvokeEntry abilityInvokeEntry,
+            GameEntity gameEntity) {
         if (player == null || abilityInvokeEntry == null) {
             return;
         }
@@ -47,24 +47,42 @@ public final class SkirkInvokeLog {
         }
         try {
             boolean bl;
-            AbilityInvokeArgumentOuterClass.AbilityInvokeArgument abilityInvokeArgument = abilityInvokeEntry.getArgumentType();
+            AbilityInvokeArgumentOuterClass.AbilityInvokeArgument abilityInvokeArgument =
+                    abilityInvokeEntry.getArgumentType();
             String string = abilityInvokeArgument == null ? "?" : abilityInvokeArgument.name();
             int n = abilityInvokeEntry.getArgumentTypeValue();
             int n2 = 0;
             int n3 = 0;
             try {
-                AbilityInvokeEntryHeadOuterClass.AbilityInvokeEntryHead abilityInvokeEntryHead = abilityInvokeEntry.getHead();
+                AbilityInvokeEntryHeadOuterClass.AbilityInvokeEntryHead abilityInvokeEntryHead =
+                        abilityInvokeEntry.getHead();
                 if (abilityInvokeEntryHead != null) {
                     n2 = abilityInvokeEntryHead.getLocalId();
                     n3 = abilityInvokeEntryHead.getInstancedAbilityId();
                 }
-            }
-            catch (Throwable throwable) {
+            } catch (Throwable throwable) {
                 // empty catch block
             }
-            boolean bl2 = bl = n2 == 0 || n2 == 100899 || string.contains("MODIFIER_DURABILITY") || string.contains("SPECIAL_ENERGY") || string.contains("GLOBAL_FLOAT");
+            boolean bl2 =
+                    bl =
+                            n2 == 0
+                                    || n2 == 100899
+                                    || string.contains("MODIFIER_DURABILITY")
+                                    || string.contains("SPECIAL_ENERGY")
+                                    || string.contains("GLOBAL_FLOAT");
             if (!bl) {
-                Grasscutter.getLogger().debug("SkirkInvoke: arg={} typeValue={} localId={} instAbility={} entity={} uid={} curSE={}", string, n, n2, n3, gameEntity.getId(), player.getUid(), Float.valueOf(gameEntity.getFightProperty(FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY)));
+                Grasscutter.getLogger()
+                        .debug(
+                                "SkirkInvoke: arg={} typeValue={} localId={} instAbility={} entity={} uid={} curSE={}",
+                                string,
+                                n,
+                                n2,
+                                n3,
+                                gameEntity.getId(),
+                                player.getUid(),
+                                Float.valueOf(
+                                        gameEntity.getFightProperty(
+                                                FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY)));
             }
             if ((n2 == 98923 || n2 == 131691) && string != null && string.contains("NONE")) {
                 float f = gameEntity.getFightProperty(FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY);
@@ -79,12 +97,11 @@ public final class SkirkInvokeLog {
                 }
                 lastBurstMs.put(n4, l);
                 if (gameEntity instanceof EntityAvatar) {
-                    EntityAvatar entityAvatar = (EntityAvatar)gameEntity;
+                    EntityAvatar entityAvatar = (EntityAvatar) gameEntity;
                     SkirkCunningBridge.onBurstSkill(player, entityAvatar);
                 }
             }
-        }
-        catch (Throwable throwable) {
+        } catch (Throwable throwable) {
             Grasscutter.getLogger().warn("SkirkInvoke log failed", throwable);
         }
     }

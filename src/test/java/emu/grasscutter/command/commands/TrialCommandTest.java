@@ -41,11 +41,12 @@ public final class TrialCommandTest {
         assertDoesNotThrow(() -> command.parseArgs("togglereward", "all"));
         assertDoesNotThrow(() -> command.parseArgs("togglereward", "1"));
 
-        assertThrows(CommandLine.ParameterException.class,
+        assertThrows(
+                CommandLine.ParameterException.class,
                 () -> command.parseArgs("toggledungeon", "invalid"));
-        assertThrows(CommandLine.ParameterException.class,
+        assertThrows(
+                CommandLine.ParameterException.class,
                 () -> command.parseArgs("togglereward", "invalid"));
-        assertThrows(CommandLine.ParameterException.class,
-                () -> command.parseArgs("change"));
+        assertThrows(CommandLine.ParameterException.class, () -> command.parseArgs("change"));
     }
 }

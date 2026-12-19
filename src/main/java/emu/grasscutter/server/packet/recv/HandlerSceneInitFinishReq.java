@@ -1,6 +1,6 @@
 package emu.grasscutter.server.packet.recv;
 
-import emu.grasscutter.game.dungeons.DomainDungeonHelper;
+import emu.grasscutter.game.home.HomeWorld;
 import emu.grasscutter.game.player.Player.SceneLoadState;
 import emu.grasscutter.game.player.WidgetPetHelper;
 import emu.grasscutter.net.packet.*;
@@ -35,17 +35,33 @@ public class HandlerSceneInitFinishReq extends PacketHandler {
         session.send(new PacketSceneForceUnlockNotify(1, true));
         session.send(new PacketHostPlayerNotify(world));
         session.send(new PacketSceneDataNotify(player));
+        if (world instanceof HomeWorld homeWorld) {
+            // Native 7.2 does not request the initial layout until edit mode if this is absent.
+            session.send(new PacketHomeBasicInfoNotify(player, homeWorld.getHost().isInEditMode()));
+            session.send(
+                    new PacketHomeGetArrangementInfoRsp(
+                            player, java.util.List.of(player.getSceneId())));
+        }
+        emu.grasscutter.game.entity.gadget.OfferingHelper.sendSceneOwnerChainLevels(player, true);
 
         session.send(new PacketSceneTimeNotify(player));
         session.send(new PacketPlayerGameTimeNotify(player));
         session.send(new PacketPlayerEnterSceneInfoNotify(player));
-        int moonPhaseCount = (int) player.getTeamManager().getActiveTeam().stream()
-                .filter(e -> PacketPlayerEnterSceneInfoNotify.getMoonphaseIds().contains(e.getAvatar().getAvatarId()))
-                .count();
+        int moonPhaseCount =
+                (int)
+                        player.getTeamManager().getActiveTeam().stream()
+                                .filter(e ->
+                                        PacketPlayerEnterSceneInfoNotify.getMoonphaseIds()
+                                                .contains(e.getAvatar().getAvatarId()))
+                                .count();
         session.send(new PacketTeamMoonPhaseChangeNotify(moonPhaseCount));
-        int hexenzirkelCount = (int) player.getTeamManager().getActiveTeam().stream()
-                .filter(e -> PacketPlayerEnterSceneInfoNotify.getHexenzirkelIds().contains(e.getAvatar().getAvatarId()))
-                .count();
+        int hexenzirkelCount =
+                (int)
+                        player.getTeamManager().getActiveTeam().stream()
+                                .filter(e ->
+                                        PacketPlayerEnterSceneInfoNotify.getHexenzirkelIds()
+                                                .contains(e.getAvatar().getAvatarId()))
+                                .count();
         session.send(new PacketTeamHexenzirkelChangeNotify(hexenzirkelCount));
         if (!player.getQuestManager().restoreActiveQuestWeather(player.getSceneId())) {
             session.send(new PacketSceneAreaWeatherNotify(player));

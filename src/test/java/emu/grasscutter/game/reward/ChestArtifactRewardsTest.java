@@ -33,7 +33,8 @@ final class ChestArtifactRewardsTest {
                 int high = rarity == 1 ? 0 : low + 1;
                 for (int slot = 1; slot <= 5; slot++) {
                     for (int substats = low; substats <= high; substats++) {
-                        variants.add(new ArtifactResolver.Variant(++id, set, slot, rarity, substats));
+                        variants.add(
+                                new ArtifactResolver.Variant(++id, set, slot, rarity, substats));
                         ranks.put(id, rarity);
                     }
                 }
@@ -43,7 +44,8 @@ final class ChestArtifactRewardsTest {
             for (int rarity = 3; rarity <= 4; rarity++) {
                 for (int slot = 1; slot <= 5; slot++) {
                     for (int substats = rarity - 2; substats <= rarity - 1; substats++) {
-                        variants.add(new ArtifactResolver.Variant(++id, set, slot, rarity, substats));
+                        variants.add(
+                                new ArtifactResolver.Variant(++id, set, slot, rarity, substats));
                         ranks.put(id, rarity);
                     }
                 }
@@ -51,28 +53,33 @@ final class ChestArtifactRewardsTest {
         }
         var artifacts = new ArtifactResolver(variants);
         var artifactKeys = artifacts.resourceIds();
-        var loot = YamlLootTables.parse(yaml.substring(y0, y1),
-                key -> artifactKeys.getOrDefault(key, -2), artifacts);
-        var rules = CssRewards.parse(css.substring(c0),
-                new ItemIdRegistry(Map.of(202, "Mora")), loot);
+        var loot =
+                YamlLootTables.parse(
+                        yaml.substring(y0, y1),
+                        key -> artifactKeys.getOrDefault(key, -2),
+                        artifacts);
+        var rules =
+                CssRewards.parse(css.substring(c0), new ItemIdRegistry(Map.of(202, "Mora")), loot);
         return new Fixture(rules, loot, Map.copyOf(ranks));
     }
 
     private static Map<String, Object> attrs(int city, String grade, int level) {
-        return Map.of("type", "normal", "city", city,
-                "grade", grade, "level", level);
+        return Map.of("type", "normal", "city", city, "grade", grade, "level", level);
     }
 
     @Test
     void allNativeCityGradeLevelRulesSelectOneArtifactProfile() throws Exception {
         var f = fixture();
-        // The 26 source candidate pools are parameterized; only 20 weighted mixtures are named tables.
+        // The 26 source candidate pools are parameterized; only 20 weighted mixtures are named
+        // tables.
         assertEquals(20, f.loot.names().stream().filter(name -> !name.contains("<")).count());
         for (int city = 1; city <= 4; city++) {
             for (String grade : new String[] {"common", "exquisite", "precious", "luxurious"}) {
                 for (int level = 1; level <= 120; level++) {
                     var selected = f.css.resolveIds("chest", attrs(city, grade, level));
-                    assertEquals(1, selected.loot().size() + selected.rangedLoot().size(),
+                    assertEquals(
+                            1,
+                            selected.loot().size() + selected.rangedLoot().size(),
                             city + "/" + grade + "/" + level);
                 }
             }

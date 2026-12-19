@@ -30,21 +30,26 @@ public class PacketSceneTeamUpdateNotify extends BasePacket {
                                     .setSceneId(DomainDungeonHelper.notifySceneId(p))
                                     .setEntityId(entityAvatar.getId())
                                     .setSceneEntityInfo(entityAvatar.toProto())
-                                    .setWeaponGuid(entityAvatar.getAvatar().getWeaponNotNull().getGuid())
+                                    .setWeaponGuid(
+                                            entityAvatar.getAvatar().getWeaponNotNull().getGuid())
                                     .setWeaponEntityId(entityAvatar.getWeaponEntityId())
                                     .setIsPlayerCurAvatar(
-                                            p.getTeamManager().getCurrentAvatarEntity() == entityAvatar)
+                                            p.getTeamManager().getCurrentAvatarEntity()
+                                                    == entityAvatar)
                                     .setIsOnScene(
-                                            p.getTeamManager().getCurrentAvatarEntity() == entityAvatar)
+                                            p.getTeamManager().getCurrentAvatarEntity()
+                                                    == entityAvatar)
                                     .setAvatarAbilityInfo(AbilitySyncStateInfo.newBuilder())
                                     .setWeaponAbilityInfo(AbilitySyncStateInfo.newBuilder())
                                     .setAbilityControlBlock(entityAvatar.getAbilityControlBlock())
                                     .addAllTpsWeaponList(
-                                            TpsWeaponSystem.getSceneWeaponInfos(entityAvatar.getAvatar()));
+                                            TpsWeaponSystem.getSceneWeaponInfos(
+                                                    entityAvatar.getAvatar()));
 
                     if (player.getWorld().isMultiplayer()) {
                         avatarProto.setAvatarInfo(entityAvatar.getAvatar().toProto());
-                        avatarProto.setSceneAvatarInfo(entityAvatar.getSceneAvatarInfo()); // why mihoyo...
+                        avatarProto.setSceneAvatarInfo(
+                                entityAvatar.getSceneAvatarInfo()); // why mihoyo...
                     }
 
                     proto.addSceneTeamAvatarList(avatarProto);

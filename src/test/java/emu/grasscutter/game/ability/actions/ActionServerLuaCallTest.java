@@ -49,18 +49,23 @@ public final class ActionServerLuaCallTest {
         events.setContext(logger.getLoggerContext());
         events.start();
         Level previousLevel = logger.getLevel();
+        boolean previousAdditive = logger.isAdditive();
         logger.setLevel(Level.WARN);
+        // Capture the intentionally triggered warning instead of also printing it.
+        logger.setAdditive(false);
         logger.addAppender(events);
         try {
             var bindings = new SimpleBindings();
             for (int index = 0; index < 20_000; index++) {
                 assertFalse(callFunction(bindings, "missing_" + index, null));
             }
-            assertTrue(events.list.size() <= 1, "Missing-function warnings must be globally bounded");
+            assertTrue(
+                    events.list.size() <= 1, "Missing-function warnings must be globally bounded");
             events.list.forEach(event -> assertNull(event.getThrowableProxy()));
         } finally {
             logger.detachAppender(events);
             logger.setLevel(previousLevel);
+            logger.setAdditive(previousAdditive);
             events.stop();
         }
     }
@@ -72,23 +77,27 @@ public final class ActionServerLuaCallTest {
         var action = actionWithParameters(1);
         assertFalse(callFunction(bindings, "reloadable", action));
 
-        bindings.put("reloadable", new VarArgFunction() {
-            @Override
-            public Varargs invoke(Varargs args) {
-                calls.incrementAndGet();
-                return LuaValue.TRUE;
-            }
-        });
+        bindings.put(
+                "reloadable",
+                new VarArgFunction() {
+                    @Override
+                    public Varargs invoke(Varargs args) {
+                        calls.incrementAndGet();
+                        return LuaValue.TRUE;
+                    }
+                });
         assertTrue(callFunction(bindings, "reloadable", action));
         assertEquals(1, calls.get());
 
-        bindings.put("reloadable", new VarArgFunction() {
-            @Override
-            public Varargs invoke(Varargs args) {
-                calls.addAndGet(10);
-                return LuaValue.TRUE;
-            }
-        });
+        bindings.put(
+                "reloadable",
+                new VarArgFunction() {
+                    @Override
+                    public Varargs invoke(Varargs args) {
+                        calls.addAndGet(10);
+                        return LuaValue.TRUE;
+                    }
+                });
         assertTrue(callFunction(bindings, "reloadable", action));
         assertEquals(11, calls.get());
 
@@ -101,17 +110,19 @@ public final class ActionServerLuaCallTest {
     void callableFunctionsKeepTheirArgumentCountsAndValues() throws Exception {
         var bindings = new SimpleBindings();
         var received = new AtomicReference<List<Integer>>();
-        bindings.put("callable", new VarArgFunction() {
-            @Override
-            public Varargs invoke(Varargs args) {
-                var values = new ArrayList<Integer>();
-                for (int index = 1; index <= args.narg(); index++) {
-                    values.add(args.arg(index).toint());
-                }
-                received.set(values);
-                return LuaValue.TRUE;
-            }
-        });
+        bindings.put(
+                "callable",
+                new VarArgFunction() {
+                    @Override
+                    public Varargs invoke(Varargs args) {
+                        var values = new ArrayList<Integer>();
+                        for (int index = 1; index <= args.narg(); index++) {
+                            values.add(args.arg(index).toint());
+                        }
+                        received.set(values);
+                        return LuaValue.TRUE;
+                    }
+                });
 
         for (int parameterCount = 1; parameterCount <= 3; parameterCount++) {
             assertTrue(callFunction(bindings, "callable", actionWithParameters(parameterCount)));
@@ -123,19 +134,24 @@ public final class ActionServerLuaCallTest {
     void realInvocationErrorsRetainTheirThrowableAndAreNotRateLimited() throws Exception {
         var bindings = new SimpleBindings();
         var failure = new LuaError("real script failure");
-        bindings.put("throwing", new VarArgFunction() {
-            @Override
-            public Varargs invoke(Varargs args) {
-                throw failure;
-            }
-        });
+        bindings.put(
+                "throwing",
+                new VarArgFunction() {
+                    @Override
+                    public Varargs invoke(Varargs args) {
+                        throw failure;
+                    }
+                });
 
         var logger = Grasscutter.getLogger();
         var events = new ListAppender<ILoggingEvent>();
         events.setContext(logger.getLoggerContext());
         events.start();
         Level previousLevel = logger.getLevel();
+        boolean previousAdditive = logger.isAdditive();
         logger.setLevel(Level.WARN);
+        // These invocation errors are the behavior under test; keep them out of the console log.
+        logger.setAdditive(false);
         logger.addAppender(events);
         try {
             for (int index = 0; index < 3; index++) {
@@ -152,6 +168,7 @@ public final class ActionServerLuaCallTest {
         } finally {
             logger.detachAppender(events);
             logger.setLevel(previousLevel);
+            logger.setAdditive(previousAdditive);
             events.stop();
         }
     }
@@ -176,7 +193,8 @@ public final class ActionServerLuaCallTest {
     }
 
     @Test
-    void fiftyConcurrentCallersShareOneWarningBudgetWithoutRetainingFunctionNames() throws Exception {
+    void fiftyConcurrentCallersShareOneWarningBudgetWithoutRetainingFunctionNames()
+            throws Exception {
         var limiter = new ActionServerLuaCall.MissingFunctionWarningLimiter(100);
         var executor = Executors.newFixedThreadPool(50);
         var ready = new CountDownLatch(50);
@@ -186,22 +204,23 @@ public final class ActionServerLuaCallTest {
         List<Future<?>> tasks = new ArrayList<>();
         try {
             for (int caller = 0; caller < 50; caller++) {
-                tasks.add(executor.submit(() -> {
-                    ready.countDown();
-                    try {
-                        assertTrue(start.await(5, TimeUnit.SECONDS));
-                    } catch (InterruptedException interrupted) {
-                        Thread.currentThread().interrupt();
-                        throw new AssertionError(interrupted);
-                    }
-                    for (int call = 0; call < 2_000; call++) {
-                        long suppressed = limiter.acquireWarning(1_000);
-                        if (suppressed >= 0) {
-                            warnings.incrementAndGet();
-                            reportedSuppressions.addAndGet(suppressed);
-                        }
-                    }
-                }));
+                tasks.add(
+                        executor.submit(() -> {
+                            ready.countDown();
+                            try {
+                                assertTrue(start.await(5, TimeUnit.SECONDS));
+                            } catch (InterruptedException interrupted) {
+                                Thread.currentThread().interrupt();
+                                throw new AssertionError(interrupted);
+                            }
+                            for (int call = 0; call < 2_000; call++) {
+                                long suppressed = limiter.acquireWarning(1_000);
+                                if (suppressed >= 0) {
+                                    warnings.incrementAndGet();
+                                    reportedSuppressions.addAndGet(suppressed);
+                                }
+                            }
+                        }));
             }
             assertTrue(ready.await(5, TimeUnit.SECONDS));
             start.countDown();
@@ -218,8 +237,13 @@ public final class ActionServerLuaCallTest {
 
     private static boolean callFunction(
             Bindings bindings, String functionName, AbilityModifierAction action) throws Exception {
-        Method method = ActionServerLuaCall.class.getDeclaredMethod(
-                "callFunction", Bindings.class, String.class, Ability.class, AbilityModifierAction.class);
+        Method method =
+                ActionServerLuaCall.class.getDeclaredMethod(
+                        "callFunction",
+                        Bindings.class,
+                        String.class,
+                        Ability.class,
+                        AbilityModifierAction.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, bindings, functionName, null, action);
     }

@@ -11,7 +11,10 @@ import emu.grasscutter.game.player.Player;
 public final class ActionRemoveAvatarSkillInfo extends AbilityActionHandler {
     @Override
     public boolean execute(
-            Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+            Ability ability,
+            AbilityModifierAction action,
+            ByteString abilityData,
+            GameEntity target) {
         Player player = ability != null ? ability.getPlayerOwner() : null;
         if (player == null || action == null) {
             return false;

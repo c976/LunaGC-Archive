@@ -15,9 +15,12 @@ public final class PointData {
     @Getter private int areaId;
 
     private String $type;
+
     /** Native point subtype (e.g. TOWER/PORTAL), distinct from $type. */
     @com.google.gson.annotations.SerializedName("type")
-    @Getter private String pointType;
+    @Getter
+    private String pointType;
+
     @Getter private String mapVisibility;
     @Getter private Position tranPos;
     @Getter private Position pos;
@@ -84,6 +87,19 @@ public final class PointData {
 
     public String getType() {
         return $type;
+    }
+
+    /** Slip-revive points use a zero placeholder in tranPos and put the real checkpoint in pos. */
+    public Position getTeleportDestination() {
+        if (tranPos == null
+                || (pos != null
+                        && "DungeonSlipRevivePoint".equals($type)
+                        && tranPos.getX() == 0
+                        && tranPos.getY() == 0
+                        && tranPos.getZ() == 0)) {
+            return pos;
+        }
+        return tranPos;
     }
 
     public void updateDailyDungeon() {

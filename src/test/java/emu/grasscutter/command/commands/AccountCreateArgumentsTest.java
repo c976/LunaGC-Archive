@@ -27,38 +27,48 @@ public final class AccountCreateArgumentsTest {
         assertEquals("secret", both.password());
         assertEquals(10002, both.uid());
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> AccountCommand.parseCreateArguments("@10001", 10002));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> AccountCommand.parseCreateArguments("@invalid", null));
     }
 
     @Test
     void createParsesAllFourDocumentedForms() {
         var command = new AccountCommand();
-        assertDoesNotThrow(() -> command.createCommandLine(null, null)
-                .parseArgs("create", "alice"));
-        assertDoesNotThrow(() -> command.createCommandLine(null, null)
-                .parseArgs("create", "alice", "secret"));
-        assertDoesNotThrow(() -> command.createCommandLine(null, null)
-                .parseArgs("create", "alice", "@10001"));
-        assertDoesNotThrow(() -> command.createCommandLine(null, null)
-                .parseArgs("create", "alice", "secret", "@10001"));
+        assertDoesNotThrow(
+                () -> command.createCommandLine(null, null).parseArgs("create", "alice"));
+        assertDoesNotThrow(
+                () -> command.createCommandLine(null, null).parseArgs("create", "alice", "secret"));
+        assertDoesNotThrow(
+                () -> command.createCommandLine(null, null).parseArgs("create", "alice", "@10001"));
+        assertDoesNotThrow(() ->
+                command.createCommandLine(null, null)
+                        .parseArgs("create", "alice", "secret", "@10001"));
     }
 
     @Test
     void cloneUsesExplicitSourceAndSeparateOptionalUid() {
         var command = new AccountCommand();
         for (String source : List.of("@10001", "alice@", "alice@10001")) {
-            assertDoesNotThrow(() -> command.createCommandLine(null, null)
-                    .parseArgs("clone", source, "bob"), source);
-            assertDoesNotThrow(() -> command.createCommandLine(null, null)
-                    .parseArgs("clone", source, "bob", "@10002"), source);
+            assertDoesNotThrow(
+                    () -> command.createCommandLine(null, null).parseArgs("clone", source, "bob"),
+                    source);
+            assertDoesNotThrow(
+                    () ->
+                            command.createCommandLine(null, null)
+                                    .parseArgs("clone", source, "bob", "@10002"),
+                    source);
         }
         for (String invalidSource : List.of("alice", "10001", "@0", "alice@other")) {
-            assertThrows(CommandLine.ParameterException.class,
-                    () -> command.createCommandLine(null, null)
-                            .parseArgs("clone", invalidSource, "bob"), invalidSource);
+            assertThrows(
+                    CommandLine.ParameterException.class,
+                    () ->
+                            command.createCommandLine(null, null)
+                                    .parseArgs("clone", invalidSource, "bob"),
+                    invalidSource);
         }
     }
 
@@ -66,19 +76,29 @@ public final class AccountCreateArgumentsTest {
     void uidMustBePositiveAndWrittenAsSeparateAtArgument() {
         var command = new AccountCommand();
         for (String invalidUid : List.of("10001", "@0", "@-1", "@abc", "@999999999999999999")) {
-            assertThrows(CommandLine.ParameterException.class,
-                    () -> command.createCommandLine(null, null)
-                            .parseArgs("create", "alice", "secret", invalidUid), invalidUid);
-            assertThrows(CommandLine.ParameterException.class,
-                    () -> command.createCommandLine(null, null)
-                            .parseArgs("clone", "alice@", "bob", invalidUid), invalidUid);
+            assertThrows(
+                    CommandLine.ParameterException.class,
+                    () ->
+                            command.createCommandLine(null, null)
+                                    .parseArgs("create", "alice", "secret", invalidUid),
+                    invalidUid);
+            assertThrows(
+                    CommandLine.ParameterException.class,
+                    () ->
+                            command.createCommandLine(null, null)
+                                    .parseArgs("clone", "alice@", "bob", invalidUid),
+                    invalidUid);
         }
-        assertThrows(CommandLine.ParameterException.class,
-                () -> command.createCommandLine(null, null)
-                        .parseArgs("create", "alice", "secret", "@10001", "extra"));
-        assertThrows(CommandLine.ParameterException.class,
-                () -> command.createCommandLine(null, null)
-                        .parseArgs("clone", "alice@", "bob", "@10001", "extra"));
+        assertThrows(
+                CommandLine.ParameterException.class,
+                () ->
+                        command.createCommandLine(null, null)
+                                .parseArgs("create", "alice", "secret", "@10001", "extra"));
+        assertThrows(
+                CommandLine.ParameterException.class,
+                () ->
+                        command.createCommandLine(null, null)
+                                .parseArgs("clone", "alice@", "bob", "@10001", "extra"));
         assertFalse(AccountUsernamePolicy.isValid("bob@10002"));
         assertFalse(AccountUsernamePolicy.isValid("bob@"));
     }
@@ -89,19 +109,21 @@ public final class AccountCreateArgumentsTest {
         for (String existing : List.of("@10001", "alice@", "alice@10001")) {
             assertDoesNotThrow(
                     () -> command.createCommandLine(null, null).parseArgs("delete", existing));
-            assertDoesNotThrow(
-                    () -> command.createCommandLine(null, null)
+            assertDoesNotThrow(() ->
+                    command.createCommandLine(null, null)
                             .parseArgs("resetpassword", existing, "newpass"));
-            assertDoesNotThrow(
-                    () -> command.createCommandLine(null, null)
-                            .parseArgs("passwd", existing, "newpass"));
+            assertDoesNotThrow(() ->
+                    command.createCommandLine(null, null).parseArgs("passwd", existing, "newpass"));
         }
         for (String invalid : List.of("alice", "10001", "@0", "alice@other")) {
-            assertThrows(CommandLine.ParameterException.class,
+            assertThrows(
+                    CommandLine.ParameterException.class,
                     () -> command.createCommandLine(null, null).parseArgs("delete", invalid));
-            assertThrows(CommandLine.ParameterException.class,
-                    () -> command.createCommandLine(null, null)
-                            .parseArgs("resetpassword", invalid, "newpass"));
+            assertThrows(
+                    CommandLine.ParameterException.class,
+                    () ->
+                            command.createCommandLine(null, null)
+                                    .parseArgs("resetpassword", invalid, "newpass"));
         }
     }
 
@@ -115,14 +137,18 @@ public final class AccountCreateArgumentsTest {
         var cloneUsage = cli.getSubcommands().get("clone").getUsageMessage();
         assertTrue(cloneUsage.contains("account clone <sourceSelector> <newUsername> [@UID]"));
 
-        assertTrue(cli.getSubcommands().get("delete").getUsageMessage()
-                .contains("<accountSelector>"));
-        assertTrue(cli.getSubcommands().get("resetpassword").getUsageMessage()
-                .contains("<accountSelector>"));
+        assertTrue(
+                cli.getSubcommands().get("delete").getUsageMessage().contains("<accountSelector>"));
+        assertTrue(
+                cli.getSubcommands()
+                        .get("resetpassword")
+                        .getUsageMessage()
+                        .contains("<accountSelector>"));
         assertSame(cli.getSubcommands().get("resetpassword"), cli.getSubcommands().get("passwd"));
         assertFalse(cli.getSubcommands().containsKey("resetpass"));
         assertDoesNotThrow(() -> cli.parseArgs("passwd", "alice@", "newpass"));
-        assertThrows(CommandLine.ParameterException.class,
+        assertThrows(
+                CommandLine.ParameterException.class,
                 () -> cli.parseArgs("resetpass", "alice@", "newpass"));
         assertEquals("alice", CommandMap.parseExplicitTargetSelector("alice@").username());
     }

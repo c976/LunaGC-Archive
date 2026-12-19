@@ -36,13 +36,15 @@ class BattlePassPurchaseTest {
         assertFalse(bp.isPaid());
 
         var freeSchedule = SafeBattlePassSchedule.build(bp);
-        assertEquals(BattlePassUnlockStatus_BATTLE_PASS_UNLOCK_FREE, freeSchedule.getUnlockStatus());
+        assertEquals(
+                BattlePassUnlockStatus_BATTLE_PASS_UNLOCK_FREE, freeSchedule.getUnlockStatus());
         assertEquals(0, freeSchedule.getPaidPlatformFlags());
 
         bp.setPaid(true);
         assertTrue(bp.isPaid());
         var paidSchedule = SafeBattlePassSchedule.build(bp);
-        assertEquals(BattlePassUnlockStatus_BATTLE_PASS_UNLOCK_PAID, paidSchedule.getUnlockStatus());
+        assertEquals(
+                BattlePassUnlockStatus_BATTLE_PASS_UNLOCK_PAID, paidSchedule.getUnlockStatus());
         assertEquals(3, paidSchedule.getPaidPlatformFlags());
 
         assertTrue(BattlePassCompatHelper.setPaidFlag(bp, false));

@@ -11,16 +11,17 @@ import emu.grasscutter.data.binout.AbilityModifier;
 import emu.grasscutter.game.ability.Ability;
 import emu.grasscutter.game.ability.AbilityManager;
 import emu.grasscutter.game.ability.AbilityModifierController;
-import emu.grasscutter.game.ability.mixins.AbilityMixin;
-import emu.grasscutter.game.ability.mixins.AbilityMixinHandler;
 import emu.grasscutter.game.entity.GameEntity;
 import java.util.List;
 
-@AbilityMixin(value=AbilityMixinData.Type.AttachToNormalizedTimeMixin)
-public class AttachToNormalizedTimeMixin
-extends AbilityMixinHandler {
+@AbilityMixin(value = AbilityMixinData.Type.AttachToNormalizedTimeMixin)
+public class AttachToNormalizedTimeMixin extends AbilityMixinHandler {
     @Override
-    public boolean execute(Ability ability, AbilityMixinData abilityMixinData, ByteString byteString, GameEntity gameEntity) {
+    public boolean execute(
+            Ability ability,
+            AbilityMixinData abilityMixinData,
+            ByteString byteString,
+            GameEntity gameEntity) {
         if (ability == null || abilityMixinData == null) {
             return false;
         }
@@ -36,21 +37,30 @@ extends AbilityMixinHandler {
         AbilityManager abilityManager = ability.getManager();
         for (String string : list) {
             AbilityModifier abilityModifier;
-            if (string == null || string.isEmpty() || (abilityModifier = abilityData.modifiers.get(string)) == null) continue;
+            if (string == null
+                    || string.isEmpty()
+                    || (abilityModifier = abilityData.modifiers.get(string)) == null) continue;
             try {
-                if (ability.getModifiers().containsKey(string) && !"Multiple".equals(abilityModifier.stacking)) continue;
-                AbilityModifierController abilityModifierController = new AbilityModifierController(ability, abilityData, abilityModifier);
+                if (ability.getModifiers().containsKey(string)
+                        && !"Multiple".equals(abilityModifier.stacking)) continue;
+                AbilityModifierController abilityModifierController =
+                        new AbilityModifierController(ability, abilityData, abilityModifier);
                 ability.getModifiers().put(string, abilityModifierController);
                 if (abilityModifier.onAdded != null && abilityManager != null) {
-                    for (AbilityModifier.AbilityModifierAction abilityModifierAction : abilityModifier.onAdded) {
+                    for (AbilityModifier.AbilityModifierAction abilityModifierAction :
+                            abilityModifier.onAdded) {
                         if (abilityModifierAction == null) continue;
-                        abilityManager.executeAction(ability, abilityModifierAction, byteString, gameEntity2);
+                        abilityManager.executeAction(
+                                ability, abilityModifierAction, byteString, gameEntity2);
                     }
                 }
                 gameEntity2.onAddAbilityModifier(abilityModifier);
-            }
-            catch (Throwable throwable) {
-                Grasscutter.getLogger().warn("AttachToNormalizedTimeMixin apply {} failed", (Object)string, (Object)throwable);
+            } catch (Throwable throwable) {
+                Grasscutter.getLogger()
+                        .warn(
+                                "AttachToNormalizedTimeMixin apply {} failed",
+                                (Object) string,
+                                (Object) throwable);
             }
         }
         return true;

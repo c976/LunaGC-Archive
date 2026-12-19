@@ -11,16 +11,17 @@ import emu.grasscutter.data.binout.AbilityModifier;
 import emu.grasscutter.game.ability.Ability;
 import emu.grasscutter.game.ability.AbilityManager;
 import emu.grasscutter.game.ability.AbilityModifierController;
-import emu.grasscutter.game.ability.mixins.AbilityMixin;
-import emu.grasscutter.game.ability.mixins.AbilityMixinHandler;
 import emu.grasscutter.game.entity.GameEntity;
 import java.util.List;
 
-@AbilityMixin(value=AbilityMixinData.Type.AttachToMultiNormalizedTimeMixin)
-public class AttachToMultiNormalizedTimeMixin
-extends AbilityMixinHandler {
+@AbilityMixin(value = AbilityMixinData.Type.AttachToMultiNormalizedTimeMixin)
+public class AttachToMultiNormalizedTimeMixin extends AbilityMixinHandler {
     @Override
-    public boolean execute(Ability ability, AbilityMixinData abilityMixinData, ByteString byteString, GameEntity gameEntity) {
+    public boolean execute(
+            Ability ability,
+            AbilityMixinData abilityMixinData,
+            ByteString byteString,
+            GameEntity gameEntity) {
         if (ability == null || abilityMixinData == null) {
             return false;
         }
@@ -38,27 +39,39 @@ extends AbilityMixinHandler {
             if (string == null || string.isEmpty()) continue;
             AbilityModifier abilityModifier = abilityData.modifiers.get(string);
             if (abilityModifier == null) {
-                Grasscutter.getLogger().debug("AttachToMultiNormalizedTimeMixin missing modifier {}", (Object)string);
+                Grasscutter.getLogger()
+                        .debug(
+                                "AttachToMultiNormalizedTimeMixin missing modifier {}",
+                                (Object) string);
                 continue;
             }
             try {
-                if ("Unique".equals(abilityModifier.stacking) && ability.getModifiers().containsKey(string)) {
+                if ("Unique".equals(abilityModifier.stacking)
+                        && ability.getModifiers().containsKey(string)) {
                     ability.getModifiers().remove(string);
                 }
-                if (ability.getModifiers().containsKey(string) && !"Multiple".equals(abilityModifier.stacking)) continue;
-                AbilityModifierController abilityModifierController = new AbilityModifierController(ability, abilityData, abilityModifier);
+                if (ability.getModifiers().containsKey(string)
+                        && !"Multiple".equals(abilityModifier.stacking)) continue;
+                AbilityModifierController abilityModifierController =
+                        new AbilityModifierController(ability, abilityData, abilityModifier);
                 ability.getModifiers().put(string, abilityModifierController);
-                Grasscutter.getLogger().info("AttachToMultiNormalizedTimeMixin attached {}", (Object)string);
+                Grasscutter.getLogger()
+                        .info("AttachToMultiNormalizedTimeMixin attached {}", (Object) string);
                 if (abilityModifier.onAdded != null && abilityManager != null) {
-                    for (AbilityModifier.AbilityModifierAction abilityModifierAction : abilityModifier.onAdded) {
+                    for (AbilityModifier.AbilityModifierAction abilityModifierAction :
+                            abilityModifier.onAdded) {
                         if (abilityModifierAction == null) continue;
-                        abilityManager.executeAction(ability, abilityModifierAction, byteString, gameEntity2);
+                        abilityManager.executeAction(
+                                ability, abilityModifierAction, byteString, gameEntity2);
                     }
                 }
                 gameEntity2.onAddAbilityModifier(abilityModifier);
-            }
-            catch (Throwable throwable) {
-                Grasscutter.getLogger().warn("AttachToMultiNormalizedTimeMixin apply {} failed", (Object)string, (Object)throwable);
+            } catch (Throwable throwable) {
+                Grasscutter.getLogger()
+                        .warn(
+                                "AttachToMultiNormalizedTimeMixin apply {} failed",
+                                (Object) string,
+                                (Object) throwable);
             }
         }
         return true;

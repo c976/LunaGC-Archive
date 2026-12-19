@@ -1,0 +1,490 @@
+import java.security.MessageDigest
+import groovy.json.JsonSlurper
+
+/*
+ * `gradlew upgrade` refreshes the build tooling in one pass:
+ *
+ *   1. The Gradle wrapper, to the newest stable release (what
+ *      `gradlew wrapper --gradle-version=latest` would write), pinned by SHA-256.
+ *   2. Every `id '<plugin>' version '<v>'` in this build's Gradle scripts, to the
+ *      newest stable release published on the Gradle Plugin Portal.
+ *   3. Every `group:artifact:version` dependency, to the newest stable release on
+ *      Maven Central. A stable pin ahead of that release names a version Central
+ *      never published, so it cannot resolve; it is brought back down to the
+ *      newest stable release instead of being left alone. A pre-release pin
+ *      (e.g. `0.26ea0`) is brought up to the newest stable release unless its
+ *      numeric base is already ahead of that release.
+ *      Spotless's `googleJavaFormat('x.y.z')` names the
+ *      `com.google.googlejavaformat:google-java-format` artifact without a
+ *      dependency declaration, and is upgraded with the dependencies.
+ *
+ * The edits are plain text rewrites of committed files, so review them with
+ * `git diff` and build once before committing. A stage can be run alone
+ * (-Ponly=wrapper, or plugins, or dependencies) or skipped (-PskipWrapper=true,
+ * -PskipPlugins=true, -PskipDependencies=true).
+ *
+ * MAJOR upgrades are reported but never written: a major of Netty, Jackson or
+ * Javalin is source-breaking and needs a human. Pass -PallowMajor=<group:artifact>
+ * (comma separated) to let one through. The guard does not apply when the pinned
+ * version is not a published release: repair to the stable release is mandatory.
+ */
+
+def httpGetBytes = { String url, asJson = false ->
+    try {
+        def connection = new URL(url).openConnection()
+        connection.connectTimeout = 15000
+        connection.readTimeout = 30000
+        connection.setRequestProperty('User-Agent', 'astaps-upgrade')
+        if (asJson) {
+            // GitHub's contents API serves the raw file body only for this media type.
+            connection.setRequestProperty('Accept', 'application/vnd.github.raw')
+        }
+        if (connection.responseCode != 200) {
+            return null
+        }
+        return connection.inputStream.bytes
+    } catch (Exception ignored) {
+        return null
+    }
+}
+
+def httpGet = { String url -> httpGetBytes(url)?.with { new String(it, 'UTF-8') } }
+
+/**
+ * One or more numeric segments with an optional numeric patch; the same rule the wrapper task
+ * uses. Netty appends `.Final` to its releases (`4.2.21.Final`), which is stable, unlike the
+ * `.Alpha`/`.Beta`/`.RC` previews, so it is accepted as an extra numeric form.
+ */
+def isStable = { String version ->
+    version ==~ /[0-9]+(\.[0-9]+)*(-[0-9]+)?/ || version ==~ /[0-9]+(\.[0-9]+)*\.Final/
+}
+
+/** Order release versions the way people read them, so 9.9.10 sorts above 9.9.9. */
+def compareVersions = { String left, String right ->
+    def segments = { String value ->
+        // Netty's `.Final` release marker contributes no segment of its own.
+        value.replaceFirst(/\.Final$/, '').split(/[.+-]/).collect { new BigInteger(it) }
+    }
+    def a = segments(left)
+    def b = segments(right)
+    [a, b].each { list ->
+        // Trailing zeros carry no rank: 1.2 == 1.2.0.
+        while (list.size() > 1 && list.last() == BigInteger.ZERO) {
+            list.removeLast()
+        }
+    }
+    for (int i = 0; i < Math.min(a.size(), b.size()); i++) {
+        def order = a[i] <=> b[i]
+        if (order != 0) {
+            return order
+        }
+    }
+    return a.size() <=> b.size()
+}
+
+def newest = { List<String> versions ->
+    versions.findAll(isStable).inject(null) { best, candidate ->
+        best == null || compareVersions(candidate, best) > 0 ? candidate : best
+    }
+}
+
+def digestOf = { File target ->
+    def digest = MessageDigest.getInstance('SHA-256')
+    target.withInputStream { stream ->
+        def buffer = new byte[64 * 1024]
+        int read
+        while ((read = stream.read(buffer)) != -1) {
+            digest.update(buffer, 0, read)
+        }
+    }
+    return digest.digest().encodeHex().toString()
+}
+
+def applied = '\u001b[32mapplied\u001b[0m'
+def downgraded = '\u001b[33mdowngraded\u001b[0m'
+def unchanged = '\u001b[90msame\u001b[0m'
+def unavailable = '\u001b[33mmissing\u001b[0m'
+def breakingBump = '\u001b[33mmajor (manual)\u001b[0m'
+def preReleaseKept = '\u001b[33mpre-release (kept)\u001b[0m'
+
+def report = { org.gradle.api.logging.Logger logger, String name, String from, String to, String status ->
+    def arrow = from == null || from == to ? "${to}" : "${from} -> ${to}"
+    logger.lifecycle("  ${status.padRight(24)} ${name.padRight(46)} ${arrow}")
+}
+
+/** Apply `replacement` to the text of every file in `files`, returning how many files changed. */
+def rewriteAll = { Collection<File> files, java.util.regex.Pattern pattern, Closure<String> replacement ->
+    def changed = 0
+    files.each { target ->
+        def original = target.getText('UTF-8')
+        def updated = pattern.matcher(original).replaceAll { match -> replacement(match) }
+        if (updated != original) {
+            target.setText(updated, 'UTF-8')
+            changed++
+        }
+    }
+    return changed
+}
+
+tasks.register('upgrade') {
+    group = 'build setup'
+    description = 'Upgrade the Gradle wrapper, Gradle plugins and dependencies to their latest releases.'
+
+    // The task edits the files the build was configured from; replaying it from
+    // the build cache would report an upgrade that never happened.
+    outputs.upToDateWhen { false }
+
+    // Resolved now: the configuration cache forbids reading `project` at execution time.
+    def only = project.hasProperty('only')
+            ? project.property('only').toString().split(',')*.trim()
+            : null
+    def skipped = ['wrapper', 'plugins', 'dependencies'].findAll { project.hasProperty("skip${it.capitalize()}") }
+    def wanted = { String stage -> (only == null || only.contains(stage)) && !skipped.contains(stage) }
+    def allowMajor = project.hasProperty('allowMajor')
+            ? project.property('allowMajor').toString().split(',')*.trim().toSet()
+            : [] as Set
+
+    doLast {
+        // The task's logger, not the script's: script objects cannot be captured by a
+        // closure that runs at execution time under the configuration cache.
+        def log = logger
+
+        // Plain java.io.File lookups: Gradle model objects cannot be touched at
+        // execution time under the configuration cache.
+        // The daemon's own working directory is not necessarily the project's.
+        def candidates = [new File(System.getProperty('user.dir')), new File('.')]
+        def root = candidates.collect { it.canonicalFile }
+                .find { new File(it, 'gradlew').isFile() || new File(it, 'gradlew.bat').isFile() }
+        if (root == null) {
+            throw new GradleException('Cannot locate the project directory containing gradlew.')
+        }
+
+        def scripts = (root.listFiles()?.findAll { it.isFile() && it.name.endsWith('.gradle') } ?: [] +
+                (new File(root, 'gradle').listFiles()?.findAll {
+                    it.isFile() && it.name.endsWith('.gradle')
+                } ?: []))
+                .sort { it.path }
+
+        if (scripts.isEmpty()) {
+            throw new GradleException('No Gradle scripts found; run this from the project directory.')
+        }
+
+        // ------------------------------------------------------------- 1. wrapper
+        if (wanted('wrapper')) {
+            log.lifecycle('')
+            log.lifecycle('Gradle wrapper')
+
+            def propertiesFile = new File(root, 'gradle/wrapper/gradle-wrapper.properties')
+            def currentText = propertiesFile.getText('UTF-8')
+            def currentVersion = (currentText =~ /(?m)^distributionUrl=.*\/gradle-([0-9][^\/]*)-bin\.zip$/)
+                    .with { it.find() ? it.group(1) : null }
+
+            def releaseText = httpGet('https://services.gradle.org/versions/current')
+            def release = releaseText == null ? null : new JsonSlurper().parseText(releaseText)
+            if (release == null || !release.final) {
+                report(log, 'gradle', currentVersion, '?', unavailable)
+            } else if (currentVersion != null && compareVersions(currentVersion, release.version) >= 0) {
+                report(log, 'gradle', currentVersion, release.version, unchanged)
+            } else {
+                def updated = """distributionBase=GRADLE_USER_HOME
+distributionPath=wrapper/dists
+distributionUrl=https\\://services.gradle.org/distributions/gradle-${release.version}-bin.zip
+distributionSha256Sum=${release.checksum}
+networkTimeout=10000
+validateDistributionUrl=true
+zipStoreBase=GRADLE_USER_HOME
+zipStorePath=wrapper/dists
+org.gradle.kotlin.dsl.provider.kotlin-version=${release.wrapperKotlinVersion ?: '2.4.10'}
+"""
+                if (updated != currentText) {
+                    propertiesFile.setText(updated, 'UTF-8')
+                }
+
+                // Refresh the scripts and wrapper JAR in place. Shelling out to
+                // `gradlew wrapper` here would wait on a daemon busy with this build,
+                // so the files come from the release tag instead.
+                def tag = "v${release.version}"
+                def fetched = { String path ->
+                    def urls = [
+                            "https://raw.githubusercontent.com/gradle/gradle/${tag}/${path}",
+                            "https://api.github.com/repos/gradle/gradle/contents/${path}?ref=${tag}",
+                    ]
+                    // findResult stops at the first hit; `return` inside each() would
+                    // only leave that iteration and the closure would fall through to null.
+                    def bytes = urls.findResult { url -> httpGetBytes(url, url.contains('api.github.com')) }
+                    // Only the shell script is text. Decoding the JAR the same way replaces
+                    // every non-UTF-8 byte with U+FFFD and leaves an unreadable archive that
+                    // gradlew then rejects as "Invalid or corrupt jarfile".
+                    if (bytes != null && path == 'gradlew') {
+                        // The shell script must stay LF even where core.autocrlf is on.
+                        return new String(bytes, 'UTF-8').replace('\r\n', '\n').getBytes('UTF-8')
+                    }
+                    return bytes
+                }
+
+                ['gradlew', 'gradlew.bat', 'gradle/wrapper/gradle-wrapper.jar'].each { path ->
+                    def bytes = fetched(path)
+                    if (bytes == null) {
+                        log.warn("  could not fetch ${path}; it still belongs to Gradle ${currentVersion}")
+                        return
+                    }
+                    new File(root, path).bytes = bytes
+                }
+                new File(root, 'gradlew').setExecutable(true)
+
+                def expectedJar = httpGet("https://services.gradle.org/distributions/" +
+                        "gradle-${release.version}-wrapper.jar.sha256")
+                def jar = new File(root, 'gradle/wrapper/gradle-wrapper.jar')
+                if (expectedJar != null && digestOf(jar) != expectedJar.trim()) {
+                    // A mismatch means the wrapper is unrunnable; leaving it in place turns
+                    // the next gradlew call into "Invalid or corrupt jarfile".
+                    throw new GradleException(
+                            "gradle-wrapper.jar does not match the published ${release.version} checksum; " +
+                                    'restore it with `git checkout -- gradle/wrapper/gradle-wrapper.jar`')
+                }
+
+                report(log, 'gradle', currentVersion, release.version, applied)
+            }
+        }
+
+        // ------------------------------------------------------------- 2. plugins
+        if (wanted('plugins')) {
+            log.lifecycle('')
+            log.lifecycle('Build script plugins')
+
+            def declaration = /id\s*\(?\s*(['"])([\w.\-]+)\1\s*\)?\s*version\s*\(?\s*(['"])([^'"]+)\3\s*\)?/
+            def declarations = [:].withDefault { [] }
+            scripts.each { script ->
+                def matcher = script.getText('UTF-8') =~ declaration
+                while (matcher.find()) {
+                    declarations[matcher.group(2)] << [file: script, version: matcher.group(4)]
+                }
+            }
+
+            if (declarations.isEmpty()) {
+                log.lifecycle('  none declared')
+            }
+
+            declarations.keySet().sort().each { pluginId ->
+                def versions = []
+                def metadata = httpGet("https://plugins.gradle.org/m2/${pluginId.replace('.', '/')}/" +
+                        "${pluginId}.gradle.plugin/maven-metadata.xml")
+                if (metadata != null) {
+                    versions = new groovy.xml.XmlSlurper().parseText(metadata)
+                            .versioning.versions.version*.text()
+                }
+                def latest = newest(versions)
+                def current = newest(declarations[pluginId]*.version)
+
+                if (latest == null) {
+                    report(log, pluginId, current, '?', unavailable)
+                } else if (compareVersions(current, latest) >= 0) {
+                    report(log, pluginId, current, latest, unchanged)
+                } else {
+                    def pin = java.util.regex.Pattern.compile(
+                            "(id\\s*\\(?\\s*(['\"])${java.util.regex.Pattern.quote(pluginId)}\\2\\s*\\)?\\s*" +
+                                    "version\\s*\\(?\\s*(['\"])${java.util.regex.Pattern.quote(current)}\\3\\s*\\)?)")
+                    def files = declarations[pluginId]*.file.unique()
+                    rewriteAll(files, pin, { match -> match.group(1).replace(current, latest) })
+                    report(log, pluginId, current, latest, applied)
+                }
+            }
+        }
+
+        // -------------------------------------------------------- 3. dependencies
+        if (wanted('dependencies')) {
+            log.lifecycle('')
+            log.lifecycle('Dependencies')
+
+            // Every `configuration 'group:artifact:version'` with a literal version,
+            // including the parenthesised form and a trailing `{ exclude ... }` block.
+            // Platform/BOM imports and version-less declarations carry no literal pin,
+            // so they simply do not match and are left alone.
+            def pin = java.util.regex.Pattern.compile(
+                    /(?m)^(\s*\w+\s*\(?\s*)(['"])([\w.\-]+):([\w.\-]+):([^'"]+)\2/)
+            def declarations = [:].withDefault { [] }
+            scripts.each { script ->
+                def matcher = script.getText('UTF-8') =~ pin
+                while (matcher.find()) {
+                    declarations["${matcher.group(3)}:${matcher.group(4)}".toString()] <<
+                            [file: script, version: matcher.group(5), quoted: matcher.group(2)]
+                }
+            }
+
+            if (declarations.isEmpty()) {
+                log.lifecycle('  none declared')
+            }
+
+            // The leading numeric segment; `4.1.86.Final` -> 4. A major carries the
+            // source-breaking changes, so those wait for a human unless allow-listed.
+            def majorOf = { String value ->
+                def numeric = value == null ? null : (value =~ /^[0-9]+/)
+                numeric?.find() ? numeric.group() : null
+            }
+
+            declarations.keySet().sort().each { coordinates ->
+                def (group, artifact) = coordinates.split(':', 2)
+                def versions = []
+                def metadata = httpGet("https://repo1.maven.org/maven2/${group.replace('.', '/')}/" +
+                        "${artifact}/maven-metadata.xml")
+                if (metadata != null) {
+                    versions = new groovy.xml.XmlSlurper().parseText(metadata)
+                            .versioning.versions.version*.text()
+                }
+                def latest = newest(versions)
+                def pinned = declarations[coordinates]*.version
+                // A multi-module family can be pinned at different versions; report the oldest
+                // so the table shows the laggard rather than an optimistic single entry.
+                // A pin that is not a stable release (e.g. `0.26ea0`) has no place in the
+                // ordering and would throw inside compareVersions, so fall back to the raw
+                // string rather than sorting it.
+                def stablePins = pinned.findAll(isStable)
+                def current = stablePins.min { left, right -> compareVersions(left, right) }
+                        ?: pinned.sort().first()
+
+                def breaking = latest != null && current != null &&
+                        majorOf(current) != majorOf(latest) && !allowMajor.contains(coordinates)
+                // A stable pin above the newest published stable release names a version
+                // Maven Central has never served, so the build cannot resolve it. That is
+                // repaired by moving down to the stable release, not by waiting for a human.
+                def ahead = latest != null && stablePins.any { compareVersions(it, latest) > 0 }
+
+                // Rewrite only the exact versions seen here: bumping whatever `latest` we
+                // computed would also flatten a deliberately mixed family, and `replace`
+                // on the whole match would hit the sibling artifact names in the same file.
+                def rewritePins = { Collection<File> files, Collection<String> oldVersions ->
+                    oldVersions.unique().each { version ->
+                        // The coordinate and the old version are captured, so the rewrite
+                        // reuses the text already in the file instead of restating it.
+                        def exact = java.util.regex.Pattern.compile(
+                                "(\\s*\\w+\\s*\\(?\\s*)(['\"])(${java.util.regex.Pattern.quote(coordinates)}):" +
+                                        "${java.util.regex.Pattern.quote(version)}\\2")
+                        rewriteAll(files, exact, { match ->
+                            "${match.group(1)}${match.group(2)}${match.group(3)}:${latest}${match.group(2)}" as String
+                        })
+                    }
+                }
+
+                if (latest == null) {
+                    report(log, coordinates, current, '?', unavailable)
+                } else if (stablePins.isEmpty()) {
+                    // Only pre-release pins here. The task's contract is the newest stable
+                    // release, so a pin whose numeric base is not ahead of that release is
+                    // brought forward to it; one whose base is ahead (e.g. `2.0.0-rc1` while
+                    // `1.9.0` is newest) is kept, since "upgrading" would drop what the pin
+                    // deliberately selects. A pre-release has no comparable major, so the
+                    // major guard does not apply to this repair.
+                    def bases = pinned.collect { version ->
+                        if (!(version ==~ /[0-9]+(?:\.[0-9]+)*[-._]?[A-Za-z][A-Za-z0-9.\-+_]*/)) {
+                            return null
+                        }
+                        return version.replaceFirst(/[-._]?[A-Za-z][A-Za-z0-9.\-+_]*$/, '')
+                    }
+                    if (bases.every { it != null && compareVersions(it, latest) <= 0 }) {
+                        rewritePins(declarations[coordinates]*.file.unique(), pinned)
+                        report(log, coordinates, current, latest, applied)
+                    } else {
+                        report(log, coordinates, current, latest, preReleaseKept)
+                    }
+                } else if (stablePins.every { compareVersions(it, latest) == 0 }) {
+                    report(log, coordinates, current, latest, unchanged)
+                } else if (breaking && !ahead) {
+                    report(log, coordinates, current, latest, breakingBump)
+                } else {
+                    rewritePins(declarations[coordinates]*.file.unique(), stablePins)
+                    report(log, coordinates, current, latest, ahead ? downgraded : applied)
+                }
+            }
+
+            // Spotless's `googleJavaFormat('x.y.z')` names a Maven artifact without a
+            // dependency declaration, so the scan above does not see it. The method name
+            // follows the artifact-id convention; ask Central which group publishes that
+            // artifact id and keep the group whose metadata carries the pinned version
+            // (artifact ids are not unique across groups).
+            def formatterPattern = java.util.regex.Pattern.compile(
+                    /(?m)^(\s*)(googleJavaFormat)\s*\(?\s*(['"])([0-9][^'"]*)\3\s*\)?/)
+            def formatterPins = []
+            scripts.each { script ->
+                def matcher = script.getText('UTF-8') =~ formatterPattern
+                while (matcher.find()) {
+                    formatterPins << [file: script, call: matcher.group(2), version: matcher.group(4)]
+                }
+            }
+
+            if (!formatterPins.isEmpty()) {
+                def pinned = formatterPins*.version
+                def calls = formatterPins*.call.unique()
+                def artifact = calls.size() == 1
+                        ? calls.first().replaceAll(/([A-Z])/, '-$1').toLowerCase(Locale.ROOT)
+                        : null
+                def coordinates = null
+                if (artifact != null) {
+                    def search = httpGet('https://search.maven.org/solrsearch/select?q=' +
+                            java.net.URLEncoder.encode("a:\"${artifact}\"".toString(), 'UTF-8') +
+                            '&rows=50&wt=json')
+                    def groups = []
+                    try {
+                        groups = (new JsonSlurper().parseText(search).response.docs*.g ?: [])
+                                .unique()
+                    } catch (Exception ignored) {
+                        // A missing or malformed search response leaves the coordinate unknown.
+                    }
+                    def matches = groups.findAll { group ->
+                        def metadata = httpGet("https://repo1.maven.org/maven2/" +
+                                "${group.replace('.', '/')}/${artifact}/maven-metadata.xml")
+                        def versions = metadata == null ? [] : new groovy.xml.XmlSlurper()
+                                .parseText(metadata).versioning.versions.version*.text()
+                        versions.containsAll(pinned)
+                    }
+                    if (matches.size() == 1) {
+                        coordinates = "${matches.first()}:${artifact}"
+                    }
+                }
+
+                if (coordinates == null) {
+                    report(log, calls.join(','), pinned.sort().first(), '?', unavailable)
+                } else {
+                    def (group, artifactId) = coordinates.split(':', 2)
+                    def versions = []
+                    def metadata = httpGet("https://repo1.maven.org/maven2/${group.replace('.', '/')}/" +
+                            "${artifactId}/maven-metadata.xml")
+                    if (metadata != null) {
+                        versions = new groovy.xml.XmlSlurper().parseText(metadata)
+                                .versioning.versions.version*.text()
+                    }
+                    def latest = newest(versions)
+                    def stablePins = pinned.findAll(isStable)
+                    def current = stablePins.min { left, right -> compareVersions(left, right) }
+                            ?: pinned.sort().first()
+                    def breaking = latest != null && current != null &&
+                            majorOf(current) != majorOf(latest) && !allowMajor.contains(coordinates)
+                    def ahead = latest != null && stablePins.any { compareVersions(it, latest) > 0 }
+
+                    if (latest == null) {
+                        report(log, coordinates, current, '?', unavailable)
+                    } else if (stablePins.isEmpty()) {
+                        report(log, coordinates, current, latest, preReleaseKept)
+                    } else if (stablePins.every { compareVersions(it, latest) == 0 }) {
+                        report(log, coordinates, current, latest, unchanged)
+                    } else if (breaking && !ahead) {
+                        report(log, coordinates, current, latest, breakingBump)
+                    } else {
+                        def files = formatterPins*.file.unique()
+                        stablePins.unique().each { version ->
+                            def exact = java.util.regex.Pattern.compile(
+                                    "(\\s*googleJavaFormat\\s*\\(?\\s*)(['\"])" +
+                                            "${java.util.regex.Pattern.quote(version)}\\2")
+                            rewriteAll(files, exact, { match ->
+                                "${match.group(1)}${match.group(2)}${latest}${match.group(2)}" as String
+                            })
+                        }
+                        report(log, coordinates, current, latest, ahead ? downgraded : applied)
+                    }
+                }
+            }
+        }
+
+        log.lifecycle('')
+        log.lifecycle('Review with `git diff`, then build once before committing.')
+    }
+}

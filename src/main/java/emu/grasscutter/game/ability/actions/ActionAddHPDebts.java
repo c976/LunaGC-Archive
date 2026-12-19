@@ -17,8 +17,8 @@ import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
 
 /**
  * ys7.0 AddHPDebts logic adapted to Chiori: JSON {@code value}/{@code ratio} share one field
- * ({@link AbilityModifier.AbilityModifierAction#ratio}). Stack ops like
- * {@code [FIGHT_PROP_MAX_HP, Burst_Cast_BoL_Ratio, MUL]} need fight props in the lookup map.
+ * ({@link AbilityModifier.AbilityModifierAction#ratio}). Stack ops like {@code [FIGHT_PROP_MAX_HP,
+ * Burst_Cast_BoL_Ratio, MUL]} need fight props in the lookup map.
  */
 @AbilityAction(value = AbilityModifier.AbilityModifierAction.Type.AddHPDebts)
 public final class ActionAddHPDebts extends AbilityActionHandler {
@@ -37,7 +37,8 @@ public final class ActionAddHPDebts extends AbilityActionHandler {
             debtTarget = getTarget(ability, ability.getOwner(), action.target);
         }
         if (!(debtTarget instanceof EntityAvatar avatar)) {
-            Grasscutter.getLogger().warn("[ActionAddHPDebts] Cannot add HP debt to non-avatar entity");
+            Grasscutter.getLogger()
+                    .warn("[ActionAddHPDebts] Cannot add HP debt to non-avatar entity");
             return false;
         }
 
@@ -69,7 +70,9 @@ public final class ActionAddHPDebts extends AbilityActionHandler {
         // Shared field: "value": [MAX_HP, Ratio, MUL] already yields absolute debt.
         float debt = action.ratio.get(properties, 0f);
         // Talent specials may be 0 on private builds; ExtraAttack reclaim uses these keys.
-        if (debt == 0f && avatar.getAvatar() != null && avatar.getAvatar().getAvatarId() == 10000096) {
+        if (debt == 0f
+                && avatar.getAvatar() != null
+                && avatar.getAvatar().getAvatarId() == 10000096) {
             if (properties.getOrDefault("HpDebts_Level_1_Ratio", 0f) <= 0f) {
                 properties.put("HpDebts_Level_1_Ratio", 0.65f);
             }

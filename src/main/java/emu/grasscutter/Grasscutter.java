@@ -19,6 +19,13 @@ import emu.grasscutter.server.http.HttpServer;
 import emu.grasscutter.server.http.dispatch.*;
 import emu.grasscutter.server.http.documentation.*;
 import emu.grasscutter.server.http.handlers.*;
+import emu.grasscutter.server.threading.ManagedScheduledThreadPoolExecutor;
+import emu.grasscutter.server.threading.ServerHealthSnapshot;
+import emu.grasscutter.server.threading.ServerRuntimeSnapshot;
+import emu.grasscutter.server.threading.ThreadPoolConfigResolver;
+import emu.grasscutter.server.threading.ThreadPoolManager;
+import emu.grasscutter.server.threading.ThreadPoolSnapshot;
+import emu.grasscutter.server.threading.ThreadPoolType;
 import emu.grasscutter.tools.Tools;
 import emu.grasscutter.utils.*;
 import emu.grasscutter.utils.lang.Language;
@@ -28,13 +35,6 @@ import java.time.Duration;
 import java.util.Calendar;
 import java.util.Comparator;
 import java.util.Locale;
-import emu.grasscutter.server.threading.ManagedScheduledThreadPoolExecutor;
-import emu.grasscutter.server.threading.ServerHealthSnapshot;
-import emu.grasscutter.server.threading.ServerRuntimeSnapshot;
-import emu.grasscutter.server.threading.ThreadPoolConfigResolver;
-import emu.grasscutter.server.threading.ThreadPoolManager;
-import emu.grasscutter.server.threading.ThreadPoolSnapshot;
-import emu.grasscutter.server.threading.ThreadPoolType;
 import java.util.concurrent.*;
 import javax.annotation.Nullable;
 import lombok.*;
@@ -57,7 +57,9 @@ public final class Grasscutter {
                                     new FilterBuilder()
                                             .includePackage("emu.grasscutter")
                                             .excludePackage("emu.grasscutter.net.proto")));
-    @Getter private static final Logger logger = (Logger) LoggerFactory.getLogger(Grasscutter.class);
+
+    @Getter
+    private static final Logger logger = (Logger) LoggerFactory.getLogger(Grasscutter.class);
 
     @Getter public static ConfigContainer config;
 
@@ -186,11 +188,15 @@ public final class Grasscutter {
             // CSS and YAML own ordinary chest and scene-point activation rewards.
             emu.grasscutter.game.reward.RewardConfiguration.load();
 
-
             // GameServer is constructed before resources load, so cooking/compound default-unlock
             // tables were empty at that point. Rebuild them now that ExcelBinOutput is available.
             CookingManager.initialize();
             CookingCompoundManager.initialize();
+
+            // GachaSystem is constructed before resources load as well. Build its item-derived
+            // 4-star pools and resolve the banner fallback pools now that item data exists.
+            emu.grasscutter.game.gacha.GachaEpitomizedCompanionHelper.loadGlobalPools();
+            if (gameServer != null) gameServer.getGachaSystem().refreshFallbackPools();
 
             // The game server, and with it the shop system, is built before the resources are, so
             // the shops that come out of the game data are listed now.
@@ -297,7 +303,8 @@ public final class Grasscutter {
     public static void loadConfig() {
         // Check if config.json exists. If not, we generate a new config.
         if (!configFile.exists()) {
-            getLogger().info("config.json could not be found. Generating a default configuration ...");
+            getLogger()
+                    .info("config.json could not be found. Generating a default configuration ...");
             config = new ConfigContainer();
             Grasscutter.saveConfig(config);
             return;
@@ -347,7 +354,7 @@ public final class Grasscutter {
         if (consoleLineReader == null) {
             Terminal terminal = null;
             try {
-                terminal = TerminalBuilder.builder().jna(true).build();
+                terminal = TerminalBuilder.builder().jni(true).build();
             } catch (Exception e) {
                 try {
                     // Fallback to a dumb jline terminal.
@@ -402,7 +409,8 @@ public final class Grasscutter {
                 }
             } catch (EndOfFileException e) {
                 // Nothing is attached to stdin - a redirect, a service, a background launch. Asking
-                // again just returns EOF again, so the loop span the CPU and filled the log with its
+                // again just returns EOF again, so the loop span the CPU and filled the log with
+                // its
                 // own complaints. Stop reading; the server's own threads keep it running.
                 logger.info("No console attached, running without commands.");
                 return;
@@ -443,7 +451,10 @@ public final class Grasscutter {
         NONE
     }
 
-    /** How often the status readout is logged. Short enough to catch a backlog, long enough to ignore. */
+    /**
+     * How often the status readout is logged. Short enough to catch a backlog, long enough to
+     * ignore.
+     */
     private static final long MONITOR_INTERVAL_MINUTES = 3;
 
     /** The last status verdict printed, so an unchanged one is not repeated at INFO. */
@@ -460,13 +471,17 @@ public final class Grasscutter {
     private static void startRuntimeMonitor() {
         if (runtimeMonitor != null) return;
 
-        var config = ThreadPoolConfigResolver.resolve(
-                "RUNTIME_MONITOR", ThreadPoolType.SCHEDULER, 1, 1, 0, 60);
-        runtimeMonitor = new ManagedScheduledThreadPoolExecutor(config, runnable -> {
-            var thread = new Thread(runnable, "runtime-monitor");
-            thread.setDaemon(true);
-            return thread;
-        });
+        var config =
+                ThreadPoolConfigResolver.resolve(
+                        "RUNTIME_MONITOR", ThreadPoolType.SCHEDULER, 1, 1, 0, 60);
+        runtimeMonitor =
+                new ManagedScheduledThreadPoolExecutor(
+                        config,
+                        runnable -> {
+                            var thread = new Thread(runnable, "runtime-monitor");
+                            thread.setDaemon(true);
+                            return thread;
+                        });
         runtimeMonitor.scheduleAtFixedRate(
                 Grasscutter::logRuntimeStatus,
                 MONITOR_INTERVAL_MINUTES,
@@ -479,10 +494,11 @@ public final class Grasscutter {
     public static void logRuntimeStatus() {
         try {
             var runtime = ServerRuntimeSnapshot.collect();
-            var pools = ThreadPoolManager.getInstance().getAll().stream()
-                    .map(ThreadPoolManager.getInstance()::snapshot)
-                    .sorted(Comparator.comparing(ThreadPoolSnapshot::name))
-                    .toList();
+            var pools =
+                    ThreadPoolManager.getInstance().getAll().stream()
+                            .map(ThreadPoolManager.getInstance()::snapshot)
+                            .sorted(Comparator.comparing(ThreadPoolSnapshot::name))
+                            .toList();
             var health = ServerHealthSnapshot.from(runtime, pools);
 
             // Twenty-two lines every three minutes buries everything else in the console, and
@@ -495,12 +511,15 @@ public final class Grasscutter {
                             + "/"
                             + health.diagnosisText()
                             + "/"
-                            + pools.stream().map(pool -> pool.name() + ":" + pool.health()).toList();
+                            + pools.stream()
+                                    .map(pool -> pool.name() + ":" + pool.health())
+                                    .toList();
             var changed = !verdict.equals(lastReportedVerdict);
             lastReportedVerdict = verdict;
             if (!changed && !logger.isDebugEnabled()) return;
 
-            log(changed,
+            log(
+                    changed,
                     """
                     ---------------------------- server status ----------------------------
                     health:      {}
@@ -513,7 +532,8 @@ public final class Grasscutter {
                     GC:          {} collections / {} ms
                     bottleneck:  {}
                     diagnosis:   {}
-                    suggestion:  {}""",
+                    suggestion:  {}\
+                    """,
                     health.health(),
                     formatPercent(runtime.processCpuLoad()),
                     formatPercent(runtime.systemCpuLoad()),
@@ -565,7 +585,8 @@ public final class Grasscutter {
     }
 
     private static void logThreadPool(ThreadPoolSnapshot snapshot, boolean newsworthy) {
-        log(newsworthy,
+        log(
+                newsworthy,
                 """
                 pool {}
                   type {} / health {} / {}
@@ -573,7 +594,8 @@ public final class Grasscutter {
                   queue:   {} / {}
                   tasks:   submitted {} / completed {} / failed {} / rejected {}
                   timing:  average {}ms / longest {}ms
-                  {}""",
+                  {}\
+                """,
                 snapshot.name(),
                 snapshot.type(),
                 snapshot.health(),

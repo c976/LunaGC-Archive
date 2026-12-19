@@ -31,14 +31,16 @@ public final class DefaultAuthenticators {
         if (endTime <= 0) {
             timeStr = "permanent";
         } else {
-            timeStr = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
-                    .format(new java.util.Date(((long) endTime) * 1000L));
+            timeStr =
+                    new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
+                            .format(new java.util.Date(((long) endTime) * 1000L));
         }
         String reason = account.getBanReason();
         if (reason == null || reason.trim().isEmpty()) {
             reason = "violation of the game rules";
         }
-        return String.format("This account is banned.\nUnban time: %s\nReason: %s", timeStr, reason);
+        return String.format(
+                "This account is banned.\nUnban time: %s\nReason: %s", timeStr, reason);
     }
 
     /**
@@ -131,7 +133,10 @@ public final class DefaultAuthenticators {
                 if (account == null) {
                     responseMessage = translate("messages.dispatch.account.username_create_error");
                     Grasscutter.getLogger()
-                            .info(translate("messages.dispatch.account.account_login_create_error", address));
+                            .info(
+                                    translate(
+                                            "messages.dispatch.account.account_login_create_error",
+                                            address));
                 } else {
                     // Continue with login.
                     successfulLogin = true;
@@ -167,7 +172,8 @@ public final class DefaultAuthenticators {
                             && !rawPassword.isEmpty()) {
                         try {
                             account.setPassword(
-                                    BCrypt.withDefaults().hashToString(10, rawPassword.toCharArray()));
+                                    BCrypt.withDefaults()
+                                            .hashToString(10, rawPassword.toCharArray()));
                             account.save();
                         } catch (IllegalArgumentException tooLong) {
                             // Longer than BCrypt takes: leave the account without a password.
@@ -182,17 +188,20 @@ public final class DefaultAuthenticators {
                     successfulLogin = true;
                 } else {
                     responseMessage = translate("messages.dispatch.account.password_error");
-                    loggerMessage = translate("messages.dispatch.account.login_password_error", address);
+                    loggerMessage =
+                            translate("messages.dispatch.account.login_password_error", address);
                 }
             } else
-                loggerMessage = translate("messages.dispatch.account.account_login_exist_error", address);
+                loggerMessage =
+                        translate("messages.dispatch.account.account_login_exist_error", address);
 
             // Set response data.
             if (successfulLogin) {
                 if (account != null && account.isBanned()) {
                     response.retcode = -201;
                     response.message = buildBanMessage(account);
-                    loggerMessage = String.format("Login rejected: account %s is banned", account.getId());
+                    loggerMessage =
+                            String.format("Login rejected: account %s is banned", account.getId());
                 } else {
                     response.message = "OK";
                     response.data.account.uid = account.getId();
@@ -200,7 +209,10 @@ public final class DefaultAuthenticators {
                     response.data.account.email = account.getEmail();
 
                     loggerMessage =
-                            translate("messages.dispatch.account.login_success", address, account.getId());
+                            translate(
+                                    "messages.dispatch.account.login_success",
+                                    address,
+                                    account.getId());
                 }
             } else {
                 response.retcode = -3201;
@@ -212,7 +224,8 @@ public final class DefaultAuthenticators {
         }
     }
 
-    public static class ExperimentalPasswordAuthenticator implements Authenticator<LoginResultJson> {
+    public static class ExperimentalPasswordAuthenticator
+            implements Authenticator<LoginResultJson> {
         @Override
         public LoginResultJson authenticate(AuthenticationRequest request) {
             var response = new LoginResultJson();
@@ -236,7 +249,8 @@ public final class DefaultAuthenticators {
 
                 decryptedPassword =
                         new String(
-                                cipher.doFinal(Utils.base64Decode(request.getPasswordRequest().password)),
+                                cipher.doFinal(
+                                        Utils.base64Decode(request.getPasswordRequest().password)),
                                 StandardCharsets.UTF_8);
             } catch (Exception ignored) {
                 decryptedPassword = request.getPasswordRequest().password;
@@ -244,7 +258,8 @@ public final class DefaultAuthenticators {
 
             if (decryptedPassword == null) {
                 successfulLogin = false;
-                loggerMessage = translate("messages.dispatch.account.login_password_error", address);
+                loggerMessage =
+                        translate("messages.dispatch.account.login_password_error", address);
                 responseMessage = translate("messages.dispatch.account.password_error");
             }
 
@@ -257,15 +272,19 @@ public final class DefaultAuthenticators {
                     account = DatabaseHelper.createAccountWithUid(requestData.account, 0);
                     if (account != null) {
                         account.setPassword(
-                                BCrypt.withDefaults().hashToString(12, decryptedPassword.toCharArray()));
+                                BCrypt.withDefaults()
+                                        .hashToString(12, decryptedPassword.toCharArray()));
                         account.save();
                     }
 
                     // Check if the account was created successfully.
                     if (account == null) {
-                        responseMessage = translate("messages.dispatch.account.username_create_error");
+                        responseMessage =
+                                translate("messages.dispatch.account.username_create_error");
                         loggerMessage =
-                                translate("messages.dispatch.account.account_login_create_error", address);
+                                translate(
+                                        "messages.dispatch.account.account_login_create_error",
+                                        address);
                     } else {
                         // Continue with login.
                         successfulLogin = true;
@@ -280,7 +299,8 @@ public final class DefaultAuthenticators {
                     }
                 } else {
                     successfulLogin = false;
-                    loggerMessage = translate("messages.dispatch.account.login_password_error", address);
+                    loggerMessage =
+                            translate("messages.dispatch.account.login_password_error", address);
                     responseMessage = translate("messages.dispatch.account.password_length_error");
                 }
             } else if (account != null) {
@@ -291,7 +311,9 @@ public final class DefaultAuthenticators {
                         successfulLogin = true;
                     } else {
                         successfulLogin = false;
-                        loggerMessage = translate("messages.dispatch.account.login_password_error", address);
+                        loggerMessage =
+                                translate(
+                                        "messages.dispatch.account.login_password_error", address);
                         responseMessage = translate("messages.dispatch.account.password_error");
                     }
                 } else {
@@ -305,12 +327,14 @@ public final class DefaultAuthenticators {
                     } else {
                         successfulLogin = false;
                         loggerMessage =
-                                translate("messages.dispatch.account.login_password_error", address);
+                                translate(
+                                        "messages.dispatch.account.login_password_error", address);
                         responseMessage = translate("messages.dispatch.account.password_error");
                     }
                 }
             } else {
-                loggerMessage = translate("messages.dispatch.account.account_login_exist_error", address);
+                loggerMessage =
+                        translate("messages.dispatch.account.account_login_exist_error", address);
             }
 
             // Set response data.
@@ -318,7 +342,8 @@ public final class DefaultAuthenticators {
                 if (account != null && account.isBanned()) {
                     response.retcode = -201;
                     response.message = buildBanMessage(account);
-                    loggerMessage = String.format("Login rejected: account %s is banned", account.getId());
+                    loggerMessage =
+                            String.format("Login rejected: account %s is banned", account.getId());
                 } else {
                     response.message = "OK";
                     response.data.account.uid = account.getId();
@@ -326,7 +351,10 @@ public final class DefaultAuthenticators {
                     response.data.account.email = account.getEmail();
 
                     loggerMessage =
-                            translate("messages.dispatch.account.login_success", address, account.getId());
+                            translate(
+                                    "messages.dispatch.account.login_success",
+                                    address,
+                                    account.getId());
                 }
             } else {
                 response.retcode = -3201;
@@ -366,7 +394,9 @@ public final class DefaultAuthenticators {
                 if (account.isBanned()) {
                     response.retcode = -201;
                     response.message = buildBanMessage(account);
-                    loggerMessage = String.format("Token login rejected: account %s is banned", account.getId());
+                    loggerMessage =
+                            String.format(
+                                    "Token login rejected: account %s is banned", account.getId());
                 } else {
                     response.message = "OK";
                     response.data.account.uid = account.getId();
@@ -375,7 +405,10 @@ public final class DefaultAuthenticators {
 
                     // Log the login.
                     loggerMessage =
-                            translate("messages.dispatch.account.login_token_success", address, requestData.uid);
+                            translate(
+                                    "messages.dispatch.account.login_token_success",
+                                    address,
+                                    requestData.uid);
                 }
             } else {
                 response.retcode = -3201;
@@ -409,7 +442,8 @@ public final class DefaultAuthenticators {
             if (loginData == null) {
                 response.retcode = -3201;
                 response.message = translate("messages.dispatch.account.session_key_error");
-                Grasscutter.getLogger().info("[Combo] login from " + address + " carried no usable data.");
+                Grasscutter.getLogger()
+                        .info("[Combo] login from " + address + " carried no usable data.");
                 return response;
             }
 
@@ -428,7 +462,9 @@ public final class DefaultAuthenticators {
                 if (account.isBanned()) {
                     response.retcode = -201;
                     response.message = buildBanMessage(account);
-                    loggerMessage = String.format("Combo login rejected: account %s is banned", account.getId());
+                    loggerMessage =
+                            String.format(
+                                    "Combo login rejected: account %s is banned", account.getId());
                 } else {
                     response.message = "OK";
                     response.data.open_id = account.getId();
@@ -436,7 +472,8 @@ public final class DefaultAuthenticators {
                     response.data.combo_token = account.generateLoginToken();
 
                     // Log the login.
-                    loggerMessage = translate("messages.dispatch.account.combo_token_success", address);
+                    loggerMessage =
+                            translate("messages.dispatch.account.combo_token_success", address);
                 }
 
             } else {
@@ -456,23 +493,23 @@ public final class DefaultAuthenticators {
     public static class ExternalAuthentication implements ExternalAuthenticator {
         @Override
         public void handleLogin(AuthenticationRequest request) {
-            request
-                    .getContext()
-                    .result("Authentication is not available with the default authentication method.");
+            request.getContext()
+                    .result(
+                            "Authentication is not available with the default authentication method.");
         }
 
         @Override
         public void handleAccountCreation(AuthenticationRequest request) {
-            request
-                    .getContext()
-                    .result("Authentication is not available with the default authentication method.");
+            request.getContext()
+                    .result(
+                            "Authentication is not available with the default authentication method.");
         }
 
         @Override
         public void handlePasswordReset(AuthenticationRequest request) {
-            request
-                    .getContext()
-                    .result("Authentication is not available with the default authentication method.");
+            request.getContext()
+                    .result(
+                            "Authentication is not available with the default authentication method.");
         }
     }
 
@@ -480,23 +517,23 @@ public final class DefaultAuthenticators {
     public static class OAuthAuthentication implements OAuthAuthenticator {
         @Override
         public void handleLogin(AuthenticationRequest request) {
-            request
-                    .getContext()
-                    .result("Authentication is not available with the default authentication method.");
+            request.getContext()
+                    .result(
+                            "Authentication is not available with the default authentication method.");
         }
 
         @Override
         public void handleRedirection(AuthenticationRequest request, ClientType type) {
-            request
-                    .getContext()
-                    .result("Authentication is not available with the default authentication method.");
+            request.getContext()
+                    .result(
+                            "Authentication is not available with the default authentication method.");
         }
 
         @Override
         public void handleTokenProcess(AuthenticationRequest request) {
-            request
-                    .getContext()
-                    .result("Authentication is not available with the default authentication method.");
+            request.getContext()
+                    .result(
+                            "Authentication is not available with the default authentication method.");
         }
     }
 
@@ -568,7 +605,9 @@ public final class DefaultAuthenticators {
                                     this.authPage
                                             .replace("{{VALUE}}", "true")
                                             .replace("{{SESSION_TOKEN}}", sessionKey)
-                                            .replace("{{PLAYER_ID}}", String.valueOf(player.getUid())));
+                                            .replace(
+                                                    "{{PLAYER_ID}}",
+                                                    String.valueOf(player.getUid())));
                     return;
                 }
             }

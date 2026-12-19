@@ -60,13 +60,32 @@ class SceneGroupRestoreTest {
     private SceneScriptManager manager(SceneType type) {
         var scene = new TestWorld.TestScene(world, 3, type);
         return new SceneScriptManager(scene) {
-            @Override public void loadGroupFromScript(SceneGroup loaded) {}
-            @Override public SceneGroupInstance getGroupInstanceById(int id) { return instance; }
-            @Override public SceneGroupInstance getCachedGroupInstanceById(int id) { return instance; }
-            @Override public void addGroupSuite(SceneGroupInstance state, SceneSuite suite,
-                    List<emu.grasscutter.game.entity.GameEntity> entities) { created.add(suite); }
-            @Override public void removeGroupSuite(SceneGroup ignored, SceneSuite suite) {}
-            @Override public Future<?> callEvent(ScriptArgs args) {
+            @Override
+            public void loadGroupFromScript(SceneGroup loaded) {}
+
+            @Override
+            public SceneGroupInstance getGroupInstanceById(int id) {
+                return instance;
+            }
+
+            @Override
+            public SceneGroupInstance getCachedGroupInstanceById(int id) {
+                return instance;
+            }
+
+            @Override
+            public void addGroupSuite(
+                    SceneGroupInstance state,
+                    SceneSuite suite,
+                    List<emu.grasscutter.game.entity.GameEntity> entities) {
+                created.add(suite);
+            }
+
+            @Override
+            public void removeGroupSuite(SceneGroup ignored, SceneSuite suite) {}
+
+            @Override
+            public Future<?> callEvent(ScriptArgs args) {
                 events.add(args);
                 return CompletableFuture.completedFuture(null);
             }
@@ -95,11 +114,14 @@ class SceneGroupRestoreTest {
     void sceneReloadKeepsCompletedSeelieSuiteAndPuzzleVariables() {
         assertEquals(2, DailyTaskGroupLifecycle.load(manager(SceneType.SCENE_WORLD), instance, 0));
         assertEquals(List.of(group.suites.get(1)), created);
-        assertFalse(created.getFirst().gadgets.contains(61002), "Do not respawn the traveling seelie");
+        assertFalse(
+                created.getFirst().gadgets.contains(61002), "Do not respawn the traveling seelie");
         assertEquals(1, instance.getCachedVariables().get("solved"));
         assertEquals(123, instance.getLastTimeRefreshed());
         assertEquals(1, events.size());
-        assertEquals(EventType.EVENT_GROUP_REFRESH, events.getFirst().type,
+        assertEquals(
+                EventType.EVENT_GROUP_REFRESH,
+                events.getFirst().type,
                 "Keep native runtime initialization hooks on group load");
     }
 
@@ -122,7 +144,8 @@ class SceneGroupRestoreTest {
 
     @Test
     void dungeonReloadStartsFromNativeInitialSuite() {
-        assertEquals(1, DailyTaskGroupLifecycle.load(manager(SceneType.SCENE_DUNGEON), instance, 0));
+        assertEquals(
+                1, DailyTaskGroupLifecycle.load(manager(SceneType.SCENE_DUNGEON), instance, 0));
         assertEquals(1, instance.getActiveSuiteId());
         assertEquals(0, instance.getCachedVariables().get("solved"));
     }
@@ -131,7 +154,8 @@ class SceneGroupRestoreTest {
     void absentOrObsoleteSavedSuiteFallsBackToNativeInitialSuite() {
         for (int saved : List.of(0, 99, -1)) {
             instance.setActiveSuiteId(saved);
-            assertEquals(1, DailyTaskGroupLifecycle.load(manager(SceneType.SCENE_WORLD), instance, 0));
+            assertEquals(
+                    1, DailyTaskGroupLifecycle.load(manager(SceneType.SCENE_WORLD), instance, 0));
             assertEquals(1, instance.getActiveSuiteId());
         }
     }

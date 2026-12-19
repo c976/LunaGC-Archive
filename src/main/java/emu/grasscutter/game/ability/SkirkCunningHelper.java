@@ -1,6 +1,6 @@
 /*
  * Decompiled with CFR 0.152.
- * 
+ *
  * Could not load the following classes:
  *  com.google.protobuf.ByteString
  *  emu.grasscutter.Grasscutter
@@ -37,11 +37,6 @@ import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.binout.AbilityData;
 import emu.grasscutter.data.binout.AbilityModifier;
 import emu.grasscutter.data.common.DynamicFloat;
-import emu.grasscutter.game.ability.Ability;
-import emu.grasscutter.game.ability.AbilityManager;
-import emu.grasscutter.game.ability.AbilityModifierController;
-import emu.grasscutter.game.ability.SkirkCunningBridge;
-import emu.grasscutter.game.ability.SpecialEnergyBarHelper;
 import emu.grasscutter.game.avatar.Avatar;
 import emu.grasscutter.game.entity.EntityAvatar;
 import emu.grasscutter.game.entity.GameEntity;
@@ -86,17 +81,17 @@ public final class SkirkCunningHelper {
     private static final String CUR_SPECIAL_GV = "_SKIRKNEW_CUR_SPECIAL_ENERGY";
     private static final String OVERFLOW_GV = "_SKIRKNEW_CUR_SPECIAL_ENERGY_OVERFLOW";
     private static final long DEBOUNCE_MS = 900L;
-    private static final ConcurrentHashMap<Integer, Long> lastSkillGrantMs = new ConcurrentHashMap();
+    private static final ConcurrentHashMap<Integer, Long> lastSkillGrantMs =
+            new ConcurrentHashMap();
     private static final ConcurrentHashMap<Integer, Long> lastC2GrantMs = new ConcurrentHashMap();
 
-    private SkirkCunningHelper() {
-    }
+    private SkirkCunningHelper() {}
 
     public static boolean isSkirk(GameEntity gameEntity) {
         if (!(gameEntity instanceof EntityAvatar)) {
             return false;
         }
-        EntityAvatar entityAvatar = (EntityAvatar)gameEntity;
+        EntityAvatar entityAvatar = (EntityAvatar) gameEntity;
         Avatar avatar = entityAvatar.getAvatar();
         return avatar != null && avatar.getAvatarId() == 10000114;
     }
@@ -110,14 +105,12 @@ public final class SkirkCunningHelper {
             if (intSet != null && intSet.contains(1142)) {
                 return true;
             }
-        }
-        catch (Throwable throwable) {
+        } catch (Throwable throwable) {
             // empty catch block
         }
         try {
             return avatar.getCoreProudSkillLevel() >= 2;
-        }
-        catch (Throwable throwable) {
+        } catch (Throwable throwable) {
             return false;
         }
     }
@@ -147,7 +140,14 @@ public final class SkirkCunningHelper {
         }
         SkirkCunningHelper.ensureBarCap(gameEntity);
         if (f < -0.01f) {
-            Grasscutter.getLogger().debug("SkirkCunning: allow client meta consume {} (cur={})", (Object)Float.valueOf(f), (Object)Float.valueOf(gameEntity.getFightProperty(FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY)));
+            Grasscutter.getLogger()
+                    .debug(
+                            "SkirkCunning: allow client meta consume {} (cur={})",
+                            (Object) Float.valueOf(f),
+                            (Object)
+                                    Float.valueOf(
+                                            gameEntity.getFightProperty(
+                                                    FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY)));
             return false;
         }
         if (Math.abs(f) < 0.01f) {
@@ -160,7 +160,10 @@ public final class SkirkCunningHelper {
         if (Math.abs(f4) >= 0.05f) {
             gameEntity.addSpecialEnergy(f4);
             SpecialEnergyBarHelper.ensureAndSync(gameEntity);
-            Grasscutter.getLogger().debug("SkirkCunning: client meta SET {} -> {} (delta={})", new Object[]{Float.valueOf(f2), Float.valueOf(f3), Float.valueOf(f4)});
+            Grasscutter.getLogger()
+                    .debug(
+                            "SkirkCunning: client meta SET {} -> {} (delta={})",
+                            new Object[] {Float.valueOf(f2), Float.valueOf(f3), Float.valueOf(f4)});
         }
         SkirkCunningHelper.syncNyxFromSpecial(gameEntity);
         return true;
@@ -173,7 +176,7 @@ public final class SkirkCunningHelper {
             return;
         }
         if (gameEntity instanceof EntityAvatar) {
-            EntityAvatar entityAvatar2 = (EntityAvatar)gameEntity;
+            EntityAvatar entityAvatar2 = (EntityAvatar) gameEntity;
             avatar = entityAvatar2.getAvatar();
         } else {
             avatar = null;
@@ -182,28 +185,43 @@ public final class SkirkCunningHelper {
         float f = SkirkCunningHelper.skillGainFor(avatar2);
         SkirkCunningHelper.grantFromSkillOnly(gameEntity, f);
         if (gameEntity instanceof EntityAvatar) {
-            entityAvatar = (EntityAvatar)gameEntity;
+            entityAvatar = (EntityAvatar) gameEntity;
             try {
                 float f2 = entityAvatar.getFightProperty(FightProperty.FIGHT_PROP_MAX_ICE_ENERGY);
                 if (f2 < 1.0f) {
                     f2 = 100.0f;
                 }
-                entityAvatar.addEnergy(f2, PropChangeReasonOuterClass.PropChangeReason.PropChangeReason_PROP_CHANGE_ABILITY, true);
-            }
-            catch (Throwable throwable) {
+                entityAvatar.addEnergy(
+                        f2,
+                        PropChangeReasonOuterClass.PropChangeReason
+                                .PropChangeReason_PROP_CHANGE_ABILITY,
+                        true);
+            } catch (Throwable throwable) {
                 // empty catch block
             }
         }
         SkirkCunningHelper.ensureBarCap(gameEntity);
         SpecialEnergyBarHelper.ensureAndSync(gameEntity);
         SkirkCunningHelper.syncNyxFromSpecial(gameEntity);
-        if (gameEntity instanceof EntityAvatar && (entityAvatar = (EntityAvatar)gameEntity).getPlayer() != null) {
-            Grasscutter.getLogger().debug("SkirkCunning: +{} from E (bridge) uid={} cur={}", new Object[]{(int)f, entityAvatar.getPlayer().getUid(), Float.valueOf(gameEntity.getFightProperty(FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY))});
+        if (gameEntity instanceof EntityAvatar
+                && (entityAvatar = (EntityAvatar) gameEntity).getPlayer() != null) {
+            Grasscutter.getLogger()
+                    .debug(
+                            "SkirkCunning: +{} from E (bridge) uid={} cur={}",
+                            new Object[] {
+                                (int) f,
+                                entityAvatar.getPlayer().getUid(),
+                                Float.valueOf(
+                                        gameEntity.getFightProperty(
+                                                FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY))
+                            });
         }
     }
 
     public static void onSkillStart(Player player, int n, EntityAvatar entityAvatar) {
-        if (player == null || entityAvatar == null || !SkirkCunningHelper.isSkirk((GameEntity)entityAvatar)) {
+        if (player == null
+                || entityAvatar == null
+                || !SkirkCunningHelper.isSkirk((GameEntity) entityAvatar)) {
             return;
         }
         if (n == 11145) {
@@ -219,10 +237,9 @@ public final class SkirkCunningHelper {
             return false;
         }
         try {
-            Float f = (Float)gameEntity.getGlobalAbilityValues().get(TRANSFORM_FLAG);
+            Float f = (Float) gameEntity.getGlobalAbilityValues().get(TRANSFORM_FLAG);
             return f != null && f.floatValue() > 0.5f;
-        }
-        catch (Throwable throwable) {
+        } catch (Throwable throwable) {
             return false;
         }
     }
@@ -234,19 +251,23 @@ public final class SkirkCunningHelper {
         try {
             gameEntity.getGlobalAbilityValues().put(TRANSFORM_FLAG, Float.valueOf(0.0f));
             gameEntity.onAbilityValueUpdate();
-        }
-        catch (Throwable throwable) {
+        } catch (Throwable throwable) {
             // empty catch block
         }
         if (player != null) {
             try {
-                player.sendPacket((BasePacket)new PacketServerGlobalValueChangeNotify(gameEntity, TRANSFORM_FLAG, 0.0f));
-            }
-            catch (Throwable throwable) {
+                player.sendPacket(
+                        (BasePacket)
+                                new PacketServerGlobalValueChangeNotify(
+                                        gameEntity, TRANSFORM_FLAG, 0.0f));
+            } catch (Throwable throwable) {
                 // empty catch block
             }
         }
-        Grasscutter.getLogger().debug("SkirkCunning: clear Flash flag only uid={}", (Object)(player != null ? player.getUid() : -1));
+        Grasscutter.getLogger()
+                .debug(
+                        "SkirkCunning: clear Flash flag only uid={}",
+                        (Object) (player != null ? player.getUid() : -1));
     }
 
     public static void unlockBurstUi(Player player, GameEntity gameEntity) {
@@ -257,29 +278,41 @@ public final class SkirkCunningHelper {
         SpecialEnergyBarHelper.ensureAndSync(gameEntity);
         SkirkCunningHelper.syncNyxFromSpecial(gameEntity);
         try {
-            player.sendPacket((BasePacket)new PacketCanUseSkillNotify(true));
-        }
-        catch (Throwable throwable) {
+            player.sendPacket((BasePacket) new PacketCanUseSkillNotify(true));
+        } catch (Throwable throwable) {
             // empty catch block
         }
-        if (gameEntity instanceof EntityAvatar && (entityAvatar = (EntityAvatar)gameEntity).getAvatar() != null) {
+        if (gameEntity instanceof EntityAvatar
+                && (entityAvatar = (EntityAvatar) gameEntity).getAvatar() != null) {
             try {
                 Avatar avatar = entityAvatar.getAvatar();
                 Int2IntArrayMap int2IntArrayMap = new Int2IntArrayMap();
                 int2IntArrayMap.put(11145, 1);
                 int2IntArrayMap.put(11147, 1);
-                player.sendPacket((BasePacket)new PacketAvatarSkillInfoNotify(avatar.getGuid(), (Int2IntMap)int2IntArrayMap));
-            }
-            catch (Throwable throwable) {
+                player.sendPacket(
+                        (BasePacket)
+                                new PacketAvatarSkillInfoNotify(
+                                        avatar.getGuid(), (Int2IntMap) int2IntArrayMap));
+            } catch (Throwable throwable) {
                 Grasscutter.getLogger().warn("Skirk unlockBurstUi skillInfo failed", throwable);
             }
         }
-        Grasscutter.getLogger().debug("SkirkCunning: unlockBurstUi uid={} curSE={}", (Object)player.getUid(), (Object)Float.valueOf(gameEntity.getFightProperty(FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY)));
+        Grasscutter.getLogger()
+                .debug(
+                        "SkirkCunning: unlockBurstUi uid={} curSE={}",
+                        (Object) player.getUid(),
+                        (Object)
+                                Float.valueOf(
+                                        gameEntity.getFightProperty(
+                                                FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY)));
     }
 
     public static void onBurstSkillStart(Player player, int n, GameEntity gameEntity) {
         EntityAvatar entityAvatar;
-        if (player == null || !(gameEntity instanceof EntityAvatar) || !SkirkCunningHelper.isSkirk((GameEntity)(entityAvatar = (EntityAvatar)gameEntity))) {
+        if (player == null
+                || !(gameEntity instanceof EntityAvatar)
+                || !SkirkCunningHelper.isSkirk(
+                        (GameEntity) (entityAvatar = (EntityAvatar) gameEntity))) {
             return;
         }
         SkirkCunningBridge.onBurstSkill(player, entityAvatar);
@@ -321,8 +354,7 @@ public final class SkirkCunningHelper {
         }
         try {
             ability.getAbilitySpecials().put(C2_EXTRA_ENERGY_KEY, 10.0f);
-        }
-        catch (Throwable throwable) {
+        } catch (Throwable throwable) {
             // empty catch block
         }
     }
@@ -330,10 +362,11 @@ public final class SkirkCunningHelper {
     /**
      * The passive talent should restore 8 Serpent's Subtlety when a Void Rift is absorbed.
      *
-     * <p>In the config {@code SkirkNew_Pickable_Energy_Revive} defaults to 0, and {@code AddSpecialEnergy}
-     * carries both {@code "ratio": 0.0} and {@code "value": "SkirkNew_Pickable_Energy_Revive"}.
-     * Gson binds only ratio and drops the string key, so special is supplied here and read explicitly in
-     * {@link emu.grasscutter.game.ability.actions.ActionAddSpecialEnergy}.
+     * <p>In the config {@code SkirkNew_Pickable_Energy_Revive} defaults to 0, and {@code
+     * AddSpecialEnergy} carries both {@code "ratio": 0.0} and {@code "value":
+     * "SkirkNew_Pickable_Energy_Revive"}. Gson binds only ratio and drops the string key, so
+     * special is supplied here and read explicitly in {@link
+     * emu.grasscutter.game.ability.actions.ActionAddSpecialEnergy}.
      */
     public static void ensurePickableEnergyReviveSpecial(Ability ability, GameEntity gameEntity) {
         if (ability == null || !SkirkCunningHelper.isSkirk(gameEntity)) {
@@ -343,7 +376,8 @@ public final class SkirkCunningHelper {
             return;
         }
         Avatar avatar = entityAvatar.getAvatar();
-        if (avatar == null || avatar.getProudSkillList() == null
+        if (avatar == null
+                || avatar.getProudSkillList() == null
                 || !avatar.getProudSkillList().contains(PERMANENT_SKILL_1_ID)) {
             return;
         }
@@ -353,7 +387,8 @@ public final class SkirkCunningHelper {
         try {
             Float current = ability.getAbilitySpecials().get(PICKABLE_ENERGY_REVIVE_KEY);
             if (current == null || current.floatValue() < 0.5f) {
-                ability.getAbilitySpecials().put(PICKABLE_ENERGY_REVIVE_KEY, PICKABLE_ENERGY_REVIVE);
+                ability.getAbilitySpecials()
+                        .put(PICKABLE_ENERGY_REVIVE_KEY, PICKABLE_ENERGY_REVIVE);
             }
         } catch (Throwable ignored) {
         }
@@ -379,8 +414,8 @@ public final class SkirkCunningHelper {
     }
 
     /**
-     * How much Serpent's Subtlety absorbing a Void Rift should restore.
-     * Returns 0 for a non-Pickable ability, a missing passive, or the placeholder 0 still in the config.
+     * How much Serpent's Subtlety absorbing a Void Rift should restore. Returns 0 for a
+     * non-Pickable ability, a missing passive, or the placeholder 0 still in the config.
      */
     public static float resolvePickableEnergyRevive(Ability ability) {
         if (!SkirkCunningHelper.isPickableEnergyAbility(ability)) {
@@ -428,10 +463,11 @@ public final class SkirkCunningHelper {
     }
 
     /**
-     * Safety net kept for call sites that detect a Pickable absorb without going through
-     * {@code AddSpecialEnergy}. Prefer {@link AbilityManager#fireAbilityOnAbilityStart}.
+     * Safety net kept for call sites that detect a Pickable absorb without going through {@code
+     * AddSpecialEnergy}. Prefer {@link AbilityManager#fireAbilityOnAbilityStart}.
      */
-    public static void onPickableAbilityTriggered(Player player, GameEntity target, String abilityName) {
+    public static void onPickableAbilityTriggered(
+            Player player, GameEntity target, String abilityName) {
         if (player == null || abilityName == null || !abilityName.contains("Pickable_Handler")) {
             return;
         }
@@ -439,8 +475,8 @@ public final class SkirkCunningHelper {
     }
 
     /**
-     * Client muteRemoteAction often skips AddSpecialEnergy. Only trust the absorb latch
-     * {@code _ABILITY_SkirkNew_Pickable_Count} (0 to 1 when Avatar_SkirkNew_Pickable starts).
+     * Client muteRemoteAction often skips AddSpecialEnergy. Only trust the absorb latch {@code
+     * _ABILITY_SkirkNew_Pickable_Count} (0 to 1 when Avatar_SkirkNew_Pickable starts).
      *
      * <p>Do NOT use {@code Pickable_Count_Temp}: that is a nearby-rift scan counter updated every
      * think interval and was incorrectly topping the bar to 100.
@@ -473,7 +509,8 @@ public final class SkirkCunningHelper {
             return;
         }
         Avatar avatar = skirk.getAvatar();
-        if (avatar == null || avatar.getProudSkillList() == null
+        if (avatar == null
+                || avatar.getProudSkillList() == null
                 || !avatar.getProudSkillList().contains(PERMANENT_SKILL_1_ID)) {
             return;
         }
@@ -481,7 +518,8 @@ public final class SkirkCunningHelper {
         if (handler != null) {
             ensurePickableEnergyReviveSpecial(handler, skirk);
         }
-        float revive = handler != null ? resolvePickableEnergyRevive(handler) : PICKABLE_ENERGY_REVIVE;
+        float revive =
+                handler != null ? resolvePickableEnergyRevive(handler) : PICKABLE_ENERGY_REVIVE;
         if (revive < 0.5f) {
             revive = PICKABLE_ENERGY_REVIVE;
         }
@@ -489,25 +527,27 @@ public final class SkirkCunningHelper {
             return;
         }
         SkirkCunningBridge.applyDelta(player, skirk, revive);
-        Grasscutter.getLogger().debug(
-                "Skirk pickable absorb +{} ({}) uid={} cur={}",
-                (int) revive,
-                reason,
-                player.getUid(),
-                skirk.getFightProperty(FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY));
+        Grasscutter.getLogger()
+                .debug(
+                        "Skirk pickable absorb +{} ({}) uid={} cur={}",
+                        (int) revive,
+                        reason,
+                        player.getUid(),
+                        skirk.getFightProperty(FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY));
     }
 
     /** Shared dedupe for GV latch and AddSpecialEnergy so one absorb cannot grant twice. */
-        /** Only one +8 per absorb, so the GV and AddSpecialEnergy paths cannot both fire. */
+    /** Only one +8 per absorb, so the GV and AddSpecialEnergy paths cannot both fire. */
     public static boolean tryMarkPickableGrant(int entityId) {
         long now = System.currentTimeMillis();
         Long last = lastPickableSafetyGrantMs.put(entityId, now);
         return last == null || now - last >= 150L;
     }
 
-    private static final ConcurrentHashMap<Integer, Long> lastPickableSafetyGrantMs = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Integer, Long> lastPickableSafetyGrantMs =
+            new ConcurrentHashMap<>();
 
-        /** Still recognised as rift energy when the config writes ratio as a DynamicFloat of 0. */
+    /** Still recognised as rift energy when the config writes ratio as a DynamicFloat of 0. */
     public static boolean isPickableEnergyReviveRatio(DynamicFloat dynamicFloat) {
         if (dynamicFloat == null || !dynamicFloat.isDynamic()) {
             return false;
@@ -543,13 +583,21 @@ public final class SkirkCunningHelper {
             Avatar avatar;
             Long l2 = lastSkillGrantMs.get(n);
             if (l2 != null && l - l2 < 900L) {
-                Grasscutter.getLogger().debug("SkirkCunning: skip duplicate base +{} within debounce; cur={}", (Object)Float.valueOf(f), (Object)Float.valueOf(gameEntity.getFightProperty(FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY)));
+                Grasscutter.getLogger()
+                        .debug(
+                                "SkirkCunning: skip duplicate base +{} within debounce; cur={}",
+                                (Object) Float.valueOf(f),
+                                (Object)
+                                        Float.valueOf(
+                                                gameEntity.getFightProperty(
+                                                        FightProperty
+                                                                .FIGHT_PROP_CUR_SPECIAL_ENERGY)));
                 SkirkCunningHelper.ensureBarCap(gameEntity);
                 return true;
             }
             lastSkillGrantMs.put(n, l);
             if (gameEntity instanceof EntityAvatar) {
-                EntityAvatar entityAvatar = (EntityAvatar)gameEntity;
+                EntityAvatar entityAvatar = (EntityAvatar) gameEntity;
                 avatar = entityAvatar.getAvatar();
             } else {
                 avatar = null;
@@ -562,7 +610,18 @@ public final class SkirkCunningHelper {
                 lastC2GrantMs.put(n, l);
             }
             SkirkCunningHelper.doGrant(gameEntity, f2);
-            Grasscutter.getLogger().debug("SkirkCunning: config +{} (base={} c2={}) entity={} cur={}", new Object[]{Float.valueOf(f2), Float.valueOf(f), bl, n, Float.valueOf(gameEntity.getFightProperty(FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY))});
+            Grasscutter.getLogger()
+                    .debug(
+                            "SkirkCunning: config +{} (base={} c2={}) entity={} cur={}",
+                            new Object[] {
+                                Float.valueOf(f2),
+                                Float.valueOf(f),
+                                bl,
+                                n,
+                                Float.valueOf(
+                                        gameEntity.getFightProperty(
+                                                FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY))
+                            });
             return true;
         }
         if (f >= 9.5f && f <= 10.5f) {
@@ -578,14 +637,24 @@ public final class SkirkCunningHelper {
                 return true;
             }
             object = lastC2GrantMs.get(n);
-            if (object != null && l - (Long)object < 900L) {
-                Grasscutter.getLogger().debug("SkirkCunning: skip duplicate C2 +{} within debounce", (Object)Float.valueOf(f));
+            if (object != null && l - (Long) object < 900L) {
+                Grasscutter.getLogger()
+                        .debug(
+                                "SkirkCunning: skip duplicate C2 +{} within debounce",
+                                (Object) Float.valueOf(f));
                 SkirkCunningHelper.ensureBarCap(gameEntity);
                 return true;
             }
             lastC2GrantMs.put(n, l);
             SkirkCunningHelper.doGrant(gameEntity, f);
-            Grasscutter.getLogger().debug("SkirkCunning: config C2 +{} cur={}", (Object)Float.valueOf(f), (Object)Float.valueOf(gameEntity.getFightProperty(FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY)));
+            Grasscutter.getLogger()
+                    .debug(
+                            "SkirkCunning: config C2 +{} cur={}",
+                            (Object) Float.valueOf(f),
+                            (Object)
+                                    Float.valueOf(
+                                            gameEntity.getFightProperty(
+                                                    FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY)));
             return true;
         }
         return false;
@@ -610,8 +679,8 @@ public final class SkirkCunningHelper {
         map.put(NYX_MAX, Float.valueOf(100.0f));
         float f = gameEntity.getFightProperty(FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY);
         float f2 = Math.max(0.0f, Math.min(100.0f, f));
-        Float f3 = (Float)map.get(NYX_KEY);
-        Float f4 = (Float)map.get(CUR_SPECIAL_GV);
+        Float f3 = (Float) map.get(NYX_KEY);
+        Float f4 = (Float) map.get(CUR_SPECIAL_GV);
         boolean bl = f3 == null || Math.abs(f3.floatValue() - f2) >= 0.05f;
         boolean bl2 = f4 == null || Math.abs(f4.floatValue() - f2) >= 0.05f;
         map.put(NYX_KEY, Float.valueOf(f2));
@@ -626,14 +695,23 @@ public final class SkirkCunningHelper {
             player = gameEntity.getScene().getHost();
         }
         if (player == null && gameEntity instanceof EntityAvatar) {
-            EntityAvatar entityAvatar = (EntityAvatar)gameEntity;
+            EntityAvatar entityAvatar = (EntityAvatar) gameEntity;
             player = entityAvatar.getPlayer();
         }
         if (player != null && (bl || bl2)) {
-            player.sendPacket((BasePacket)new PacketServerGlobalValueChangeNotify(gameEntity, NYX_KEY, f2));
-            player.sendPacket((BasePacket)new PacketServerGlobalValueChangeNotify(gameEntity, CUR_SPECIAL_GV, f2));
-            player.sendPacket((BasePacket)new PacketServerGlobalValueChangeNotify(gameEntity, OVERFLOW_GV, f2));
-            player.sendPacket((BasePacket)new PacketServerGlobalValueChangeNotify(gameEntity, "_ABILITY_Mavuika_BurstEnergy", f2));
+            player.sendPacket(
+                    (BasePacket) new PacketServerGlobalValueChangeNotify(gameEntity, NYX_KEY, f2));
+            player.sendPacket(
+                    (BasePacket)
+                            new PacketServerGlobalValueChangeNotify(
+                                    gameEntity, CUR_SPECIAL_GV, f2));
+            player.sendPacket(
+                    (BasePacket)
+                            new PacketServerGlobalValueChangeNotify(gameEntity, OVERFLOW_GV, f2));
+            player.sendPacket(
+                    (BasePacket)
+                            new PacketServerGlobalValueChangeNotify(
+                                    gameEntity, "_ABILITY_Mavuika_BurstEnergy", f2));
         }
     }
 
@@ -643,20 +721,19 @@ public final class SkirkCunningHelper {
         }
         SkirkCunningHelper.syncNyxFromSpecial(gameEntity);
         try {
-            player.sendPacket((BasePacket)new PacketCanUseSkillNotify(true));
-        }
-        catch (Throwable throwable) {
+            player.sendPacket((BasePacket) new PacketCanUseSkillNotify(true));
+        } catch (Throwable throwable) {
             // empty catch block
         }
         SkirkCunningHelper.broadcastAnimatorTrigger(gameEntity, "DoSkill");
         SkirkCunningHelper.broadcastAnimatorTrigger(gameEntity, "SkinControl_ElementalBurst");
         AbilityManager abilityManager = player.getAbilityManager();
-        Ability ability = SkirkCunningHelper.findAbility(gameEntity, "Avatar_SkirkNew_ElementalBurst");
+        Ability ability =
+                SkirkCunningHelper.findAbility(gameEntity, "Avatar_SkirkNew_ElementalBurst");
         if (ability == null) {
             try {
                 abilityManager.addAbilityToEntity(gameEntity, "Avatar_SkirkNew_ElementalBurst");
-            }
-            catch (Throwable throwable) {
+            } catch (Throwable throwable) {
                 Grasscutter.getLogger().warn("Skirk FORCE add ElementalBurst failed", throwable);
             }
             ability = SkirkCunningHelper.findAbility(gameEntity, "Avatar_SkirkNew_ElementalBurst");
@@ -665,12 +742,39 @@ public final class SkirkCunningHelper {
             Grasscutter.getLogger().warn("Skirk FORCE: ElementalBurst ability missing on entity");
             return;
         }
-        SkirkCunningHelper.applyModifierOnAdded(abilityManager, ability, gameEntity, "SkirkNew_ElementalBurst_Special", true);
-        SkirkCunningHelper.applyModifierOnAdded(abilityManager, ability, gameEntity, "SkirkNew_ElementalBurst_BS_VFX", true);
-        SkirkCunningHelper.applyModifierOnAdded(abilityManager, ability, gameEntity, "SkirkNew_ElementalBurst_Special_Camera", true);
-        SkirkCunningHelper.applyModifierOnAdded(abilityManager, ability, gameEntity, "SkirkNew_ElementalBurst_Special_Buff_Handler", true);
-        SkirkCunningHelper.applyModifierOnAdded(abilityManager, ability, gameEntity, "SkirkNew_ElementalBurst_Special_FX_OnTeam", true);
-        Grasscutter.getLogger().debug("SkirkCunning: FORCE play burst skill={} uid={} flash={} curSE={}", new Object[]{n, player.getUid(), SkirkCunningHelper.isInSevenPhaseFlash(gameEntity), Float.valueOf(gameEntity.getFightProperty(FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY))});
+        SkirkCunningHelper.applyModifierOnAdded(
+                abilityManager, ability, gameEntity, "SkirkNew_ElementalBurst_Special", true);
+        SkirkCunningHelper.applyModifierOnAdded(
+                abilityManager, ability, gameEntity, "SkirkNew_ElementalBurst_BS_VFX", true);
+        SkirkCunningHelper.applyModifierOnAdded(
+                abilityManager,
+                ability,
+                gameEntity,
+                "SkirkNew_ElementalBurst_Special_Camera",
+                true);
+        SkirkCunningHelper.applyModifierOnAdded(
+                abilityManager,
+                ability,
+                gameEntity,
+                "SkirkNew_ElementalBurst_Special_Buff_Handler",
+                true);
+        SkirkCunningHelper.applyModifierOnAdded(
+                abilityManager,
+                ability,
+                gameEntity,
+                "SkirkNew_ElementalBurst_Special_FX_OnTeam",
+                true);
+        Grasscutter.getLogger()
+                .debug(
+                        "SkirkCunning: FORCE play burst skill={} uid={} flash={} curSE={}",
+                        new Object[] {
+                            n,
+                            player.getUid(),
+                            SkirkCunningHelper.isInSevenPhaseFlash(gameEntity),
+                            Float.valueOf(
+                                    gameEntity.getFightProperty(
+                                            FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY))
+                        });
     }
 
     private static Ability findAbility(GameEntity gameEntity, String string) {
@@ -682,13 +786,19 @@ public final class SkirkCunningHelper {
             if (!(entry instanceof Ability ability)) {
                 continue;
             }
-            if (ability.getData() == null || !string.equals(ability.getData().abilityName)) continue;
+            if (ability.getData() == null || !string.equals(ability.getData().abilityName))
+                continue;
             return ability;
         }
         return null;
     }
 
-    private static void applyModifierOnAdded(AbilityManager abilityManager, Ability ability, GameEntity gameEntity, String string, boolean bl) {
+    private static void applyModifierOnAdded(
+            AbilityManager abilityManager,
+            Ability ability,
+            GameEntity gameEntity,
+            String string,
+            boolean bl) {
         if (abilityManager == null || ability == null || gameEntity == null || string == null) {
             return;
         }
@@ -696,25 +806,36 @@ public final class SkirkCunningHelper {
         if (abilityData == null || abilityData.modifiers == null) {
             return;
         }
-        AbilityModifier abilityModifier = (AbilityModifier)abilityData.modifiers.get(string);
+        AbilityModifier abilityModifier = (AbilityModifier) abilityData.modifiers.get(string);
         if (abilityModifier == null) {
-            Grasscutter.getLogger().debug("Skirk FORCE missing modifier {}", (Object)string);
+            Grasscutter.getLogger().debug("Skirk FORCE missing modifier {}", (Object) string);
             return;
         }
         try {
-            AbilityModifierController abilityModifierController = new AbilityModifierController(ability, abilityData, abilityModifier);
+            AbilityModifierController abilityModifierController =
+                    new AbilityModifierController(ability, abilityData, abilityModifier);
             ability.getModifiers().put(string, abilityModifierController);
             if (abilityModifier.onAdded != null) {
-                for (AbilityModifier.AbilityModifierAction abilityModifierAction : abilityModifier.onAdded) {
-                    if (abilityModifierAction == null || bl && abilityModifierAction.type == AbilityModifier.AbilityModifierAction.Type.AvatarSkillStart || bl && abilityModifierAction.type != null && abilityModifierAction.type.name().contains("ForceUseSkill")) continue;
-                    abilityManager.executeAction(ability, abilityModifierAction, ByteString.EMPTY, gameEntity);
+                for (AbilityModifier.AbilityModifierAction abilityModifierAction :
+                        abilityModifier.onAdded) {
+                    if (abilityModifierAction == null
+                            || bl
+                                    && abilityModifierAction.type
+                                            == AbilityModifier.AbilityModifierAction.Type
+                                                    .AvatarSkillStart
+                            || bl
+                                    && abilityModifierAction.type != null
+                                    && abilityModifierAction.type.name().contains("ForceUseSkill"))
+                        continue;
+                    abilityManager.executeAction(
+                            ability, abilityModifierAction, ByteString.EMPTY, gameEntity);
                 }
             }
             gameEntity.onAddAbilityModifier(abilityModifier);
-            Grasscutter.getLogger().debug("Skirk FORCE applied modifier {}", (Object)string);
-        }
-        catch (Throwable throwable) {
-            Grasscutter.getLogger().warn("Skirk FORCE apply {} failed", (Object)string, (Object)throwable);
+            Grasscutter.getLogger().debug("Skirk FORCE applied modifier {}", (Object) string);
+        } catch (Throwable throwable) {
+            Grasscutter.getLogger()
+                    .warn("Skirk FORCE apply {} failed", (Object) string, (Object) throwable);
         }
     }
 
@@ -726,14 +847,37 @@ public final class SkirkCunningHelper {
             return;
         }
         try {
-            AnimatorParameterValueInfoOuterClass.AnimatorParameterValueInfo animatorParameterValueInfo = AnimatorParameterValueInfoOuterClass.AnimatorParameterValueInfo.newBuilder().setParaType(9).setBoolVal(true).build();
-            EvtAnimatorParameterInfoOuterClass.EvtAnimatorParameterInfo evtAnimatorParameterInfo = EvtAnimatorParameterInfoOuterClass.EvtAnimatorParameterInfo.newBuilder().setEntityId(gameEntity.getId()).setNameId(Utils.animatorHash((String)string)).setValue(animatorParameterValueInfo).build();
-            CombatInvokeEntryOuterClass.CombatInvokeEntry combatInvokeEntry = CombatInvokeEntryOuterClass.CombatInvokeEntry.newBuilder().setCombatData(evtAnimatorParameterInfo.toByteString()).setArgumentTypeValue(6).build();
-            gameEntity.getScene().broadcastPacket((BasePacket)new PacketCombatInvocationsNotify(combatInvokeEntry));
-            Grasscutter.getLogger().debug("Skirk FORCE animator trigger={} hash={} entity={}", new Object[]{string, Utils.animatorHash((String)string), gameEntity.getId()});
-        }
-        catch (Throwable throwable) {
-            Grasscutter.getLogger().warn("Skirk FORCE animator {} failed", (Object)string, (Object)throwable);
+            AnimatorParameterValueInfoOuterClass.AnimatorParameterValueInfo
+                    animatorParameterValueInfo =
+                            AnimatorParameterValueInfoOuterClass.AnimatorParameterValueInfo
+                                    .newBuilder()
+                                    .setParaType(9)
+                                    .setBoolVal(true)
+                                    .build();
+            EvtAnimatorParameterInfoOuterClass.EvtAnimatorParameterInfo evtAnimatorParameterInfo =
+                    EvtAnimatorParameterInfoOuterClass.EvtAnimatorParameterInfo.newBuilder()
+                            .setEntityId(gameEntity.getId())
+                            .setNameId(Utils.animatorHash((String) string))
+                            .setValue(animatorParameterValueInfo)
+                            .build();
+            CombatInvokeEntryOuterClass.CombatInvokeEntry combatInvokeEntry =
+                    CombatInvokeEntryOuterClass.CombatInvokeEntry.newBuilder()
+                            .setCombatData(evtAnimatorParameterInfo.toByteString())
+                            .setArgumentTypeValue(6)
+                            .build();
+            gameEntity
+                    .getScene()
+                    .broadcastPacket(
+                            (BasePacket) new PacketCombatInvocationsNotify(combatInvokeEntry));
+            Grasscutter.getLogger()
+                    .debug(
+                            "Skirk FORCE animator trigger={} hash={} entity={}",
+                            new Object[] {
+                                string, Utils.animatorHash((String) string), gameEntity.getId()
+                            });
+        } catch (Throwable throwable) {
+            Grasscutter.getLogger()
+                    .warn("Skirk FORCE animator {} failed", (Object) string, (Object) throwable);
         }
     }
 
@@ -757,4 +901,3 @@ public final class SkirkCunningHelper {
         lastC2GrantMs.remove(entityId);
     }
 }
-

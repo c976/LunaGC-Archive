@@ -17,7 +17,8 @@ final class ContentTeamDeadTest {
 
     @Test
     void registersTheExactQuestContentType() {
-        assertEquals(QuestContent.QUEST_CONTENT_TEAM_DEAD,
+        assertEquals(
+                QuestContent.QUEST_CONTENT_TEAM_DEAD,
                 ContentTeamDead.class.getAnnotation(QuestValueContent.class).value());
     }
 }

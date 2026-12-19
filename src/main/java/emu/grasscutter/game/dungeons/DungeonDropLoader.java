@@ -6,8 +6,6 @@ package emu.grasscutter.game.dungeons;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.DataLoader;
 import emu.grasscutter.data.GameData;
-import emu.grasscutter.game.dungeons.DungeonDrop;
-import emu.grasscutter.game.dungeons.DungeonDropEntry;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -19,8 +17,7 @@ public final class DungeonDropLoader {
     private static volatile boolean loaded;
     private static volatile long loadedFileTime;
 
-    private DungeonDropLoader() {
-    }
+    private DungeonDropLoader() {}
 
     /*
      * WARNING - Removed try catching itself - possible behaviour change.
@@ -63,19 +60,28 @@ public final class DungeonDropLoader {
             GameData.getDungeonDropDataMap().clear();
             int n = 0;
             for (DungeonDrop dungeonDrop : list) {
-                if (dungeonDrop == null || dungeonDrop.getDrops() == null || dungeonDrop.getDrops().isEmpty()) continue;
-                GameData.getDungeonDropDataMap().put(dungeonDrop.getDungeonId(), dungeonDrop.getDrops());
+                if (dungeonDrop == null
+                        || dungeonDrop.getDrops() == null
+                        || dungeonDrop.getDrops().isEmpty()) continue;
+                GameData.getDungeonDropDataMap()
+                        .put(dungeonDrop.getDungeonId(), dungeonDrop.getDrops());
                 ++n;
             }
             loaded = true;
             loadedFileTime = l;
             int n2 = DungeonDropLoader.firstArtifactId(4513);
-            Grasscutter.getLogger().info("Loaded {} dungeon drop table(s) from DungeonDrop.json (4513 first artifact={}).", (Object)n, (Object)n2);
-        }
-        catch (Exception exception) {
+            Grasscutter.getLogger()
+                    .info(
+                            "Loaded {} dungeon drop table(s) from DungeonDrop.json (4513 first artifact={}).",
+                            (Object) n,
+                            (Object) n2);
+        } catch (Exception exception) {
             loaded = false;
             loadedFileTime = Long.MIN_VALUE;
-            Grasscutter.getLogger().error("Failed to load DungeonDrop.json; domain artifacts will not drop.", exception);
+            Grasscutter.getLogger()
+                    .error(
+                            "Failed to load DungeonDrop.json; domain artifacts will not drop.",
+                            exception);
         }
     }
 
@@ -86,7 +92,10 @@ public final class DungeonDropLoader {
         }
         for (DungeonDropEntry dungeonDropEntry : list) {
             int n2;
-            if (dungeonDropEntry == null || dungeonDropEntry.getItems() == null || dungeonDropEntry.getItems().isEmpty() || (n2 = dungeonDropEntry.getItems().get(0).intValue()) < 20000) continue;
+            if (dungeonDropEntry == null
+                    || dungeonDropEntry.getItems() == null
+                    || dungeonDropEntry.getItems().isEmpty()
+                    || (n2 = dungeonDropEntry.getItems().get(0).intValue()) < 20000) continue;
             return n2;
         }
         return -1;
@@ -111,8 +120,7 @@ public final class DungeonDropLoader {
                 FileTime fileTime = Files.getLastModifiedTime(path, new LinkOption[0]);
                 return fileTime != null ? fileTime.toMillis() : Long.MIN_VALUE;
             }
-        }
-        catch (IOException iOException) {
+        } catch (IOException iOException) {
             // empty catch block
         }
         return Long.MIN_VALUE;

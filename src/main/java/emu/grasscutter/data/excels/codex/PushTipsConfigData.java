@@ -21,7 +21,9 @@ public class PushTipsConfigData extends GameResource {
         return this.pushTipsId;
     }
 
-    /** Tips without a (known) codex tab are shown as a pop-up only and never listed in the codex. */
+    /**
+     * Tips without a (known) codex tab are shown as a pop-up only and never listed in the codex.
+     */
     public boolean isRecordedInCodex() {
         return this.codexType != null && !CODEX_UNRECORDED.equals(this.codexType);
     }

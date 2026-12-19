@@ -41,14 +41,16 @@ import javax.annotation.Nullable;
  * SceneAvatarInfo.tps_weapon_list} and {@code AvatarInfo.tps_weapon_list}, and its affixes'
  * openConfigs hand the avatar the {@code Avatar_TPS_*} abilities that aim, shoot and reload.
  * Ammunition is a reserve per TpsAmmunitionExcelConfigData id, shared by every slot it fills; the
- * client reports what it spends and picks up through {@code ABILITY_META_UPDATE_TPS_WEAPON_AMMUNITION}.
+ * client reports what it spends and picks up through {@code
+ * ABILITY_META_UPDATE_TPS_WEAPON_AMMUNITION}.
  */
 public final class TpsWeaponSystem {
     /** CONST_VALUE_TPS_WEAPON_ITEM_LIMIT. */
     public static final int TPS_WEAPON_ITEM_LIMIT = 20;
 
     /** CONST_VALUE_TPS_SLOT_WEAR_NUM_LIMIT "1:2;2:1": two guns and one grenade. */
-    private static final Int2IntMap WEAR_LIMIT = new Int2IntOpenHashMap(new int[] {1, 2}, new int[] {2, 1});
+    private static final Int2IntMap WEAR_LIMIT =
+            new Int2IntOpenHashMap(new int[] {1, 2}, new int[] {2, 1});
 
     private TpsWeaponSystem() {}
 
@@ -56,7 +58,11 @@ public final class TpsWeaponSystem {
      * How TpsWeaponAmmunitionInfo is filled. What the client reads from it is not settled (see
      * docs/tps), so {@code /tps ammo} can switch these at runtime to try the candidates.
      */
-    public enum AmmoCurrent { RESERVE, LIMIT, FIXED }
+    public enum AmmoCurrent {
+        RESERVE,
+        LIMIT,
+        FIXED
+    }
 
     public static volatile boolean ammoTypeIsSlot = true;
     public static volatile AmmoCurrent ammoCurrent = AmmoCurrent.RESERVE;
@@ -153,7 +159,10 @@ public final class TpsWeaponSystem {
         }
     }
 
-    /** Owned avatars and the trial avatars of the current team (the TPS traveler) wearing TPS weapons. */
+    /**
+     * Owned avatars and the trial avatars of the current team (the TPS traveler) wearing TPS
+     * weapons.
+     */
     public static List<Avatar> getTpsWearers(Player player) {
         var wearers = new ArrayList<Avatar>();
         player.getAvatars().forEach(wearers::add);
@@ -165,7 +174,8 @@ public final class TpsWeaponSystem {
     public static SceneWeaponInfo toSceneWeaponInfo(Player player, GameItem item) {
         var info =
                 SceneWeaponInfo.newBuilder()
-                        .setEntityId(item.getWeaponEntity() != null ? item.getWeaponEntity().getId() : 0)
+                        .setEntityId(
+                                item.getWeaponEntity() != null ? item.getWeaponEntity().getId() : 0)
                         .setGadgetId(item.getItemData().getGadgetId())
                         .setItemId(item.getItemId())
                         .setGuid(item.getGuid())
@@ -197,12 +207,15 @@ public final class TpsWeaponSystem {
 
     /**
      * {@code SceneAvatarInfo.tps_weapon_list} / {@code AvatarInfo.tps_weapon_list}. Weapon entities
-     * are made when the avatar enters a scene, so an off-field avatar lists its weapons with entity 0.
+     * are made when the avatar enters a scene, so an off-field avatar lists its weapons with entity
+     * 0.
      */
     public static List<SceneWeaponInfo> getSceneWeaponInfos(Avatar avatar) {
         var player = avatar.getPlayer();
         if (player == null) return List.of();
-        return getWornWeapons(avatar).stream().map(item -> toSceneWeaponInfo(player, item)).toList();
+        return getWornWeapons(avatar).stream()
+                .map(item -> toSceneWeaponInfo(player, item))
+                .toList();
     }
 
     /**
@@ -213,11 +226,13 @@ public final class TpsWeaponSystem {
         for (GameItem item : getWornWeapons(avatar)) {
             for (var affix : getAffixLevels(item).int2IntEntrySet()) {
                 EquipAffixData affixData =
-                        GameData.getEquipAffixDataMap().get(affix.getIntKey() * 10 + affix.getIntValue());
+                        GameData.getEquipAffixDataMap()
+                                .get(affix.getIntKey() * 10 + affix.getIntValue());
                 if (affixData == null) continue;
                 if (affixData.getAddProps() != null) {
                     for (FightPropData prop : affixData.getAddProps()) {
-                        if (prop.getProp() != null) avatar.addFightProperty(prop.getProp(), prop.getValue());
+                        if (prop.getProp() != null)
+                            avatar.addFightProperty(prop.getProp(), prop.getValue());
                     }
                 }
                 avatar.addToExtraAbilityEmbryos(affixData.getOpenConfig(), true);
@@ -320,7 +335,8 @@ public final class TpsWeaponSystem {
             if (weapon == null) continue;
             var block = weapon.getAbilityControlBlock();
             if (block.getAbilityEmbryoListCount() == 0) {
-                Grasscutter.getLogger().debug("TPS weapon {} has no gadget abilities", weapon.getGadgetId());
+                Grasscutter.getLogger()
+                        .debug("TPS weapon {} has no gadget abilities", weapon.getGadgetId());
                 continue;
             }
             player.sendPacket(new PacketAbilityChangeNotify(weapon.getId(), block));
@@ -337,13 +353,15 @@ public final class TpsWeaponSystem {
     public static void onClientAbilityInit(Player player, int entityId) {
         for (var entity : player.getTeamManager().getActiveTeam()) {
             if (entity == null || entity.getId() != entityId) continue;
-            if (!entity.getAvatar().getTpsWeaponIds().isEmpty()) sendWeaponAbilityBlocks(entity.getAvatar());
+            if (!entity.getAvatar().getTpsWeaponIds().isEmpty())
+                sendWeaponAbilityBlocks(entity.getAvatar());
         }
     }
 
     @Nullable public static TpsAmmunitionData getAmmunitionForSlot(int slotId) {
         for (var ammunition : GameData.getTpsAmmunitionDataMap().values()) {
-            if (ammunition.getAmmoSlotIds() != null && ammunition.getAmmoSlotIds().contains(slotId)) {
+            if (ammunition.getAmmoSlotIds() != null
+                    && ammunition.getAmmoSlotIds().contains(slotId)) {
                 return ammunition;
             }
         }
@@ -362,7 +380,12 @@ public final class TpsWeaponSystem {
         var data = GameData.getTpsAmmunitionDataMap().get(ammunitionId);
         if (data == null) return 0;
         int value =
-                (int) Math.max(0, Math.min((long) getReserve(player, ammunitionId) + delta, data.getTpsAmmoLimit()));
+                (int)
+                        Math.max(
+                                0,
+                                Math.min(
+                                        (long) getReserve(player, ammunitionId) + delta,
+                                        data.getTpsAmmoLimit()));
         player.getTpsAmmunition().put(ammunitionId, value);
         return value;
     }
@@ -386,7 +409,8 @@ public final class TpsWeaponSystem {
                 if (data == null || data.getAmmoSlotIds() == null) continue;
                 for (int slotId : data.getAmmoSlotIds()) {
                     var ammunition = getAmmunitionForSlot(slotId);
-                    if (ammunition != null) pools.put(ammunition.getId(), getReserve(player, ammunition.getId()));
+                    if (ammunition != null)
+                        pools.put(ammunition.getId(), getReserve(player, ammunition.getId()));
                 }
             }
         }
@@ -395,10 +419,10 @@ public final class TpsWeaponSystem {
 
     /**
      * Gives the client its ammunition on entering a scene, the way a capture shows it: an empty
-     * TpsRegionalPlaySupplyInfoNotify (6579), then TpsAmmunitionChangeNotify (24371) with the reserve
-     * of each ammunition the worn weapons draw from ({1001: 1000, 1003: 12, 1005: 3} there), both
-     * before EnterSceneDoneRsp. Without 24371 the client's reserves stay at 0: the HUD shows 0 and a
-     * reload has nothing to load.
+     * TpsRegionalPlaySupplyInfoNotify (6579), then TpsAmmunitionChangeNotify (24371) with the
+     * reserve of each ammunition the worn weapons draw from ({1001: 1000, 1003: 12, 1005: 3}
+     * there), both before EnterSceneDoneRsp. Without 24371 the client's reserves stay at 0: the HUD
+     * shows 0 and a reload has nothing to load.
      */
     public static void sendSceneAmmunition(Player player) {
         if (getWornAmmunition(player).isEmpty()) return;
@@ -406,16 +430,17 @@ public final class TpsWeaponSystem {
         sendAmmunitionNotify(player);
     }
 
-    /** TpsAmmunitionChangeNotify (24371) listing each worn ammunition with its reserve as the count. */
+    /**
+     * TpsAmmunitionChangeNotify (24371) listing each worn ammunition with its reserve as the count.
+     */
     public static int sendAmmunitionNotify(Player player) {
         var proto = TpsAmmunitionChangeNotify.newBuilder();
         getWornAmmunition(player)
-                .forEach(
-                        (id, count) ->
-                                proto.addAmmunitionList(
-                                        TpsAmmunitionChangeNotifyEntry.newBuilder()
-                                                .setAmmunitionConfigId(id)
-                                                .setChangeCount(count)));
+                .forEach((id, count) ->
+                        proto.addAmmunitionList(
+                                TpsAmmunitionChangeNotifyEntry.newBuilder()
+                                        .setAmmunitionConfigId(id)
+                                        .setChangeCount(count)));
         var packet = new BasePacket(PacketOpcodes.TpsAmmunitionChangeNotify);
         packet.setData(proto.build());
         player.sendPacket(packet);
@@ -424,17 +449,19 @@ public final class TpsWeaponSystem {
     }
 
     /**
-     * Experiment: a server-authored ABILITY_META_UPDATE_TPS_WEAPON_AMMUNITION (SUPPLY) on each field
-     * wearer, routed to its Avatar_TPS_Ammo_Manager instance. Uses 7.1 field numbers.
+     * Experiment: a server-authored ABILITY_META_UPDATE_TPS_WEAPON_AMMUNITION (SUPPLY) on each
+     * field wearer, routed to its Avatar_TPS_Ammo_Manager instance. Uses 7.1 field numbers.
      */
     public static int sendAmmunitionSupply(Player player) {
         var pools = getWornAmmunition(player);
-        var meta = AbilityMetaUpdateTpsWeaponAmmunition.newBuilder()
-                .setUpdateType(TpsAmmunitionUpdateType.TpsAmmunitionUpdateType_SUPPLY);
-        pools.forEach(
-                (id, count) ->
-                        meta.addAmmunitionList(
-                                TpsAmmunitionChange.newBuilder().setAmmunitionConfigId(id).setChangeCount(count)));
+        var meta =
+                AbilityMetaUpdateTpsWeaponAmmunition.newBuilder()
+                        .setUpdateType(TpsAmmunitionUpdateType.TpsAmmunitionUpdateType_SUPPLY);
+        pools.forEach((id, count) ->
+                meta.addAmmunitionList(
+                        TpsAmmunitionChange.newBuilder()
+                                .setAmmunitionConfigId(id)
+                                .setChangeCount(count)));
 
         int sent = 0;
         int managerHash = Utils.abilityHash("Avatar_TPS_Ammo_Manager");
@@ -449,21 +476,32 @@ public final class TpsWeaponSystem {
             var invoke =
                     AbilityInvokeEntry.newBuilder()
                             .setArgumentType(
-                                    AbilityInvokeArgument.AbilityInvokeArgument_ABILITY_META_UPDATE_TPS_WEAPON_AMMUNITION)
+                                    AbilityInvokeArgument
+                                            .AbilityInvokeArgument_ABILITY_META_UPDATE_TPS_WEAPON_AMMUNITION)
                             .setEntityId(entity.getId())
-                            .setHead(AbilityInvokeEntryHead.newBuilder().setInstancedAbilityId(instancedId))
+                            .setHead(
+                                    AbilityInvokeEntryHead.newBuilder()
+                                            .setInstancedAbilityId(instancedId))
                             .setAbilityData(meta.build().toByteString())
                             .build();
             player.sendPacket(new PacketAbilityInvocationsNotify(invoke));
             Grasscutter.getLogger()
-                    .info("TPS ammo: sent SUPPLY to entity {} (Ammo_Manager instance {}): {}", entity.getId(), instancedId, meta.build());
+                    .info(
+                            "TPS ammo: sent SUPPLY to entity {} (Ammo_Manager instance {}): {}",
+                            entity.getId(),
+                            instancedId,
+                            meta.build());
             sent++;
         }
         return sent;
     }
 
-    /** ABILITY_META_UPDATE_TPS_WEAPON_AMMUNITION: the client spent, reloaded, picked up or was supplied. */
-    public static void onAmmunitionInvoke(Player player, AbilityInvokeEntry invoke) throws Exception {
+    /**
+     * ABILITY_META_UPDATE_TPS_WEAPON_AMMUNITION: the client spent, reloaded, picked up or was
+     * supplied.
+     */
+    public static void onAmmunitionInvoke(Player player, AbilityInvokeEntry invoke)
+            throws Exception {
         var update = AbilityMetaUpdateTpsWeaponAmmunition.parseFrom(invoke.getAbilityData());
         // Until the fields are settled, every one of these is worth seeing whole.
         Grasscutter.getLogger()
@@ -474,7 +512,8 @@ public final class TpsWeaponSystem {
                         Utils.bytesToHex(invoke.getAbilityData().toByteArray()),
                         update.toString().replace('\n', ' '));
         for (var change : update.getAmmunitionListList()) {
-            int reserve = changeReserve(player, change.getAmmunitionConfigId(), change.getChangeCount());
+            int reserve =
+                    changeReserve(player, change.getAmmunitionConfigId(), change.getChangeCount());
             Grasscutter.getLogger()
                     .debug(
                             "TPS ammunition {} {} {} -> {}",

@@ -112,7 +112,9 @@ public final class TaskMap {
             Trigger convTrigger =
                     TriggerBuilder.newTrigger()
                             .withIdentity(annotation.triggerName())
-                            .withSchedule(CronScheduleBuilder.cronSchedule(annotation.taskCronExpression()))
+                            .withSchedule(
+                                    CronScheduleBuilder.cronSchedule(
+                                            annotation.taskCronExpression()))
                             .build();
 
             scheduler.scheduleJob(job, convTrigger);
@@ -143,26 +145,26 @@ public final class TaskMap {
     private void scan() {
         Reflections reflector = Grasscutter.reflector;
         Set<Class<?>> classes = reflector.getTypesAnnotatedWith(Task.class);
-        classes.forEach(
-                annotated -> {
-                    try {
-                        Task taskData = annotated.getAnnotation(Task.class);
-                        Object object = annotated.getDeclaredConstructor().newInstance();
-                        if (object instanceof TaskHandler) {
-                            this.registerTask(taskData.taskName(), (TaskHandler) object);
-                            if (taskData.executeImmediatelyAfterReset()) {
-                                this.afterReset.put(taskData.taskName(), (TaskHandler) object);
-                            }
-                        } else {
-                            Grasscutter.getLogger()
-                                    .error("Class " + annotated.getName() + " is not a TaskHandler!");
-                        }
-                    } catch (Exception exception) {
-                        Grasscutter.getLogger()
-                                .error(
-                                        "Failed to register task handler for " + annotated.getSimpleName(), exception);
+        classes.forEach(annotated -> {
+            try {
+                Task taskData = annotated.getAnnotation(Task.class);
+                Object object = annotated.getDeclaredConstructor().newInstance();
+                if (object instanceof TaskHandler) {
+                    this.registerTask(taskData.taskName(), (TaskHandler) object);
+                    if (taskData.executeImmediatelyAfterReset()) {
+                        this.afterReset.put(taskData.taskName(), (TaskHandler) object);
                     }
-                });
+                } else {
+                    Grasscutter.getLogger()
+                            .error("Class " + annotated.getName() + " is not a TaskHandler!");
+                }
+            } catch (Exception exception) {
+                Grasscutter.getLogger()
+                        .error(
+                                "Failed to register task handler for " + annotated.getSimpleName(),
+                                exception);
+            }
+        });
         try {
             Scheduler scheduler = schedulerFactory.getScheduler();
             scheduler.start();

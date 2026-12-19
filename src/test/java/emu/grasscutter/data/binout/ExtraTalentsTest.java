@@ -144,7 +144,10 @@ class ExtraTalentsTest {
                 null,
                 Map.of(
                         "Player_Ice",
-                        List.of("PlayerBoy_Ice_Extra", "PlayerGirl_Ice_Extra", "Player_Ice_Extra")));
+                        List.of(
+                                "PlayerBoy_Ice_Extra",
+                                "PlayerGirl_Ice_Extra",
+                                "Player_Ice_Extra")));
 
         assertEquals(
                 List.of("PlayerBoy_Ice_Extra", "Player_Ice_Extra"),
@@ -155,7 +158,8 @@ class ExtraTalentsTest {
         assertEquals(
                 List.of("Player_Ice_Extra"), ExtraTalents.forOwners(Set.of("Player_Ice"), null));
         assertEquals(
-                List.of("Player_Ice_Extra"), ExtraTalents.forOwners(Set.of("Player_Ice"), "Mizuki"));
+                List.of("Player_Ice_Extra"),
+                ExtraTalents.forOwners(Set.of("Player_Ice"), "Mizuki"));
     }
 
     @Test
@@ -168,11 +172,10 @@ class ExtraTalentsTest {
             var futures = new ArrayList<Future<List<String>>>();
             for (int i = 0; i < 48; i++) {
                 futures.add(
-                        executor.submit(
-                                () -> {
-                                    assertTrue(start.await(5, TimeUnit.SECONDS));
-                                    return ExtraTalents.forOwners(Set.of("Mizuki"), "Mizuki");
-                                }));
+                        executor.submit(() -> {
+                            assertTrue(start.await(5, TimeUnit.SECONDS));
+                            return ExtraTalents.forOwners(Set.of("Mizuki"), "Mizuki");
+                        }));
             }
             start.countDown();
             for (var future : futures) {

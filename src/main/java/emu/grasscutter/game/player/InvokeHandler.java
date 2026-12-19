@@ -21,7 +21,8 @@ public class InvokeHandler<T> {
         switch (forward) {
             case ForwardType_FORWARD_TO_ALL -> entryListForwardAll.add(entry);
             case ForwardType_FORWARD_TO_ALL_EXCEPT_CUR,
-                    ForwardType_FORWARD_TO_ALL_EXIST_EXCEPT_CUR -> entryListForwardAllExceptCur.add(entry);
+                    ForwardType_FORWARD_TO_ALL_EXIST_EXCEPT_CUR ->
+                    entryListForwardAllExceptCur.add(entry);
             case ForwardType_FORWARD_TO_HOST -> entryListForwardHost.add(entry);
             default -> {}
         }
@@ -38,7 +39,9 @@ public class InvokeHandler<T> {
         try {
             if (entryListForwardAll.size() > 0) {
                 BasePacket packet =
-                        packetClass.getDeclaredConstructor(List.class).newInstance(this.entryListForwardAll);
+                        packetClass
+                                .getDeclaredConstructor(List.class)
+                                .newInstance(this.entryListForwardAll);
                 player.getScene().broadcastPacket(packet);
                 this.entryListForwardAll.clear();
             }
@@ -52,7 +55,9 @@ public class InvokeHandler<T> {
             }
             if (entryListForwardHost.size() > 0) {
                 BasePacket packet =
-                        packetClass.getDeclaredConstructor(List.class).newInstance(this.entryListForwardHost);
+                        packetClass
+                                .getDeclaredConstructor(List.class)
+                                .newInstance(this.entryListForwardHost);
                 player.getWorld().getHost().sendPacket(packet);
                 this.entryListForwardHost.clear();
             }

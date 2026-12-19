@@ -20,8 +20,12 @@ public class HandlerWidgetDoBagReq extends PacketHandler {
         switch (req.getMaterialId()) {
             case 220026 -> {
                 this.spawnVehicle(session, 70500025, pos, rot);
-                session.send(new PacketWidgetCoolDownNotify(15, System.currentTimeMillis() + 5000L, true));
-                session.send(new PacketWidgetCoolDownNotify(15, System.currentTimeMillis() + 5000L, true));
+                session.send(
+                        new PacketWidgetCoolDownNotify(
+                                15, System.currentTimeMillis() + 5000L, true));
+                session.send(
+                        new PacketWidgetCoolDownNotify(
+                                15, System.currentTimeMillis() + 5000L, true));
             }
             case 220047 -> this.spawnVehicle(session, 70800058, pos, rot);
             default -> {}

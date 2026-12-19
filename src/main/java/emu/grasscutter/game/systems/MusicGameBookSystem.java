@@ -11,11 +11,11 @@ import emu.grasscutter.net.packet.PacketOpcodes;
 /**
  * Repertoire of Myriad Melodies (item 220110).
  *
- * <p>The widget is a pure UI opener: unlike a bomb or a Kamera it is never consumed, so both
- * {@code UseItemReq} and {@code QuickUseWidgetReq} have to answer without touching the stack and
- * then push the repertoire contents. The client opens MusicGameMainPage off the back of
- * {@code MusicGameBookAllDataNotify} (opcode 5005); until that notify lands the page shows
- * TxtItemName placeholders instead of song entries.
+ * <p>The widget is a pure UI opener: unlike a bomb or a Kamera it is never consumed, so both {@code
+ * UseItemReq} and {@code QuickUseWidgetReq} have to answer without touching the stack and then push
+ * the repertoire contents. The client opens MusicGameMainPage off the back of {@code
+ * MusicGameBookAllDataNotify} (opcode 5005); until that notify lands the page shows TxtItemName
+ * placeholders instead of song entries.
  *
  * <p>No {@code MusicGameBookAllDataNotify} descriptor ships with this tree, so the notify is sent
  * with an empty body. That is enough to open the page with an empty repertoire - custom beatmaps
@@ -23,7 +23,10 @@ import emu.grasscutter.net.packet.PacketOpcodes;
  * capture first.
  */
 public final class MusicGameBookSystem {
-    /** Repertoire of Myriad Melodies, adjacent to the Artifact Transmuter (220109) in the widget block. */
+    /**
+     * Repertoire of Myriad Melodies, adjacent to the Artifact Transmuter (220109) in the widget
+     * block.
+     */
     public static final int GADGET_ITEM_ID = 220110;
 
     private MusicGameBookSystem() {}

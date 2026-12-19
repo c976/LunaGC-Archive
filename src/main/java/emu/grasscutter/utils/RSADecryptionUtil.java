@@ -1,12 +1,12 @@
 package emu.grasscutter.utils;
 
 import emu.grasscutter.Grasscutter;
-import javax.crypto.Cipher;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
 import java.security.PrivateKey;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.Base64;
+import javax.crypto.Cipher;
 
 public class RSADecryptionUtil {
     private static PrivateKey sdkPrivateKey;
@@ -44,25 +44,43 @@ public class RSADecryptionUtil {
             throw new Exception("Failed to base64-decode input", e);
         }
 
-        Grasscutter.getLogger().debug("RSA decrypt attempt: input base64 len=" + encryptedBase64.length() + " bytes=" + encryptedBytes.length);
+        Grasscutter.getLogger()
+                .debug(
+                        "RSA decrypt attempt: input base64 len="
+                                + encryptedBase64.length()
+                                + " bytes="
+                                + encryptedBytes.length);
 
         if (sdkPrivateKey != null) {
-            String result = tryDecrypt(encryptedBytes, sdkPrivateKey, "RSA/ECB/PKCS1Padding", "sdk+PKCS1");
+            String result =
+                    tryDecrypt(encryptedBytes, sdkPrivateKey, "RSA/ECB/PKCS1Padding", "sdk+PKCS1");
             if (result != null) return result;
         }
 
         if (sdkPrivateKey != null) {
-            String result = tryDecrypt(encryptedBytes, sdkPrivateKey, "RSA/ECB/OAEPWithSHA-1AndMGF1Padding", "sdk+OAEP");
+            String result =
+                    tryDecrypt(
+                            encryptedBytes,
+                            sdkPrivateKey,
+                            "RSA/ECB/OAEPWithSHA-1AndMGF1Padding",
+                            "sdk+OAEP");
             if (result != null) return result;
         }
 
         if (authPrivateKey != null) {
-            String result = tryDecrypt(encryptedBytes, authPrivateKey, "RSA/ECB/PKCS1Padding", "auth+PKCS1");
+            String result =
+                    tryDecrypt(
+                            encryptedBytes, authPrivateKey, "RSA/ECB/PKCS1Padding", "auth+PKCS1");
             if (result != null) return result;
         }
 
         if (authPrivateKey != null) {
-            String result = tryDecrypt(encryptedBytes, authPrivateKey, "RSA/ECB/OAEPWithSHA-1AndMGF1Padding", "auth+OAEP");
+            String result =
+                    tryDecrypt(
+                            encryptedBytes,
+                            authPrivateKey,
+                            "RSA/ECB/OAEPWithSHA-1AndMGF1Padding",
+                            "auth+OAEP");
             if (result != null) return result;
         }
 
@@ -72,11 +90,16 @@ public class RSADecryptionUtil {
             return plaintext;
         }
 
-        Grasscutter.getLogger().error("RSA decrypt: all methods failed for input (base64 len=" + encryptedBase64.length() + ")");
+        Grasscutter.getLogger()
+                .error(
+                        "RSA decrypt: all methods failed for input (base64 len="
+                                + encryptedBase64.length()
+                                + ")");
         throw new Exception("RSA decryption failed: no matching key or padding");
     }
 
-    private static String tryDecrypt(byte[] data, PrivateKey key, String transformation, String label) {
+    private static String tryDecrypt(
+            byte[] data, PrivateKey key, String transformation, String label) {
         try {
             Cipher cipher = Cipher.getInstance(transformation);
             cipher.init(Cipher.DECRYPT_MODE, key);
@@ -85,7 +108,8 @@ public class RSADecryptionUtil {
             Grasscutter.getLogger().debug("RSA decrypt succeeded with " + label);
             return result;
         } catch (Exception e) {
-            Grasscutter.getLogger().debug("RSA decrypt failed with " + label + ": " + e.getMessage());
+            Grasscutter.getLogger()
+                    .debug("RSA decrypt failed with " + label + ": " + e.getMessage());
             return null;
         }
     }

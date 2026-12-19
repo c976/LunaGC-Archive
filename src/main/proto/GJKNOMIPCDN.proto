@@ -1,0 +1,9 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+import "AGIDOALKBGP.proto";
+import "KLPOPOFKNEC.proto";
+// Pinned 7.2 reference; unresolved field names retained.
+message GJKNOMIPCDN {
+  repeated AGIDOALKBGP PICPMGKEJDC = 9;
+  repeated KLPOPOFKNEC BHDHMMDGPDK = 12;
+}

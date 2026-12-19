@@ -70,9 +70,13 @@ public final class GroupCommand implements CommandHandler {
             if (suiteId == null) {
                 targetPlayer.getScene().getScriptManager().refreshGroup(groupInstance);
             } else {
-                targetPlayer.getScene().getScriptManager().refreshGroup(groupInstance, suiteId, false);
+                targetPlayer
+                        .getScene()
+                        .getScriptManager()
+                        .refreshGroup(groupInstance, suiteId, false);
             }
-            CommandOutput.sendMessage(sender, translate(sender, "commands.group.refreshed", groupId));
+            CommandOutput.sendMessage(
+                    sender, translate(sender, "commands.group.refreshed", groupId));
         }
     }
 }

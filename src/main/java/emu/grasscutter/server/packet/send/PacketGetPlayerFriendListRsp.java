@@ -20,7 +20,8 @@ public class PacketGetPlayerFriendListRsp extends BasePacket {
 
         GetPlayerFriendListRsp.Builder proto = GetPlayerFriendListRsp.newBuilder();
         // Both are added, neither replaces the other: Chiori and DPS.
-        proto.addFriendList(buildBotFriend(GameConstants.SERVER_CONSOLE_UID, GAME_INFO.serverAccount));
+        proto.addFriendList(
+                buildBotFriend(GameConstants.SERVER_CONSOLE_UID, GAME_INFO.serverAccount));
         proto.addFriendList(buildBotFriend(GameConstants.SERVER_DPS_UID, resolveDpsAccount()));
 
         for (Friendship friendship : player.getFriendsList().getFriends().values()) {
@@ -29,7 +30,6 @@ public class PacketGetPlayerFriendListRsp extends BasePacket {
 
         this.setData(proto);
     }
-
 
     private static ConsoleAccount resolveDpsAccount() {
         try {

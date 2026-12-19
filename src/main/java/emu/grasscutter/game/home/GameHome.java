@@ -8,8 +8,10 @@ import emu.grasscutter.data.excels.scene.SceneData;
 import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.avatar.Avatar;
 import emu.grasscutter.game.player.Player;
+import emu.grasscutter.game.props.PlayerProperty;
 import emu.grasscutter.game.props.SceneType;
 import emu.grasscutter.net.proto.HomeAvatarTalkFinishInfoOuterClass.HomeAvatarTalkFinishInfo;
+import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 import emu.grasscutter.server.packet.send.*;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.IntSets;
@@ -31,10 +33,9 @@ import lombok.experimental.FieldDefaults;
 public class GameHome {
     public static final Set<Integer> HOME_SCENE_IDS =
             GameData.getSceneDataMap().values().stream()
-                    .filter(
-                            sceneData ->
-                                    sceneData.getSceneType() == SceneType.SCENE_HOME_WORLD
-                                            || sceneData.getSceneType() == SceneType.SCENE_HOME_ROOM)
+                    .filter(sceneData ->
+                            sceneData.getSceneType() == SceneType.SCENE_HOME_WORLD
+                                    || sceneData.getSceneType() == SceneType.SCENE_HOME_ROOM)
                     .map(SceneData::getId)
                     .collect(Collectors.toUnmodifiableSet());
     public static final Set<Integer> HOME_MODULE_IDS =
@@ -53,7 +54,7 @@ public class GameHome {
     int exp;
     int lastUpdatedTime;
     int nextUpdateTime;
-    int storedCoin;
+    volatile int storedCoin;
     int storedFetterExp;
     List<FurnitureMakeSlotItem> furnitureMakeSlotItemList;
     ConcurrentHashMap<Integer, HomeSceneItem> sceneMap;
@@ -125,7 +126,8 @@ public class GameHome {
                 .flatMap(Collection::stream)
                 .map(HomeBlockItem::getDeployNPCList)
                 .flatMap(Collection::stream)
-                .forEach(npc -> npc.setCostumeId(this.getPlayer().getCostumeFrom(npc.getAvatarId())));
+                .forEach(npc ->
+                        npc.setCostumeId(this.getPlayer().getCostumeFrom(npc.getAvatarId())));
     }
 
     public void save() {
@@ -143,9 +145,13 @@ public class GameHome {
                     var defaultItem = GameData.getHomeworldDefaultSaveData().get(sceneId);
                     if (defaultItem != null) {
                         Grasscutter.getLogger()
-                                .info("Set player {} home {} to initial setting", ownerUid, sceneId);
+                                .info(
+                                        "Set player {} home {} to initial setting",
+                                        ownerUid,
+                                        sceneId);
                     } else {
-                        // Realm res missing bricks account, use default realm data to allow main house
+                        // Realm res missing bricks account, use default realm data to allow main
+                        // house
                         defaultItem = GameData.getHomeworldDefaultSaveData().get(2001);
                     }
 
@@ -160,16 +166,21 @@ public class GameHome {
                         integer -> {
                             var curHomeSceneItem = this.getHomeSceneItem(outdoorSceneId);
                             var roomSceneId = curHomeSceneItem.getRoomSceneId();
-                            var defaultItem = GameData.getHomeworldDefaultSaveData().get(roomSceneId);
+                            var defaultItem =
+                                    GameData.getHomeworldDefaultSaveData().get(roomSceneId);
                             if (defaultItem == null) {
-                                Grasscutter.getLogger().info("defaultItem == null! returns Liyue style house.");
+                                Grasscutter.getLogger()
+                                        .info("defaultItem == null! returns Liyue style house.");
                                 return HomeSceneItem.parseFrom(
-                                        GameData.getHomeworldDefaultSaveData().get(2202), 2202); // Liyue style
+                                        GameData.getHomeworldDefaultSaveData().get(2202),
+                                        2202); // Liyue style
                             }
 
                             Grasscutter.getLogger()
                                     .info(
-                                            "Set player {} main house {} to initial setting", this.ownerUid, roomSceneId);
+                                            "Set player {} main house {} to initial setting",
+                                            this.ownerUid,
+                                            roomSceneId);
                             return HomeSceneItem.parseFrom(defaultItem, roomSceneId);
                         });
     }
@@ -207,7 +218,8 @@ public class GameHome {
 
         this.player
                 .getRealmList()
-                .removeIf(integer -> !HOME_MODULE_IDS.contains(integer)); // Delete invalid module ids.
+                .removeIf(integer ->
+                        !HOME_MODULE_IDS.contains(integer)); // Delete invalid module ids.
 
         if (this.player.getRealmList().isEmpty()) {
             this.player.setRealmList(null);
@@ -215,7 +227,8 @@ public class GameHome {
             return;
         }
 
-        if (this.player.getCurrentRealmId() <= 0 || !this.player.getCurHomeWorld().isRealmIdValid()) {
+        if (this.player.getCurrentRealmId() <= 0
+                || !this.player.getCurHomeWorld().isRealmIdValid()) {
             int firstRId = this.player.getRealmList().iterator().next();
             this.player.setCurrentRealmId(firstRId);
             this.player.save();
@@ -245,7 +258,8 @@ public class GameHome {
 
         this.save();
 
-        world.getPlayers().forEach(player -> player.sendPacket(new PacketHomeMarkPointNotify(player)));
+        world.getPlayers()
+                .forEach(player -> player.sendPacket(new PacketHomeMarkPointNotify(player)));
     }
 
     // Tell the client the reward is claimed or realm unlocked
@@ -280,13 +294,12 @@ public class GameHome {
         }
 
         return this.finishedTalkIdMap.entrySet().stream()
-                .map(
-                        e -> {
-                            return HomeAvatarTalkFinishInfo.newBuilder()
-                                    .setAvatarId(e.getKey())
-                                    .addAllFinishTalkIdList(e.getValue())
-                                    .build();
-                        })
+                .map(e -> {
+                    return HomeAvatarTalkFinishInfo.newBuilder()
+                            .setAvatarId(e.getKey())
+                            .addAllFinishTalkIdList(e.getValue())
+                            .build();
+                })
                 .toList();
     }
 
@@ -301,7 +314,8 @@ public class GameHome {
     }
 
     public boolean isRewardEventFinished(int eventId) {
-        return this.finishedRewardEventIdSet != null && this.finishedRewardEventIdSet.contains(eventId);
+        return this.finishedRewardEventIdSet != null
+                && this.finishedRewardEventIdSet.contains(eventId);
     }
 
     public boolean addUnlockedHomeBgm(int homeBgmId) {
@@ -369,7 +383,11 @@ public class GameHome {
 
         // Ensure next update is at top of the hour
         nextUpdateTime =
-                (int) ZonedDateTime.now().plusHours(1).truncatedTo(ChronoUnit.HOURS).toEpochSecond();
+                (int)
+                        ZonedDateTime.now()
+                                .plusHours(1)
+                                .truncatedTo(ChronoUnit.HOURS)
+                                .toEpochSecond();
 
         // Get resources
         var hourlyResources = getComfortResources(player);
@@ -380,58 +398,61 @@ public class GameHome {
         storeResources(player, owedCoin, owedFetter);
     }
 
-    public void takeHomeCoin(Player player) {
-        player.getInventory().addItem(204, storedCoin);
-        storedCoin = 0;
-        save();
-        player.getSession().send(new PacketHomeResourceNotify(player));
+    public Retcode takeHomeCoin(Player player) {
+        var inventory = player.getInventory();
+        synchronized (inventory) {
+            int requested = storedCoin;
+            if (requested == 0) return Retcode.RET_SUCC;
+            int balanceBefore = player.getHomeCoin();
+            if ((long) balanceBefore + requested > PlayerProperty.PROP_PLAYER_HOME_COIN.getMax()) {
+                return Retcode.RET_HOME_COIN_EXCEED_LIMIT;
+            }
+            if (!inventory.addItem(204, requested)) return Retcode.RET_FAIL;
+
+            // Currency updates also pass through player property listeners.
+            long credited = (long) player.getHomeCoin() - balanceBefore;
+            if (credited <= 0) return Retcode.RET_FAIL;
+            storedCoin -= (int) Math.min(credited, requested);
+            player.save();
+            save();
+            return credited >= requested ? Retcode.RET_SUCC : Retcode.RET_FAIL;
+        }
     }
 
-    public void takeHomeFetter(Player player) {
-        List<Integer> invitedAvatars = new ArrayList<>();
+    public synchronized Retcode takeHomeFetter(Player player) {
+        if (storedFetterExp <= 0) return Retcode.RET_SUCC;
+        int sceneId = player.getCurrentRealmId() + 2000;
+        var avatars =
+                Stream.of(
+                                sceneMap == null ? null : sceneMap.get(sceneId),
+                                mainHouseMap == null ? null : mainHouseMap.get(sceneId))
+                        .filter(Objects::nonNull)
+                        .map(HomeSceneItem::getBlockItems)
+                        .filter(Objects::nonNull)
+                        .flatMap(blocks -> blocks.values().stream())
+                        .map(HomeBlockItem::getDeployNPCList)
+                        .filter(Objects::nonNull)
+                        .flatMap(Collection::stream)
+                        .map(HomeNPCItem::getAvatarId)
+                        .distinct()
+                        .map(id -> player.getAvatars().getAvatarById(id))
+                        .filter(Objects::nonNull)
+                        .filter(avatar ->
+                                avatar.getFetterLevel() < 10
+                                        && GameData.getAvatarFetterLevelExpRequired(
+                                                        avatar.getFetterLevel())
+                                                > 0)
+                        .toList();
+        if (avatars.isEmpty()) return Retcode.RET_HOME_AVATAR_NOT_SHOW;
 
-        // Outdoors avatars
-        sceneMap
-                .get(player.getCurrentRealmId() + 2000)
-                .getBlockItems()
-                .forEach(
-                        (i, e) -> {
-                            e.getDeployNPCList()
-                                    .forEach(
-                                            id -> {
-                                                invitedAvatars.add(id.getAvatarId());
-                                            });
-                        });
-
-        // Check as realm 5 inside is not in defaults and will be null
-        if (Objects.nonNull(mainHouseMap.get(player.getCurrentRealmId() + 2000))) {
-            // Indoors avatars
-            mainHouseMap
-                    .get(player.getCurrentRealmId() + 2000)
-                    .getBlockItems()
-                    .forEach(
-                            (i, e) -> {
-                                e.getDeployNPCList()
-                                        .forEach(
-                                                id -> {
-                                                    invitedAvatars.add(id.getAvatarId());
-                                                });
-                            });
+        var inventorySystem = player.getServer().getInventorySystem();
+        for (var avatar : avatars) {
+            inventorySystem.upgradeAvatarFetterLevel(player, avatar, storedFetterExp);
         }
-
-        // Add exp to all avatars
-        invitedAvatars.forEach(
-                id -> {
-                    var avatar = player.getAvatars().getAvatarById(id);
-                    player
-                            .getServer()
-                            .getInventorySystem()
-                            .upgradeAvatarFetterLevel(player, avatar, storedFetterExp);
-                });
-
         storedFetterExp = 0;
         save();
         player.getSession().send(new PacketHomeResourceNotify(player));
+        return Retcode.RET_SUCC;
     }
 
     public void updateHourlyResources(Player player) {
@@ -451,14 +472,18 @@ public class GameHome {
         storeResources(player, 0, 0);
         lastUpdatedTime = clientTime;
         nextUpdateTime =
-                (int) ZonedDateTime.now().plusHours(1).truncatedTo(ChronoUnit.HOURS).toEpochSecond();
+                (int)
+                        ZonedDateTime.now()
+                                .plusHours(1)
+                                .truncatedTo(ChronoUnit.HOURS)
+                                .toEpochSecond();
         save();
 
         // Send packet
         player.getSession().send(new PacketHomeResourceNotify(player));
     }
 
-    public void storeResources(Player player, int owedCoin, int owedFetter) {
+    public synchronized void storeResources(Player player, int owedCoin, int owedFetter) {
         // Get max values
         var maxCoin = getMaxCoin(level);
         var maxFetter = getMaxFetter(level);
@@ -474,15 +499,17 @@ public class GameHome {
         var hourlyResources = getComfortResources(player);
 
         // Update home coin
-        if (storedCoin < maxCoin) {
-            // Check if owed or hourly
-            if (owedCoin == 0) {
-                newCoin = storedCoin + hourlyResources.get(0);
-            } else {
-                newCoin = storedCoin + owedCoin;
+        synchronized (player.getInventory()) {
+            if (storedCoin < maxCoin) {
+                // Check if owed or hourly
+                if (owedCoin == 0) {
+                    newCoin = storedCoin + hourlyResources.get(0);
+                } else {
+                    newCoin = storedCoin + owedCoin;
+                }
+                // Ensure max is not exceeded
+                storedCoin = Math.min(maxCoin, newCoin);
             }
-            // Ensure max is not exceeded
-            storedCoin = Math.min(maxCoin, newCoin);
         }
 
         // Update fetter exp

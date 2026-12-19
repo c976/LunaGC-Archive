@@ -13,8 +13,8 @@ import emu.grasscutter.game.props.FightProperty;
 import emu.grasscutter.game.world.Scene;
 
 /**
- * Dulin's Blood combat effect: ServerBuff notify alone only drives VFX.
- * Ice seals require BloodSmash / HAS_DULINS_BLOOD_BUFF — enforce smash on the server.
+ * Dulin's Blood combat effect: ServerBuff notify alone only drives VFX. Ice seals require
+ * BloodSmash / HAS_DULINS_BLOOD_BUFF — enforce smash on the server.
  */
 public final class ScarletQuartzCombatHelper {
     public static final int BUFF_ID = 500101;
@@ -54,7 +54,9 @@ public final class ScarletQuartzCombatHelper {
                 return false;
             }
             String json = data.getJsonName();
-            if (!json.contains("Ljxs") && !json.contains("SnowMountain") && !json.contains("DragonSpine")) {
+            if (!json.contains("Ljxs")
+                    && !json.contains("SnowMountain")
+                    && !json.contains("DragonSpine")) {
                 // still allow generic ice seal names
             }
             return json.contains("IceSeal")
@@ -74,7 +76,9 @@ public final class ScarletQuartzCombatHelper {
         try {
             BuffData buffData = GameData.getBuffDataMap().get(BUFF_ID);
             String abilityName =
-                    buffData != null && buffData.getAbilityName() != null && !buffData.getAbilityName().isEmpty()
+                    buffData != null
+                                    && buffData.getAbilityName() != null
+                                    && !buffData.getAbilityName().isEmpty()
                             ? buffData.getAbilityName()
                             : ABILITY_NAME;
 
@@ -93,7 +97,10 @@ public final class ScarletQuartzCombatHelper {
                 }
             }
             Grasscutter.getLogger()
-                    .info("ScarletQuartz combat armed uid={} ability={}", player.getUid(), abilityName);
+                    .info(
+                            "ScarletQuartz combat armed uid={} ability={}",
+                            player.getUid(),
+                            abilityName);
         } catch (Throwable t) {
             Grasscutter.getLogger().warn("ScarletQuartz onBuffGranted failed: {}", t.toString());
         }
@@ -116,8 +123,8 @@ public final class ScarletQuartzCombatHelper {
     }
 
     /**
-     * If attacker holds Dulins Blood and target is a Dragonspine ice seal, shatter it and
-     * consume the buff (official: one smash per quartz pickup).
+     * If attacker holds Dulins Blood and target is a Dragonspine ice seal, shatter it and consume
+     * the buff (official: one smash per quartz pickup).
      *
      * @return true if the attack was fully handled (caller should skip normal damage)
      */

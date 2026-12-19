@@ -5,28 +5,23 @@ import emu.grasscutter.game.avatar.Avatar;
 import emu.grasscutter.game.entity.EntityAvatar;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.FightProperty;
-import emu.grasscutter.game.props.LifeState;
-import emu.grasscutter.server.packet.send.PacketAvatarFightPropNotify;
-import emu.grasscutter.server.packet.send.PacketAvatarFightPropUpdateNotify;
-import emu.grasscutter.server.packet.send.PacketAvatarLifeStateChangeNotify;
-import emu.grasscutter.server.packet.send.PacketEntityFightPropUpdateNotify;
-import emu.grasscutter.server.packet.send.PacketLifeStateChangeNotify;
-import it.unimi.dsi.fastutil.ints.Int2LongMaps;
 import it.unimi.dsi.fastutil.ints.Int2LongMap;
+import it.unimi.dsi.fastutil.ints.Int2LongMaps;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 
 /**
  * Qiqi's C6 and Barbara's C6 revive constellations.
  *
- * <p>Rationale: the official {@code ReviveDeadAvatar} barely lands in this server's ability pipeline, and
- * {@code EntityAvatar.heal}
- * returns immediately at HP &lt;= 0, so a downed character cannot be brought back by ordinary healing.
+ * <p>Rationale: the official {@code ReviveDeadAvatar} barely lands in this server's ability
+ * pipeline, and {@code EntityAvatar.heal} returns immediately at HP &lt;= 0, so a downed character
+ * cannot be brought back by ordinary healing.
  *
  * <p>Key rules:
+ *
  * <ul>
  *   <li>Qiqi: casting the burst revives a downed teammate to 50% HP, 15 minute cooldown
- *   <li>Barbara: the character must go down first so the death plays, then is immediately revived to full
- *       HP, 15 minute cooldown, and only while she is off-field
+ *   <li>Barbara: the character must go down first so the death plays, then is immediately revived
+ *       to full HP, 15 minute cooldown, and only while she is off-field
  *   <li>Completely independent of Kuki Shinobu's C6 survive-at-1-HP cooldown; they are not shared
  * </ul>
  */
@@ -40,8 +35,10 @@ public final class PartyReviveHelper {
     public static final float BARBARA_REVIVE_RATIO = 1.0f;
     public static final long CD_MS = 15L * 60L * 1000L;
 
-    private static final Int2LongMap QIQI_CD_UNTIL = Int2LongMaps.synchronize(new Int2LongOpenHashMap());
-    private static final Int2LongMap BARBARA_CD_UNTIL = Int2LongMaps.synchronize(new Int2LongOpenHashMap());
+    private static final Int2LongMap QIQI_CD_UNTIL =
+            Int2LongMaps.synchronize(new Int2LongOpenHashMap());
+    private static final Int2LongMap BARBARA_CD_UNTIL =
+            Int2LongMaps.synchronize(new Int2LongOpenHashMap());
 
     static {
         QIQI_CD_UNTIL.defaultReturnValue(0L);
@@ -89,9 +86,10 @@ public final class PartyReviveHelper {
                         : "";
 
         EntityAvatar ownerAvatar = resolveOwnerAvatar(ability);
-        int ownerId = ownerAvatar != null && ownerAvatar.getAvatar() != null
-                ? ownerAvatar.getAvatar().getAvatarId()
-                : 0;
+        int ownerId =
+                ownerAvatar != null && ownerAvatar.getAvatar() != null
+                        ? ownerAvatar.getAvatar().getAvatarId()
+                        : 0;
 
         boolean qiqiAbility =
                 ownerId == QIQI_AVATAR_ID || abilityName.contains("Qiqi_Constellation");
@@ -110,14 +108,16 @@ public final class PartyReviveHelper {
         }
         if (barbaraAbility) {
             Avatar barbaraAvatar = ownerAvatar != null ? ownerAvatar.getAvatar() : null;
-            if (hasC6(barbaraAvatar, BARBARA_AVATAR_ID, BARBARA_TALENT_C6, "Barbara_Constellation")) {
+            if (hasC6(
+                    barbaraAvatar, BARBARA_AVATAR_ID, BARBARA_TALENT_C6, "Barbara_Constellation")) {
                 float use = ratio > 0.01f ? ratio : BARBARA_REVIVE_RATIO;
                 return reviveFallen(player, use, BARBARA_CD_UNTIL, "BarbaraC6");
             }
         }
 
         // Generic ReviveAvatar (food / other): revive without burning constellation CDs.
-        return reviveFallen(player, ratio > 0.01f ? ratio : QIQI_REVIVE_RATIO, null, "ReviveAvatar");
+        return reviveFallen(
+                player, ratio > 0.01f ? ratio : QIQI_REVIVE_RATIO, null, "ReviveAvatar");
     }
 
     private static Avatar OptionalAvatar(EntityAvatar ea) {
@@ -125,8 +125,8 @@ public final class PartyReviveHelper {
     }
 
     /**
-     * Official C6 flow: the character goes down first, then is immediately revived to 100% HP.
-     * Call this after LIFE_DEAD has been sent, or is about to be. Do not turn it into a
+     * Official C6 flow: the character goes down first, then is immediately revived to 100% HP. Call
+     * this after LIFE_DEAD has been sent, or is about to be. Do not turn it into a
      * never-die-just-heal-to-full effect.
      */
     public static boolean tryBarbaraC6AfterDeath(EntityAvatar dead) {
@@ -139,11 +139,14 @@ public final class PartyReviveHelper {
         if (barbara == null || barbara.getId() == dead.getId()) {
             return false;
         }
-        if (!barbara.isAlive()
-                || barbara.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP) <= 0f) {
+        if (!barbara.isAlive() || barbara.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP) <= 0f) {
             return false;
         }
-        if (!hasC6(barbara.getAvatar(), BARBARA_AVATAR_ID, BARBARA_TALENT_C6, "Barbara_Constellation")) {
+        if (!hasC6(
+                barbara.getAvatar(),
+                BARBARA_AVATAR_ID,
+                BARBARA_TALENT_C6,
+                "Barbara_Constellation")) {
             return false;
         }
         int uid = player.getUid();
@@ -164,8 +167,7 @@ public final class PartyReviveHelper {
         return true;
     }
 
-    private static int reviveFallen(
-            Player player, float ratio, Int2LongMap cdMap, String tag) {
+    private static int reviveFallen(Player player, float ratio, Int2LongMap cdMap, String tag) {
         int uid = player.getUid();
         long now = System.currentTimeMillis();
         if (cdMap != null && now < cdMap.get(uid)) {
@@ -187,9 +189,11 @@ public final class PartyReviveHelper {
         }
         if (revived > 0 && cdMap != null) {
             cdMap.put(uid, now + CD_MS);
-            Grasscutter.getLogger().info("[{}] revived {} uid={} ratio={}", tag, revived, uid, ratio);
+            Grasscutter.getLogger()
+                    .info("[{}] revived {} uid={} ratio={}", tag, revived, uid, ratio);
         } else if (revived > 0) {
-            Grasscutter.getLogger().info("[{}] revived {} uid={} ratio={}", tag, revived, uid, ratio);
+            Grasscutter.getLogger()
+                    .info("[{}] revived {} uid={} ratio={}", tag, revived, uid, ratio);
         }
         return revived;
     }
@@ -220,7 +224,8 @@ public final class PartyReviveHelper {
     private static EntityAvatar resolveOwnerAvatar(Ability ability) {
         var owner = ability.getOwner();
         if (owner instanceof emu.grasscutter.game.entity.EntityClientGadget g) {
-            var next = g.getScene() != null ? g.getScene().getEntityById(g.getOwnerEntityId()) : null;
+            var next =
+                    g.getScene() != null ? g.getScene().getEntityById(g.getOwnerEntityId()) : null;
             if (next instanceof EntityAvatar ea) return ea;
             owner = next;
         }

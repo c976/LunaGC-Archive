@@ -1,0 +1,11 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+import "_BeyondCostumeSetInfo.proto";
+// Pinned 7.2 reference; unresolved field names retained.
+message BeyondSaveCostumeReq {
+  uint32 save_request_id = 1;
+  _BeyondCostumeSetInfo _costume_set_detail = 2;
+  uint32 AHAJBLEAJDD = 3;
+  uint32 source_style_index = 11;
+  uint64 avatar_guid = 12;
+}

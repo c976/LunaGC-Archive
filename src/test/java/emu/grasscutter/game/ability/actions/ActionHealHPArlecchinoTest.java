@@ -3,7 +3,6 @@ package emu.grasscutter.game.ability.actions;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.google.protobuf.ByteString;
-
 import emu.grasscutter.ServerResourceFixture;
 import emu.grasscutter.data.binout.AbilityData;
 import emu.grasscutter.data.binout.AbilityModifier.AbilityModifierAction;
@@ -16,6 +15,7 @@ import emu.grasscutter.game.avatar.Avatar;
 import emu.grasscutter.game.entity.EntityAvatar;
 import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.game.player.Player;
+import emu.grasscutter.game.player.TeamManager;
 import emu.grasscutter.game.props.FightProperty;
 import emu.grasscutter.game.world.Scene;
 import emu.grasscutter.game.world.World;
@@ -30,17 +30,8 @@ import emu.grasscutter.server.packet.send.PacketEntityFightPropChangeReasonNotif
 import emu.grasscutter.server.packet.send.PacketEntityFightPropUpdateNotify;
 import emu.grasscutter.server.packet.send.PacketEvtBeingHealedNotify;
 import emu.grasscutter.utils.JsonUtils;
-
 import it.unimi.dsi.fastutil.ints.Int2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-
-import sun.misc.Unsafe;
-
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.Map;
@@ -49,6 +40,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import sun.misc.Unsafe;
 
 @ExtendWith(ServerResourceFixture.class)
 public final class ActionHealHPArlecchinoTest {
@@ -130,7 +126,8 @@ public final class ActionHealHPArlecchinoTest {
             caster.assertState(3_000f, 3_000f);
             assertTrue(ArlecchinoBurstBoL.isPending(caster.entity.getId()));
             assertTrue(hasRecordedBurstHeal(caster.entity.getId()));
-            assertTrue(caster.packets.isEmpty(), "Another player's tick must not settle the caster");
+            assertTrue(
+                    caster.packets.isEmpty(), "Another player's tick must not settle the caster");
             assertTrue(other.packets.isEmpty());
 
             ArlecchinoBurstBoL.onTick(caster.player);
@@ -174,7 +171,10 @@ public final class ActionHealHPArlecchinoTest {
 
             ArlecchinoBurstBoL.onBurstCast(fixture.entity);
 
-            assertSame(slash, pendingCast(fixture.entity), "Late confirmation must preserve settlement");
+            assertSame(
+                    slash,
+                    pendingCast(fixture.entity),
+                    "Late confirmation must preserve settlement");
             assertTrue(hasRecordedBurstHeal(fixture.entity.getId()));
             fixture.assertState(3_000f, 4_000f);
             fixture.packets.clear();
@@ -291,7 +291,9 @@ public final class ActionHealHPArlecchinoTest {
             @SuppressWarnings("unchecked")
             var completed = (Map<Integer, Object>) field.get(null);
             var constructor =
-                    completed.get(fixture.entity.getId()).getClass()
+                    completed
+                            .get(fixture.entity.getId())
+                            .getClass()
                             .getDeclaredConstructor(EntityAvatar.class, long.class);
             constructor.setAccessible(true);
             completed.put(
@@ -333,7 +335,8 @@ public final class ActionHealHPArlecchinoTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    void cleanupWaitsForSettlementAndRemovesItsCompletedState(boolean clearPlayer) throws Exception {
+    void cleanupWaitsForSettlementAndRemovesItsCompletedState(boolean clearPlayer)
+            throws Exception {
         try (var fixture = fixture(10000096, 2_000f, 3_000f)) {
             ArlecchinoBurstBoL.onBurstCast(fixture.entity);
             assertTrue(execute(fixture, "Avatar_Arlecchino_Common", heal(BURST_HEAL_TAG, 1_000f)));
@@ -540,7 +543,7 @@ public final class ActionHealHPArlecchinoTest {
             var action =
                     JsonUtils.decode(
                             "{\"$type\":\"HealHP\",\"FFNEJGGNAFF\":\"Arlecchino_ElementalBurst_Heal\","
-                                + "\"amount\":1000,\"ignoreAbilityProperty\":true}",
+                                    + "\"amount\":1000,\"ignoreAbilityProperty\":true}",
                             AbilityModifierAction.class);
             assertEquals(BURST_HEAL_TAG, action.healTag);
 
@@ -645,8 +648,13 @@ public final class ActionHealHPArlecchinoTest {
                 var recipient = fixture(10000032, 1_000f, 0f)) {
             var action = heal(null, 1_000f);
             action.amountByCasterMaxHPRatio = new DynamicFloat(.1f);
-            assertTrue(new ActionHealHP().execute(ability(caster.entity, "Test_Heal"),
-                    action, ByteString.EMPTY, recipient.entity));
+            assertTrue(
+                    new ActionHealHP()
+                            .execute(
+                                    ability(caster.entity, "Test_Heal"),
+                                    action,
+                                    ByteString.EMPTY,
+                                    recipient.entity));
             recipient.assertState(3_000f, 0f);
         }
     }
@@ -660,8 +668,13 @@ public final class ActionHealHPArlecchinoTest {
             recipient.entity.setFightProperty(FightProperty.FIGHT_PROP_HEALED_ADD, .25f);
             var action = heal(null, 1_000f);
             action.ignoreAbilityProperty = false;
-            assertTrue(new ActionHealHP().execute(ability(caster.entity, "Test_Heal"),
-                    action, ByteString.EMPTY, recipient.entity));
+            assertTrue(
+                    new ActionHealHP()
+                            .execute(
+                                    ability(caster.entity, "Test_Heal"),
+                                    action,
+                                    ByteString.EMPTY,
+                                    recipient.entity));
             recipient.assertState(2_750f, 0f);
         }
     }
@@ -673,6 +686,69 @@ public final class ActionHealHPArlecchinoTest {
             action.amountByTargetCurrentHPRatio = new DynamicFloat(.1f);
             assertTrue(execute(recipient, "Test_Heal", action));
             recipient.assertState(1_100f, 0f);
+        }
+    }
+
+    @Test
+    void offFieldPeriodicHealUsesTheAuthoredActiveAvatarTarget() throws Exception {
+        try (var caster = fixture(10000032, 5_000f, 0f);
+                var recipient = fixture(10000032, 1_000f, 0f)) {
+            var ability = ability(caster.entity, "Avatar_Vodyanitsa_ElementalArt");
+            set(ability, Ability.class, "playerOwner", caster.player);
+            var team = new TeamManager();
+            team.getActiveTeam().add(recipient.entity);
+            set(caster.player, Player.class, "teamManager", team);
+            // Shape of Avatar_Vodyanitsa_ElementalArt_Heal_Handler's non-C4 branch.
+            var action =
+                    JsonUtils.decode(
+                            """
+                            {"$type":"HealHP","target":"CurLocalAvatar",
+                             "amount":"Vodyanitsa_ElementalArt_HealHPDelta",
+                             "amountByCasterMaxHPRatio":"Vodyanitsa_ElementalArt_HealHPRatio"}
+                            """,
+                            AbilityModifierAction.class);
+            ability.getAbilitySpecials().put("Vodyanitsa_ElementalArt_HealHPDelta", 500f);
+            ability.getAbilitySpecials().put("Vodyanitsa_ElementalArt_HealHPRatio", .1f);
+
+            assertTrue(
+                    new ActionHealHP().execute(ability, action, ByteString.EMPTY, caster.entity));
+            recipient.assertState(2_500f, 0f);
+            caster.assertState(5_000f, 0f);
+            recipient.assertHealNotification(1_500f, 1_500f);
+
+            // A named target must also work when no invocation target was supplied.
+            assertTrue(new ActionHealHP().execute(ability, action, ByteString.EMPTY, null));
+            recipient.assertState(4_000f, 0f);
+        }
+    }
+
+    @Test
+    void healTagReachesTheClientAndNotificationsStayInTheRecipientsScene() throws Exception {
+        try (var recipient = fixture(10000032, 9_500f, 0f)) {
+            var otherScenes = new ArrayList<BasePacket>();
+            ((RecordingWorld) recipient.scene.world).packets = otherScenes;
+            assertTrue(execute(recipient, "Test_Heal", heal("Test_Authored_Heal", 1_000f)));
+            recipient.assertState(10_000f, 0f);
+            recipient.assertHealNotification(1_000f, 500f);
+            assertTrue(otherScenes.isEmpty(), "Other scenes do not contain the healed entity");
+
+            var packet =
+                    recipient.packets.stream()
+                            .filter(PacketEvtBeingHealedNotify.class::isInstance)
+                            .findFirst()
+                            .orElseThrow();
+            var combat = CombatInvocationsNotify.parseFrom(packet.getData());
+            var wire =
+                    com.google.protobuf.UnknownFieldSet.parseFrom(
+                            combat.getInvokeList(0).getCombatData());
+            assertEquals(
+                    "Test_Authored_Heal",
+                    wire.getField(2).getLengthDelimitedList().getFirst().toStringUtf8());
+            assertFalse(wire.hasField(20000), "The heal tag must use the 7.2 field number");
+
+            recipient.packets.clear();
+            assertTrue(execute(recipient, "Test_Heal", heal("Test_Authored_Heal", 1_000f)));
+            assertTrue(recipient.packets.isEmpty(), "Full HP does not generate another heal event");
         }
     }
 

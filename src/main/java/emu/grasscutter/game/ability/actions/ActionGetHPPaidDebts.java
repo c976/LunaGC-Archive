@@ -15,7 +15,11 @@ import emu.grasscutter.server.packet.send.PacketEntityFightPropUpdateNotify;
 @AbilityAction(value = AbilityModifier.AbilityModifierAction.Type.GetHPPaidDebts)
 public final class ActionGetHPPaidDebts extends AbilityActionHandler {
     @Override
-    public boolean execute(Ability ability, AbilityModifier.AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+    public boolean execute(
+            Ability ability,
+            AbilityModifier.AbilityModifierAction action,
+            ByteString abilityData,
+            GameEntity target) {
         if (target instanceof EntityAvatar) {
             float paiddebt = target.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP_PAID_DEBTS);
             String overrideMapKey = action.overrideMapKey;
@@ -28,10 +32,23 @@ public final class ActionGetHPPaidDebts extends AbilityActionHandler {
 
             target.setFightProperty(FightProperty.FIGHT_PROP_CUR_HP_PAID_DEBTS, paiddebt);
 
-            target.getWorld().broadcastPacket(new PacketEntityFightPropUpdateNotify(target, FightProperty.FIGHT_PROP_CUR_HP_PAID_DEBTS));
-            target.getWorld().broadcastPacket(new PacketEntityFightPropChangeReasonNotify(target, FightProperty.FIGHT_PROP_CUR_HP_PAID_DEBTS, paiddebt, PropChangeReasonOuterClass.PropChangeReason.PropChangeReason_PROP_CHANGE_ABILITY, ChangeHpDebtsReason._ChangeHpDebtsReason._ChangeHpDebtsReason_CHANGE_HP_DEBTS_PAY));
+            target.getWorld()
+                    .broadcastPacket(
+                            new PacketEntityFightPropUpdateNotify(
+                                    target, FightProperty.FIGHT_PROP_CUR_HP_PAID_DEBTS));
+            target.getWorld()
+                    .broadcastPacket(
+                            new PacketEntityFightPropChangeReasonNotify(
+                                    target,
+                                    FightProperty.FIGHT_PROP_CUR_HP_PAID_DEBTS,
+                                    paiddebt,
+                                    PropChangeReasonOuterClass.PropChangeReason
+                                            .PropChangeReason_PROP_CHANGE_ABILITY,
+                                    ChangeHpDebtsReason._ChangeHpDebtsReason
+                                            ._ChangeHpDebtsReason_CHANGE_HP_DEBTS_PAY));
         } else {
-            Grasscutter.getLogger().warn("[ActionGetHPPaidDebts] CANNOT PAY HPDEBT FOR NON AVATAR ENTITY");
+            Grasscutter.getLogger()
+                    .warn("[ActionGetHPPaidDebts] CANNOT PAY HPDEBT FOR NON AVATAR ENTITY");
             return false;
         }
 

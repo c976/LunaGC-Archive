@@ -15,10 +15,7 @@ public final class AccountPasswordResetService {
 
     static Bson passwordResetUpdate(String passwordHash) {
         Objects.requireNonNull(passwordHash, "passwordHash");
-        return combine(
-                set("password", passwordHash),
-                unset("token"),
-                unset("sessionKey"));
+        return combine(set("password", passwordHash), unset("token"), unset("sessionKey"));
     }
 
     public static void resetPassword(Account account, String passwordHash) {
@@ -29,10 +26,12 @@ public final class AccountPasswordResetService {
         // Async account writes must finish before the password and token update. A single
         // MongoDB update makes the new password and the two token revocations atomic.
         try (DatabaseWriteBarrier ignored = DatabaseWriteBarrier.acquire()) {
-            var accounts = DatabaseManager.getAccountDatastore().getDatabase().getCollection("accounts");
+            var accounts =
+                    DatabaseManager.getAccountDatastore().getDatabase().getCollection("accounts");
             var result = accounts.updateOne(eq("_id", account.getId()), update);
             if (result.getMatchedCount() != 1) {
-                throw new IllegalStateException("Account no longer exists: " + account.getUsername());
+                throw new IllegalStateException(
+                        "Account no longer exists: " + account.getUsername());
             }
         }
 

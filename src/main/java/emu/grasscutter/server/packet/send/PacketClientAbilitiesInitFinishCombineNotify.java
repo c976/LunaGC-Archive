@@ -11,7 +11,9 @@ public class PacketClientAbilitiesInitFinishCombineNotify extends BasePacket {
         super(PacketOpcodes.ClientAbilitiesInitFinishCombineNotify, true);
 
         ClientAbilitiesInitFinishCombineNotify proto =
-                ClientAbilitiesInitFinishCombineNotify.newBuilder().addAllEntityInvokeList(entries).build();
+                ClientAbilitiesInitFinishCombineNotify.newBuilder()
+                        .addAllEntityInvokeList(entries)
+                        .build();
 
         this.setData(proto);
     }

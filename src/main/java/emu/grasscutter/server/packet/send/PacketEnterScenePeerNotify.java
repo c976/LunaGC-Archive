@@ -14,7 +14,7 @@ public class PacketEnterScenePeerNotify extends BasePacket {
                 EnterScenePeerNotify.newBuilder()
                         .setDestSceneId(DomainDungeonHelper.notifySceneId(player))
                         .setPeerId(player.getPeerId())
-                        .setHostPeerId(player.getWorld().getHost().getPeerId())
+                        .setHostPeerId(player.getWorld().getHostPeerId())
                         .setEnterSceneToken(player.getEnterSceneToken())
                         .build();
 

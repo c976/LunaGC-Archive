@@ -9,7 +9,9 @@ import emu.grasscutter.server.packet.send.*;
 public class HandlerSetFriendEnterHomeOptionReq extends PacketHandler {
     @Override
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
-        var req = SetFriendEnterHomeOptionReqOuterClass.SetFriendEnterHomeOptionReq.parseFrom(payload);
+        var req =
+                SetFriendEnterHomeOptionReqOuterClass.SetFriendEnterHomeOptionReq.parseFrom(
+                        payload);
 
         session.getPlayer().getHome().setEnterHomeOption(req.getOptionValue());
         session.getPlayer().getHome().save();

@@ -7,6 +7,7 @@ import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.Account;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.server.event.game.ExecuteCommandEvent;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -19,8 +20,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.Executor;
 import org.jline.reader.LineReader;
-import org.jline.reader.Reference;
 import org.jline.reader.Parser;
+import org.jline.reader.Reference;
 import org.jline.reader.SyntaxError;
 import org.jline.reader.impl.DefaultParser;
 import org.jline.reader.impl.LineReaderImpl;
@@ -31,7 +32,8 @@ import picocli.shell.jline3.PicocliJLineCompleter;
 
 @SuppressWarnings({"UnusedReturnValue", "unused"})
 public final class CommandMap {
-    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(CommandMap.class);
+    private static final org.slf4j.Logger LOGGER =
+            org.slf4j.LoggerFactory.getLogger(CommandMap.class);
     private static final int INVALID_UID = Integer.MIN_VALUE;
     private static final String CONSOLE_ID = "console";
     private static final Parser COMMAND_PARSER = new DefaultParser();
@@ -116,25 +118,31 @@ public final class CommandMap {
         return null;
     }
 
-    /** Check again immediately before execution: threaded commands may sit in the queue while a player disconnects. */
+    /**
+     * Check again immediately before execution: threaded commands may sit in the queue while a
+     * player disconnects.
+     */
     static boolean targetUsable(Command.TargetRequirement requirement, Player target) {
         if (requirement == Command.TargetRequirement.NONE) return true;
         if (target == null) return false;
         return switch (requirement) {
             case NONE, PLAYER -> true;
-            case ONLINE -> target.isOnline()
-                    && target.getSession() != null
-                    && target.getSession().isActive();
+            case ONLINE ->
+                    target.isOnline()
+                            && target.getSession() != null
+                            && target.getSession().isActive();
             case OFFLINE -> !target.isOnline();
         };
     }
 
-    private static void sendUnavailableTarget(Player sender, Command.TargetRequirement requirement) {
-        String key = switch (requirement) {
-            case ONLINE -> "commands.execution.need_target_online";
-            case OFFLINE -> "commands.execution.need_target_offline";
-            default -> "commands.execution.need_target";
-        };
+    private static void sendUnavailableTarget(
+            Player sender, Command.TargetRequirement requirement) {
+        String key =
+                switch (requirement) {
+                    case ONLINE -> "commands.execution.need_target_online";
+                    case OFFLINE -> "commands.execution.need_target_offline";
+                    default -> "commands.execution.need_target";
+                };
         CommandOutput.sendTranslatedMessage(sender, key);
     }
 
@@ -216,9 +224,13 @@ public final class CommandMap {
             player = Grasscutter.getGameServer().getPlayerByUid(selector.uid(), true);
         } else {
             var account = DatabaseHelper.getAccountByName(selector.username());
-            player = account == null ? null : DatabaseHelper.getPlayerByAccount(account, Player.class);
+            player =
+                    account == null
+                            ? null
+                            : DatabaseHelper.getPlayerByAccount(account, Player.class);
         }
-        if (player != null && !targetMatches(selector, player.getAccount().getUsername(), player.getUid())) {
+        if (player != null
+                && !targetMatches(selector, player.getAccount().getUsername(), player.getUid())) {
             throw new IllegalArgumentException("Account username and UID do not match.");
         }
         return player;
@@ -229,13 +241,15 @@ public final class CommandMap {
         final Account account;
         if (selector.uid() != null) {
             Player player = Grasscutter.getGameServer().getPlayerByUid(selector.uid(), true);
-            account = player == null
-                    ? DatabaseHelper.getAccountByPlayerId(selector.uid())
-                    : player.getAccount();
+            account =
+                    player == null
+                            ? DatabaseHelper.getAccountByPlayerId(selector.uid())
+                            : player.getAccount();
         } else {
             account = DatabaseHelper.getAccountByName(selector.username());
         }
-        if (account != null && selector.username() != null
+        if (account != null
+                && selector.username() != null
                 && !selector.username().equals(account.getUsername())) {
             throw new IllegalArgumentException("Account username and UID do not match.");
         }
@@ -268,13 +282,15 @@ public final class CommandMap {
     /** Show usage for structural syntax errors, but keep invalid values to one clear message. */
     static List<String> parameterErrorMessages(CommandLine.ParameterException exception) {
         Throwable cause = exception.getCause();
-        String detail = cause instanceof CommandLine.TypeConversionException conversion
-                        && conversion.getMessage() != null
-                        && !conversion.getMessage().isBlank()
-                ? conversion.getMessage()
-                : exception.getMessage();
-        boolean syntaxError = exception instanceof CommandLine.MissingParameterException
-                || exception instanceof CommandLine.UnmatchedArgumentException;
+        String detail =
+                cause instanceof CommandLine.TypeConversionException conversion
+                                && conversion.getMessage() != null
+                                && !conversion.getMessage().isBlank()
+                        ? conversion.getMessage()
+                        : exception.getMessage();
+        boolean syntaxError =
+                exception instanceof CommandLine.MissingParameterException
+                        || exception instanceof CommandLine.UnmatchedArgumentException;
         if (!syntaxError) return detail == null || detail.isBlank() ? List.of() : List.of(detail);
         String syntax = exception.getCommandLine().getUsageMessage().stripTrailing();
         return detail == null || detail.isBlank() ? List.of(syntax) : List.of(detail, syntax);
@@ -285,24 +301,19 @@ public final class CommandMap {
         cli.setExpandAtFiles(false);
         // Old forms such as "teapot setLevel" and "trial toggleDungeon" were case-insensitive.
         cli.setSubcommandsCaseInsensitive(true);
-        cli.setParameterExceptionHandler(
-                (exception, argv) -> {
-                    parameterErrorMessages(exception)
-                            .forEach(message -> CommandOutput.sendMessage(sender, message));
-                    return exception.getCommandLine().getCommandSpec().exitCodeOnInvalidInput();
-                });
-        cli.setExecutionExceptionHandler(
-                (exception, commandLine, parseResult) -> {
-                    LOGGER
-                            .error("Failed to execute command " + handler.getLabel() + ".", exception);
-                    String message = exception.getMessage();
-                    CommandOutput.sendMessage(
-                            sender,
-                            message == null || message.isBlank()
-                                    ? "Command execution failed."
-                                    : message);
-                    return commandLine.getCommandSpec().exitCodeOnExecutionException();
-                });
+        cli.setParameterExceptionHandler((exception, argv) -> {
+            parameterErrorMessages(exception)
+                    .forEach(message -> CommandOutput.sendMessage(sender, message));
+            return exception.getCommandLine().getCommandSpec().exitCodeOnInvalidInput();
+        });
+        cli.setExecutionExceptionHandler((exception, commandLine, parseResult) -> {
+            LOGGER.error("Failed to execute command " + handler.getLabel() + ".", exception);
+            String message = exception.getMessage();
+            CommandOutput.sendMessage(
+                    sender,
+                    message == null || message.isBlank() ? "Command execution failed." : message);
+            return commandLine.getCommandSpec().exitCodeOnExecutionException();
+        });
         return cli;
     }
 
@@ -311,8 +322,7 @@ public final class CommandMap {
         return handler.getClass().getName().startsWith("emu.grasscutter.command.commands.");
     }
 
-    private static CommandLine createCompletionCommandLine(
-            String label, CommandHandler handler) {
+    private static CommandLine createCompletionCommandLine(String label, CommandHandler handler) {
         CommandLine child = handler.createCompletionCommandLine();
         child.getCommandSpec().name(label);
         child.setExpandAtFiles(false);
@@ -339,15 +349,16 @@ public final class CommandMap {
     void installConsoleCompleter() {
         var reader = Grasscutter.getConsole();
         if (reader instanceof LineReaderImpl lineReader) {
-            lineReader.getKeyMaps().get(LineReader.MAIN)
+            lineReader
+                    .getKeyMaps()
+                    .get(LineReader.MAIN)
                     .bind(new Reference(LineReader.COMPLETE_WORD), "\t");
-            lineReader.setCompleter(
-                    (currentReader, parsedLine, candidates) -> {
-                        synchronized (this.picocliLock) {
-                            new PicocliJLineCompleter(this.commandLine.getCommandSpec())
-                                    .complete(currentReader, parsedLine, candidates);
-                        }
-                    });
+            lineReader.setCompleter((currentReader, parsedLine, candidates) -> {
+                synchronized (this.picocliLock) {
+                    new PicocliJLineCompleter(this.commandLine.getCommandSpec())
+                            .complete(currentReader, parsedLine, candidates);
+                }
+            });
         }
     }
 
@@ -394,7 +405,8 @@ public final class CommandMap {
                         "Duplicate command label or alias in registration: " + normalized);
             }
             if (this.commands.containsKey(normalized) || this.aliases.containsKey(normalized)) {
-                throw new IllegalArgumentException("Command name already registered: " + normalized);
+                throw new IllegalArgumentException(
+                        "Command name already registered: " + normalized);
             }
         }
     }
@@ -454,7 +466,8 @@ public final class CommandMap {
         synchronized (this.picocliLock) {
             Command annotation = command.getClass().getAnnotation(Command.class);
             if (annotation == null) {
-                throw new IllegalArgumentException("Command handler must be annotated with @Command.");
+                throw new IllegalArgumentException(
+                        "Command handler must be annotated with @Command.");
             }
 
             this.validateRegistration(label, annotation);
@@ -563,7 +576,8 @@ public final class CommandMap {
         if (rememberedTarget != null) {
             targetPlayer = Grasscutter.getGameServer().getPlayerByUid(rememberedTarget.uid(), true);
             if (targetPlayer == null) {
-                CommandOutput.sendTranslatedMessage(player, "commands.execution.player_exist_error");
+                CommandOutput.sendTranslatedMessage(
+                        player, "commands.execution.player_exist_error");
                 throw new IllegalArgumentException();
             }
             return targetPlayer;
@@ -610,14 +624,13 @@ public final class CommandMap {
 
         if (SERVER.logCommands) {
             if (player != null) {
-                LOGGER
-                        .info(
-                                "Command used by ["
-                                        + player.getAccount().getUsername()
-                                        + " (Player UID: "
-                                        + player.getUid()
-                                        + ")]: "
-                                        + rawMessage);
+                LOGGER.info(
+                        "Command used by ["
+                                + player.getAccount().getUsername()
+                                + " (Player UID: "
+                                + player.getUid()
+                                + ")]: "
+                                + rawMessage);
             } else {
                 LOGGER.info("Command used by server console: " + rawMessage);
             }
@@ -649,7 +662,8 @@ public final class CommandMap {
         }
         if (label.equals("target")) {
             if (args.size() > 1) {
-                CommandOutput.sendMessage(player, "Usage: target [UID|@UID|username@|username@UID]");
+                CommandOutput.sendMessage(
+                        player, "Usage: target [UID|@UID|username@|username@UID]");
                 return;
             }
             this.setPlayerTarget(
@@ -669,7 +683,8 @@ public final class CommandMap {
             }
         }
         if (resolvedLabel == null) {
-            CommandOutput.sendTranslatedMessage(player, "commands.generic.unknown_command", typedLabel);
+            CommandOutput.sendTranslatedMessage(
+                    player, "commands.generic.unknown_command", typedLabel);
             return;
         }
         CommandHandler routed;
@@ -678,7 +693,8 @@ public final class CommandMap {
         }
         if (routed != null && isBuiltIn(routed)) {
             List<String> rerouted = LegacyCommandSyntax.rerouteBuiltIn(resolvedLabel, args);
-            String reroutedLabel = rerouted == null ? null : this.resolveCommandLabel(rerouted.get(0));
+            String reroutedLabel =
+                    rerouted == null ? null : this.resolveCommandLabel(rerouted.get(0));
             if (reroutedLabel != null) {
                 label = rerouted.get(0);
                 args = new ArrayList<>(rerouted.subList(1, rerouted.size()));
@@ -693,7 +709,8 @@ public final class CommandMap {
             annotation = this.annotations.get(resolvedLabel);
         }
         if (handler == null || annotation == null) {
-            CommandOutput.sendTranslatedMessage(player, "commands.generic.unknown_command", typedLabel);
+            CommandOutput.sendTranslatedMessage(
+                    player, "commands.generic.unknown_command", typedLabel);
             return;
         }
 
@@ -702,8 +719,11 @@ public final class CommandMap {
         }
         if (!label.equals(typedLabel) || !args.equals(typedArgs)) {
             String current = label + (args.isEmpty() ? "" : " " + String.join(" ", args));
-            LOGGER.debug("Legacy command syntax '{} {}' routed as '{}'",
-                    typedLabel, String.join(" ", typedArgs), current);
+            LOGGER.debug(
+                    "Legacy command syntax '{} {}' routed as '{}'",
+                    typedLabel,
+                    String.join(" ", typedArgs),
+                    current);
             CommandOutput.sendMessage(player, "Old syntax; current form: /" + current);
         }
 
@@ -726,39 +746,42 @@ public final class CommandMap {
 
         Command.TargetRequirement targetRequirement = annotation.targetRequirement();
         if (!targetUsable(targetRequirement, targetPlayer)) {
-            sendUnavailableTarget(player, targetPlayer == null
-                    ? Command.TargetRequirement.PLAYER : targetRequirement);
+            sendUnavailableTarget(
+                    player,
+                    targetPlayer == null ? Command.TargetRequirement.PLAYER : targetRequirement);
             return;
         }
 
         final Player sender = player;
         final Player target = targetPlayer;
         final String[] commandArgs = args.toArray(String[]::new);
-        Runnable runnable = () -> {
-            // Permission and target selection happened on dispatch; queued work must not
-            // operate on a player who logged out or changed online state in the meantime.
-            if (!targetUsable(targetRequirement, target)) {
-                sendUnavailableTarget(sender, targetRequirement);
-                return;
-            }
-            try {
-                CommandLine cli = configureCommandLine(
-                        handler.createCommandLine(sender, target), sender, handler);
-                cli.execute(commandArgs);
-            } catch (RuntimeException exception) {
-                // Picocli handles command.run() failures, but model construction itself
-                // is outside its error handler. Keep those exceptions off the game loop.
-                LOGGER.error(
-                        "Failed to construct or run command " + handler.getLabel() + ".", exception);
-                CommandOutput.sendMessage(sender, "Command execution failed.");
-            }
-        };
+        Runnable runnable =
+                () -> {
+                    // Permission and target selection happened on dispatch; queued work must not
+                    // operate on a player who logged out or changed online state in the meantime.
+                    if (!targetUsable(targetRequirement, target)) {
+                        sendUnavailableTarget(sender, targetRequirement);
+                        return;
+                    }
+                    try {
+                        CommandLine cli =
+                                configureCommandLine(
+                                        handler.createCommandLine(sender, target), sender, handler);
+                        cli.execute(commandArgs);
+                    } catch (RuntimeException exception) {
+                        // Picocli handles command.run() failures, but model construction itself
+                        // is outside its error handler. Keep those exceptions off the game loop.
+                        LOGGER.error(
+                                "Failed to construct or run command " + handler.getLabel() + ".",
+                                exception);
+                        CommandOutput.sendMessage(sender, "Command execution failed.");
+                    }
+                };
 
         try {
             executeCommand(runnable, annotation.threading(), Grasscutter.getThreadPool());
         } catch (java.util.concurrent.RejectedExecutionException exception) {
-            LOGGER.warn(
-                    "Command executor rejected " + handler.getLabel() + ".", exception);
+            LOGGER.warn("Command executor rejected " + handler.getLabel() + ".", exception);
             CommandOutput.sendMessage(sender, "Command executor is unavailable.");
         }
     }
@@ -769,20 +792,24 @@ public final class CommandMap {
         var handlers = new ArrayList<CommandHandler>(classes.size());
 
         for (Class<?> annotated : classes) {
+            // Only public classes can be commands. Tests put their fixtures in the same package,
+            // and a non-public class can neither be instantiated by the scanner nor registered
+            // as a real command, so skip it instead of logging an instantiation failure.
+            if (!Modifier.isPublic(annotated.getModifiers())) {
+                LOGGER.debug("Skipping non-public command class {}.", annotated.getName());
+                continue;
+            }
             try {
                 Object object = annotated.getDeclaredConstructor().newInstance();
                 if (object instanceof CommandHandler handler) {
                     handlers.add(handler);
                 } else {
-                    LOGGER
-                            .error("Class " + annotated.getName() + " is not a CommandHandler!");
+                    LOGGER.error("Class " + annotated.getName() + " is not a CommandHandler!");
                 }
             } catch (Exception exception) {
-                LOGGER
-                        .error(
-                                "Failed to instantiate command handler for "
-                                        + annotated.getSimpleName(),
-                                exception);
+                LOGGER.error(
+                        "Failed to instantiate command handler for " + annotated.getSimpleName(),
+                        exception);
             }
         }
 

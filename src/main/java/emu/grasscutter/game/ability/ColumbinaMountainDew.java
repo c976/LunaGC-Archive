@@ -9,9 +9,9 @@ import emu.grasscutter.server.packet.send.PacketServerGlobalValueChangeNotify;
  * Columbina PermanentSkill_2, Mountain Moon Dew.
  *
  * <p>Talent text: separate cap/duration from ordinary Verdant Dew ({@code MoonOvergrowPoint_All}),
- * consumed only after ordinary dew is exhausted. Ability JSON gates generation on
- * {@code RGV_TempMoonOvergrowPoint} but never writes it - the client dew-point UI reads that
- * regional value.
+ * consumed only after ordinary dew is exhausted. Ability JSON gates generation on {@code
+ * RGV_TempMoonOvergrowPoint} but never writes it - the client dew-point UI reads that regional
+ * value.
  */
 public final class ColumbinaMountainDew {
     public static final String MOUNTAIN_DEW = "RGV_TempMoonOvergrowPoint";
@@ -59,13 +59,15 @@ public final class ColumbinaMountainDew {
         Grasscutter.getLogger().info("[Columbina][MountainDew] UI {} -> {}", cur, next);
         try {
             if (ability.getPlayerOwner() != null) {
-                emu.grasscutter.game.ability.LaumaC1HealHelper.onMoonBloom(ability.getPlayerOwner());
+                emu.grasscutter.game.ability.LaumaC1HealHelper.onMoonBloom(
+                        ability.getPlayerOwner());
             }
         } catch (Throwable ignored) {
         }
     }
 
-    public static void mirrorFromOrdinaryDewDelta(Ability ability, GameEntity teamOrSelf, float delta) {
+    public static void mirrorFromOrdinaryDewDelta(
+            Ability ability, GameEntity teamOrSelf, float delta) {
         if (ability == null || teamOrSelf == null || Math.abs(delta) < 0.001f) return;
         if (!isPermanentSkill2(ability)) return;
 

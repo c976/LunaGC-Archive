@@ -4,13 +4,13 @@ import emu.grasscutter.command.Command;
 import emu.grasscutter.command.CommandHandler;
 import emu.grasscutter.command.CommandOutput;
 import emu.grasscutter.data.GameData;
-import emu.grasscutter.game.player.Player;
 import emu.grasscutter.data.common.PointData;
-import java.util.Set;
+import emu.grasscutter.game.player.Player;
 import emu.grasscutter.server.packet.send.PacketGetSceneAreaRsp;
 import emu.grasscutter.server.packet.send.PacketGetScenePointRsp;
 import emu.grasscutter.server.packet.send.PacketLevelupCityRsp;
 import emu.grasscutter.server.packet.send.PacketScenePointUnlockNotify;
+import java.util.Set;
 import picocli.CommandLine;
 import picocli.CommandLine.Parameters;
 
@@ -25,8 +25,10 @@ public final class StatueCommand implements CommandHandler {
     public CommandLine createCommandLine(Player sender, Player targetPlayer) {
         var commandLine = new CommandLine(new Root(sender));
         commandLine.addSubcommand("lock", new PointAction(sender, targetPlayer, PointMode.LOCK));
-        commandLine.addSubcommand("unlock", new PointAction(sender, targetPlayer, PointMode.UNLOCK));
-        commandLine.addSubcommand("status", new PointAction(sender, targetPlayer, PointMode.STATUS));
+        commandLine.addSubcommand(
+                "unlock", new PointAction(sender, targetPlayer, PointMode.UNLOCK));
+        commandLine.addSubcommand(
+                "status", new PointAction(sender, targetPlayer, PointMode.STATUS));
         commandLine.addSubcommand("level", new Level(sender, targetPlayer));
         commandLine.addSubcommand("city", new City(sender, targetPlayer));
         commandLine.addSubcommand("reset", new Reset(sender, targetPlayer));
@@ -154,14 +156,13 @@ public final class StatueCommand implements CommandHandler {
                 }
                 StringBuilder message =
                         new StringBuilder("cityInfo uid=").append(targetPlayer.getUid());
-                map.forEach(
-                        (id, info) ->
-                                message.append(" | city")
-                                        .append(id)
-                                        .append(" Lv.")
-                                        .append(info.getLevel())
-                                        .append(" crystal=")
-                                        .append(info.getNumCrystal()));
+                map.forEach((id, info) ->
+                        message.append(" | city")
+                                .append(id)
+                                .append(" Lv.")
+                                .append(info.getLevel())
+                                .append(" crystal=")
+                                .append(info.getNumCrystal()));
                 CommandOutput.sendMessage(sender, message.toString());
                 return;
             }

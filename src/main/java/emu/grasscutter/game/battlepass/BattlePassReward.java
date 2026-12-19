@@ -42,8 +42,10 @@ public class BattlePassReward {
                 .setRewardId(this.getRewardId())
                 .setUnlockStatus(
                         this.isPaid()
-                                ? BattlePassUnlockStatus.BattlePassUnlockStatus_BATTLE_PASS_UNLOCK_PAID
-                                : BattlePassUnlockStatus.BattlePassUnlockStatus_BATTLE_PASS_UNLOCK_FREE);
+                                ? BattlePassUnlockStatus
+                                        .BattlePassUnlockStatus_BATTLE_PASS_UNLOCK_PAID
+                                : BattlePassUnlockStatus
+                                        .BattlePassUnlockStatus_BATTLE_PASS_UNLOCK_FREE);
 
         return protoBuilder.build();
     }

@@ -4,21 +4,19 @@ import emu.grasscutter.game.ability.Ability;
 import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.game.props.FightProperty;
 import emu.grasscutter.net.packet.*;
+import emu.grasscutter.net.proto.ChangHpReasonOuterClass.ChangHpReason;
 import emu.grasscutter.net.proto.ChangeEnergyReasonOuterClass.ChangeEnergyReason;
 import emu.grasscutter.net.proto.ChangeHpDebtsReason._ChangeHpDebtsReason;
-import emu.grasscutter.net.proto.ChangHpReasonOuterClass.ChangHpReason;
-import emu.grasscutter.net.proto.PropChangeDetailInfoOuterClass.PropChangeDetailInfo;
-import emu.grasscutter.net.proto.AbilityStringOuterClass.AbilityString;
-import emu.grasscutter.net.proto.DetailAbilityInfo._DetailAbilityInfo;
-import emu.grasscutter.net.proto.PropChangeDetailInfoOuterClass.PropChangeDetailInfo;
 import emu.grasscutter.net.proto.EntityFightPropChangeReasonNotifyOuterClass.EntityFightPropChangeReasonNotify;
+import emu.grasscutter.net.proto.PropChangeDetailInfoOuterClass.PropChangeDetailInfo;
 import emu.grasscutter.net.proto.PropChangeReasonOuterClass.PropChangeReason;
 import java.util.*;
-import lombok.Getter;
 import java.util.List;
+import lombok.Getter;
 
 public class PacketEntityFightPropChangeReasonNotify extends BasePacket {
     @Getter private Ability ability;
+
     public PacketEntityFightPropChangeReasonNotify(
             GameEntity entity,
             FightProperty prop,
@@ -54,11 +52,11 @@ public class PacketEntityFightPropChangeReasonNotify extends BasePacket {
         var detailAbility = entity.getDetailAbilityInfo();
         PropChangeDetailInfo detailInfo = null;
         if (detailAbility != null) {
-            detailInfo = PropChangeDetailInfo.newBuilder()
-                //.setDetailAbilityInfo(detailAbility)
-                .build();
+            detailInfo =
+                    PropChangeDetailInfo.newBuilder()
+                            // .setDetailAbilityInfo(detailAbility)
+                            .build();
         }
-
 
         var proto =
                 EntityFightPropChangeReasonNotify.newBuilder()
@@ -66,7 +64,8 @@ public class PacketEntityFightPropChangeReasonNotify extends BasePacket {
                         .setPropType(prop.getId())
                         .setPropDelta(value)
                         .setReason(reason)
-                        //.setDetailInfo(detailInfo != null ? detailInfo : PropChangeDetailInfo.getDefaultInstance())  // Only set if not null
+                        // .setDetailInfo(detailInfo != null ? detailInfo :
+                        // PropChangeDetailInfo.getDefaultInstance())  // Only set if not null
                         .setChangeHpReason(changeHpReason)
                         .build();
 
@@ -92,7 +91,6 @@ public class PacketEntityFightPropChangeReasonNotify extends BasePacket {
             GameEntity entity, FightProperty prop, Float value, ChangeEnergyReason reason) {
         super(PacketOpcodes.EntityFightPropChangeReasonNotify);
 
-
         EntityFightPropChangeReasonNotify proto =
                 EntityFightPropChangeReasonNotify.newBuilder()
                         .setEntityId(entity.getId())
@@ -115,9 +113,10 @@ public class PacketEntityFightPropChangeReasonNotify extends BasePacket {
         var detailAbility = entity.getDetailAbilityInfo();
         PropChangeDetailInfo detailInfo = null;
         if (detailAbility != null) {
-            detailInfo = PropChangeDetailInfo.newBuilder()
-                //.setDetailAbilityInfo(detailAbility)
-                .build();
+            detailInfo =
+                    PropChangeDetailInfo.newBuilder()
+                            // .setDetailAbilityInfo(detailAbility)
+                            .build();
         }
 
         var proto =
@@ -125,38 +124,43 @@ public class PacketEntityFightPropChangeReasonNotify extends BasePacket {
                         .setEntityId(entity.getId())
                         .setPropType(prop.getId())
                         .setPropDelta(value)
-                        //.setPaidHpDebts(value)
+                        // .setPaidHpDebts(value)
                         .setReason(reason)
-                        //.setDetailInfo(detailInfo != null ? detailInfo : PropChangeDetailInfo.getDefaultInstance())  // Only set if not null
+                        // .setDetailInfo(detailInfo != null ? detailInfo :
+                        // PropChangeDetailInfo.getDefaultInstance())  // Only set if not null
                         .setChangeHpDebtsReason(changeHpDebts)
                         .build();
         this.setData(proto);
     }
 
-
     public PacketEntityFightPropChangeReasonNotify(
-        GameEntity entity, FightProperty prop, Float value, PropChangeReason reason, ChangeEnergyReason energyReason) {
-    super(PacketOpcodes.EntityFightPropChangeReasonNotify);
+            GameEntity entity,
+            FightProperty prop,
+            Float value,
+            PropChangeReason reason,
+            ChangeEnergyReason energyReason) {
+        super(PacketOpcodes.EntityFightPropChangeReasonNotify);
 
-    var detailAbility = entity.getDetailAbilityInfo();
-    PropChangeDetailInfo detailInfo = null;
-    if (detailAbility != null) {
-        detailInfo = PropChangeDetailInfo.newBuilder()
-            //.setDetailAbilityInfo(detailAbility)
-            .build();
+        var detailAbility = entity.getDetailAbilityInfo();
+        PropChangeDetailInfo detailInfo = null;
+        if (detailAbility != null) {
+            detailInfo =
+                    PropChangeDetailInfo.newBuilder()
+                            // .setDetailAbilityInfo(detailAbility)
+                            .build();
+        }
+
+        EntityFightPropChangeReasonNotify proto =
+                EntityFightPropChangeReasonNotify.newBuilder()
+                        .setEntityId(entity.getId())
+                        .setPropType(prop.getId())
+                        .setPropDelta(value)
+                        .setReason(reason)
+                        // .setDetailInfo(detailInfo != null ? detailInfo :
+                        // PropChangeDetailInfo.getDefaultInstance())  // Only set if not null
+                        .setChangeEnergyReson(energyReason)
+                        .build();
+
+        this.setData(proto);
     }
-
-    EntityFightPropChangeReasonNotify proto =
-            EntityFightPropChangeReasonNotify.newBuilder()
-                    .setEntityId(entity.getId())
-                    .setPropType(prop.getId())
-                    .setPropDelta(value)
-                    .setReason(reason)
-                    //.setDetailInfo(detailInfo != null ? detailInfo : PropChangeDetailInfo.getDefaultInstance())  // Only set if not null
-                    .setChangeEnergyReson(energyReason)
-                    .build();
-
-    this.setData(proto);
-}
-
 }

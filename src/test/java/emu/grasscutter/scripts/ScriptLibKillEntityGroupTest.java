@@ -9,8 +9,7 @@ final class ScriptLibKillEntityGroupTest {
     void quest39403CanTargetGadgetsOutsideItsOwnNotificationGroup() {
         int notificationGroup = 133007183;
         // Q394 Lua closes the seal gadgets in five distinct groups.
-        for (int target : new int[]{
-                133007004, 133007076, 133007078, 133007079, 133007001}) {
+        for (int target : new int[] {133007004, 133007076, 133007078, 133007079, 133007001}) {
             assertEquals(target, ScriptLib.killEntityTargetGroup(target, notificationGroup));
         }
     }

@@ -37,7 +37,14 @@ public abstract class ChallengeFactory {
                 continue;
             }
             return handler.build(
-                    localChallengeId, challengeDataId, param3, param4, param5, param6, scene, group);
+                    localChallengeId,
+                    challengeDataId,
+                    param3,
+                    param4,
+                    param5,
+                    param6,
+                    scene,
+                    group);
         }
         return null;
     }

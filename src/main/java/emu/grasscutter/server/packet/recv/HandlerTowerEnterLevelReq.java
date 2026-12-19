@@ -16,7 +16,8 @@ public class HandlerTowerEnterLevelReq extends PacketHandler {
     @Override
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
         Player player = session.getPlayer();
-        TowerEnterLevelReq req = TowerEnterLevelReq.parseFrom(payload == null ? new byte[0] : payload);
+        TowerEnterLevelReq req =
+                TowerEnterLevelReq.parseFrom(payload == null ? new byte[0] : payload);
         int enterPointId = req.getEnterPointId() > 0 ? req.getEnterPointId() : 45;
         TeamManager teamManager = player.getTeamManager();
 
@@ -31,8 +32,10 @@ public class HandlerTowerEnterLevelReq extends PacketHandler {
             }
         }
         if (!hasTemporaryTeam(teamManager)) {
-            Grasscutter.getLogger().warn(
-                    "TowerEnterLevel aborted uid={}: temporaryTeam not ready", player.getUid());
+            Grasscutter.getLogger()
+                    .warn(
+                            "TowerEnterLevel aborted uid={}: temporaryTeam not ready",
+                            player.getUid());
             return;
         }
 
@@ -42,7 +45,7 @@ public class HandlerTowerEnterLevelReq extends PacketHandler {
         boolean restartFloor = isRestartFloor(req);
         if (restartFloor) {
             // Client restart-after-reconfigure: always chamber 1 of the current floor.
-            player.getTowerManager().restartFloorFromChamberOne();
+            player.getTowerManager().restartCurrentChamber();
         }
         boolean firstChamber = TowerAbyssFix.isFirstChamber(player) || restartFloor;
         if (!player.getTowerManager().enterLevel(enterPointId)) {
@@ -54,10 +57,11 @@ public class HandlerTowerEnterLevelReq extends PacketHandler {
                 TowerAbyssFix.prepareFirstChamber(player);
             }
         } catch (Throwable throwable) {
-            Grasscutter.getLogger().warn(
-                    "TowerEnterLevel post-handoff failed uid={}: {}",
-                    player.getUid(),
-                    throwable.toString());
+            Grasscutter.getLogger()
+                    .warn(
+                            "TowerEnterLevel post-handoff failed uid={}: {}",
+                            player.getUid(),
+                            throwable.toString());
         }
         // Lua already installs option 175/176. Do not reinject option 177 after a delay.
     }

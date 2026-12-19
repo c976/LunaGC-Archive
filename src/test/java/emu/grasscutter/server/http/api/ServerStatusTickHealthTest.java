@@ -47,9 +47,7 @@ public final class ServerStatusTickHealthTest {
     public void slowConfiguredIntervalRaisesThresholdWithoutIntegerOverflow() {
         assertFalse(ServerStatusHandler.isGameTickStalled(1L, 40_000L, 90_000L, 4000));
         assertTrue(ServerStatusHandler.isGameTickStalled(1L, 40_001L, 90_000L, 4000));
-        assertFalse(
-                ServerStatusHandler.isGameTickStalled(
-                        1L, 30_001L, 90_000L, Integer.MAX_VALUE));
+        assertFalse(ServerStatusHandler.isGameTickStalled(1L, 30_001L, 90_000L, Integer.MAX_VALUE));
     }
 
     @Test

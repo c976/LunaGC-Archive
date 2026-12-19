@@ -10,17 +10,21 @@ import java.util.*;
 /**
  * Statue / city offering rewards with per-nation multipliers, evenly split across reward levels
  * (typically Lv.2-10 = 9 steps). Stamina is unchanged (still from excel). Protected items keep
- * their original per-level amounts: shrine keys, traveler constellation memories and Crown-tier stones.
+ * their original per-level amounts: shrine keys, traveler constellation memories and Crown-tier
+ * stones.
  */
 public final class StatueOfferRewardHelper {
     private StatueOfferRewardHelper() {}
 
     /** Reminiscence stone. */
     private static final int ITEM_REMINISCE_STONE = 100533;
+
     /** Acquaint Fate. */
     private static final int ITEM_ACQUAINT = 224;
+
     /** Adventure EXP and primogems. */
     private static final int ITEM_ADVENTURE_EXP = 102;
+
     private static final int ITEM_PRIMOGEM = 201;
 
     /** Traveler constellation memories. */
@@ -69,11 +73,13 @@ public final class StatueOfferRewardHelper {
         for (var snap : snaps) {
             for (var e : snap.items.int2IntEntrySet()) {
                 originalsTotal.put(
-                        e.getIntKey(), originalsTotal.getOrDefault(e.getIntKey(), 0) + e.getIntValue());
+                        e.getIntKey(),
+                        originalsTotal.getOrDefault(e.getIntKey(), 0) + e.getIntValue());
             }
         }
 
-        // Snezhnaya: RewardExcel 210382-210390 is missing, so a fallback table with the same shape as the
+        // Snezhnaya: RewardExcel 210382-210390 is missing, so a fallback table with the same shape
+        // as the
         // other new regions is used, with the cryo sigil 306.
         if (cityId == 8 && originalsTotal.isEmpty()) {
             originalsTotal.put(ITEM_ADVENTURE_EXP, 2160);
@@ -131,7 +137,8 @@ public final class StatueOfferRewardHelper {
     }
 
     /**
-     * Per-item multipliers for boostable rewards. Missing entry = leave original (unless protected).
+     * Per-item multipliers for boostable rewards. Missing entry = leave original (unless
+     * protected).
      */
     private static Int2IntOpenHashMap multipliersForCity(int cityId) {
         Int2IntOpenHashMap m = new Int2IntOpenHashMap();

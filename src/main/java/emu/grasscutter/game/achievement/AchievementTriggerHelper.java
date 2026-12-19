@@ -16,8 +16,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Wires combat / world events into AchievementExcel triggers.
- * Stock Grasscutter only grants achievements via command — never from damage.
+ * Wires combat / world events into AchievementExcel triggers. Stock Grasscutter only grants
+ * achievements via command — never from damage.
  */
 public final class AchievementTriggerHelper {
     private static volatile Map<WatcherTriggerType, List<AchievementData>> byTrigger;
@@ -52,9 +52,7 @@ public final class AchievementTriggerHelper {
         }
     }
 
-    /**
-     * Player hit something — feed max-crit-damage achievements (82041-82043).
-     */
+    /** Player hit something — feed max-crit-damage achievements (82041-82043). */
     public static void onAttackResult(Player player, AttackResult result, GameEntity target) {
         if (player == null || result == null || target == null) {
             return;
@@ -76,7 +74,8 @@ public final class AchievementTriggerHelper {
 
         // Proto no longer exposes legacy is_crit flags; large hits still qualify.
         boolean likelyCrit = damage >= 1000f;
-        // Private-server / obfuscated is_crit: still count big hits (official stages are 5k/20k/50k).
+        // Private-server / obfuscated is_crit: still count big hits (official stages are
+        // 5k/20k/50k).
         if (!likelyCrit && damage < 1000f) {
             return;
         }

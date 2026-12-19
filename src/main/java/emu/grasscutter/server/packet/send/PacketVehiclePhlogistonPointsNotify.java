@@ -9,11 +9,11 @@ public class PacketVehiclePhlogistonPointsNotify extends BasePacket {
     public PacketVehiclePhlogistonPointsNotify(EntityVehicle vehicle) {
         super(PacketOpcodes._VehiclePhlogistonNotify);
 
-        _VehiclePhlogistonNotify notify = _VehiclePhlogistonNotify.newBuilder()
-                .setCurPhlogiston(vehicle.getCurPhlogiston())
-                .setEntityId(vehicle.getId())
-                .build();
-
+        _VehiclePhlogistonNotify notify =
+                _VehiclePhlogistonNotify.newBuilder()
+                        .setCurPhlogiston(vehicle.getCurPhlogiston())
+                        .setEntityId(vehicle.getId())
+                        .build();
 
         this.setData(notify);
     }

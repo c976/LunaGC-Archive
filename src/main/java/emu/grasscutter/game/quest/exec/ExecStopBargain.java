@@ -9,7 +9,8 @@ import emu.grasscutter.game.quest.handlers.QuestExecHandler;
 @QuestValueExec(QuestExec.QUEST_EXEC_STOP_BARGAIN)
 public final class ExecStopBargain extends QuestExecHandler {
     @Override
-    public boolean execute(GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
+    public boolean execute(
+            GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
         // Get the bargain data from the quest parameters.
         var bargainId = Integer.parseInt(condition.getParam()[0]);
 

@@ -57,20 +57,25 @@ public final class CutsceneCommand implements CommandHandler {
                 new CutsceneCommand().sendUsageMessage(sender);
                 return;
             }
-            if (targetPlayer == null || !targetPlayer.isOnline() || targetPlayer.getSession() == null
+            if (targetPlayer == null
+                    || !targetPlayer.isOnline()
+                    || targetPlayer.getSession() == null
                     || !targetPlayer.getSession().isActive()) {
                 CommandOutput.sendMessage(sender, "Playing a cutscene requires an online player.");
                 return;
             }
             if (GAME_OPTIONS.disableCutscenes) {
-                CommandOutput.sendMessage(sender, "Cutscenes are disabled by game.disableCutscenes.");
+                CommandOutput.sendMessage(
+                        sender, "Cutscenes are disabled by game.disableCutscenes.");
                 return;
             }
 
             var data = GameData.getCutsceneDataMap().get(cutsceneId);
             if (!mayPlayId(cutsceneId, data != null, force)) {
-                CommandOutput.sendMessage(sender,
-                        "Unknown cutscene ID " + cutsceneId
+                CommandOutput.sendMessage(
+                        sender,
+                        "Unknown cutscene ID "
+                                + cutsceneId
                                 + ". Use --force to send an unlisted positive ID.");
                 return;
             }
@@ -78,15 +83,18 @@ public final class CutsceneCommand implements CommandHandler {
             var scene = targetPlayer.getScene();
             if ((scene != null && scene.getScriptManager().hasPendingCutscene(cutsceneId))
                     || targetPlayer.getTowerManager().isAwaitingCutsceneFinish(cutsceneId)) {
-                CommandOutput.sendMessage(sender,
-                        "Cutscene " + cutsceneId
+                CommandOutput.sendMessage(
+                        sender,
+                        "Cutscene "
+                                + cutsceneId
                                 + " is awaited by gameplay; manual playback was not started.");
                 return;
             }
 
             var session = targetPlayer.getSession();
             if (!session.registerManualCutscene(cutsceneId)) {
-                CommandOutput.sendMessage(sender,
+                CommandOutput.sendMessage(
+                        sender,
                         "Cutscene " + cutsceneId + " is already pending as a manual playback.");
                 return;
             }
@@ -96,9 +104,11 @@ public final class CutsceneCommand implements CommandHandler {
                 session.cancelManualCutscene(cutsceneId);
                 throw failed;
             }
-            CommandOutput.sendMessage(sender,
-                    "Manual cutscene %d: %s".formatted(cutsceneId,
-                            data == null ? "(unlisted ID)" : data.getPath()));
+            CommandOutput.sendMessage(
+                    sender,
+                    "Manual cutscene %d: %s"
+                            .formatted(
+                                    cutsceneId, data == null ? "(unlisted ID)" : data.getPath()));
         }
     }
 
@@ -120,12 +130,11 @@ public final class CutsceneCommand implements CommandHandler {
             var matches =
                     GameData.getCutsceneDataMap().values().stream()
                             .filter(data -> data.getPath() != null)
-                            .filter(
-                                    data ->
-                                            needle.isEmpty()
-                                                    || data.getPath()
-                                                            .toLowerCase(Locale.ROOT)
-                                                            .contains(needle))
+                            .filter(data ->
+                                    needle.isEmpty()
+                                            || data.getPath()
+                                                    .toLowerCase(Locale.ROOT)
+                                                    .contains(needle))
                             .sorted(Comparator.comparingInt(CutsceneData::getId))
                             .toList();
 
@@ -140,16 +149,12 @@ public final class CutsceneCommand implements CommandHandler {
                     "%d cutscene(s)%s:"
                             .formatted(
                                     matches.size(),
-                                    needle.isEmpty()
-                                            ? ""
-                                            : " matching '%s'".formatted(search)));
+                                    needle.isEmpty() ? "" : " matching '%s'".formatted(search)));
             matches.stream()
                     .limit(MAX_RESULTS)
-                    .forEach(
-                            data ->
-                                    CommandOutput.sendMessage(
-                                            sender,
-                                            "  %d - %s".formatted(data.getId(), data.getPath())));
+                    .forEach(data ->
+                            CommandOutput.sendMessage(
+                                    sender, "  %d - %s".formatted(data.getId(), data.getPath())));
             if (matches.size() > MAX_RESULTS) {
                 CommandOutput.sendMessage(
                         sender,

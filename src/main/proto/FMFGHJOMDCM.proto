@@ -1,0 +1,9 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+
+// Pinned 7.2 reference; unresolved field names retained.
+message FMFGHJOMDCM {
+  uint32 HCBNHHLKOPF = 9;
+  repeated uint32 FBIMLNLBFHP = 10;
+  repeated uint32 JJDAOPNPKGK = 15;
+}

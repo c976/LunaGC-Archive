@@ -27,7 +27,8 @@ public final class NyxActionNamesTest {
                 AbilityModifierAction.Type.AddSpecialEnergy,
                 action("{\"$type\":\"ReviveSpecialEnergy\",\"value\":45}").type);
         assertEquals(
-                AbilityModifierAction.Type.NyxAdd, action("{\"$type\":\"AddNyxValue\",\"value\":10}").type);
+                AbilityModifierAction.Type.NyxAdd,
+                action("{\"$type\":\"AddNyxValue\",\"value\":10}").type);
         assertEquals(AbilityModifierAction.Type.NyxSet, action("{\"$type\":\"SetNyxValue\"}").type);
         assertEquals(
                 AbilityModifierAction.Type.AddSpecialEnergy,
@@ -39,7 +40,11 @@ public final class NyxActionNamesTest {
     public void bareSetNyxValueWritesZero() {
         var values = new Object2FloatOpenHashMap<String>();
         assertEquals(0f, action("{\"$type\":\"SetNyxValue\"}").writtenValue().get(values, 0f));
-        assertEquals(45f, action("{\"$type\":\"ReviveSpecialEnergy\",\"value\":45}").writtenValue().get(values, 0f));
+        assertEquals(
+                45f,
+                action("{\"$type\":\"ReviveSpecialEnergy\",\"value\":45}")
+                        .writtenValue()
+                        .get(values, 0f));
     }
 
     @Test
@@ -59,7 +64,9 @@ public final class NyxActionNamesTest {
     @Test
     @DisplayName("other mixins' value keys (ints and flags) still parse")
     public void otherMixinValuesStillParse() {
-        JsonUtils.decode("{\"$type\":\"AttachToStateIDMixin\",\"value\":3}", AbilityMixinData.class);
-        JsonUtils.decode("{\"$type\":\"RigidBodyFreezeMixin\",\"value\":true}", AbilityMixinData.class);
+        JsonUtils.decode(
+                "{\"$type\":\"AttachToStateIDMixin\",\"value\":3}", AbilityMixinData.class);
+        JsonUtils.decode(
+                "{\"$type\":\"RigidBodyFreezeMixin\",\"value\":true}", AbilityMixinData.class);
     }
 }

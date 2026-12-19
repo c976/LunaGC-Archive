@@ -309,18 +309,19 @@ public enum WatcherTriggerType {
     TRIGGER_IRODORI_FINISH_POETRY_THEME(1134),
     TRIGGER_PHOTO_FINISH_POS_ID(1135),
     TRIGGER_CRYSTAL_LINK_LEVEL_SCORE_REACH(1138),
-    TRIGGER_CRYSTAL_LINK_TOTAL_MAX_SCORE_REACH(1139);
+    TRIGGER_CRYSTAL_LINK_TOTAL_MAX_SCORE_REACH(1139),
+    TRIGGER_LEY_LINE_CHALLENGE_FINISH_DIFFICULTY(1140),
+    TRIGGER_LEY_LINE_CHALLENGE_CONSUME_RESIN(1141);
 
     private static final Int2ObjectMap<WatcherTriggerType> map = new Int2ObjectOpenHashMap<>();
     private static final Map<String, WatcherTriggerType> stringMap = new HashMap<>();
 
     static {
         Stream.of(values())
-                .forEach(
-                        e -> {
-                            map.put(e.getValue(), e);
-                            stringMap.put(e.name(), e);
-                        });
+                .forEach(e -> {
+                    map.put(e.getValue(), e);
+                    stringMap.put(e.name(), e);
+                });
     }
 
     private final int value;

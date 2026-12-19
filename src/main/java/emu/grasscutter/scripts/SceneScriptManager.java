@@ -1,6 +1,5 @@
 package emu.grasscutter.scripts;
 
-import static emu.grasscutter.GameConstants.ENTITY_ID_BIT_SHIFT;
 import static emu.grasscutter.scripts.constants.EventType.EVENT_TIMER_EVENT;
 
 import com.github.davidmoten.rtreemulti.RTree;
@@ -12,7 +11,6 @@ import emu.grasscutter.data.server.Grid;
 import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.entity.*;
 import emu.grasscutter.game.entity.gadget.platform.BaseRoute;
-import emu.grasscutter.game.props.EntityIdType;
 import emu.grasscutter.game.props.SceneType;
 import emu.grasscutter.game.quest.*;
 import emu.grasscutter.game.world.*;
@@ -41,8 +39,11 @@ public class SceneScriptManager {
     private final Scene scene;
     private final SealBattleManager sealBattleManager;
     private final Map<String, Integer> variables;
+
     /** Mutable fallbacks when a group instance is not cached yet (tower stage/TPL_TIME writes). */
-    private final Map<Integer, Map<String, Integer>> orphanGroupVariables = new ConcurrentHashMap<>();
+    private final Map<Integer, Map<String, Integer>> orphanGroupVariables =
+            new ConcurrentHashMap<>();
+
     private SceneMeta meta;
     private volatile boolean isInit;
     private volatile boolean initAttempted;
@@ -51,7 +52,10 @@ public class SceneScriptManager {
     private final SceneScriptInitGate initialization = new SceneScriptInitGate();
     private boolean noCacheGroupGridsToDisk;
 
-    private final Map<String, SceneTimeAxis> timeAxis = new ConcurrentHashMap<>();
+    private record TimeAxisKey(int groupId, String identifier) {}
+
+    private final Map<TimeAxisKey, SceneTimeAxis> timeAxes = new HashMap<>();
+    private final Map<Integer, Map<String, Integer>> groupTempValues = new HashMap<>();
     private final Map<Integer, Set<Integer>> pendingCutsceneGroups = new HashMap<>();
 
     /** current triggers controlled by RefreshGroup */
@@ -63,6 +67,10 @@ public class SceneScriptManager {
     private final LiyueCloudDungeonTimers liyueDungeonTimers = new LiyueCloudDungeonTimers(this);
     private CompletableFuture<Void> liyueFireEvents = CompletableFuture.completedFuture(null);
     private final Map<Integer, CompletableFuture<Void>> amberQuestEvents = new HashMap<>();
+
+    /** Native ley-line Lua events for the same Group execute in emission order. */
+    private final Map<Integer, CompletableFuture<Void>> sequencedGroupEvents = new HashMap<>();
+
     private final Map<String, AtomicInteger> triggerInvocations;
     private final Map<Integer, EntityRegion> regions; // <EntityId-Region>
     private final Map<Integer, SceneGroup> sceneGroups;
@@ -72,11 +80,13 @@ public class SceneScriptManager {
     private final List<ScriptMonsterTideService> monsterTides = new ArrayList<>();
     private boolean restoringMonster;
     private ScriptMonsterSpawnService scriptMonsterSpawnService;
+
     /** blockid - loaded groupSet */
     private final Map<Integer, Set<SceneGroup>> loadedGroupSetPerBlock;
 
     private static final Int2ObjectMap<List<Grid>> groupGridsCache =
-            Int2ObjectMaps.synchronize(new Int2ObjectOpenHashMap<>()); // scenes init on their own threads
+            Int2ObjectMaps.synchronize(
+                    new Int2ObjectOpenHashMap<>()); // scenes init on their own threads
     public static final ExecutorService eventExecutor;
 
     static {
@@ -210,7 +220,9 @@ public class SceneScriptManager {
         this.getTriggersByEvent(trigger.getEvent()).add(trigger);
         Grasscutter.getLogger()
                 .trace(
-                        "Registered trigger {} from group {}", trigger.getName(), trigger.getCurrentGroup().id);
+                        "Registered trigger {} from group {}",
+                        trigger.getName(),
+                        trigger.getCurrentGroup().id);
     }
 
     public void deregisterTrigger(List<SceneTrigger> triggers) {
@@ -269,8 +281,11 @@ public class SceneScriptManager {
     public int restoreGroup(SceneGroupInstance instance, int overrideSuite) {
         var group = instance.getLuaGroup();
         int savedSuite = instance.getActiveSuiteId();
-        if (getScene() != null && getScene().getSceneType() == SceneType.SCENE_WORLD && overrideSuite == 0
-                && group != null && group.suites != null
+        if (getScene() != null
+                && getScene().getSceneType() == SceneType.SCENE_WORLD
+                && overrideSuite == 0
+                && group != null
+                && group.suites != null
                 && group.getSuiteByIndex(savedSuite) != null) {
             // The previous scene's entities/triggers are gone. Recreate the saved suite,
             // without resetting variables or refresh timestamps. Keep the loader's
@@ -289,7 +304,9 @@ public class SceneScriptManager {
         // for (int i = 1; i<= group.suites.size();i++){
         // refreshGroup(group, i);
         refreshGroup(
-                groupInstance, groupInstance.getActiveSuiteId(), false); // Refresh the last group triggers
+                groupInstance,
+                groupInstance.getActiveSuiteId(),
+                false); // Refresh the last group triggers
         // }
     }
 
@@ -365,14 +382,14 @@ public class SceneScriptManager {
         }
 
         // Refesh variables here
-        group.variables.forEach(
-                variable -> {
-                    if (!variable.no_refresh)
-                        groupInstance.getCachedVariables().put(variable.name, variable.value);
-                });
+        group.variables.forEach(variable -> {
+            if (!variable.no_refresh)
+                groupInstance.getCachedVariables().put(variable.name, variable.value);
+        });
 
         groupInstance.setActiveSuiteId(suiteIndex);
-        emu.grasscutter.game.quest.LiyueSceneGroupRecovery.onSuiteChanged(getScene(), groupInstance);
+        emu.grasscutter.game.quest.LiyueSceneGroupRecovery.onSuiteChanged(
+                getScene(), groupInstance);
         groupInstance.setLastTimeRefreshed(getScene().getWorld().getGameTime());
 
         // Call EVENT_GROUP_REFRESH for any action trigger waiting for it
@@ -384,8 +401,8 @@ public class SceneScriptManager {
     public boolean refreshGroupSuite(int groupId, int suiteId) {
         var targetGroupInstance = getGroupInstanceById(groupId);
         if (targetGroupInstance == null) {
-            getGroupById(
-                    groupId); // Load the group, this ensures an instance is created and the if neccesary
+            getGroupById(groupId); // Load the group, this ensures an instance is created and the if
+            // neccesary
             // unloaded, but the suite data is stored
             targetGroupInstance = getGroupInstanceById(groupId);
             Grasscutter.getLogger()
@@ -408,8 +425,8 @@ public class SceneScriptManager {
     }
 
     /**
-     * Store only the latest quest-owned scene suite for a (scene, group) pair.
-     * A successful reset to suite 0 drops the override entirely.
+     * Store only the latest quest-owned scene suite for a (scene, group) pair. A successful reset
+     * to suite 0 drops the override entirely.
      */
     static boolean rememberQuestGroupSuite(
             List<QuestGroupSuite> saved, int sceneId, int groupId, int suiteId) {
@@ -425,10 +442,11 @@ public class SceneScriptManager {
             }
             if ((suiteId == 0 && matches == 0)
                     || (suiteId > 0 && matches == 1 && oldSuite == suiteId)) return false;
-            saved.removeIf(
-                    entry -> entry != null && entry.getScene() == sceneId && entry.getGroup() == groupId);
+            saved.removeIf(entry ->
+                    entry != null && entry.getScene() == sceneId && entry.getGroup() == groupId);
             if (suiteId > 0) {
-                saved.add(QuestGroupSuite.of().scene(sceneId).group(groupId).suite(suiteId).build());
+                saved.add(
+                        QuestGroupSuite.of().scene(sceneId).group(groupId).suite(suiteId).build());
             }
             return true;
         }
@@ -440,7 +458,9 @@ public class SceneScriptManager {
             boolean changed =
                     rememberQuestGroupSuite(
                             quest.getMainQuest().getQuestGroupSuites(),
-                            getScene().getId(), groupId, suiteId);
+                            getScene().getId(),
+                            groupId,
+                            suiteId);
             // The task's beginExec may execute after the initial GameQuest.start save.
             // Persist an applied suite transition so relog cannot replay stale waves.
             if (changed) quest.save();
@@ -460,16 +480,17 @@ public class SceneScriptManager {
         }
 
         var group = groupInstance.getLuaGroup();
+        if (group == null || group.monsters == null) {
+            return false;
+        }
         var monstersToSpawn =
                 group.monsters.values().stream()
-                        .filter(
-                                m -> {
-                                    var entity = scene.getEntityByConfigId(m.config_id, groupId);
-                                    return (entity == null
-                                            || entity.getGroupId()
-                                                    != group
-                                                            .id); /*&& !groupInstance.getDeadEntities().contains(entity); */ // TODO: Investigate the usage of deadEntities
-                                })
+                        .filter(m -> {
+                            var entity = scene.getEntityByConfigId(m.config_id, groupId);
+                            return (entity == null
+                                    || entity.getGroupId()
+                                            != group.id); /*&& !groupInstance.getDeadEntities().contains(entity); */ // TODO: Investigate the usage of deadEntities
+                        })
                         .map(mob -> createMonster(group.id, group.block_id, mob))
                         .toList(); // TODO check if it interferes with bigworld or anything else
         this.addEntities(monstersToSpawn);
@@ -509,6 +530,10 @@ public class SceneScriptManager {
 
     // TODO optimize
     public SceneGroup getGroupById(int groupId) {
+        // Camp groups can be loaded directly from BlossomGroups even when
+        // the scene block index is incomplete or disabled.
+        var loaded = this.sceneGroups.get(groupId);
+        if (loaded != null) return loaded;
         for (var block : getBlocks().values()) {
             this.getScene().loadBlock(block);
             if (block.groups == null) continue;
@@ -587,12 +612,16 @@ public class SceneScriptManager {
     }
 
     private static void addGridPositionToMap(
-            Map<GridPosition, Set<Integer>> map, int group_id, int vision_level, Position position) {
+            Map<GridPosition, Set<Integer>> map,
+            int group_id,
+            int vision_level,
+            Position position) {
         // Convert position to grid position
         GridPosition gridPos;
         int width = Grasscutter.getConfig().server.game.visionOptions[vision_level].gridWidth;
         gridPos =
-                new GridPosition((int) (position.getX() / width), (int) (position.getZ() / width), width);
+                new GridPosition(
+                        (int) (position.getX() / width), (int) (position.getZ() / width), width);
 
         Set<Integer> groups = map.getOrDefault(gridPos, new HashSet<>());
         groups.add(group_id);
@@ -628,8 +657,8 @@ public class SceneScriptManager {
                 }
             }
         } catch (RuntimeException exception) {
-            Grasscutter.getLogger().error(
-                    "Scene {} script initialization failed", scene.getId(), exception);
+            Grasscutter.getLogger()
+                    .error("Scene {} script initialization failed", scene.getId(), exception);
         } finally {
             this.initAttempted = true;
             this.initialization.complete(this.isInit && !this.destroyed);
@@ -662,111 +691,109 @@ public class SceneScriptManager {
             var visionOptions = Grasscutter.config.server.game.visionOptions;
             meta.blocks
                     .values()
-                    .forEach(
-                            block -> {
-                                block.load(sceneId, meta.context);
-                                block.groups.values().stream()
-                                        .filter(g -> !g.dynamic_load)
-                                        .forEach(
-                                                group -> {
-                                                    group.load(this.scene.getId());
+                    .forEach(block -> {
+                        block.load(sceneId, meta.context);
+                        block.groups.values().stream()
+                                .filter(g -> !g.dynamic_load)
+                                .forEach(group -> {
+                                    group.load(this.scene.getId());
 
-                                                    // Add all entities here
-                                                    Set<Integer> vision_levels = new HashSet<>();
+                                    // Add all entities here
+                                    Set<Integer> vision_levels = new HashSet<>();
 
-                                                    if (group.monsters != null) {
-                                                        group
-                                                                .monsters
-                                                                .values()
-                                                                .forEach(
-                                                                        m -> {
-                                                                            addGridPositionToMap(
-                                                                                    groupPositions.get(m.vision_level),
-                                                                                    group.id,
-                                                                                    m.vision_level,
-                                                                                    m.pos);
-                                                                            vision_levels.add(m.vision_level);
-                                                                        });
-                                                    } else {
-                                                        Grasscutter.getLogger()
-                                                                .error("group.monsters null for group {}", group.id);
-                                                    }
-                                                    if (group.gadgets != null) {
-                                                        group
-                                                                .gadgets
-                                                                .values()
-                                                                .forEach(
-                                                                        g -> {
-                                                                            int vision_level =
-                                                                                    Math.max(
-                                                                                            getGadgetVisionLevel(g.gadget_id), g.vision_level);
-                                                                            addGridPositionToMap(
-                                                                                    groupPositions.get(vision_level),
-                                                                                    group.id,
-                                                                                    vision_level,
-                                                                                    g.pos);
-                                                                            vision_levels.add(vision_level);
-                                                                        });
-                                                    } else {
-                                                        Grasscutter.getLogger()
-                                                                .error("group.gadgets null for group {}", group.id);
-                                                    }
-
-                                                    if (group.npcs != null) {
-                                                        group
-                                                                .npcs
-                                                                .values()
-                                                                .forEach(
-                                                                        n ->
-                                                                                addGridPositionToMap(
-                                                                                        groupPositions.get(n.vision_level),
-                                                                                        group.id,
-                                                                                        n.vision_level,
-                                                                                        n.pos));
-                                                    } else {
-                                                        Grasscutter.getLogger().error("group.npcs null for group {}", group.id);
-                                                    }
-
-                                                    if (group.regions != null) {
-                                                        group
-                                                                .regions
-                                                                .values()
-                                                                .forEach(
-                                                                        r ->
-                                                                                addGridPositionToMap(
-                                                                                        groupPositions.get(0), group.id, 0, r.pos));
-                                                    } else {
-                                                        Grasscutter.getLogger()
-                                                                .error("group.regions null for group {}", group.id);
-                                                    }
-
-                                                    if (group.garbages != null && group.garbages.gadgets != null)
-                                                        group.garbages.gadgets.forEach(
-                                                                g ->
-                                                                        addGridPositionToMap(
-                                                                                groupPositions.get(g.vision_level),
-                                                                                group.id,
-                                                                                g.vision_level,
-                                                                                g.pos));
-
-                                                    int max_vision_level = -1;
-                                                    if (!vision_levels.isEmpty()) {
-                                                        for (int vision_level : vision_levels) {
-                                                            if (max_vision_level == -1
-                                                                    || visionOptions[max_vision_level].visionRange
-                                                                            < visionOptions[vision_level].visionRange)
-                                                                max_vision_level = vision_level;
-                                                        }
-                                                    }
-                                                    if (max_vision_level == -1) max_vision_level = 0;
-
+                                    if (group.monsters != null) {
+                                        group.monsters
+                                                .values()
+                                                .forEach(m -> {
                                                     addGridPositionToMap(
-                                                            groupPositions.get(max_vision_level),
+                                                            groupPositions.get(m.vision_level),
                                                             group.id,
-                                                            max_vision_level,
-                                                            group.pos);
+                                                            m.vision_level,
+                                                            m.pos);
+                                                    vision_levels.add(m.vision_level);
                                                 });
-                            });
+                                    } else {
+                                        Grasscutter.getLogger()
+                                                .error(
+                                                        "group.monsters null for group {}",
+                                                        group.id);
+                                    }
+                                    if (group.gadgets != null) {
+                                        group.gadgets
+                                                .values()
+                                                .forEach(g -> {
+                                                    int vision_level =
+                                                            Math.max(
+                                                                    getGadgetVisionLevel(
+                                                                            g.gadget_id),
+                                                                    g.vision_level);
+                                                    addGridPositionToMap(
+                                                            groupPositions.get(vision_level),
+                                                            group.id,
+                                                            vision_level,
+                                                            g.pos);
+                                                    vision_levels.add(vision_level);
+                                                });
+                                    } else {
+                                        Grasscutter.getLogger()
+                                                .error("group.gadgets null for group {}", group.id);
+                                    }
+
+                                    if (group.npcs != null) {
+                                        group.npcs
+                                                .values()
+                                                .forEach(n ->
+                                                        addGridPositionToMap(
+                                                                groupPositions.get(n.vision_level),
+                                                                group.id,
+                                                                n.vision_level,
+                                                                n.pos));
+                                    } else {
+                                        Grasscutter.getLogger()
+                                                .error("group.npcs null for group {}", group.id);
+                                    }
+
+                                    if (group.regions != null) {
+                                        group.regions
+                                                .values()
+                                                .forEach(r ->
+                                                        addGridPositionToMap(
+                                                                groupPositions.get(0),
+                                                                group.id,
+                                                                0,
+                                                                r.pos));
+                                    } else {
+                                        Grasscutter.getLogger()
+                                                .error("group.regions null for group {}", group.id);
+                                    }
+
+                                    if (group.garbages != null && group.garbages.gadgets != null)
+                                        group.garbages.gadgets.forEach(g ->
+                                                addGridPositionToMap(
+                                                        groupPositions.get(g.vision_level),
+                                                        group.id,
+                                                        g.vision_level,
+                                                        g.pos));
+
+                                    int max_vision_level = -1;
+                                    if (!vision_levels.isEmpty()) {
+                                        for (int vision_level : vision_levels) {
+                                            if (max_vision_level == -1
+                                                    || visionOptions[max_vision_level].visionRange
+                                                            < visionOptions[vision_level]
+                                                                    .visionRange)
+                                                max_vision_level = vision_level;
+                                        }
+                                    }
+                                    if (max_vision_level == -1) max_vision_level = 0;
+
+                                    addGridPositionToMap(
+                                            groupPositions.get(max_vision_level),
+                                            group.id,
+                                            max_vision_level,
+                                            group.pos);
+                                });
+                    });
 
             var groupGrids = new ArrayList<Grid>();
             for (int i = 0; i < 6; i++) {
@@ -836,12 +863,11 @@ public class SceneScriptManager {
         }
 
         if (group.variables != null) {
-            group.variables.forEach(
-                    variable -> {
-                        val variables = this.getVariables(group.id);
-                        if (variables != null && !variables.containsKey(variable.name))
-                            variables.put(variable.name, variable.value);
-                    });
+            group.variables.forEach(variable -> {
+                val variables = this.getVariables(group.id);
+                if (variables != null && !variables.containsKey(variable.name))
+                    variables.put(variable.name, variable.value);
+            });
         }
 
         // Apply any cross-group Lua writes that landed before this instance existed.
@@ -849,6 +875,58 @@ public class SceneScriptManager {
         if (orphan != null && !orphan.isEmpty()) {
             this.getVariables(group.id).putAll(orphan);
         }
+    }
+
+    /**
+     * A BlossomGroups entry may exist without a scene-block index entry. Register its parsed Lua
+     * group as a real scene instance so ScriptLib suite/trigger/variable actions have the same
+     * context as normal groups.
+     */
+    public SceneGroup ensureBlossomGroup(SceneGroup authored) {
+        var existing = sceneGroupsInstances.get(authored.id);
+        if (existing != null && existing.getLuaGroup() != null) {
+            existing.getLuaGroup().dontUnload = true;
+            return existing.getLuaGroup();
+        }
+        var indexed = getGroupById(authored.id);
+        existing = sceneGroupsInstances.get(authored.id);
+        if (indexed != null && existing != null && existing.getLuaGroup() != null) {
+            indexed.dontUnload = true;
+            return indexed;
+        }
+
+        loadGroupFromScript(authored);
+        authored.dontUnload = true;
+        getScene().getLoadedGroups().add(authored);
+        var instance = getGroupInstanceById(authored.id);
+        if (instance != null && authored.suites != null && !authored.suites.isEmpty()) {
+            refreshGroup(instance, authored.findInitSuiteIndex(0), false);
+        }
+        callEvent(new ScriptArgs(authored.id, EventType.EVENT_GROUP_LOAD, authored.id));
+        return authored;
+    }
+
+    /**
+     * Dispatch the selected option exactly once, on the initiating thread. Starting the worktop is
+     * already a scene action; synchronous dispatch lets a failed native action leave the gadget
+     * interactive.
+     */
+    public boolean dispatchBlossomSelect(int groupId, int configId, int optionId) {
+        var args = new ScriptArgs(groupId, EventType.EVENT_SELECT_OPTION, configId, optionId);
+        ScriptLoader.getScriptLib().setSceneScriptManager(this);
+        boolean matched = false;
+        try {
+            var selected =
+                    getTriggersByEvent(EventType.EVENT_SELECT_OPTION).stream()
+                            .filter(trigger -> trigger.getCurrentGroup().id == groupId)
+                            .toList();
+            for (var trigger : selected) {
+                if (handleEventForTrigger(args, trigger)) matched = true;
+            }
+        } finally {
+            ScriptLoader.getScriptLib().removeSceneScriptManager();
+        }
+        return matched;
     }
 
     public void unregisterGroup(SceneGroup group) {
@@ -867,30 +945,33 @@ public class SceneScriptManager {
 
     /** A script-requested permanent kill is independent of ordinary oneoff death rules. */
     static boolean shouldSpawnGadget(
-            boolean alreadySpawned, boolean scriptDestroyed,
-            boolean oneoff, boolean persistent, boolean ordinaryDead) {
-        return !alreadySpawned && !scriptDestroyed
-                && (!oneoff || !persistent || !ordinaryDead);
+            boolean alreadySpawned,
+            boolean scriptDestroyed,
+            boolean oneoff,
+            boolean persistent,
+            boolean ordinaryDead) {
+        return !alreadySpawned && !scriptDestroyed && (!oneoff || !persistent || !ordinaryDead);
     }
 
     public List<EntityGadget> getGadgetsInGroupSuite(
             SceneGroupInstance groupInstance, SceneSuite suite) {
         var group = groupInstance.getLuaGroup();
         return suite.sceneGadgets.stream()
-                .filter(
-                        m -> {
-                            var entity = scene.getEntityByConfigId(m.config_id, group.id);
-                            return shouldSpawnGadget(
-                                    entity != null && entity.getGroupId() == group.id,
-                                    groupInstance.isScriptGadgetDestroyed(m.config_id),
-                                    m.isOneoff,
-                                    // Many oculus gather points are oneoff without persistent.
-                                    m.persistent
-                                            || emu.grasscutter.game.world.OpenWorldSpawnHelper
-                                                    .isPermanentGatherPoint(m.point_type),
-                                    groupInstance.getDeadEntities().contains(m.config_id));
-                        })
-                .map(g -> createGadget(group.id, group.block_id, g, groupInstance.getCachedGadgetState(g)))
+                .filter(m -> {
+                    var entity = scene.getEntityByConfigId(m.config_id, group.id);
+                    return shouldSpawnGadget(
+                            entity != null && entity.getGroupId() == group.id,
+                            groupInstance.isScriptGadgetDestroyed(m.config_id),
+                            m.isOneoff,
+                            // Many oculus gather points are oneoff without persistent.
+                            m.persistent
+                                    || emu.grasscutter.game.world.OpenWorldSpawnHelper
+                                            .isPermanentGatherPoint(m.point_type),
+                            groupInstance.getDeadEntities().contains(m.config_id));
+                })
+                .map(g ->
+                        createGadget(
+                                group.id, group.block_id, g, groupInstance.getCachedGadgetState(g)))
                 .filter(Objects::nonNull)
                 .peek(g -> groupInstance.cacheGadgetState(g.getMetaGadget(), g.getState()))
                 .toList();
@@ -900,15 +981,13 @@ public class SceneScriptManager {
             SceneGroupInstance groupInstance, SceneSuite suite) {
         var group = groupInstance.getLuaGroup();
         return suite.sceneMonsters.stream()
-                .filter(
-                        m -> {
-                            var entity = scene.getEntityByConfigId(m.config_id, group.id);
-                            return (entity == null
-                                    || entity.getGroupId()
-                                            != group
-                                                    .id); /*&& !groupInstance.getDeadEntities().contains(entity); */ // TODO:
-                            // Investigate the usage of deadEntities
-                        }) // TODO: Add persistent monster cached data
+                .filter(m -> {
+                    var entity = scene.getEntityByConfigId(m.config_id, group.id);
+                    return (entity == null
+                            || entity.getGroupId()
+                                    != group.id); /*&& !groupInstance.getDeadEntities().contains(entity); */ // TODO:
+                    // Investigate the usage of deadEntities
+                }) // TODO: Add persistent monster cached data
                 .map(mob -> createMonster(group.id, group.block_id, mob))
                 .filter(Objects::nonNull)
                 .toList();
@@ -964,16 +1043,23 @@ public class SceneScriptManager {
     }
 
     public void startMonsterTideInGroup(
-            String source, SceneGroup group, Integer[] ordersConfigId, int tideCount, int sceneLimit) {
+            String source,
+            SceneGroup group,
+            Integer[] ordersConfigId,
+            int tideCount,
+            int sceneLimit) {
         ScriptMonsterTideService tide;
         synchronized (this) {
             if (destroyed) return;
-            tide = ScriptMonsterTideService.prepare(this, source, group, tideCount, sceneLimit, ordersConfigId);
+            tide =
+                    ScriptMonsterTideService.prepare(
+                            this, source, group, tideCount, sceneLimit, ordersConfigId);
             this.scriptMonsterTideService = tide;
             this.monsterTides.add(tide);
         }
         // Scene departure locks scene -> scripts. Never wait for the scene while holding this
-        // manager's monitor; a cancellation between registration and spawning must also be respected.
+        // manager's monitor; a cancellation between registration and spawning must also be
+        // respected.
         tide.spawnFirstTurn();
     }
 
@@ -982,12 +1068,15 @@ public class SceneScriptManager {
         return this.monsterTides.stream().filter(tide -> tide.getGroupId() == groupId).toList();
     }
 
-    public synchronized void restoreMonsterTide(SceneGroup group, ScriptMonsterTideService.State state) {
+    public synchronized void restoreMonsterTide(
+            SceneGroup group, ScriptMonsterTideService.State state) {
         this.scriptMonsterTideService = ScriptMonsterTideService.restore(this, group, state);
         this.monsterTides.add(this.scriptMonsterTideService);
     }
 
-    /** Drops a finished or discarded encounter's tides so stale counts cannot leak into a new one. */
+    /**
+     * Drops a finished or discarded encounter's tides so stale counts cannot leak into a new one.
+     */
     public synchronized void unloadMonsterTides(int groupId) {
         for (var tide : getMonsterTides(groupId)) {
             tide.unload();
@@ -1010,7 +1099,13 @@ public class SceneScriptManager {
         var entity = scene.getEntityByConfigId(configId, group.id);
         if (entity != null && entity.getGroupId() == group.id) {
             Grasscutter.getLogger()
-                    .debug("entity already exists failed in group {} with config {}", group.id, configId);
+                    .debug(
+                            "entity already exists failed in group {} with config {}",
+                            group.id,
+                            configId);
+            return;
+        }
+        if (group.monsters == null) {
             return;
         }
         entity = createMonster(group.id, group.block_id, group.monsters.get(configId));
@@ -1018,9 +1113,13 @@ public class SceneScriptManager {
             getScene().addEntity(entity);
         } else {
             Grasscutter.getLogger()
-                    .warn("failed to create entity with group {} and config {}", group.id, configId);
+                    .warn(
+                            "failed to create entity with group {} and config {}",
+                            group.id,
+                            configId);
         }
     }
+
     // Events
     public Future<?> callEvent(int groupId, int eventType) {
         return callEvent(new ScriptArgs(groupId, eventType));
@@ -1031,39 +1130,76 @@ public class SceneScriptManager {
             return CompletableFuture.completedFuture(null);
         }
         /**
-         * We use ThreadLocal to trans SceneScriptManager context to ScriptLib, to avoid eval script for
-         * every groups' trigger in every scene instances. But when callEvent is called in a ScriptLib
-         * func, it may cause NPE because the inner call cleans the ThreadLocal so that outer call could
-         * not get it. e.g. CallEvent -> set -> ScriptLib.xxx -> CallEvent -> set -> remove -> NPE ->
-         * (remove) So we use thread pool to clean the stack to avoid this new issue.
+         * We use ThreadLocal to trans SceneScriptManager context to ScriptLib, to avoid eval script
+         * for every groups' trigger in every scene instances. But when callEvent is called in a
+         * ScriptLib func, it may cause NPE because the inner call cleans the ThreadLocal so that
+         * outer call could not get it. e.g. CallEvent -> set -> ScriptLib.xxx -> CallEvent -> set
+         * -> remove -> NPE -> (remove) So we use thread pool to clean the stack to avoid this new
+         * issue.
          */
-        if (emu.grasscutter.game.quest.AmberFlightExamSupport.isFlightGroup(getScene(), params.getGroupId())
-                || emu.grasscutter.game.quest.MondstadtStoryQuestSupport.isAmberWaterGroup(getScene(), params.getGroupId())) {
+        if (emu.grasscutter.game.quest.AmberFlightExamSupport.isFlightGroup(
+                        getScene(), params.getGroupId())
+                || emu.grasscutter.game.quest.MondstadtStoryQuestSupport.isAmberWaterGroup(
+                        getScene(), params.getGroupId())) {
             return enqueueAmberQuestEvent(params);
         }
         if (LiyueCloudDungeonSupport.isFireLinkGroup(getScene(), params.getGroupId())) {
             return enqueueLiyueFireEvent(params);
         }
+        // Same-group offering updates and time-axis markers must reach Lua in order.
+        if (params.type == EventType.EVENT_OFFERING_LEVELUP
+                || params.type == EventType.EVENT_TIME_AXIS_PASS) {
+            return enqueueGroupEvent(params);
+        }
+        var activeScene = getScene();
+        if (activeScene.getSceneType() == SceneType.SCENE_WORLD
+                && activeScene.getBlossomManager() != null
+                && activeScene.getBlossomManager().isNativeCampGroup(params.getGroupId())) {
+            return enqueueGroupEvent(params);
+        }
         return eventExecutor.submit(() -> this.realCallEvent(params));
+    }
+
+    private synchronized Future<?> enqueueGroupEvent(ScriptArgs params) {
+        var previous =
+                sequencedGroupEvents.getOrDefault(
+                        params.getGroupId(), CompletableFuture.completedFuture(null));
+        var next =
+                previous.handleAsync(
+                        (ignored, failure) -> {
+                            realCallEvent(params);
+                            return (Void) null;
+                        },
+                        eventExecutor);
+        sequencedGroupEvents.put(params.getGroupId(), next);
+        return next;
     }
 
     private synchronized Future<?> enqueueAmberQuestEvent(ScriptArgs params) {
         // Coin batches and the two water switches update shared Lua counters; preserve event order.
-        var previous = amberQuestEvents.getOrDefault(params.getGroupId(), CompletableFuture.completedFuture(null));
-        var next = previous.handleAsync((ignored, failure) -> {
-            realCallEvent(params);
-            return (Void) null;
-        }, eventExecutor);
+        var previous =
+                amberQuestEvents.getOrDefault(
+                        params.getGroupId(), CompletableFuture.completedFuture(null));
+        var next =
+                previous.handleAsync(
+                        (ignored, failure) -> {
+                            realCallEvent(params);
+                            return (Void) null;
+                        },
+                        eventExecutor);
         amberQuestEvents.put(params.getGroupId(), next);
         return next;
     }
 
     private synchronized Future<?> enqueueLiyueFireEvent(ScriptArgs params) {
         // Lua changes enqueue further state/variable events. Keep their guard flags in FIFO order.
-        liyueFireEvents = liyueFireEvents.handleAsync((ignored, failure) -> {
-            realCallEvent(params);
-            return null;
-        }, eventExecutor);
+        liyueFireEvents =
+                liyueFireEvents.handleAsync(
+                        (ignored, failure) -> {
+                            realCallEvent(params);
+                            return null;
+                        },
+                        eventExecutor);
         return liyueFireEvents;
     }
 
@@ -1073,6 +1209,15 @@ public class SceneScriptManager {
         if (params.type == EVENT_TIMER_EVENT
                 && LiyueCloudDungeonSupport.isTimerGroup(getScene(), params.getGroupId())
                 && !liyueDungeonTimers.consume(params)) return;
+        var scriptLib = ScriptLoader.getScriptLib();
+        if (scriptLib == null) {
+            // Tests and early resource loading can dispatch an event before the script engine is
+            // initialized. No trigger can run without ScriptLib, so drop the event instead of
+            // throwing from both the body and the finally block.
+            Grasscutter.getLogger()
+                    .debug("Script engine is not initialized; dropping event {}.", params.type);
+            return;
+        }
         synchronized (this) {
             if (this.destroyed) return;
             executingEvents++;
@@ -1081,34 +1226,46 @@ public class SceneScriptManager {
             if (params.type == EventType.EVENT_ANY_MONSTER_DIE) {
                 this.sealBattleManager.onMonsterDeath(params.getGroupId(), params.param1);
             }
-            ScriptLoader.getScriptLib().setSceneScriptManager(this);
+            scriptLib.setSceneScriptManager(this);
 
             var eventType = params.type;
             var relevantTriggers =
                     switch (eventType) {
-                        case EventType.EVENT_ENTER_REGION, EventType.EVENT_LEAVE_REGION -> this
-                                .getTriggersByEvent(eventType)
-                                .stream()
-                                .filter(
-                                        t ->
+                        case EventType.EVENT_ENTER_REGION, EventType.EVENT_LEAVE_REGION ->
+                                this.getTriggersByEvent(eventType).stream()
+                                        .filter(t ->
                                                 (t.getName().length() <= 12
-                                                                || t.getName().substring(13).equals(String.valueOf(params.param1)))
+                                                                || t.getName()
+                                                                        .substring(13)
+                                                                        .equals(
+                                                                                String.valueOf(
+                                                                                        params.param1)))
                                                         && (t.getSource().isEmpty()
-                                                                || t.getSource().equals(params.getEventSource())))
-                                .collect(Collectors.toSet());
-                        default -> this.getTriggersByEvent(eventType).stream()
-                                .filter(
-                                        t -> params.getGroupId() == 0 || t.getCurrentGroup().id == params.getGroupId())
-                                .filter(
-                                        t -> (t.getSource().isEmpty() || t.getSource().equals(params.getEventSource())))
-                                .collect(Collectors.toSet());
+                                                                || t.getSource()
+                                                                        .equals(
+                                                                                params
+                                                                                        .getEventSource())))
+                                        .collect(Collectors.toSet());
+                        default ->
+                                this.getTriggersByEvent(eventType).stream()
+                                        .filter(t ->
+                                                params.getGroupId() == 0
+                                                        || t.getCurrentGroup().id
+                                                                == params.getGroupId())
+                                        .filter(t ->
+                                                (t.getSource().isEmpty()
+                                                        || t.getSource()
+                                                                .equals(params.getEventSource())))
+                                        .collect(Collectors.toSet());
                     };
 
             if (LiyueCloudDungeonSupport.isFireLinkGroup(getScene(), params.getGroupId())) {
-                // Select against the same state before any action can make its opposite condition true.
-                var selected = relevantTriggers.stream()
-                        .filter(trigger -> selectLiyueFireTrigger(params, trigger))
-                        .toList();
+                // Select against the same state before any action can make its opposite condition
+                // true.
+                var selected =
+                        relevantTriggers.stream()
+                                .filter(trigger -> selectLiyueFireTrigger(params, trigger))
+                                .toList();
                 for (SceneTrigger trigger : selected) {
                     runSelectedLiyueFireTrigger(params, trigger);
                 }
@@ -1122,7 +1279,7 @@ public class SceneScriptManager {
                     .error("Condition Trigger " + params.type + " triggered exception", throwable);
         } finally {
             // make sure it is removed
-            ScriptLoader.getScriptLib().removeSceneScriptManager();
+            scriptLib.removeSceneScriptManager();
             synchronized (this) {
                 // A destroy during this event left its final save to us.
                 if (--executingEvents == 0 && destroyed) clearDestroyedState();
@@ -1166,8 +1323,7 @@ public class SceneScriptManager {
             ScriptLoader.getScriptLib().setCurrentCallParams(params);
 
             if (evaluateTriggerCondition(trigger, params)) {
-                callTrigger(trigger, params);
-                return true;
+                return callTrigger(trigger, params);
             } else {
                 Grasscutter.getLogger()
                         .trace("Condition Trigger {} returned false", trigger.getCondition());
@@ -1197,14 +1353,15 @@ public class SceneScriptManager {
         return ret.isboolean() && ret.checkboolean();
     }
 
-    private void callTrigger(SceneTrigger trigger, ScriptArgs params) {
+    private boolean callTrigger(SceneTrigger trigger, ScriptArgs params) {
         // the SetGroupVariableValueByGroup in tower need the param to record the first stage time
         ongoingTriggers.add(trigger);
         try {
             var ret = this.callScriptFunc(trigger.getAction(), trigger.currentGroup, params);
             // A trigger registered before this manager saw it has no counter yet
             var invocationsCounter =
-                    triggerInvocations.computeIfAbsent(trigger.getName(), name -> new AtomicInteger());
+                    triggerInvocations.computeIfAbsent(
+                            trigger.getName(), name -> new AtomicInteger());
             var invocations = invocationsCounter.incrementAndGet();
             Grasscutter.getLogger().trace("Call Action Trigger {}", trigger.getAction());
 
@@ -1220,20 +1377,18 @@ public class SceneScriptManager {
                 this.regions.values().stream()
                         .filter(p -> p.getConfigId() == params.param1)
                         .findFirst()
-                        .ifPresent(
-                                region -> {
-                                    var metaRegion = region.getMetaRegion();
-                                    this.getScene()
-                                            .getPlayers()
-                                            .forEach(
-                                                    p -> {
-                                                        if (event == EventType.EVENT_ENTER_REGION) {
-                                                            p.onEnterRegion(metaRegion);
-                                                        } else {
-                                                            p.onLeaveRegion(metaRegion);
-                                                        }
-                                                    });
-                                });
+                        .ifPresent(region -> {
+                            var metaRegion = region.getMetaRegion();
+                            this.getScene()
+                                    .getPlayers()
+                                    .forEach(p -> {
+                                        if (event == EventType.EVENT_ENTER_REGION) {
+                                            p.onEnterRegion(metaRegion);
+                                        } else {
+                                            p.onLeaveRegion(metaRegion);
+                                        }
+                                    });
+                        });
             }
 
             // always deregister on error, otherwise only if the count is reached
@@ -1242,9 +1397,12 @@ public class SceneScriptManager {
                 trigger.setPreserved(false);
             } else if (ret.isboolean() && !ret.checkboolean()
                     || ret.isint() && ret.checkint() != 0
-                    || trigger.getTrigger_count() > 0 && invocations >= trigger.getTrigger_count()) {
+                    || trigger.getTrigger_count() > 0
+                            && invocations >= trigger.getTrigger_count()) {
                 deregisterTrigger(trigger);
             }
+            // Native bloom option dispatch must observe a failed Lua action.
+            return ret.isboolean() ? ret.toboolean() : ret.isint() && ret.toint() == 0;
         } finally {
             ongoingTriggers.remove(trigger);
         }
@@ -1277,7 +1435,11 @@ public class SceneScriptManager {
             // LuaError, but also the odd crash inside luaj's own traceback builder, which used to
             // escape a method whose whole job is to contain script failures
             ScriptLib.logger.error(
-                    "[LUA] call trigger failed in group {} with {},{}", group.id, name, args, error);
+                    "[LUA] call trigger failed in group {} with {},{}",
+                    group.id,
+                    name,
+                    args,
+                    error);
             return LuaValue.valueOf(-1);
         }
     }
@@ -1295,10 +1457,20 @@ public class SceneScriptManager {
     }
 
     public EntityGadget createGadget(int groupId, int blockId, SceneGadget g, int state) {
-        if (!emu.grasscutter.game.dailytask.DailyTaskGroupLifecycle.maySpawn(this, groupId)) return null;
-        if (scene.getSceneType() == SceneType.SCENE_WORLD
-                && !scene.getBlossomManager().isActiveAuthoredGadget(groupId, g.config_id, g.gadget_id))
+        if (!emu.grasscutter.game.dailytask.DailyTaskGroupLifecycle.maySpawn(this, groupId))
             return null;
+        if (scene.getSceneType() == SceneType.SCENE_WORLD
+                && !scene.getBlossomManager()
+                        .isActiveAuthoredGadget(groupId, g.config_id, g.gadget_id)) return null;
+        // A repeated native Lua CreateGadget must not produce duplicate worktops.
+        if (scene.getSceneType() == SceneType.SCENE_WORLD
+                && scene.getBlossomManager().isAuthoredWorktop(groupId, g.gadget_id)
+                && scene.getEntities().values().stream()
+                        .anyMatch(existing ->
+                                existing instanceof EntityGadget flower
+                                        && flower.getGroupId() == groupId
+                                        && flower.getConfigId() == g.config_id
+                                        && flower.getGadgetId() == g.gadget_id)) return null;
         if (g.isOneoff) {
             var hasEntity =
                     getScene().getEntities().values().stream()
@@ -1337,7 +1509,8 @@ public class SceneScriptManager {
     /** Same as {@link #createMonster}, but the caller chooses where it appears. Backs ScriptLib. */
     public EntityMonster createMonsterByConfigIdByPos(
             SceneGroup group, int configId, Position pos, Position rot) {
-        if (!emu.grasscutter.game.dailytask.DailyTaskGroupLifecycle.maySpawnFromGroup(this, group)) return null;
+        if (!emu.grasscutter.game.dailytask.DailyTaskGroupLifecycle.maySpawnFromGroup(this, group))
+            return null;
         if (group == null || group.monsters == null) return null;
 
         var monster = group.monsters.get(configId);
@@ -1387,7 +1560,12 @@ public class SceneScriptManager {
     }
 
     public EntityMonster createMonster(int groupId, int blockId, SceneMonster monster) {
-        if (!emu.grasscutter.game.dailytask.DailyTaskGroupLifecycle.maySpawn(this, groupId)) return null;
+        if (!emu.grasscutter.game.dailytask.DailyTaskGroupLifecycle.maySpawn(this, groupId))
+            return null;
+        var activeScene = getScene();
+        if (activeScene.getSceneType() == SceneType.SCENE_WORLD
+                && activeScene.getBlossomManager() != null
+                && !activeScene.getBlossomManager().isActiveAuthoredGroup(groupId)) return null;
         if (monster == null) {
             return null;
         }
@@ -1461,7 +1639,8 @@ public class SceneScriptManager {
     }
 
     public void removeMonstersInGroup(SceneGroup group, SceneSuite suite) {
-        var configSet = suite.sceneMonsters.stream().map(m -> m.config_id).collect(Collectors.toSet());
+        var configSet =
+                suite.sceneMonsters.stream().map(m -> m.config_id).collect(Collectors.toSet());
         var toRemove =
                 getScene().getEntities().values().stream()
                         .filter(e -> e instanceof EntityMonster)
@@ -1473,7 +1652,8 @@ public class SceneScriptManager {
     }
 
     public void removeGadgetsInGroup(SceneGroup group, SceneSuite suite) {
-        var configSet = suite.sceneGadgets.stream().map(m -> m.config_id).collect(Collectors.toSet());
+        var configSet =
+                suite.sceneGadgets.stream().map(m -> m.config_id).collect(Collectors.toSet());
         var toRemove =
                 getScene().getEntities().values().stream()
                         .filter(e -> e instanceof EntityGadget)
@@ -1485,7 +1665,8 @@ public class SceneScriptManager {
     }
 
     public void killMonstersInGroup(SceneGroup group, SceneSuite suite) {
-        var configSet = suite.sceneMonsters.stream().map(m -> m.config_id).collect(Collectors.toSet());
+        var configSet =
+                suite.sceneMonsters.stream().map(m -> m.config_id).collect(Collectors.toSet());
         var toRemove =
                 getScene().getEntities().values().stream()
                         .filter(e -> e instanceof EntityMonster)
@@ -1497,7 +1678,8 @@ public class SceneScriptManager {
     }
 
     public void killGadgetsInGroup(SceneGroup group, SceneSuite suite) {
-        var configSet = suite.sceneGadgets.stream().map(m -> m.config_id).collect(Collectors.toSet());
+        var configSet =
+                suite.sceneGadgets.stream().map(m -> m.config_id).collect(Collectors.toSet());
         var toRemove =
                 getScene().getEntities().values().stream()
                         .filter(e -> e instanceof EntityGadget)
@@ -1522,13 +1704,21 @@ public class SceneScriptManager {
         }
         boolean hasTrigger =
                 group.triggers.values().stream()
-                        .anyMatch(t -> t.getEvent() == EVENT_TIMER_EVENT
-                                && (t.getSource().isEmpty() || t.getSource().equals(source)));
+                        .anyMatch(t ->
+                                t.getEvent() == EVENT_TIMER_EVENT
+                                        && (t.getSource().isEmpty()
+                                                || t.getSource().equals(source)));
         if (!hasTrigger) return 0;
 
         // Lua passes seconds; the scene scheduler counts ticks and stops while the scene is paused.
         int ticks =
-                Math.max(1, (int) Math.ceil(time * 1000d / Math.max(1, Configuration.GAME_INFO.tickRateMs)));
+                Math.max(
+                        1,
+                        (int)
+                                Math.ceil(
+                                        time
+                                                * 1000d
+                                                / Math.max(1, Configuration.GAME_INFO.tickRateMs)));
         synchronized (this) {
             cancelGroupTimerEvent(groupID, source);
             var timers = activeGroupTimers.computeIfAbsent(groupID, k -> new HashSet<>());
@@ -1540,9 +1730,12 @@ public class SceneScriptManager {
                                     () -> {
                                         // One-shot: a cancelled or replaced timer has left the set.
                                         synchronized (this) {
-                                            if (!timers.remove(new Pair<>(source, timer[0]))) return;
+                                            if (!timers.remove(new Pair<>(source, timer[0])))
+                                                return;
                                         }
-                                        callEvent(new ScriptArgs(groupID, EVENT_TIMER_EVENT).setEventSource(source));
+                                        callEvent(
+                                                new ScriptArgs(groupID, EVENT_TIMER_EVENT)
+                                                        .setEventSource(source));
                                     },
                                     ticks);
             timers.add(new Pair<>(source, timer[0]));
@@ -1557,12 +1750,11 @@ public class SceneScriptManager {
         synchronized (this) {
             var groupTimers = activeGroupTimers.get(groupID);
             if (groupTimers != null) {
-                groupTimers.removeIf(
-                        timer -> {
-                            if (!timer.component1().equals(source)) return false;
-                            getScene().getScheduler().cancelTask(timer.component2());
-                            return true;
-                        });
+                groupTimers.removeIf(timer -> {
+                    if (!timer.component1().equals(source)) return false;
+                    getScene().getScheduler().cancelTask(timer.component2());
+                    return true;
+                });
             }
         }
         return 0;
@@ -1582,41 +1774,42 @@ public class SceneScriptManager {
         if (monsters == null || monsters.isEmpty()) return true;
 
         return monsters.values().stream()
-                .noneMatch(
-                        m -> {
-                            val entity = scene.getEntityByConfigId(m.config_id, groupId);
-                            return entity != null && isLivingGroupMonster(entity.isDead(), entity.getGroupId(), groupId);
-                        });
+                .noneMatch(m -> {
+                    val entity = scene.getEntityByConfigId(m.config_id, groupId);
+                    return entity != null
+                            && isLivingGroupMonster(entity.isDead(), entity.getGroupId(), groupId);
+                });
     }
 
-    /**
-     * Registers a new time axis for this scene. Starts the time axis after.
-     *
-     * @param timeAxis The time axis.
-     */
-    public void initTimeAxis(SceneTimeAxis timeAxis) {
-        if (this.destroyed) {
-            timeAxis.stop();
-            return;
-        }
-        // Each time axis owns a Timer thread; one replaced without being stopped keeps firing
-        // (and keeps its thread) until the server stops.
-        var previous = this.timeAxis.put(timeAxis.getIdentifier(), timeAxis);
-        if (previous != null && previous != timeAxis) {
-            previous.stop();
+    synchronized boolean initTimeAxis(SceneTimeAxis axis) {
+        if (destroyed) return false;
+        var key = new TimeAxisKey(axis.getGroupId(), axis.getIdentifier());
+        var previous = timeAxes.put(key, axis);
+        if (previous != null) previous.stop();
+        axis.start(() -> tickTimeAxis(key, axis));
+        return true;
+    }
+
+    private synchronized void tickTimeAxis(TimeAxisKey key, SceneTimeAxis axis) {
+        if (timeAxes.get(key) == axis && axis.tick()) {
+            timeAxes.remove(key, axis);
+            axis.stop();
         }
     }
 
-    /**
-     * Terminates a time axis.
-     *
-     * @param identifier The identifier of the time axis.
-     */
-    public void stopTimeAxis(String identifier) {
-        var timeAxis = this.timeAxis.remove(identifier);
-        if (timeAxis != null) {
-            timeAxis.stop();
-        }
+    synchronized void stopTimeAxis(int groupId, String identifier) {
+        var axis = timeAxes.remove(new TimeAxisKey(groupId, identifier));
+        if (axis != null) axis.stop();
+    }
+
+    synchronized int getGroupTempValue(int groupId, String name) {
+        return groupTempValues.getOrDefault(groupId, Map.of()).getOrDefault(name, 0);
+    }
+
+    synchronized boolean setGroupTempValue(int groupId, String name, int value) {
+        if (destroyed) return false;
+        groupTempValues.computeIfAbsent(groupId, ignored -> new HashMap<>()).put(name, value);
+        return true;
     }
 
     /** Associates a scene cutscene with the groups waiting for its completion. */
@@ -1649,28 +1842,19 @@ public class SceneScriptManager {
         this.pendingCutsceneGroups.clear();
         this.sealBattleManager.clear();
 
-        activeGroupTimers.forEach(
-                (gid, times) ->
-                        times.forEach(
-                                (e) -> {
-                                    try {
-                                        getScene().getScheduler().cancelTask(e.getSecond());
-                                    } catch (Throwable ignored) {
-                                        // Server shutdown may already have disposed the scheduler.
-                                    }
-                                }));
+        activeGroupTimers.forEach((gid, times) ->
+                times.forEach(e -> {
+                    try {
+                        getScene().getScheduler().cancelTask(e.getSecond());
+                    } catch (Throwable ignored) {
+                        // Server shutdown may already have disposed the scheduler.
+                    }
+                }));
         activeGroupTimers.clear();
 
-        // SceneTimeAxis owns a java.util.Timer. Stopping it is required to release the manager,
-        // scene and player graph after the scene has been deregistered.
-        for (SceneTimeAxis axis : new ArrayList<>(timeAxis.values())) {
-            try {
-                axis.stop();
-            } catch (Throwable ignored) {
-                // A cancelled timer is already in the desired state.
-            }
-        }
-        timeAxis.clear();
+        timeAxes.values().forEach(SceneTimeAxis::stop);
+        timeAxes.clear();
+        groupTempValues.clear();
 
         if (scriptMonsterTideService != null) {
             try {

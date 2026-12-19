@@ -10,7 +10,8 @@ public class PacketPushTipsChangeNotify extends BasePacket {
 
         this.setData(
                 PushTipsChangeNotify.newBuilder()
-                        .addPushTipsList(PushTipsData.newBuilder().setPushTipsId(tipId).setState(state))
+                        .addPushTipsList(
+                                PushTipsData.newBuilder().setPushTipsId(tipId).setState(state))
                         .build());
     }
 }

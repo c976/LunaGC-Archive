@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+option java_package = "emu.grasscutter.net.proto";
+
+import "JLHFIDHPJMF.proto";
+import "LNHPDECBPMO.proto";
+
+message DDBNDHNGEMF {
+  bool is_finished = 1;
+  uint32 cost_time = 3;
+  LNHPDECBPMO ILLJNLJAADM = 4;
+  repeated JLHFIDHPJMF team_info_list = 9;
+  repeated uint64 equip_guid_list = 13;
+  uint32 AAKAOLKKNGC = 15;
+}

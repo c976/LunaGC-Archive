@@ -10,7 +10,10 @@ public class PacketWorldPlayerDieNotify extends BasePacket {
         super(PacketOpcodes.WorldPlayerDieNotify);
 
         WorldPlayerDieNotify proto =
-                WorldPlayerDieNotify.newBuilder().setDieType(playerDieType).setMonsterId(killerId).build();
+                WorldPlayerDieNotify.newBuilder()
+                        .setDieType(playerDieType)
+                        .setMonsterId(killerId)
+                        .build();
 
         this.setData(proto);
     }

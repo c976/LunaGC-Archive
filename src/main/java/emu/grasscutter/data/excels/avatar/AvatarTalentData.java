@@ -13,8 +13,10 @@ public class AvatarTalentData extends GameResource {
     private long nameTextMapHash;
     private String icon;
     private int mainCostItemId;
+
     @SerializedName("KCHDANFBCGD")
     private Integer encodedMainCostItemId;
+
     private int mainCostItemCount;
     private String openConfig;
     private FightPropData[] addProps;

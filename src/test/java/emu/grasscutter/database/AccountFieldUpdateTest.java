@@ -21,11 +21,15 @@ class AccountFieldUpdateTest {
     private static Datastore datastore;
 
     @BeforeAll
+    @SuppressWarnings("removal") // Morphia 2.4+ deprecates Mapper.map in favour of config mapping.
     static void mapper() {
         // Never contacted: encoding needs only the mapper.
         client = MongoClients.create("mongodb://127.0.0.1:1");
-        datastore = Morphia.createDatastore(
-                client, "test", MapperOptions.builder().storeEmpties(true).storeNulls(false).build());
+        datastore =
+                Morphia.createDatastore(
+                        client,
+                        "test",
+                        MapperOptions.builder().storeEmpties(true).storeNulls(false).build());
         datastore.getMapper().map(Account.class);
     }
 
@@ -42,7 +46,8 @@ class AccountFieldUpdateTest {
         account.setBanStartTime(1_700_000_000);
         account.setBanned(true);
 
-        var update = DatabaseHelper.accountFieldUpdate(datastore, account, DatabaseHelper.BAN_FIELDS);
+        var update =
+                DatabaseHelper.accountFieldUpdate(datastore, account, DatabaseHelper.BAN_FIELDS);
 
         var set = update.get("$set", Document.class);
         assertEquals(Set.of("banReason", "banEndTime", "banStartTime", "isBanned"), set.keySet());
@@ -57,10 +62,12 @@ class AccountFieldUpdateTest {
         account.setBanEndTime(0);
         account.setBanStartTime(0);
 
-        var update = DatabaseHelper.accountFieldUpdate(datastore, account, DatabaseHelper.BAN_FIELDS);
+        var update =
+                DatabaseHelper.accountFieldUpdate(datastore, account, DatabaseHelper.BAN_FIELDS);
 
         assertEquals(false, update.get("$set", Document.class).get("isBanned"));
-        assertEquals(Set.of("banReason", "bannedByIp"), update.get("$unset", Document.class).keySet());
+        assertEquals(
+                Set.of("banReason", "bannedByIp"), update.get("$unset", Document.class).keySet());
     }
 
     @Test
@@ -71,7 +78,7 @@ class AccountFieldUpdateTest {
         var update = DatabaseHelper.accountFieldUpdate(datastore, account, "locale");
 
         assertEquals(
-                datastore.getMapper().toDocument(account).get("locale"),
+                MorphiaDocuments.toDocument(datastore, account).get("locale"),
                 update.get("$set", Document.class).get("locale"));
         assertNull(update.get("$unset"));
     }

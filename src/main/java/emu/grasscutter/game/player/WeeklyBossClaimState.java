@@ -23,36 +23,62 @@ public final class WeeklyBossClaimState {
     private int totalClaims;
     private Set<Integer> claimedBosses = new HashSet<>();
 
-    public enum Refusal { NONE, ALREADY_CLAIMED, INVALID_BOSS, INVALID_COST }
+    public enum Refusal {
+        NONE,
+        ALREADY_CLAIMED,
+        INVALID_BOSS,
+        INVALID_COST
+    }
 
     public record Quote(int cost, int originalCost, int remainingDiscounts, Refusal refusal) {
-        public boolean allowed() { return refusal == Refusal.NONE; }
-        public boolean discounted() { return allowed() && cost < originalCost; }
+        public boolean allowed() {
+            return refusal == Refusal.NONE;
+        }
+
+        public boolean discounted() {
+            return allowed() && cost < originalCost;
+        }
     }
 
     public static long weekStart(Instant instant, ZoneId zone) {
         var local = instant.atZone(zone).minusHours(4);
         return local.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-                .toLocalDate().atTime(4, 0).atZone(zone).toEpochSecond();
+                .toLocalDate()
+                .atTime(4, 0)
+                .atZone(zone)
+                .toEpochSecond();
     }
 
-    public static Quote decide(int discountedClaims, int totalClaims, boolean claimedBoss,
-                               int bossId, int originalCost) {
+    public static Quote decide(
+            int discountedClaims,
+            int totalClaims,
+            boolean claimedBoss,
+            int bossId,
+            int originalCost) {
         if (bossId <= 0) return new Quote(0, originalCost, 0, Refusal.INVALID_BOSS);
-        if (originalCost != ORIGINAL_RESIN_COST || discountedClaims < 0 || totalClaims < 0
+        if (originalCost != ORIGINAL_RESIN_COST
+                || discountedClaims < 0
+                || totalClaims < 0
                 || discountedClaims > totalClaims) {
             return new Quote(0, originalCost, 0, Refusal.INVALID_COST);
         }
         int remaining = Math.max(0, DISCOUNT_LIMIT - discountedClaims);
         if (claimedBoss) return new Quote(0, originalCost, remaining, Refusal.ALREADY_CLAIMED);
-        return new Quote(remaining > 0 ? originalCost / 2 : originalCost,
-                originalCost, remaining, Refusal.NONE);
+        return new Quote(
+                remaining > 0 ? originalCost / 2 : originalCost,
+                originalCost,
+                remaining,
+                Refusal.NONE);
     }
 
     public synchronized Quote quote(Instant now, int bossId, int originalCost) {
         resetIfNeeded(now);
-        return decide(discountedClaims, totalClaims, claimedBosses.contains(bossId),
-                bossId, originalCost);
+        return decide(
+                discountedClaims,
+                totalClaims,
+                claimedBosses.contains(bossId),
+                bossId,
+                originalCost);
     }
 
     public synchronized void recordPaidClaim(Instant now, int bossId, Quote quote) {

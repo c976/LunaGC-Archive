@@ -12,9 +12,9 @@ public class HandlerAvatarUpgradeReq extends PacketHandler {
         AvatarUpgradeReq req = AvatarUpgradeReq.parseFrom(payload);
 
         // Level up avatar (NEW 4.5 UI)
-        session
-                .getServer()
+        session.getServer()
                 .getInventorySystem()
-                .upgradeAvatar(session.getPlayer(), req.getAvatarGuid(), req.getItemParamListList());
+                .upgradeAvatar(
+                        session.getPlayer(), req.getAvatarGuid(), req.getItemParamListList());
     }
 }

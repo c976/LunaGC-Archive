@@ -1,0 +1,27 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+import "_BeyondGachaUpInfo.proto";
+// Pinned 7.2 reference; unresolved field names retained.
+message _BeyondGachaInfo {
+  uint32 JJLDHHACPLN = 1;
+  uint32 PCENEBENCAG = 2;
+  uint32 LHJOFHCIKPG = 4;
+  uint32 end_time = 5;
+  uint32 schedule_id = 6;
+  uint32 MPAKKMCJCFM = 7;
+  uint32 _beyond_gacha_type = 9;
+  uint32 KBFFDHECBMD = 10;
+  repeated _BeyondGachaUpInfo _beyond_gacha_up_info_list = 12;
+  uint32 begin_time = 13;
+  uint32 daily_gacha_times = 14;
+  uint32 cost_item_id = 15;
+  string BPJGHNKKGOB = 285;
+  string NBNBHGFGEJH = 541;
+  uint32 GIMDINGLDOD = 576;
+  string GGCAADCMPLG = 596;
+  string CEJAADICMCI = 688;
+  string BLAPADGNLGE = 1258;
+  string HNHPPGAGPOJ = 1546;
+  uint32 ONBHPCGJGHD = 1589;
+  uint32 NPGMIFEJBGC = 1691;
+}

@@ -9,7 +9,8 @@ import emu.grasscutter.game.quest.handlers.QuestExecHandler;
 @QuestValueExec(QuestExec.QUEST_EXEC_SET_IS_GAME_TIME_LOCKED_V2)
 public final class ExecSetGameTimeLockedV2 extends QuestExecHandler {
     @Override
-    public boolean execute(GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
+    public boolean execute(
+            GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
         if (paramStr.length < 1) return false;
         quest.getOwner().getWorld().lockTime("1".equals(paramStr[0].trim()));
         return true;

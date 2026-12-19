@@ -11,13 +11,15 @@ public class HandlerAvatarExpeditionAllDataReq extends PacketHandler {
     @Override
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
         var player = session.getPlayer();
-        // Client shows claim-all based on state==FINISH_WAIT_REWARD in this map.
-        if (ExpeditionHelper.refreshFinishedStates(player)) {
-            player.save();
-            session.send(new PacketAvatarExpeditionDataNotify(player.getExpeditionInfo()));
+        synchronized (player) {
+            // Client shows claim-all based on state==FINISH_WAIT_REWARD in this map.
+            if (ExpeditionHelper.refreshFinishedStates(player)) {
+                player.save();
+                session.send(new PacketAvatarExpeditionDataNotify(player.getExpeditionInfo()));
+            }
+            session.send(
+                    new PacketAvatarExpeditionAllDataRsp(
+                            player.getExpeditionInfo(), player.getExpeditionLimit()));
         }
-        session.send(
-                new PacketAvatarExpeditionAllDataRsp(
-                        player.getExpeditionInfo(), player.getExpeditionLimit()));
     }
 }

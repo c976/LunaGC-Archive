@@ -51,14 +51,13 @@ public final class PluginManager {
                 Arrays.stream(files).filter(file -> file.getName().endsWith(".jar")).toList();
 
         URL[] pluginNames = new URL[plugins.size()];
-        plugins.forEach(
-                plugin -> {
-                    try {
-                        pluginNames[plugins.indexOf(plugin)] = plugin.toURI().toURL();
-                    } catch (MalformedURLException exception) {
-                        Grasscutter.getLogger().warn(translate("plugin.unable_to_load"), exception);
-                    }
-                });
+        plugins.forEach(plugin -> {
+            try {
+                pluginNames[plugins.indexOf(plugin)] = plugin.toURI().toURL();
+            } catch (MalformedURLException exception) {
+                Grasscutter.getLogger().warn(translate("plugin.unable_to_load"), exception);
+            }
+        });
 
         // Create a class loader for the plugins.
         URLClassLoader classLoader = new URLClassLoader(pluginNames);
@@ -76,11 +75,15 @@ public final class PluginManager {
                     InputStreamReader fileReader = new InputStreamReader(configFile.openStream());
 
                     // Create a plugin config instance from the config file.
-                    PluginConfig pluginConfig = JsonUtils.loadToClass(fileReader, PluginConfig.class);
+                    PluginConfig pluginConfig =
+                            JsonUtils.loadToClass(fileReader, PluginConfig.class);
                     // Check the plugin's API version.
                     if (pluginConfig.api == null) {
                         Grasscutter.getLogger()
-                                .warn(translate("plugin.invalid_api.not_present", plugin.getName()));
+                                .warn(
+                                        translate(
+                                                "plugin.invalid_api.not_present",
+                                                plugin.getName()));
                         continue;
                     } else if (pluginConfig.api != API_VERSION) {
                         Grasscutter.getLogger()
@@ -95,7 +98,8 @@ public final class PluginManager {
 
                     // Check if the plugin config is valid.
                     if (!pluginConfig.validate()) {
-                        Grasscutter.getLogger().warn(translate("plugin.invalid_config", plugin.getName()));
+                        Grasscutter.getLogger()
+                                .warn(translate("plugin.invalid_config", plugin.getName()));
                         continue;
                     }
 
@@ -109,12 +113,14 @@ public final class PluginManager {
                                 || !entry.getName().endsWith(".class")
                                 || entry.getName().contains("module-info")) continue;
                         String className = entry.getName().replace(".class", "").replace("/", ".");
-                        classLoader.loadClass(className); // Use the same class loader for ALL plugins.
+                        classLoader.loadClass(
+                                className); // Use the same class loader for ALL plugins.
                     }
 
                     // Create a plugin instance.
                     Class<?> pluginClass = classLoader.loadClass(pluginConfig.mainClass);
-                    Plugin pluginInstance = (Plugin) pluginClass.getDeclaredConstructor().newInstance();
+                    Plugin pluginInstance =
+                            (Plugin) pluginClass.getDeclaredConstructor().newInstance();
                     // Close the file reader.
                     fileReader.close();
 
@@ -131,15 +137,22 @@ public final class PluginManager {
                     }
 
                     // Load the plugin.
-                    this.loadPlugin(pluginInstance, PluginIdentifier.fromPluginConfig(pluginConfig), loader);
+                    this.loadPlugin(
+                            pluginInstance,
+                            PluginIdentifier.fromPluginConfig(pluginConfig),
+                            loader);
                 } catch (ClassNotFoundException ignored) {
-                    Grasscutter.getLogger().warn(translate("plugin.invalid_main_class", plugin.getName()));
+                    Grasscutter.getLogger()
+                            .warn(translate("plugin.invalid_main_class", plugin.getName()));
                 } catch (FileNotFoundException ignored) {
-                    Grasscutter.getLogger().warn(translate("plugin.missing_config", plugin.getName()));
+                    Grasscutter.getLogger()
+                            .warn(translate("plugin.missing_config", plugin.getName()));
                 }
             } catch (Exception exception) {
                 Grasscutter.getLogger()
-                        .error(translate("plugin.failed_to_load_plugin", plugin.getName()), exception);
+                        .error(
+                                translate("plugin.failed_to_load_plugin", plugin.getName()),
+                                exception);
             }
         }
 
@@ -168,7 +181,9 @@ public final class PluginManager {
 
                 // Load the plugin.
                 this.loadPlugin(
-                        pluginData.getPlugin(), pluginData.getIdentifier(), pluginData.getClassLoader());
+                        pluginData.getPlugin(),
+                        pluginData.getIdentifier(),
+                        pluginData.getClassLoader());
             } catch (Exception exception) {
                 Grasscutter.getLogger().error(translate("plugin.failed_to_load"), exception);
                 depth++;
@@ -181,7 +196,8 @@ public final class PluginManager {
      *
      * @param plugin The plugin instance.
      */
-    private void loadPlugin(Plugin plugin, PluginIdentifier identifier, URLClassLoader classLoader) {
+    private void loadPlugin(
+            Plugin plugin, PluginIdentifier identifier, URLClassLoader classLoader) {
         Grasscutter.getLogger().info(translate("plugin.loading_plugin", identifier.name));
 
         // Add the plugin's identifier.
@@ -211,29 +227,27 @@ public final class PluginManager {
 
     /** Enables all registered plugins. */
     public void enablePlugins() {
-        this.plugins.forEach(
-                (name, plugin) -> {
-                    Grasscutter.getLogger().info(translate("plugin.enabling_plugin", name));
-                    try {
-                        plugin.onEnable();
-                        return;
-                    } catch (NoSuchMethodError ignored) {
-                        Grasscutter.getLogger().error(translate("plugin.invalid_api.outdated", name));
-                    } catch (Throwable exception) {
-                        Grasscutter.getLogger().error(translate("plugin.enabling_failed", name), exception);
-                    }
+        this.plugins.forEach((name, plugin) -> {
+            Grasscutter.getLogger().info(translate("plugin.enabling_plugin", name));
+            try {
+                plugin.onEnable();
+                return;
+            } catch (NoSuchMethodError ignored) {
+                Grasscutter.getLogger().error(translate("plugin.invalid_api.outdated", name));
+            } catch (Throwable exception) {
+                Grasscutter.getLogger().error(translate("plugin.enabling_failed", name), exception);
+            }
 
-                    this.disablePlugin(plugin);
-                });
+            this.disablePlugin(plugin);
+        });
     }
 
     /** Disables all registered plugins. */
     public void disablePlugins() {
-        this.plugins.forEach(
-                (name, plugin) -> {
-                    Grasscutter.getLogger().info(translate("plugin.disabling_plugin", name));
-                    this.disablePlugin(plugin);
-                });
+        this.plugins.forEach((name, plugin) -> {
+            Grasscutter.getLogger().info(translate("plugin.disabling_plugin", name));
+            this.disablePlugin(plugin);
+        });
     }
 
     /**
@@ -261,17 +275,15 @@ public final class PluginManager {
         var newMap = new HashMap<Class<? extends Event>, List<EventHandler<? extends Event>>>();
 
         // Remove the plugin's listeners.
-        this.handlers.forEach(
-                (event, handlers) -> {
-                    // Add the event to the new map.
-                    newMap.put(event, new LinkedList<>());
+        this.handlers.forEach((event, handlers) -> {
+            // Add the event to the new map.
+            newMap.put(event, new LinkedList<>());
 
-                    // Remove the plugin's listeners.
-                    handlers.forEach(
-                            handler -> {
-                                if (!handler.registrar().equals(plugin)) newMap.get(event).add(handler);
-                            });
-                });
+            // Remove the plugin's listeners.
+            handlers.forEach(handler -> {
+                if (!handler.registrar().equals(plugin)) newMap.get(event).add(handler);
+            });
+        });
 
         // Replace the old map with the new one.
         this.handlers.clear();
@@ -287,18 +299,19 @@ public final class PluginManager {
         var newMap = new HashMap<Class<? extends Event>, List<EventHandler<? extends Event>>>();
 
         // Sort the listeners by priority.
-        this.handlers.forEach(
-                (event, handlers) -> {
-                    // Add the event to the new map.
-                    newMap.put(event, new LinkedList<>());
+        this.handlers.forEach((event, handlers) -> {
+            // Add the event to the new map.
+            newMap.put(event, new LinkedList<>());
 
-                    // Sort the handlers by priority.
-                    var sorted =
-                            handlers.stream()
-                                    .sorted(Comparator.comparingInt(handler -> handler.getPriority().ordinal()))
-                                    .toList();
-                    newMap.get(event).addAll(sorted);
-                });
+            // Sort the handlers by priority.
+            var sorted =
+                    handlers.stream()
+                            .sorted(
+                                    Comparator.comparingInt(
+                                            handler -> handler.getPriority().ordinal()))
+                            .toList();
+            newMap.get(event).addAll(sorted);
+        });
 
         // Replace the old map with the new one.
         this.handlers.clear();

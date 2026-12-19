@@ -11,8 +11,8 @@ import java.util.List;
  * The daily task messages.
  *
  * <p>6.7 and 7.0 had none of these named, so they were identified by shape and written by hand with
- * partly guessed numbers. 7.1 names all three notifies and DailyTaskInfo, so they are built from the
- * generated classes.
+ * partly guessed numbers. 7.1 names all three notifies and DailyTaskInfo, so they are built from
+ * the generated classes.
  */
 public final class DailyTaskProto {
     private DailyTaskProto() {}

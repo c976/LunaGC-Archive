@@ -20,12 +20,13 @@ public class HandlerMonsterAlertChangeNotify extends PacketHandler {
             for (var monsterId : notify.getMonsterEntityListList()) {
                 var monster = (EntityMonster) player.getScene().getEntityById(monsterId);
                 if (monster != null && monster.getPlayerOnBattle().isEmpty()) {
-                    monster
-                            .getScene()
+                    monster.getScene()
                             .getScriptManager()
                             .callEvent(
                                     new ScriptArgs(
-                                            monster.getGroupId(), EventType.EVENT_MONSTER_BATTLE, monster.getConfigId()));
+                                            monster.getGroupId(),
+                                            EventType.EVENT_MONSTER_BATTLE,
+                                            monster.getConfigId()));
                 }
 
                 if (monster != null) monster.getPlayerOnBattle().add(player);

@@ -28,7 +28,9 @@ public class AllActivityConditionBuilder {
                 .map(this::newInstance)
                 .map(h -> new AbstractMap.SimpleEntry<>(extractActionType(h), h))
                 .collect(
-                        Collectors.toMap(AbstractMap.SimpleEntry::getKey, AbstractMap.SimpleEntry::getValue));
+                        Collectors.toMap(
+                                AbstractMap.SimpleEntry::getKey,
+                                AbstractMap.SimpleEntry::getValue));
     }
 
     private ActivityConditions extractActionType(ActivityConditionBaseHandler e) {
@@ -50,11 +52,13 @@ public class AllActivityConditionBuilder {
             }
             Grasscutter.getLogger()
                     .error(
-                            "Failed to initiate activity condition: {}, object have wrong type", clazz.getName());
+                            "Failed to initiate activity condition: {}, object have wrong type",
+                            clazz.getName());
         } catch (Exception e) {
             String message =
                     String.format(
-                            "Failed to initiate activity condition: %s, %s", clazz.getName(), e.getMessage());
+                            "Failed to initiate activity condition: %s, %s",
+                            clazz.getName(), e.getMessage());
             Grasscutter.getLogger().error(message, e);
         }
         return null;

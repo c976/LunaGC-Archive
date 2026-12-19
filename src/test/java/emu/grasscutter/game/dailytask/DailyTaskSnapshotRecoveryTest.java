@@ -2,22 +2,18 @@ package emu.grasscutter.game.dailytask;
 
 import static emu.grasscutter.game.dailytask.DailyTaskGroupLifecycleTest.alloc;
 import static emu.grasscutter.game.dailytask.DailyTaskGroupLifecycleTest.set;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.google.gson.JsonParser;
-
 import emu.grasscutter.game.world.Position;
 import emu.grasscutter.game.world.SceneGroupInstance;
 import emu.grasscutter.scripts.SceneScriptManager;
 import emu.grasscutter.scripts.data.*;
-
+import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import java.util.*;
 
 @ExtendWith(emu.grasscutter.ServerResourceFixture.class)
 class DailyTaskSnapshotRecoveryTest {

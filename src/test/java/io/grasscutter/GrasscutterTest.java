@@ -1,6 +1,5 @@
 package io.grasscutter;
 
-import com.mchange.util.AssertException;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.config.Configuration;
 import java.io.IOException;
@@ -43,8 +42,8 @@ public final class GrasscutterTest {
         try {
             // Start Grasscutter.
             Grasscutter.main(new String[] {"-test"});
-        } catch (Exception ignored) {
-            throw new AssertException("Grasscutter failed to start.");
+        } catch (Exception exception) {
+            throw new AssertionError("Grasscutter failed to start.", exception);
         }
 
         // Set the ports.

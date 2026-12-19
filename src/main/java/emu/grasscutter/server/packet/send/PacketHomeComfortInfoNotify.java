@@ -16,12 +16,15 @@ public class PacketHomeComfortInfoNotify extends BasePacket {
             return;
         }
 
-        List<HomeModuleComfortInfoOuterClass.HomeModuleComfortInfo> comfortInfoList = new ArrayList<>();
+        List<HomeModuleComfortInfoOuterClass.HomeModuleComfortInfo> comfortInfoList =
+                new ArrayList<>();
 
         for (int moduleId : player.getRealmList()) {
             var homeScene = player.getHome().getHomeSceneItem(moduleId + 2000);
             var blockComfortList =
-                    homeScene.getBlockItems().values().stream().map(HomeBlockItem::calComfort).toList();
+                    homeScene.getBlockItems().values().stream()
+                            .map(HomeBlockItem::calComfort)
+                            .toList();
             var homeRoomScene = player.getHome().getMainHouseItem(moduleId + 2000);
 
             comfortInfoList.add(

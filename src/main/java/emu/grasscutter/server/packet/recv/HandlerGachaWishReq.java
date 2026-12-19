@@ -17,7 +17,10 @@ public class HandlerGachaWishReq extends PacketHandler {
         GachaWishReq req = GachaWishReq.parseFrom(payload);
 
         GachaBanner banner =
-                session.getServer().getGachaSystem().getGachaBanners().get(req.getGachaScheduleId());
+                session.getServer()
+                        .getGachaSystem()
+                        .getGachaBanners()
+                        .get(req.getGachaScheduleId());
         Grasscutter.getLogger()
                 .info(
                         "GachaWishReq uid={} schedule={} type={} item={} banner={} epitomized={}",
@@ -27,15 +30,16 @@ public class HandlerGachaWishReq extends PacketHandler {
                         req.getItemId(),
                         banner != null,
                         banner != null && banner.hasEpitomized());
-        if (banner == null || !banner.hasEpitomized()) {
+        if (banner == null
+                || !banner.hasEpitomized()
+                || !banner.isActiveAt(System.currentTimeMillis() / 1000L)) {
             session.send(new PacketGachaWishRsp(Retcode.RET_GACHA_SCHEDULE_NOT_MATCH));
             return;
         }
 
         // Item 0 cancels the Epitomized Path; otherwise only a featured 5-star of this banner can
         // be chosen.
-        if (req.getItemId() != 0
-                && Arrays.stream(banner.getRateUpItems5()).noneMatch(id -> id == req.getItemId())) {
+        if (req.getItemId() != 0 && !banner.isValidEpitomizedWish(req.getItemId())) {
             Grasscutter.getLogger()
                     .info(
                             "GachaWishReq rejected: item {} is not a featured 5-star of schedule {} {}",

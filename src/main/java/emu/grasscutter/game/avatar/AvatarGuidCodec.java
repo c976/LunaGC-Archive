@@ -9,8 +9,7 @@ public final class AvatarGuidCodec {
     private static final long GUID_XOR = 1583L;
     private static final long GUID_ADD = 41090L;
 
-    private AvatarGuidCodec() {
-    }
+    private AvatarGuidCodec() {}
 
     public static long decode(long l) {
         return (l ^ 0x62FL) - 41090L;

@@ -17,20 +17,21 @@ import java.util.*;
 /**
  * Spawns the Natlan Saurian a player rides (龙之魂附).
  *
- * <p>What gets possessed is either a wild Saurian monster or a soul candle (魂烛). The candle is not a
- * separate prop: it is the {@code Natsaurus_*_Vehicle_*} gadget standing in the world un-ridden, whether
- * placed there by a scene group or left behind by the last dismount - which is why the client is never
- * seen creating one, and why a dismount has to leave the vehicle entity in the scene rather than clean it
- * up.
+ * <p>What gets possessed is either a wild Saurian monster or a soul candle (魂烛). The candle is not
+ * a separate prop: it is the {@code Natsaurus_*_Vehicle_*} gadget standing in the world un-ridden,
+ * whether placed there by a scene group or left behind by the last dismount - which is why the
+ * client is never seen creating one, and why a dismount has to leave the vehicle entity in the
+ * scene rather than clean it up.
  *
- * <p>Whichever it was, it is consumed: the ridden dragon is a {@code Vehicle} gadget, and
- * {@code vehicle_info} only exists on {@code SceneGadgetInfo}, never on a monster - so the original cannot
+ * <p>Whichever it was, it is consumed: the ridden dragon is a {@code Vehicle} gadget, and {@code
+ * vehicle_info} only exists on {@code SceneGadgetInfo}, never on a monster - so the original cannot
  * stay in the scene alongside it. Leaving it there is what made the ride look like a second dragon
  * appearing next to the first.
  *
- * <p>The Saurian's monster row and its vehicle gadget row share only the tribe token in their names -
- * {@code Monster_Natsaurus_Drillhead_Normal_01} against {@code Natsaurus_Drillhead_Vehicle_01} - so the
- * gadget id is resolved from that token rather than from any table, because no table links the two.
+ * <p>The Saurian's monster row and its vehicle gadget row share only the tribe token in their names
+ * - {@code Monster_Natsaurus_Drillhead_Normal_01} against {@code Natsaurus_Drillhead_Vehicle_01} -
+ * so the gadget id is resolved from that token rather than from any table, because no table links
+ * the two.
  */
 public final class NatsaurusVehicleHelper {
 
@@ -41,12 +42,13 @@ public final class NatsaurusVehicleHelper {
      * Soul candle prop gadget id to tribe - the second, rarer shape of attach target.
      *
      * <p>The candles standing around Natlan are the un-ridden {@code Natsaurus_*_Vehicle_*} gadgets
-     * themselves and need no table. These six {@code Prop_Dragon_Gadget_01..06} (70801015..20) also carry
-     * {@code GadgetAbility_Transfer_Vehicle}, so they are accepted too, but nothing in their gadget rows
-     * names a tribe: the pairing is read off the effect each one fires, since
-     * {@code Prop_SaurTotem_01} runs {@code Eff_Vehicle_Natsaurus_Hookwalker_SaurTotem}, and so on down the
-     * six in {@code ConfigAbility_Scene_V5_0_WhiteBox.json}. NatsaurusVehicleTest re-derives it from that
-     * file, so a data change fails the build rather than silently spawning the wrong dragon.
+     * themselves and need no table. These six {@code Prop_Dragon_Gadget_01..06} (70801015..20) also
+     * carry {@code GadgetAbility_Transfer_Vehicle}, so they are accepted too, but nothing in their
+     * gadget rows names a tribe: the pairing is read off the effect each one fires, since {@code
+     * Prop_SaurTotem_01} runs {@code Eff_Vehicle_Natsaurus_Hookwalker_SaurTotem}, and so on down
+     * the six in {@code ConfigAbility_Scene_V5_0_WhiteBox.json}. NatsaurusVehicleTest re-derives it
+     * from that file, so a data change fails the build rather than silently spawning the wrong
+     * dragon.
      */
     private static final Map<Integer, String> TOTEM_TRIBES =
             Map.of(
@@ -62,7 +64,10 @@ public final class NatsaurusVehicleHelper {
 
     private NatsaurusVehicleHelper() {}
 
-    /** Lowest vehicle gadget id per tribe, so the plain {@code _Vehicle_01} row wins over its variants. */
+    /**
+     * Lowest vehicle gadget id per tribe, so the plain {@code _Vehicle_01} row wins over its
+     * variants.
+     */
     private static Map<String, Integer> tribeMap() {
         if (tribeToGadgetId == null) {
             synchronized (NatsaurusVehicleHelper.class) {
@@ -92,7 +97,10 @@ public final class NatsaurusVehicleHelper {
         return tribeToGadgetId;
     }
 
-    /** Whether this gadget id is one of the Saurian mounts - which, parked, is what a soul candle is. */
+    /**
+     * Whether this gadget id is one of the Saurian mounts - which, parked, is what a soul candle
+     * is.
+     */
     public static boolean isNatsaurusVehicleGadget(int gadgetId) {
         tribeMap();
         return vehicleGadgetIds.contains(gadgetId);
@@ -101,11 +109,12 @@ public final class NatsaurusVehicleHelper {
     /**
      * Whether this vehicle is a Natlan Saurian mount rather than some other rideable gadget.
      *
-     * <p>Everything the soul-attach needs that is not literally about riding an entity - a real HP pool
-     * instead of the {@code isInvincible} infinity, releasing the rider when the mount dies, being cleared
-     * away on a teleport, taking its own time to disappear - is gated on this. A skiff is the same
-     * {@code EntityVehicle} class and its gadget config happens to carry the same {@code isInvincible} flag,
-     * so without this gate the Natlan tuning would silently retune boats too.
+     * <p>Everything the soul-attach needs that is not literally about riding an entity - a real HP
+     * pool instead of the {@code isInvincible} infinity, releasing the rider when the mount dies,
+     * being cleared away on a teleport, taking its own time to disappear - is gated on this. A
+     * skiff is the same {@code EntityVehicle} class and its gadget config happens to carry the same
+     * {@code isInvincible} flag, so without this gate the Natlan tuning would silently retune boats
+     * too.
      */
     public static boolean isNatsaurusMount(EntityVehicle vehicle) {
         return vehicle != null && isNatsaurusVehicleGadget(vehicle.getGadgetId());
@@ -137,12 +146,14 @@ public final class NatsaurusVehicleHelper {
     }
 
     /**
-     * The vehicle gadget id this scan target stands for, or 0 when it is not something that can be ridden.
+     * The vehicle gadget id this scan target stands for, or 0 when it is not something that can be
+     * ridden.
      *
-     * <p>Three shapes count. A wild Saurian monster resolves through its tribe. A soul candle resolves to
-     * itself: what stands in the world as a candle is a scene-placed gadget carrying the very same
-     * {@code Natsaurus_*_Vehicle_*} id the ride uses - the parked mount, not a separate prop. And a vehicle
-     * nobody is on is that same parked mount left behind by a previous dismount.
+     * <p>Three shapes count. A wild Saurian monster resolves through its tribe. A soul candle
+     * resolves to itself: what stands in the world as a candle is a scene-placed gadget carrying
+     * the very same {@code Natsaurus_*_Vehicle_*} id the ride uses - the parked mount, not a
+     * separate prop. And a vehicle nobody is on is that same parked mount left behind by a previous
+     * dismount.
      */
     public static int vehicleGadgetIdFor(GameEntity target) {
         if (target instanceof EntityMonster monster) {
@@ -151,8 +162,10 @@ public final class NatsaurusVehicleHelper {
                     : vehicleGadgetId(monster.getMonsterData().getMonsterName());
         }
         if (target instanceof EntityVehicle vehicle) {
-            // One somebody is already riding is not a mount to be had - and the scan picks the player's own
-            // dragon up constantly while they are on it. One that has just run out is waiting out its death
+            // One somebody is already riding is not a mount to be had - and the scan picks the
+            // player's own
+            // dragon up constantly while they are on it. One that has just run out is waiting out
+            // its death
             // animation and would come back as a mount mid-collapse.
             if (!vehicle.isAlive()) return 0;
             return vehicle.getVehicleMembers().isEmpty() ? vehicle.getGadgetId() : 0;
@@ -167,10 +180,11 @@ public final class NatsaurusVehicleHelper {
     }
 
     /**
-     * Puts the player on the Saurian {@code source} stands for, consuming {@code source} in the process.
+     * Puts the player on the Saurian {@code source} stands for, consuming {@code source} in the
+     * process.
      *
-     * <p>The vehicle spawns at the source's position: riding a soul candle is supposed to bring the dragon
-     * up where the candle was, not where some other dragon happens to be standing.
+     * <p>The vehicle spawns at the source's position: riding a soul candle is supposed to bring the
+     * dragon up where the candle was, not where some other dragon happens to be standing.
      *
      * @return the vehicle entity, or null when {@code source} is not something that can be ridden
      */
@@ -186,11 +200,15 @@ public final class NatsaurusVehicleHelper {
 
         eject(player);
 
-        // Ahead of creating anything, and not left to eject(): a soul candle is the mount gadget itself,
-        // and a mount taken out through the scene's death path now waits out its own death animation
-        // before leaving. The candle the player just rode off is not dying - it is being taken up, and
+        // Ahead of creating anything, and not left to eject(): a soul candle is the mount gadget
+        // itself,
+        // and a mount taken out through the scene's death path now waits out its own death
+        // animation
+        // before leaving. The candle the player just rode off is not dying - it is being taken up,
+        // and
         // officially it goes at once. This is also what makes a boarded Saurian vanish instead of
-        // dissolving. VISION_REPLACE was tried first and the client ignored it for a monster, keeping the
+        // dissolving. VISION_REPLACE was tried first and the client ignored it for a monster,
+        // keeping the
         // original on screen and still running its AI.
         scene.removeEntity(source, VisionType.VisionType_VISION_REMOVE);
 
@@ -205,7 +223,9 @@ public final class NatsaurusVehicleHelper {
 
         player.sendPacket(
                 new PacketVehicleInteractRsp(
-                        player, vehicle.getId(), VehicleInteractType.VehicleInteractType_VEHICLE_INTERACT_IN));
+                        player,
+                        vehicle.getId(),
+                        VehicleInteractType.VehicleInteractType_VEHICLE_INTERACT_IN));
 
         return vehicle;
     }
@@ -213,9 +233,9 @@ public final class NatsaurusVehicleHelper {
     /**
      * The player's own living Saurian mount behind this entity, or null if it is not one.
      *
-     * <p>Living is part of the gate rather than a nicety: a mount that has just died is held in the scene
-     * for the length of its own death animation, and dismounting anybody from it again would restart the
-     * client's possession-ended transformation.
+     * <p>Living is part of the gate rather than a nicety: a mount that has just died is held in the
+     * scene for the length of its own death animation, and dismounting anybody from it again would
+     * restart the client's possession-ended transformation.
      */
     private static EntityVehicle livingMountOf(Player player, GameEntity entity) {
         if (!(entity instanceof EntityVehicle vehicle)) return null;
@@ -227,10 +247,10 @@ public final class NatsaurusVehicleHelper {
     /**
      * Takes the player off whatever Saurian they are riding, if any.
      *
-     * <p>The mount stays. A Saurian vehicle with nobody on it <i>is</i> the soul candle, so leaving it in
-     * the scene is what "the dragon I just rode off becomes a candle" means - and it holds when the player
-     * abandons one mount for another, not only when they dismount outright. Killing it here instead made
-     * switching rides look like the previous dragon died.
+     * <p>The mount stays. A Saurian vehicle with nobody on it <i>is</i> the soul candle, so leaving
+     * it in the scene is what "the dragon I just rode off becomes a candle" means - and it holds
+     * when the player abandons one mount for another, not only when they dismount outright. Killing
+     * it here instead made switching rides look like the previous dragon died.
      */
     public static void eject(Player player) {
         if (player == null || player.getScene() == null) return;
@@ -246,15 +266,15 @@ public final class NatsaurusVehicleHelper {
     }
 
     /**
-     * Takes the player off their Saurian and removes the mount, for when the ride is ended by being moved
-     * somewhere else rather than by dismounting.
+     * Takes the player off their Saurian and removes the mount, for when the ride is ended by being
+     * moved somewhere else rather than by dismounting.
      *
-     * <p>{@link #eject} deliberately leaves the mount in the scene, because a Saurian with nobody on it is
-     * the soul candle the player can ride again. That is wrong here: the scene is about to be re-sent to
-     * the client after the transfer, the candle comes back with it, and a client that is still in vehicle
-     * control re-parents its camera onto it and plays it as a killed dragon - the input then goes to an
-     * entity nowhere near the character and nothing recovers it. Leaving one behind only makes sense where
-     * the player can still walk up to it.
+     * <p>{@link #eject} deliberately leaves the mount in the scene, because a Saurian with nobody
+     * on it is the soul candle the player can ride again. That is wrong here: the scene is about to
+     * be re-sent to the client after the transfer, the candle comes back with it, and a client that
+     * is still in vehicle control re-parents its camera onto it and plays it as a killed dragon -
+     * the input then goes to an entity nowhere near the character and nothing recovers it. Leaving
+     * one behind only makes sense where the player can still walk up to it.
      */
     public static void takeAway(Player player) {
         if (player == null || player.getScene() == null) return;
@@ -271,14 +291,16 @@ public final class NatsaurusVehicleHelper {
     }
 
     /**
-     * Tells one rider they are off. Split out of {@link #eject} so the vehicle's own death can use it, and
-     * only after that death has been announced - see {@code EntityVehicle.onDeath} for what happens when
-     * this arrives while the mount is still on screen.
+     * Tells one rider they are off. Split out of {@link #eject} so the vehicle's own death can use
+     * it, and only after that death has been announced - see {@code EntityVehicle.onDeath} for what
+     * happens when this arrives while the mount is still on screen.
      */
     public static void dismount(Player player, EntityVehicle vehicle, VehicleMember member) {
         player.sendPacket(
                 new PacketVehicleInteractRsp(
-                        vehicle, member, VehicleInteractType.VehicleInteractType_VEHICLE_INTERACT_OUT));
+                        vehicle,
+                        member,
+                        VehicleInteractType.VehicleInteractType_VEHICLE_INTERACT_OUT));
         vehicle.getVehicleMembers().remove(member);
         player.getStaminaManager()
                 .handleVehicleInteractReq(

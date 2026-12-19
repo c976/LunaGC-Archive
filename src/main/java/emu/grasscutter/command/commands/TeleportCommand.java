@@ -36,8 +36,8 @@ public final class TeleportCommand implements CommandHandler {
         private final Player targetPlayer;
 
         /**
-         * {@code <pointId> [sceneId]}, or {@code <x> <y> <z> [sceneId]} as before the picocli migration:
-         * three or more arguments are coordinates, the same as {@code teleport pos}.
+         * {@code <pointId> [sceneId]}, or {@code <x> <y> <z> [sceneId]} as before the picocli
+         * migration: three or more arguments are coordinates, the same as {@code teleport pos}.
          */
         @Parameters(arity = "0..4", paramLabel = "[pointId [sceneId] | x y z [sceneId]]")
         private java.util.List<String> args = new java.util.ArrayList<>();
@@ -59,7 +59,8 @@ public final class TeleportCommand implements CommandHandler {
                     TeleportCommand.this.sendUsageMessage(sender);
                     return;
                 }
-                new PositionTeleport(sender, targetPlayer, args.get(0), args.get(1), args.get(2), scene)
+                new PositionTeleport(
+                                sender, targetPlayer, args.get(0), args.get(1), args.get(2), scene)
                         .run();
                 return;
             }
@@ -87,7 +88,8 @@ public final class TeleportCommand implements CommandHandler {
 
     private static void teleportToScenePoint(
             Player sender, Player targetPlayer, int pointId, Integer requestedSceneId) {
-        if (!hasPermission(sender, targetPlayer, "player.teleport", "player.teleport.others")) return;
+        if (!hasPermission(sender, targetPlayer, "player.teleport", "player.teleport.others"))
+            return;
 
         int sceneId = requestedSceneId == null ? targetPlayer.getSceneId() : requestedSceneId;
         var entry = GameData.getScenePointEntryById(sceneId, pointId);
@@ -187,12 +189,10 @@ public final class TeleportCommand implements CommandHandler {
             boolean transferred =
                     target.getWorld()
                             .transferPlayerToScene(
-                                    target,
-                                    destinationScene,
-                                    TeleportType.COMMAND,
-                                    destination);
+                                    target, destinationScene, TeleportType.COMMAND, destination);
             if (!transferred) {
-                CommandOutput.sendMessage(sender, translate(sender, "commands.teleport.exists_error"));
+                CommandOutput.sendMessage(
+                        sender, translate(sender, "commands.teleport.exists_error"));
                 return;
             }
 
@@ -238,7 +238,9 @@ public final class TeleportCommand implements CommandHandler {
             if (config == null || config.born_pos == null) {
                 CommandOutput.sendMessage(
                         sender,
-                        "Scene " + sceneId + " has no spawn position; use teleport pos with coordinates.");
+                        "Scene "
+                                + sceneId
+                                + " has no spawn position; use teleport pos with coordinates.");
                 return;
             }
 

@@ -15,15 +15,15 @@ public class HandlerPlayerChatReq extends PacketHandler {
         ChatInfo.ContentCase content = req.getChatInfo().getContentCase();
 
         if (content == ChatInfo.ContentCase.TEXT) {
-            session
-                    .getServer()
+            session.getServer()
                     .getChatSystem()
-                    .sendTeamMessage(session.getPlayer(), req.getChannelId(), req.getChatInfo().getText());
+                    .sendTeamMessage(
+                            session.getPlayer(), req.getChannelId(), req.getChatInfo().getText());
         } else if (content == ChatInfo.ContentCase.ICON) {
-            session
-                    .getServer()
+            session.getServer()
                     .getChatSystem()
-                    .sendTeamMessage(session.getPlayer(), req.getChannelId(), req.getChatInfo().getIcon());
+                    .sendTeamMessage(
+                            session.getPlayer(), req.getChannelId(), req.getChatInfo().getIcon());
         }
 
         session.send(new PacketPlayerChatRsp());

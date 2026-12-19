@@ -51,10 +51,14 @@ public final class SpawnCommand implements CommandHandler {
         @Parameters(index = "0", paramLabel = "<entityId|name>")
         private String entity;
 
-        @Option(names = {"-n", "--amount"}, defaultValue = "1")
+        @Option(
+                names = {"-n", "--amount"},
+                defaultValue = "1")
         private int amount;
 
-        @Option(names = {"-l", "--level"}, defaultValue = "1")
+        @Option(
+                names = {"-l", "--level"},
+                defaultValue = "1")
         private int level;
 
         @Option(names = "--state", defaultValue = "-1")
@@ -108,7 +112,8 @@ public final class SpawnCommand implements CommandHandler {
 
             int id = resolveEntityId(entity);
             if (id == 0) {
-                CommandOutput.sendMessage(sender, translate(sender, "commands.generic.invalid.entityId"));
+                CommandOutput.sendMessage(
+                        sender, translate(sender, "commands.generic.invalid.entityId"));
                 return;
             }
 
@@ -116,8 +121,9 @@ public final class SpawnCommand implements CommandHandler {
             Position rot = new Position(targetPlayer.getRotation());
             try {
                 if (position != null) {
-                    pos = CommandHelpers.parsePosition(
-                            position.get(0), position.get(1), position.get(2), pos, rot);
+                    pos =
+                            CommandHelpers.parsePosition(
+                                    position.get(0), position.get(1), position.get(2), pos, rot);
                 }
                 if (rotation != null) {
                     rot.setX(CommandHelpers.parseRelative(rotation.get(0), rot.getX()));
@@ -125,7 +131,8 @@ public final class SpawnCommand implements CommandHandler {
                     rot.setZ(CommandHelpers.parseRelative(rotation.get(2), rot.getZ()));
                 }
             } catch (NumberFormatException ignored) {
-                CommandOutput.sendMessage(sender, translate(sender, "commands.execution.argument_error"));
+                CommandOutput.sendMessage(
+                        sender, translate(sender, "commands.execution.argument_error"));
                 return;
             }
 
@@ -133,7 +140,8 @@ public final class SpawnCommand implements CommandHandler {
             GadgetData gadgetData = GameData.getGadgetDataMap().get(id);
             ItemData itemData = GameData.getItemDataMap().get(id);
             if (monsterData == null && gadgetData == null && itemData == null) {
-                CommandOutput.sendMessage(sender, translate(sender, "commands.generic.invalid.entityId"));
+                CommandOutput.sendMessage(
+                        sender, translate(sender, "commands.generic.invalid.entityId"));
                 return;
             }
 
@@ -155,11 +163,13 @@ public final class SpawnCommand implements CommandHandler {
             param.scene = targetPlayer.getScene();
 
             if (param.scene.getEntities().size() + param.amount > GAME_OPTIONS.sceneEntityLimit) {
-                param.amount = Math.max(
-                        Math.min(
-                                GAME_OPTIONS.sceneEntityLimit - param.scene.getEntities().size(),
-                                param.amount),
-                        0);
+                param.amount =
+                        Math.max(
+                                Math.min(
+                                        GAME_OPTIONS.sceneEntityLimit
+                                                - param.scene.getEntities().size(),
+                                        param.amount),
+                                0);
                 CommandOutput.sendMessage(
                         sender, translate(sender, "commands.spawn.limit_reached", param.amount));
                 if (param.amount <= 0) return;
@@ -182,7 +192,11 @@ public final class SpawnCommand implements CommandHandler {
             }
             CommandOutput.sendMessage(
                     sender,
-                    translate(sender, "commands.spawn.success", param.amount, NameIndex.describe(param.id)));
+                    translate(
+                            sender,
+                            "commands.spawn.success",
+                            param.amount,
+                            NameIndex.describe(param.id)));
         }
     }
 
@@ -198,7 +212,8 @@ public final class SpawnCommand implements CommandHandler {
         return new EntityItem(param.scene, null, data, pos, param.rot, 1, true);
     }
 
-    private static EntityMonster createMonster(MonsterData data, SpawnParameters param, Position pos) {
+    private static EntityMonster createMonster(
+            MonsterData data, SpawnParameters param, Position pos) {
         var entity = new EntityMonster(param.scene, data, pos, param.rot, param.lvl);
         if (param.ai != -1) entity.setAiId(param.ai);
         return entity;
@@ -244,8 +259,7 @@ public final class SpawnCommand implements CommandHandler {
         }
         if (param.hp != -1) {
             entity.setFightProperty(
-                    FightProperty.FIGHT_PROP_CUR_HP,
-                    param.hp == 0 ? Float.MAX_VALUE : param.hp);
+                    FightProperty.FIGHT_PROP_CUR_HP, param.hp == 0 ? Float.MAX_VALUE : param.hp);
         }
         if (param.atk != -1) {
             entity.setFightProperty(FightProperty.FIGHT_PROP_ATTACK, param.atk);

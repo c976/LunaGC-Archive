@@ -58,7 +58,8 @@ public class BattlePassMission {
 
     public emu.grasscutter.net.proto.BattlePassMissionOuterClass.BattlePassMission toProto() {
         var protoBuilder =
-                emu.grasscutter.net.proto.BattlePassMissionOuterClass.BattlePassMission.newBuilder();
+                emu.grasscutter.net.proto.BattlePassMissionOuterClass.BattlePassMission
+                        .newBuilder();
 
         protoBuilder
                 .setMissionId(getId())
@@ -67,7 +68,9 @@ public class BattlePassMission {
                 .setRewardBattlePassPoint(getData().getAddPoint())
                 .setMissionStatus(getStatus().getMissionStatus())
                 .setMissionType(
-                        getData().getRefreshType() == null ? 0 : getData().getRefreshType().getValue());
+                        getData().getRefreshType() == null
+                                ? 0
+                                : getData().getRefreshType().getValue());
 
         return protoBuilder.build();
     }

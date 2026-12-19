@@ -9,12 +9,12 @@ import emu.grasscutter.server.packet.send.PacketEvtBulletDeactiveNotify;
 public class HandlerEvtBulletDeactiveNotify extends PacketHandler {
     @Override
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
-        session
-                .getPlayer()
+        session.getPlayer()
                 .getScene()
                 .broadcastPacketToOthers(
                         session.getPlayer(),
                         new PacketEvtBulletDeactiveNotify(
-                                EvtBulletDeactiveNotifyOuterClass.EvtBulletDeactiveNotify.parseFrom(payload)));
+                                EvtBulletDeactiveNotifyOuterClass.EvtBulletDeactiveNotify.parseFrom(
+                                        payload)));
     }
 }

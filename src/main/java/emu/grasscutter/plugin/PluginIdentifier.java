@@ -17,6 +17,7 @@ public final class PluginIdentifier {
         if (!config.validate())
             throw new IllegalArgumentException(
                     "A valid plugin config is required to convert into a plugin identifier.");
-        return new PluginIdentifier(config.name, config.description, config.version, config.authors);
+        return new PluginIdentifier(
+                config.name, config.description, config.version, config.authors);
     }
 }

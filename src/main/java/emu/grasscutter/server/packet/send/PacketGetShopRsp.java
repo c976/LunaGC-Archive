@@ -30,8 +30,7 @@ public class PacketGetShopRsp extends BasePacket {
             int currentTs = Utils.getCurrentSeconds();
 
             for (ShopInfo info : list) {
-                boolean refreshes =
-                        info.getShopRefreshType() != ShopInfo.ShopRefreshType.NONE;
+                boolean refreshes = info.getShopRefreshType() != ShopInfo.ShopRefreshType.NONE;
                 int nextRefreshTime = ShopSystem.getShopNextRefreshTime(info);
                 // Only invent a countdown for goods that actually refresh.
                 // One-time skins (SHOP_REFRESH_NONE) must stay at 0 or the costume UI hangs.
@@ -70,7 +69,8 @@ public class PacketGetShopRsp extends BasePacket {
                     player.addShopLimit(info.getGoodsId(), 0, nextRefreshTime);
                 }
 
-                // Already-owned costumes: mark sold out so the client shows them as owned and they cannot be bought again.
+                // Already-owned costumes: mark sold out so the client shows them as owned and they
+                // cannot be bought again.
                 boughtNum = Math.max(boughtNum, ownedCostumeBoughtNum(player, info));
                 if (info.getBuyLimit() > 0 && boughtNum >= info.getBuyLimit()) {
                     syncSoldOutLimit(player, info.getGoodsId(), boughtNum, nextRefreshTime);

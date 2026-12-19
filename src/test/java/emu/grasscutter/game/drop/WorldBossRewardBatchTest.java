@@ -15,10 +15,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 class WorldBossRewardBatchTest {
     @Test
     void repeatedNativeWeaponsAreDistinctButMoraStillStacks() {
-        var weapon = JsonUtils.decode(
-                "{\"id\": 11101, \"itemType\": \"ITEM_WEAPON\"}", ItemData.class);
-        var mora = JsonUtils.decode(
-                "{\"id\": 202, \"itemType\": \"ITEM_VIRTUAL\"}", ItemData.class);
+        var weapon =
+                JsonUtils.decode("{\"id\": 11101, \"itemType\": \"ITEM_WEAPON\"}", ItemData.class);
+        var mora =
+                JsonUtils.decode("{\"id\": 202, \"itemType\": \"ITEM_VIRTUAL\"}", ItemData.class);
         var map = GameData.getItemDataMap();
         var priorWeapon = map.put(11101, weapon);
         var priorMora = map.put(202, mora);
@@ -36,8 +36,10 @@ class WorldBossRewardBatchTest {
             assertEquals(202, batch.get(3).getItemId());
             assertEquals(3000, batch.get(3).getCount());
         } finally {
-            if (priorWeapon == null) map.remove(11101); else map.put(11101, priorWeapon);
-            if (priorMora == null) map.remove(202); else map.put(202, priorMora);
+            if (priorWeapon == null) map.remove(11101);
+            else map.put(11101, priorWeapon);
+            if (priorMora == null) map.remove(202);
+            else map.put(202, priorMora);
         }
     }
 }

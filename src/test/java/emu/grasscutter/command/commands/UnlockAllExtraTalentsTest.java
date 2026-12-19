@@ -85,7 +85,8 @@ class UnlockAllExtraTalentsTest {
         }
         assertEquals(1, player.saves);
         assertEquals(
-                1, player.packets.stream().filter(PacketAvatarDataNotify.class::isInstance).count());
+                1,
+                player.packets.stream().filter(PacketAvatarDataNotify.class::isInstance).count());
     }
 
     private static RecordingPlayer playerWithAvatars() throws Exception {
@@ -97,7 +98,9 @@ class UnlockAllExtraTalentsTest {
         // Supply the active entity without constructing a scene or an ability manager.
         Field unsafeField = Unsafe.class.getDeclaredField("theUnsafe");
         unsafeField.setAccessible(true);
-        var entity = (EntityAvatar) ((Unsafe) unsafeField.get(null)).allocateInstance(EntityAvatar.class);
+        var entity =
+                (EntityAvatar)
+                        ((Unsafe) unsafeField.get(null)).allocateInstance(EntityAvatar.class);
         var avatarField = EntityAvatar.class.getDeclaredField("avatar");
         avatarField.setAccessible(true);
         avatarField.set(entity, main);
@@ -129,7 +132,10 @@ class UnlockAllExtraTalentsTest {
         public void sendPacket(BasePacket packet) {
             if (packet instanceof PacketAvatarDataNotify) {
                 for (var avatar : getAvatars()) {
-                    assertEquals(1, ((RecordingAvatar) avatar).saves, "Refresh must follow avatar saves");
+                    assertEquals(
+                            1,
+                            ((RecordingAvatar) avatar).saves,
+                            "Refresh must follow avatar saves");
                 }
             }
             packets.add(packet);

@@ -18,8 +18,12 @@ import java.util.concurrent.ConcurrentHashMap;
  * immediately respawn world boss - matching live LunaGC.
  */
 public final class WorldBossClaimHelper {
-    private static final ConcurrentHashMap<Integer, Long> CLAIM_COOLDOWN_UNTIL = new ConcurrentHashMap<>();
-    /** Keep suppress short - it only blocks corpse/script re-drops, not the next real kill's flower. */
+    private static final ConcurrentHashMap<Integer, Long> CLAIM_COOLDOWN_UNTIL =
+            new ConcurrentHashMap<>();
+
+    /**
+     * Keep suppress short - it only blocks corpse/script re-drops, not the next real kill's flower.
+     */
     private static final long FLOWER_SUPPRESS_MS = 2500L;
 
     private WorldBossClaimHelper() {}
@@ -72,7 +76,8 @@ public final class WorldBossClaimHelper {
 
             Scene scene = flower.getScene();
             Method spawnKey =
-                    WorldBossSpawnHelper.class.getDeclaredMethod("spawnAttemptKey", int.class, int.class);
+                    WorldBossSpawnHelper.class.getDeclaredMethod(
+                            "spawnAttemptKey", int.class, int.class);
             spawnKey.setAccessible(true);
             Object key = spawnKey.invoke(null, scene.getId(), groupId);
 
@@ -98,9 +103,11 @@ public final class WorldBossClaimHelper {
             int removed = removeAllTrounceFlowers(scene, groupId);
             CLAIM_COOLDOWN_UNTIL.put(groupId, System.currentTimeMillis() + FLOWER_SUPPRESS_MS);
 
-            // Lupus Boreas: after the flower is claimed nothing respawns; the arena goes empty and the
+            // Lupus Boreas: after the flower is claimed nothing respawns; the arena goes empty and
+            // the
             // start-trial worktop returns.
-            if (emu.grasscutter.game.world.AndriusTrialStartHelper.shouldSkipClaimRespawn(groupId)) {
+            if (emu.grasscutter.game.world.AndriusTrialStartHelper.shouldSkipClaimRespawn(
+                    groupId)) {
                 Grasscutter.getLogger()
                         .info(
                                 "WorldBossClaimHelper Andrius claimed - skip immediate respawn group {}, flowersRemoved={}",
@@ -131,7 +138,8 @@ public final class WorldBossClaimHelper {
                 if (!alive) {
                     int wl = scene.getWorld() != null ? scene.getWorld().getWorldLevel() : 0;
                     Method level =
-                            WorldBossSpawnHelper.class.getDeclaredMethod("resolveWorldBossLevel", Scene.class);
+                            WorldBossSpawnHelper.class.getDeclaredMethod(
+                                    "resolveWorldBossLevel", Scene.class);
                     level.setAccessible(true);
                     int bossLv = (Integer) level.invoke(null, scene);
                     Grasscutter.getLogger()
@@ -219,7 +227,9 @@ public final class WorldBossClaimHelper {
                                     }
                                 } catch (Throwable t) {
                                     Grasscutter.getLogger()
-                                            .debug("WorldBossClaimHelper flower sweep: {}", t.toString());
+                                            .debug(
+                                                    "WorldBossClaimHelper flower sweep: {}",
+                                                    t.toString());
                                 }
                             },
                             delaySec);

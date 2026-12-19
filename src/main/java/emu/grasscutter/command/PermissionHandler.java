@@ -6,5 +6,8 @@ public interface PermissionHandler {
     boolean EnablePermissionCommand();
 
     boolean checkPermission(
-            Player player, Player targetPlayer, String permissionNode, String permissionNodeTargeted);
+            Player player,
+            Player targetPlayer,
+            String permissionNode,
+            String permissionNodeTargeted);
 }

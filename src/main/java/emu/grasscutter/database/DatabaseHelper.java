@@ -4,10 +4,10 @@ import static com.mongodb.client.model.Filters.eq;
 
 import at.favre.lib.crypto.bcrypt.BCrypt;
 import com.mongodb.MongoWriteException;
-
 import dev.morphia.Datastore;
+import dev.morphia.mapping.codec.writer.DocumentWriter;
 import dev.morphia.query.*;
-import dev.morphia.query.experimental.filters.Filters;
+import dev.morphia.query.filters.Filters;
 import emu.grasscutter.*;
 import emu.grasscutter.game.Account;
 import emu.grasscutter.game.AccountUsernamePolicy;
@@ -25,16 +25,16 @@ import emu.grasscutter.game.mail.Mail;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.quest.GameMainQuest;
 import emu.grasscutter.game.world.SceneGroupInstance;
-import emu.grasscutter.utils.objects.Returnable;
 import emu.grasscutter.server.threading.ManagedThreadPoolExecutor;
 import emu.grasscutter.server.threading.ThreadPoolConfig;
 import emu.grasscutter.server.threading.ThreadPoolConfigResolver;
 import emu.grasscutter.server.threading.ThreadPoolType;
+import emu.grasscutter.utils.objects.Returnable;
 import io.netty.util.concurrent.FastThreadLocalThread;
 import java.time.Duration;
 import java.util.Collections;
-import java.util.IdentityHashMap;
 import java.util.ConcurrentModificationException;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -132,11 +132,15 @@ public final class DatabaseHelper {
         return Math.max(coreThreads(divisor), AVAILABLE_PROCESSORS / divisor + 1);
     }
 
-    /** Netty thread-locals only work on its own thread type, which is why these are not plain threads. */
+    /**
+     * Netty thread-locals only work on its own thread type, which is why these are not plain
+     * threads.
+     */
     private static ThreadFactory databaseThreadFactory(String name) {
         var counter = new AtomicInteger();
         return runnable -> {
-            var thread = new FastThreadLocalThread(runnable, name + "-" + counter.incrementAndGet());
+            var thread =
+                    new FastThreadLocalThread(runnable, name + "-" + counter.incrementAndGet());
             thread.setDaemon(true);
             return thread;
         };
@@ -174,7 +178,8 @@ public final class DatabaseHelper {
     private static final ThreadPoolConfig ITEM_POOL_CONFIG =
             databasePoolConfig("DATABASE_ITEM", coreThreads(3), maxThreads(2), ITEM_QUEUE_CAPACITY);
     private static final ThreadPoolConfig GROUP_POOL_CONFIG =
-            databasePoolConfig("DATABASE_GROUP", coreThreads(3), maxThreads(2), GROUP_QUEUE_CAPACITY);
+            databasePoolConfig(
+                    "DATABASE_GROUP", coreThreads(3), maxThreads(2), GROUP_QUEUE_CAPACITY);
 
     /*
      * Four pools rather than one, so the traffic classes cannot starve each other: a burst of item
@@ -315,11 +320,11 @@ public final class DatabaseHelper {
                 .filter(
                         Filters.or(
                                 Filters.eq("bannedByIp", ip),
-                                Filters.regex("banReason")
-                                        .pattern(
-                                                "^"
-                                                        + java.util.regex.Pattern.quote(
-                                                                LEGACY_IP_BAN_REASON_PREFIX + ip))))
+                                Filters.regex(
+                                        "banReason",
+                                        "^"
+                                                + java.util.regex.Pattern.quote(
+                                                        LEGACY_IP_BAN_REASON_PREFIX + ip))))
                 .iterator()
                 .toList();
     }
@@ -372,9 +377,9 @@ public final class DatabaseHelper {
     /**
      * Writes only these fields of the account, leaving the rest of the stored document alone.
      *
-     * <p>The write is queued behind the account's earlier saves, so an older whole-document save can
-     * never land afterwards and put the old fields back. A global write barrier would order it too,
-     * but it rejects every other player's saves while it is held.
+     * <p>The write is queued behind the account's earlier saves, so an older whole-document save
+     * can never land afterwards and put the old fields back. A global write barrier would order it
+     * too, but it rejects every other player's saves while it is held.
      */
     public static void saveAccountFields(Account account, String... fields) {
         var datastore = DatabaseManager.getAccountDatastore();
@@ -382,20 +387,28 @@ public final class DatabaseHelper {
         databaseWriters.submitOrderedUncapped(
                 eventExecutorAccount,
                 new AccountKey(account.getId()),
-                () -> datastore.getDatabase().getCollection("accounts").updateOne(eq("_id", account.getId()), update));
+                () ->
+                        datastore
+                                .getDatabase()
+                                .getCollection("accounts")
+                                .updateOne(eq("_id", account.getId()), update));
     }
 
     /** Orders one account's writes; whole-document saves and field updates share it. */
     private record AccountKey(String accountId) {}
 
-    /** Kept for callers of the earlier synchronous form; {@link #saveAccountFields} is queued already. */
+    /**
+     * Kept for callers of the earlier synchronous form; {@link #saveAccountFields} is queued
+     * already.
+     */
     public static void saveAccountFieldsAsync(Account account, String... fields) {
         saveAccountFields(account, fields);
     }
 
     /** A $set of the fields as Morphia would store them, and an $unset of those it would omit. */
     static Document accountFieldUpdate(Datastore datastore, Account account, String... fields) {
-        var stored = datastore.getMapper().toDocument(account);
+        var stored =
+                DocumentWriter.encode(account, datastore.getMapper(), datastore.getCodecRegistry());
         var set = new Document();
         var unset = new Document();
         for (var field : fields) {
@@ -426,7 +439,8 @@ public final class DatabaseHelper {
         if (account.getId() == null) {
             submitDatabaseWrite(eventExecutorAccount, save);
         } else {
-            databaseWriters.submitOrderedUncapped(eventExecutorAccount, new AccountKey(account.getId()), save);
+            databaseWriters.submitOrderedUncapped(
+                    eventExecutorAccount, new AccountKey(account.getId()), save);
         }
     }
 
@@ -451,8 +465,8 @@ public final class DatabaseHelper {
     }
 
     /**
-     * Orders writes by object identity: a save queued while an earlier one runs must not land
-     * first and leave the older state in the database.
+     * Orders writes by object identity: a save queued while an earlier one runs must not land first
+     * and leave the older state in the database.
      */
     private record SameObject(Object object) {
         @Override
@@ -666,6 +680,17 @@ public final class DatabaseHelper {
         DatabaseHelper.saveAccountAsync(account);
     }
 
+    /**
+     * Commits the account before the caller hands out anything derived from it.
+     *
+     * <p>Credentials (tokens and session keys) are generated in memory and then used to authenticate
+     * the very next request, so the queued form can hand the client a value that is not in the
+     * database yet.
+     */
+    public static void saveAccountSync(Account account) {
+        runSynchronousDatabaseWrite(() -> DatabaseManager.getAccountDatastore().save(account));
+    }
+
     public static Account getAccountByName(String username) {
         return DatabaseManager.getAccountDatastore()
                 .find(Account.class)
@@ -755,8 +780,8 @@ public final class DatabaseHelper {
     }
 
     /**
-     * Use {@link DatabaseHelper#getPlayerByAccount(Account, Class)} for creating a real player. This
-     * method is used for fetching the player's data.
+     * Use {@link DatabaseHelper#getPlayerByAccount(Account, Class)} for creating a real player.
+     * This method is used for fetching the player's data.
      *
      * @param accountId The account's ID.
      * @return The player.
@@ -789,7 +814,7 @@ public final class DatabaseHelper {
     }
 
     public static void saveAvatar(Avatar avatar) {
-        DatabaseHelper.saveGameAsync(avatar);
+        if (!avatar.isTrialAvatar()) DatabaseHelper.saveGameAsync(avatar);
     }
 
     /**
@@ -869,13 +894,14 @@ public final class DatabaseHelper {
     public static List<GachaRecord> getGachaRecords(
             int ownerId, int page, int gachaType, int pageSize) {
         return DatabaseManager.getGameDatastore()
-                .find(GachaRecord.class)
-                .filter(Filters.eq("ownerId", ownerId), Filters.eq("gachaType", gachaType))
-                .iterator(
+                .find(
+                        GachaRecord.class,
                         new FindOptions()
                                 .sort(Sort.descending("transactionDate"))
                                 .skip(pageSize * page)
                                 .limit(pageSize))
+                .filter(Filters.eq("ownerId", ownerId), Filters.eq("gachaType", gachaType))
+                .iterator()
                 .toList();
     }
 
@@ -939,7 +965,8 @@ public final class DatabaseHelper {
         DatabaseHelper.saveGameAsync(gameHome);
     }
 
-    public static emu.grasscutter.game.dailytask.DailyTaskManager loadDailyTaskManager(Player player) {
+    public static emu.grasscutter.game.dailytask.DailyTaskManager loadDailyTaskManager(
+            Player player) {
         var manager =
                 DatabaseManager.getGameDatastore()
                         .find(emu.grasscutter.game.dailytask.DailyTaskManager.class)
@@ -956,7 +983,8 @@ public final class DatabaseHelper {
         return manager;
     }
 
-    public static void saveDailyTaskManager(emu.grasscutter.game.dailytask.DailyTaskManager manager) {
+    public static void saveDailyTaskManager(
+            emu.grasscutter.game.dailytask.DailyTaskManager manager) {
         runSynchronousDatabaseWrite(() -> DatabaseManager.getGameDatastore().save(manager));
     }
 
@@ -972,7 +1000,8 @@ public final class DatabaseHelper {
         } else {
             manager.setPlayer(player);
         }
-        // The 7.0 client expects the current BattlePass schedule to be viewed as soon as it is loaded.
+        // The 7.0 client expects the current BattlePass schedule to be viewed as soon as it is
+        // loaded.
         manager.updateViewed();
         return manager;
     }
@@ -1023,7 +1052,10 @@ public final class DatabaseHelper {
     public static SceneGroupInstance loadGroupInstance(int groupId, Player owner) {
         return DatabaseManager.getGameDatastore()
                 .find(SceneGroupInstance.class)
-                .filter(Filters.and(Filters.eq("ownerUid", owner.getUid()), Filters.eq("groupId", groupId)))
+                .filter(
+                        Filters.and(
+                                Filters.eq("ownerUid", owner.getUid()),
+                                Filters.eq("groupId", groupId)))
                 .first();
     }
 }

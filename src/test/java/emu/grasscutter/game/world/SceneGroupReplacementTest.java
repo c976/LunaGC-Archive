@@ -66,11 +66,12 @@ class SceneGroupReplacementTest {
     SceneGroup visibleSelection(Shell s, int id) throws Exception {
         var candidates =
                 Arrays.stream(Scene.class.getDeclaredMethods())
-                        .filter(
-                                m ->
-                                        m.getName().startsWith("lambda$checkGroups$")
-                                                && m.getReturnType() == SceneGroup.class
-                                                && Arrays.equals(m.getParameterTypes(), new Class<?>[] {Integer.class}))
+                        .filter(m ->
+                                m.getName().startsWith("lambda$checkGroups$")
+                                        && m.getReturnType() == SceneGroup.class
+                                        && Arrays.equals(
+                                                m.getParameterTypes(),
+                                                new Class<?>[] {Integer.class}))
                         .toList();
         assertEquals(1, candidates.size(), "Exact real toLoad.map selection boundary");
         var method = candidates.get(0);
@@ -92,7 +93,8 @@ class SceneGroupReplacementTest {
         int middle = NEW, last = NEW + 1;
         var middleGroup = replacement;
         var lastGroup = group(last, true);
-        GameData.getGroupReplacements().put(last, new GroupReplacementData(last, new ArrayList<>(List.of(middle))));
+        GameData.getGroupReplacements()
+                .put(last, new GroupReplacementData(last, new ArrayList<>(List.of(middle))));
         scene.groups.addAll(List.of(middleGroup, lastGroup));
         assertDoesNotThrow(scene::onRegisterGroups);
         assertEquals(List.of(middle), scene.unloads);

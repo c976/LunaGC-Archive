@@ -9,8 +9,8 @@ import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.game.props.FightProperty;
 import emu.grasscutter.server.packet.send.PacketAvatarFightPropNotify;
 import emu.grasscutter.server.packet.send.PacketEntityFightPropUpdateNotify;
-import it.unimi.dsi.fastutil.ints.Int2LongMaps;
 import it.unimi.dsi.fastutil.ints.Int2LongMap;
+import it.unimi.dsi.fastutil.ints.Int2LongMaps;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -44,8 +44,10 @@ public final class HutaoC6Helper {
         FightProperty.FIGHT_PROP_ROCK_SUB_HURT
     };
 
-    private static final Int2LongMap CD_UNTIL_MS = Int2LongMaps.synchronize(new Int2LongOpenHashMap());
-    private static final ConcurrentHashMap<Integer, Integer> BUFF_TASK_IDS = new ConcurrentHashMap<>();
+    private static final Int2LongMap CD_UNTIL_MS =
+            Int2LongMaps.synchronize(new Int2LongOpenHashMap());
+    private static final ConcurrentHashMap<Integer, Integer> BUFF_TASK_IDS =
+            new ConcurrentHashMap<>();
 
     static {
         CD_UNTIL_MS.defaultReturnValue(0L);
@@ -265,10 +267,12 @@ public final class HutaoC6Helper {
         try {
             entity.getScene()
                     .broadcastPacket(
-                            new PacketEntityFightPropUpdateNotify((GameEntity) entity, FightProperty.FIGHT_PROP_CRITICAL));
+                            new PacketEntityFightPropUpdateNotify(
+                                    (GameEntity) entity, FightProperty.FIGHT_PROP_CRITICAL));
             for (FightProperty prop : RES_PROPS) {
                 entity.getScene()
-                        .broadcastPacket(new PacketEntityFightPropUpdateNotify((GameEntity) entity, prop));
+                        .broadcastPacket(
+                                new PacketEntityFightPropUpdateNotify((GameEntity) entity, prop));
             }
             entity.getPlayer().sendPacket(new PacketAvatarFightPropNotify(entity.getAvatar()));
         } catch (Throwable ignored) {
@@ -292,7 +296,8 @@ public final class HutaoC6Helper {
         }
         if (entity.getInstancedAbilities() != null) {
             for (Ability ab : entity.getInstancedAbilities()) {
-                if (ab == null || ab.getData() == null || ab.getData().abilityName == null) continue;
+                if (ab == null || ab.getData() == null || ab.getData().abilityName == null)
+                    continue;
                 if (ab.getData().abilityName.contains("Hutao_Constellation_Limbo")) return true;
             }
         }

@@ -18,7 +18,7 @@ public class ActivityCondExcelConfigData extends GameResource {
     public static class ActivityConfigCondition {
         @Getter private ActivityConditions type;
         @Getter private List<String> param;
-    
+
         public int[] paramArray() {
             // Rows such as NEW_ACTIVITY_COND_FINISH_MUSIC_GAME_ALL_LEVEL carry no param at all.
             if (param == null) {
@@ -26,9 +26,9 @@ public class ActivityCondExcelConfigData extends GameResource {
             }
 
             return param.stream()
-                .filter(s -> s.matches("\\d+"))
-                .mapToInt(Integer::parseInt)
-                .toArray();
+                    .filter(s -> s.matches("\\d+"))
+                    .mapToInt(Integer::parseInt)
+                    .toArray();
         }
     }
 

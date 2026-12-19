@@ -11,7 +11,8 @@ import java.util.*;
 public class DeforestationManager extends BasePlayerManager {
     static final int RECORD_EXPIRED_SECONDS = 60 * 5; // 5 min
     static final int RECORD_MAX_TIMES = 3; // max number of wood
-    static final int RECORD_MAX_TIMES_OTHER_HIT_TREE = 10; // if hit 10 times other trees, reset wood
+    static final int RECORD_MAX_TIMES_OTHER_HIT_TREE =
+            10; // if hit 10 times other trees, reset wood
     private static final HashMap<Integer, Integer> ColliderTypeToWoodItemID = new HashMap<>();
 
     static {
@@ -50,7 +51,8 @@ public class DeforestationManager extends BasePlayerManager {
 
     public void onDeforestationInvoke(HitTreeNotifyOuterClass.HitTreeNotify hit) {
         synchronized (currentRecord) {
-            // Grasscutter.getLogger().info("onDeforestationInvoke! Wood records {}", currentRecord);
+            // Grasscutter.getLogger().info("onDeforestationInvoke! Wood records {}",
+            // currentRecord);
             VectorOuterClass.Vector hitPosition = hit.getTreePos();
             int woodType = hit.getTreeType();
             if (ColliderTypeToWoodItemID.containsKey(woodType)) { // is a available wood type
@@ -73,7 +75,10 @@ public class DeforestationManager extends BasePlayerManager {
                                     scene,
                                     null,
                                     GameData.getItemDataMap().get(itemId),
-                                    new Position(hitPosition.getX(), hitPosition.getY(), hitPosition.getZ()),
+                                    new Position(
+                                            hitPosition.getX(),
+                                            hitPosition.getY(),
+                                            hitPosition.getZ()),
                                     1,
                                     false);
                     scene.addEntity(entity);

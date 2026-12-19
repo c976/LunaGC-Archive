@@ -77,7 +77,7 @@ public enum FightProperty {
     FIGHT_PROP_CUR_WIND_ENERGY(1004),
     FIGHT_PROP_CUR_ICE_ENERGY(1005),
     FIGHT_PROP_CUR_ROCK_ENERGY(1006),
-   FIGHT_PROP_CUR_SPECIAL_ENERGY(1007),
+    FIGHT_PROP_CUR_SPECIAL_ENERGY(1007),
     FIGHT_PROP_CUR_HP(1010),
     FIGHT_PROP_MAX_HP(2000),
     FIGHT_PROP_CUR_ATTACK(2001),
@@ -95,28 +95,28 @@ public enum FightProperty {
     FIGHT_PROP_NONEXTRA_ELEMENT_MASTERY(3006),
     FIGHT_PROP_NONEXTRA_PHYSICAL_SUB_HURT(3007),
     FIGHT_PROP_NONEXTRA_FIRE_ADD_HURT(3008),
-    FIGHT_PROP_BASE_ELEM_REACT_CRITICAL (3045),
-    FIGHT_PROP_BASE_ELEM_REACT_CRITICAL_HURT (3046),
-    FIGHT_PROP_ELEM_REACT_CRITICAL (3025),
-    FIGHT_PROP_ELEM_REACT_CRITICAL_HURT (3026),
-    FIGHT_PROP_ELEM_REACT_EXPLODE_CRITICAL (3027),
-    FIGHT_PROP_ELEM_REACT_EXPLODE_CRITICAL_HURT (3028),
-    FIGHT_PROP_ELEM_REACT_SWIRL_CRITICAL (3029),
-    FIGHT_PROP_ELEM_REACT_SWIRL_CRITICAL_HURT (3030),
-    FIGHT_PROP_ELEM_REACT_ELECTRIC_CRITICAL (3031),
-    FIGHT_PROP_ELEM_REACT_ELECTRIC_CRITICAL_HURT (3032),
-    FIGHT_PROP_ELEM_REACT_SCONDUCT_CRITICAL (3033),
-    FIGHT_PROP_ELEM_REACT_SCONDUCT_CRITICAL_HURT (3034),
-    FIGHT_PROP_ELEM_REACT_BURN_CRITICAL (3035),
-    FIGHT_PROP_ELEM_REACT_BURN_CRITICAL_HURT (3036),
-    FIGHT_PROP_ELEM_REACT_FROZENBROKEN_CRITICAL (3037),
-    FIGHT_PROP_ELEM_REACT_FROZENBROKEN_CRITICAL_HURT (3038),
-    FIGHT_PROP_ELEM_REACT_OVERGROW_CRITICAL (3039),
-    FIGHT_PROP_ELEM_REACT_OVERGROW_CRITICAL_HURT (3040),
-    FIGHT_PROP_ELEM_REACT_OVERGROW_FIRE_CRITICAL (3041),
-    FIGHT_PROP_ELEM_REACT_OVERGROW_FIRE_CRITICAL_HURT (3042),
-    FIGHT_PROP_ELEM_REACT_OVERGROW_ELECTRIC_CRITICAL (3043),
-    FIGHT_PROP_ELEM_REACT_OVERGROW_ELECTRIC_CRITICAL_HURT (3044),
+    FIGHT_PROP_BASE_ELEM_REACT_CRITICAL(3045),
+    FIGHT_PROP_BASE_ELEM_REACT_CRITICAL_HURT(3046),
+    FIGHT_PROP_ELEM_REACT_CRITICAL(3025),
+    FIGHT_PROP_ELEM_REACT_CRITICAL_HURT(3026),
+    FIGHT_PROP_ELEM_REACT_EXPLODE_CRITICAL(3027),
+    FIGHT_PROP_ELEM_REACT_EXPLODE_CRITICAL_HURT(3028),
+    FIGHT_PROP_ELEM_REACT_SWIRL_CRITICAL(3029),
+    FIGHT_PROP_ELEM_REACT_SWIRL_CRITICAL_HURT(3030),
+    FIGHT_PROP_ELEM_REACT_ELECTRIC_CRITICAL(3031),
+    FIGHT_PROP_ELEM_REACT_ELECTRIC_CRITICAL_HURT(3032),
+    FIGHT_PROP_ELEM_REACT_SCONDUCT_CRITICAL(3033),
+    FIGHT_PROP_ELEM_REACT_SCONDUCT_CRITICAL_HURT(3034),
+    FIGHT_PROP_ELEM_REACT_BURN_CRITICAL(3035),
+    FIGHT_PROP_ELEM_REACT_BURN_CRITICAL_HURT(3036),
+    FIGHT_PROP_ELEM_REACT_FROZENBROKEN_CRITICAL(3037),
+    FIGHT_PROP_ELEM_REACT_FROZENBROKEN_CRITICAL_HURT(3038),
+    FIGHT_PROP_ELEM_REACT_OVERGROW_CRITICAL(3039),
+    FIGHT_PROP_ELEM_REACT_OVERGROW_CRITICAL_HURT(3040),
+    FIGHT_PROP_ELEM_REACT_OVERGROW_FIRE_CRITICAL(3041),
+    FIGHT_PROP_ELEM_REACT_OVERGROW_FIRE_CRITICAL_HURT(3042),
+    FIGHT_PROP_ELEM_REACT_OVERGROW_ELECTRIC_CRITICAL(3043),
+    FIGHT_PROP_ELEM_REACT_OVERGROW_ELECTRIC_CRITICAL_HURT(3044),
     FIGHT_PROP_NONEXTRA_ELEC_ADD_HURT(3009),
     FIGHT_PROP_NONEXTRA_WATER_ADD_HURT(3010),
     FIGHT_PROP_NONEXTRA_GRASS_ADD_HURT(3011),
@@ -136,8 +136,8 @@ public enum FightProperty {
 
     public static final int[] fightProps =
             new int[] {
-                1, 4, 7, 20, 21, 22, 23, 26, 27, 28, 29, 30, 40, 41, 42, 43, 44, 45, 46, 50, 51, 52, 53, 54,
-                55, 56, 2000, 2001, 2002, 2003, 1010
+                1, 4, 7, 20, 21, 22, 23, 26, 27, 28, 29, 30, 40, 41, 42, 43, 44, 45, 46, 50, 51, 52,
+                53, 54, 55, 56, 2000, 2001, 2002, 2003, 1010
             };
     private static final Int2ObjectMap<FightProperty> map = new Int2ObjectOpenHashMap<>();
     private static final Map<String, FightProperty> stringMap = new HashMap<>();
@@ -218,7 +218,10 @@ public enum FightProperty {
                     entry(
                             FIGHT_PROP_MAX_HP,
                             new CompoundProperty(
-                                    FIGHT_PROP_MAX_HP, FIGHT_PROP_BASE_HP, FIGHT_PROP_HP_PERCENT, FIGHT_PROP_HP)),
+                                    FIGHT_PROP_MAX_HP,
+                                    FIGHT_PROP_BASE_HP,
+                                    FIGHT_PROP_HP_PERCENT,
+                                    FIGHT_PROP_HP)),
                     entry(
                             FIGHT_PROP_CUR_ATTACK,
                             new CompoundProperty(
@@ -236,11 +239,10 @@ public enum FightProperty {
 
     static {
         Stream.of(values())
-                .forEach(
-                        e -> {
-                            map.put(e.getId(), e);
-                            stringMap.put(e.name(), e);
-                        });
+                .forEach(e -> {
+                    map.put(e.getId(), e);
+                    stringMap.put(e.name(), e);
+                });
     }
 
     private final int id;
@@ -280,8 +282,8 @@ public enum FightProperty {
     /**
      * Reads a stat the way it was typed rather than the way it is spelled here.
      *
-     * <p>Case, spaces and underscores are ignored, "percent" and a trailing "p" both mean "%", and a
-     * bare element means that element's damage bonus - so CR, atkp, ATK_PERCENT and pyro all land
+     * <p>Case, spaces and underscores are ignored, "percent" and a trailing "p" both mean "%", and
+     * a bare element means that element's damage bonus - so CR, atkp, ATK_PERCENT and pyro all land
      * where they were meant to. Only ever finds MORE than the exact table did.
      */
     public static FightProperty getPropByShortName(String name) {
@@ -336,7 +338,10 @@ public enum FightProperty {
         private final FightProperty flat;
 
         public CompoundProperty(
-                FightProperty result, FightProperty base, FightProperty percent, FightProperty flat) {
+                FightProperty result,
+                FightProperty base,
+                FightProperty percent,
+                FightProperty flat) {
             this.result = result;
             this.base = base;
             this.percent = percent;

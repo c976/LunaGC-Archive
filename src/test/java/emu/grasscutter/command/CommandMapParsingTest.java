@@ -7,16 +7,16 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import emu.grasscutter.Grasscutter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.jline.reader.Candidate;
 import org.jline.reader.LineReader;
 import org.jline.reader.Parser;
 import org.jline.reader.Reference;
 import org.jline.reader.impl.LineReaderImpl;
-import emu.grasscutter.Grasscutter;
-import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import picocli.CommandLine;
 
@@ -30,53 +30,80 @@ public final class CommandMapParsingTest {
 
     @Test
     public void explicitTargetSelectorsDistinguishUidUsernameAndBoth() {
-        assertEquals(new CommandMap.TargetSelector(null, 10001),
+        assertEquals(
+                new CommandMap.TargetSelector(null, 10001),
                 CommandMap.parseTargetSelector("@10001"));
-        assertEquals(new CommandMap.TargetSelector("rino", null),
+        assertEquals(
+                new CommandMap.TargetSelector("rino", null),
                 CommandMap.parseTargetSelector("rino@"));
-        assertEquals(new CommandMap.TargetSelector("rino", 10001),
+        assertEquals(
+                new CommandMap.TargetSelector("rino", 10001),
                 CommandMap.parseTargetSelector("rino@10001"));
-        assertEquals(new CommandMap.TargetSelector("20261010", null),
+        assertEquals(
+                new CommandMap.TargetSelector("20261010", null),
                 CommandMap.parseTargetSelector("20261010@"));
-        assertEquals(new CommandMap.TargetSelector("20261010", 10001),
+        assertEquals(
+                new CommandMap.TargetSelector("20261010", 10001),
                 CommandMap.parseTargetSelector("20261010@10001"));
-        assertEquals(new CommandMap.TargetSelector(null, 10001),
+        assertEquals(
+                new CommandMap.TargetSelector(null, 10001),
                 CommandMap.parseTargetSelector("10001"));
-        assertEquals(new CommandMap.TargetSelector(null, 10001),
+        assertEquals(
+                new CommandMap.TargetSelector(null, 10001),
                 CommandMap.parseTargetSelector(CommandMap.normalizeTargetSelector("@10001")));
-        assertTrue(CommandMap.targetMatches(
-                CommandMap.parseTargetSelector("rino@10001"), "rino", 10001));
-        assertFalse(CommandMap.targetMatches(
-                CommandMap.parseTargetSelector("rino@10001"), "alice", 10001));
-        assertFalse(CommandMap.targetMatches(
-                CommandMap.parseTargetSelector("rino@10001"), "rino", 10002));
-        assertTrue(CommandMap.targetMatches(
-                CommandMap.parseTargetSelector("20261010@"), "20261010", 10002));
+        assertTrue(
+                CommandMap.targetMatches(
+                        CommandMap.parseTargetSelector("rino@10001"), "rino", 10001));
+        assertFalse(
+                CommandMap.targetMatches(
+                        CommandMap.parseTargetSelector("rino@10001"), "alice", 10001));
+        assertFalse(
+                CommandMap.targetMatches(
+                        CommandMap.parseTargetSelector("rino@10001"), "rino", 10002));
+        assertTrue(
+                CommandMap.targetMatches(
+                        CommandMap.parseTargetSelector("20261010@"), "20261010", 10002));
     }
 
     @Test
     public void malformedTargetsNeverResolveViaAnotherInterpretation() {
-        for (String bad : new String[] {
-                "", "@", "@rino", "rino", "@0", "@-1", "rino@0",
-                "rino@abc", "rino@@10001", "@2147483648", "name:20261010",
-                "@+123", "rino@+123"
-        }) {
-            assertThrows(IllegalArgumentException.class,
-                    () -> CommandMap.parseTargetSelector(bad), bad);
+        for (String bad :
+                new String[] {
+                    "",
+                    "@",
+                    "@rino",
+                    "rino",
+                    "@0",
+                    "@-1",
+                    "rino@0",
+                    "rino@abc",
+                    "rino@@10001",
+                    "@2147483648",
+                    "name:20261010",
+                    "@+123",
+                    "rino@+123"
+                }) {
+            assertThrows(
+                    IllegalArgumentException.class, () -> CommandMap.parseTargetSelector(bad), bad);
         }
     }
 
     @Test
     public void explicitSelectorsRejectBareNamesAndUids() {
-        assertEquals(new CommandMap.TargetSelector(null, 10001),
+        assertEquals(
+                new CommandMap.TargetSelector(null, 10001),
                 CommandMap.parseExplicitTargetSelector("@10001"));
-        assertEquals(new CommandMap.TargetSelector("rino", null),
+        assertEquals(
+                new CommandMap.TargetSelector("rino", null),
                 CommandMap.parseExplicitTargetSelector("rino@"));
-        assertEquals(new CommandMap.TargetSelector("20261010", 10001),
+        assertEquals(
+                new CommandMap.TargetSelector("20261010", 10001),
                 CommandMap.parseExplicitTargetSelector("20261010@10001"));
         for (String invalid : List.of("rino", "10001", "someone@example.com", "@")) {
-            assertThrows(IllegalArgumentException.class,
-                    () -> CommandMap.parseExplicitTargetSelector(invalid), invalid);
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> CommandMap.parseExplicitTargetSelector(invalid),
+                    invalid);
         }
     }
 
@@ -104,7 +131,8 @@ public final class CommandMapParsingTest {
         var map = new CommandMap(false);
         assertEquals("asta> ", map.getConsolePrompt());
         assertEquals("rino@10001> ", CommandMap.formatConsolePrompt("rino", 10001));
-        assertEquals("another_account@987654> ",
+        assertEquals(
+                "another_account@987654> ",
                 CommandMap.formatConsolePrompt("another_account", 987654));
     }
 
@@ -127,24 +155,32 @@ public final class CommandMapParsingTest {
 
     @Test
     public void parameterErrorsIncludeBothCauseAndSubcommandUsage() {
-        var dungeon = new emu.grasscutter.command.commands.EnterDungeonCommand()
-                .createCommandLine(null, null);
-        var invalidId = assertThrows(CommandLine.ParameterException.class,
-                () -> dungeon.parseArgs("not-an-integer"));
+        var dungeon =
+                new emu.grasscutter.command.commands.EnterDungeonCommand()
+                        .createCommandLine(null, null);
+        var invalidId =
+                assertThrows(
+                        CommandLine.ParameterException.class,
+                        () -> dungeon.parseArgs("not-an-integer"));
         var converted = CommandMap.parameterErrorMessages(invalidId);
         assertEquals(1, converted.size());
         assertTrue(converted.getFirst().contains("not-an-integer"));
 
-        var teleport = new emu.grasscutter.command.commands.TeleportCommand()
-                .createCommandLine(null, null);
-        var missing = assertThrows(CommandLine.ParameterException.class,
-                () -> teleport.parseArgs("pos", "1", "2"));
+        var teleport =
+                new emu.grasscutter.command.commands.TeleportCommand()
+                        .createCommandLine(null, null);
+        var missing =
+                assertThrows(
+                        CommandLine.ParameterException.class,
+                        () -> teleport.parseArgs("pos", "1", "2"));
         var messages = CommandMap.parameterErrorMessages(missing);
         assertEquals(2, messages.size());
         assertTrue(messages.get(1).contains("<z>"));
 
-        var extra = assertThrows(CommandLine.UnmatchedArgumentException.class,
-                () -> teleport.parseArgs("pos", "1", "2", "3", "4", "5"));
+        var extra =
+                assertThrows(
+                        CommandLine.UnmatchedArgumentException.class,
+                        () -> teleport.parseArgs("pos", "1", "2", "3", "4", "5"));
         assertEquals(2, CommandMap.parameterErrorMessages(extra).size());
     }
 
@@ -164,13 +200,16 @@ public final class CommandMapParsingTest {
     @Test
     public void rejectedThreadedCommandsDoNotRun() {
         var ran = new AtomicBoolean();
-        assertThrows(java.util.concurrent.RejectedExecutionException.class,
-                () -> CommandMap.executeCommand(
-                        () -> ran.set(true),
-                        true,
-                        command -> {
-                            throw new java.util.concurrent.RejectedExecutionException("executor shut down");
-                        }));
+        assertThrows(
+                java.util.concurrent.RejectedExecutionException.class,
+                () ->
+                        CommandMap.executeCommand(
+                                () -> ran.set(true),
+                                true,
+                                command -> {
+                                    throw new java.util.concurrent.RejectedExecutionException(
+                                            "executor shut down");
+                                }));
         assertFalse(ran.get());
     }
 
@@ -196,8 +235,7 @@ public final class CommandMapParsingTest {
         var submitted = new AtomicBoolean();
         var ran = new AtomicBoolean();
 
-        CommandMap.executeCommand(
-                () -> ran.set(true), false, command -> submitted.set(true));
+        CommandMap.executeCommand(() -> ran.set(true), false, command -> submitted.set(true));
 
         assertFalse(submitted.get());
         assertTrue(ran.get());
@@ -280,7 +318,9 @@ public final class CommandMapParsingTest {
 
         assertThrows(
                 IllegalArgumentException.class,
-                () -> map.registerCommands(List.of(new ProbeCommand(), new AliasCollisionCommand())));
+                () ->
+                        map.registerCommands(
+                                List.of(new ProbeCommand(), new AliasCollisionCommand())));
 
         assertNull(map.getHandler("probe"));
         assertNull(map.getHandler("other"));
@@ -296,9 +336,11 @@ public final class CommandMapParsingTest {
         assertTrue(CommandMap.isReservedCommandName("rino@"));
         assertFalse(CommandMap.isReservedCommandName("email"));
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> map.registerCommand("target", new TargetNameCollisionCommand()));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> map.registerCommand("alias-target", new TargetAliasCollisionCommand()));
         assertNull(map.getHandler("target"));
         assertNull(map.getHandler("alias-target"));
@@ -368,7 +410,10 @@ public final class CommandMapParsingTest {
         assertTrue(map.getCommandLine().getSubcommands().containsKey("probe"));
     }
 
-    @Command(label = "probe", aliases = {"p"}, targetRequirement = Command.TargetRequirement.NONE)
+    @Command(
+            label = "probe",
+            aliases = {"p"},
+            targetRequirement = Command.TargetRequirement.NONE)
     private static final class ProbeCommand implements CommandHandler {
         @Override
         public CommandLine createCommandLine(

@@ -12,7 +12,6 @@ import java.io.IOException;
 import java.io.Serializable;
 import java.util.List;
 import java.util.Map;
-
 import lombok.ToString;
 
 public class AbilityModifier implements Serializable {
@@ -64,16 +63,20 @@ public class AbilityModifier implements Serializable {
     public AbilityModifierAction[] onVehicleOut;
     public AbilityModifierAction[] onZoneEnter;
     public AbilityModifierAction[] onZoneExit;
+
     @SerializedName(value = "onHeal", alternate = "JKCBCFOKMCE")
     public AbilityModifierAction[] onHeal;
+
     @SerializedName(value = "onBeingHealed", alternate = "COJIHOHKDJF")
     public AbilityModifierAction[] onBeingHealed;
+
     public DynamicFloat duration = DynamicFloat.ZERO;
     public DynamicFloat thinkInterval = DynamicFloat.ZERO;
     public String stacking;
 
     @SerializedName(value = "modifierMixins", alternate = "IIECHMHLPDM")
     public AbilityMixinData[] modifierMixins;
+
     public AbilityModifierProperty properties;
 
     public ElementType elementType;
@@ -82,7 +85,7 @@ public class AbilityModifier implements Serializable {
     @ToString
     public static class AbilityModifierAction implements Serializable {
         public enum Type {
-           PhlogistonCostMixin,
+            PhlogistonCostMixin,
             ActCameraRadialBlur,
             ActCameraShake,
             AddAvatarSkillInfo,
@@ -320,13 +323,17 @@ public class AbilityModifier implements Serializable {
 
         public String target;
 
-        // "Normal" is a real death, "Disappear" is the entity fading out or flying away: wildlife and
+        // "Normal" is a real death, "Disappear" is the entity fading out or flying away: wildlife
+        // and
         // timed-out gadgets use it, and it must not be handled as a kill.
         public String killSelfType;
 
         @JsonAdapter(NullSafeStringAdapter.class)
-        @SerializedName(value = "animatorParamName", alternate = {"triggerID", "boolID", "intID", "floatID"})
+        @SerializedName(
+                value = "animatorParamName",
+                alternate = {"triggerID", "boolID", "intID", "floatID"})
         public String animatorParamName;
+
         @SerializedName(value = "predicates", alternate = "GLCOHEDMLDM")
         public List<Object> predicates;
 
@@ -345,7 +352,15 @@ public class AbilityModifier implements Serializable {
 
         @SerializedName(
                 value = "amountByCasterMaxHPRatio",
-                alternate = {"PKPBLCNMPIG", "HFNJHOGGFKB", "GEJGGCIOLKN", "MEEACMKOLJF", "OLMENJCGGJJ","EJGDELKANMO", "ECOAIFKENNM"})
+                alternate = {
+                    "PKPBLCNMPIG",
+                    "HFNJHOGGFKB",
+                    "GEJGGCIOLKN",
+                    "MEEACMKOLJF",
+                    "OLMENJCGGJJ",
+                    "EJGDELKANMO",
+                    "ECOAIFKENNM"
+                })
         public DynamicFloat amountByCasterMaxHPRatio = DynamicFloat.ZERO;
 
         public DynamicFloat amountByGetDamage = DynamicFloat.ZERO;
@@ -364,6 +379,7 @@ public class AbilityModifier implements Serializable {
         // to ONE and every HealHP amount that scales by it comes out unscaled.
         @SerializedName(value = "HealRatio", alternate = "healRatio")
         public DynamicFloat healRatio = DynamicFloat.ONE;
+
         public DynamicFloat speed = DynamicFloat.ONE;
 
         @SerializedName(value = "ignoreAbilityProperty", alternate = "HHFGADCJJDI")
@@ -388,21 +404,28 @@ public class AbilityModifier implements Serializable {
         public GadgetInfo gadgetInfo;
 
         public boolean isFromOwner;
-        @SerializedName(value = "healTag", alternate = {"FFNEJGGNAFF"})
+
+        @SerializedName(
+                value = "healTag",
+                alternate = {"FFNEJGGNAFF"})
         public String healTag;
+
         public String key;
+
         /**
          * The born block a position-writing action carries, and the one a Summon carries when its
          * position is keyed on a global value. Kept as a raw map because the block is a union of
-         * {@code ConfigBornBy*} variants and only three keys are ever read ({@code $type},
-         * {@code positionKey}, {@code offset}).
+         * {@code ConfigBornBy*} variants and only three keys are ever read ({@code $type}, {@code
+         * positionKey}, {@code offset}).
          */
         public Map<String, Object> born;
+
         public String abilityName;
         public String globalValueKey;
         public String abilityFormula;
         public String srcTarget, dstTarget;
         public String srcKey, dstKey;
+
         @SerializedName(value = "targetPredicates", alternate = "KNABHPHLAAB")
         public List<Map<String, Object>> targetPredicates;
 
@@ -420,17 +443,20 @@ public class AbilityModifier implements Serializable {
 
         /** ChangePlayMode: e.g. {@code NyxState}, {@code Avatar_Chasca}. */
         public String toPlayMode;
+
         /** ChangePlayMode enable/disable (onRemoved often clears nightsoul play mode). */
         @JsonAdapter(LenientBooleanAdapter.class)
         public Boolean enable;
 
         public int skillID;
         public int resistanceListID;
+
         // The ability JSON spells this "monsterId". Gson here uses the identity field naming
         // policy, so the case mismatch left this at 0 and every Summon action failed with
         // "Failed to find monster by ID 0" - the boss split minions never came into existence.
         @SerializedName(value = "monsterId", alternate = "monsterID")
         public int monsterID;
+
         public int summonTag;
 
         public AbilityModifierAction[] actions;
@@ -448,6 +474,7 @@ public class AbilityModifier implements Serializable {
 
         public DropType dropType = DropType.LevelControl;
         public DynamicFloat baseEnergy;
+
         @SerializedName(value = "ratio", alternate = "value")
         public DynamicFloat ratio = DynamicFloat.ONE;
 
@@ -463,6 +490,7 @@ public class AbilityModifier implements Serializable {
         public DynamicFloat writtenValue() {
             return this.ratio == DynamicFloat.ONE ? DynamicFloat.ZERO : this.ratio;
         }
+
         public String determineType;
         public int configID;
 
@@ -510,48 +538,52 @@ public class AbilityModifier implements Serializable {
     public static class AbilityModifierProperty implements Serializable {
         // Usually a constant, but a config may also name an ability special to read it from.
         public DynamicFloat Actor_HpThresholdRatio = DynamicFloat.ZERO;
+
         /** Max HP multiplier added to FIGHT_PROP_HP_PERCENT (e.g. Yelan C4 / Furina overflow). */
         public DynamicFloat Actor_MaxHPRatio = DynamicFloat.ZERO;
+
         /**
          * Stamina cost multiplier delta. Natlan nightsoul {@code Stamina_Free} modifiers ship
          * {@code -2} so exploration movement spends nightsoul instead of stamina.
          */
         public DynamicFloat Actor_CostStaminaRatio = DynamicFloat.ZERO;
+
+        public DynamicFloat Actor_FallingDamageRatio = DynamicFloat.ZERO;
     }
 
     public enum State {
-            LockHP,
-            Invincible,
-            ElementFreeze,
-            ElementPetrifaction,
-            DenyLockOn,
-            Limbo,
-            NoHeal,
-            IgnoreAddEnergy,
-            IsGhostToEnemy,
-            IsGhostToAllied,
-            UnlockFrequencyLimit,
-            AttackUp,
-            DefenseDown,
-            ElementDeadTime,
-            SpeedUp,
-            DefenseUp,
-            Struggle,
-            OvergrowVariation,
-            ElementElectric,
-            ElementFire,
-            NyxState,
-            ElementBurning,
-            ElementShock,
-            ElementWet,
-            ElementIce,
-            ElementFrozen,
-            ElementRock,
-            ElementWind,
-            ElementGrass,
-            ElementOverdose,
-            SpeedDown,
-            MuteTaunt
+        LockHP,
+        Invincible,
+        ElementFreeze,
+        ElementPetrifaction,
+        DenyLockOn,
+        Limbo,
+        NoHeal,
+        IgnoreAddEnergy,
+        IsGhostToEnemy,
+        IsGhostToAllied,
+        UnlockFrequencyLimit,
+        AttackUp,
+        DefenseDown,
+        ElementDeadTime,
+        SpeedUp,
+        DefenseUp,
+        Struggle,
+        OvergrowVariation,
+        ElementElectric,
+        ElementFire,
+        NyxState,
+        ElementBurning,
+        ElementShock,
+        ElementWet,
+        ElementIce,
+        ElementFrozen,
+        ElementRock,
+        ElementWind,
+        ElementGrass,
+        ElementOverdose,
+        SpeedDown,
+        MuteTaunt
     }
 
     static class NullSafeStringAdapter extends TypeAdapter<String> {
@@ -602,7 +634,8 @@ public class AbilityModifier implements Serializable {
                     return null;
                 }
             }
-            // If it's an object, array or unexpected structure (e.g. DungeonFogEffects Vector3 enable {x, y, z}):
+            // If it's an object, array or unexpected structure (e.g. DungeonFogEffects Vector3
+            // enable {x, y, z}):
             in.skipValue();
             return null;
         }

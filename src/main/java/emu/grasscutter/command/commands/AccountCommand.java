@@ -72,8 +72,7 @@ public final class AccountCommand implements CommandHandler {
             if (uid <= 0) throw new NumberFormatException();
             return new UidArg(uid);
         } catch (NumberFormatException ignored) {
-            throw new IllegalArgumentException(
-                    translate(sender, "commands.account.invalid"));
+            throw new IllegalArgumentException(translate(sender, "commands.account.invalid"));
         }
     }
 
@@ -278,7 +277,8 @@ public final class AccountCommand implements CommandHandler {
         // New console-created accounts use the same default permissions as autoCreate.
         account.save();
         CommandOutput.sendMessage(
-                sender, translate(sender, "commands.account.create", account.getReservedPlayerUid()));
+                sender,
+                translate(sender, "commands.account.create", account.getReservedPlayerUid()));
     }
 
     private String hashPassword(Player sender, String password) {

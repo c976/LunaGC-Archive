@@ -1,0 +1,10 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+import "BCNIPKAJKIC.proto";
+// 7.2 JBGKGJKJJLM, CMDID 5579. Native consumer: NOBHALFHFCC::GDHEPNAPCGJ.
+message JBGKGJKJJLM {
+  uint32 BLLJBLMMDCG = 1;
+  bool MKECBPEMKKB = 2;
+  repeated BCNIPKAJKIC MOACOEINDFA = 11;
+  bool JJKHKIJEBBF = 12;
+}

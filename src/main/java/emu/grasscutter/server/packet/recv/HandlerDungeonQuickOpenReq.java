@@ -1,12 +1,12 @@
 package emu.grasscutter.server.packet.recv;
 
 import com.google.protobuf.CodedInputStream;
-import emu.grasscutter.net.proto.DungeonQuickOpenReq;
 import emu.grasscutter.game.dungeons.DomainDungeonHelper;
 import emu.grasscutter.net.packet.BasePacket;
 import emu.grasscutter.net.packet.Opcodes;
 import emu.grasscutter.net.packet.PacketHandler;
 import emu.grasscutter.net.packet.PacketOpcodes;
+import emu.grasscutter.net.proto.DungeonQuickOpenReq;
 import emu.grasscutter.server.game.GameSession;
 
 /**
@@ -24,7 +24,9 @@ public class HandlerDungeonQuickOpenReq extends PacketHandler {
                 while (!input.isAtEnd()) {
                     int tag = input.readTag();
                     int field = tag >>> 3;
-                    if (field == DungeonQuickOpenReq._DungeonQuickOpenReq.DUNGEON_ENTRY_CONFIG_ID_FIELD_NUMBER) {
+                    if (field
+                            == DungeonQuickOpenReq._DungeonQuickOpenReq
+                                    .DUNGEON_ENTRY_CONFIG_ID_FIELD_NUMBER) {
                         entryConfigId = input.readUInt32();
                         break;
                     }

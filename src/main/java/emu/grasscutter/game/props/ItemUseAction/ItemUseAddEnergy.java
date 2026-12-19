@@ -26,7 +26,8 @@ public abstract class ItemUseAddEnergy extends ItemUseAction {
             case ITEM_USE_TARGET_CUR_TEAM -> {
                 var activeTeam = teamManager.getActiveTeam();
                 // On-field vs off-field multiplier.
-                // The on-field character gets full amount, off-field characters get less depending on the
+                // The on-field character gets full amount, off-field characters get less depending
+                // on the
                 // team size.
                 final float offFieldRatio =
                         switch (activeTeam.size()) {
@@ -47,8 +48,10 @@ public abstract class ItemUseAddEnergy extends ItemUseAction {
             }
             case ITEM_USE_TARGET_SPECIFY_AVATAR,
                     ITEM_USE_TARGET_SPECIFY_ALIVE_AVATAR,
-                    ITEM_USE_TARGET_SPECIFY_DEAD_AVATAR -> this.addEnergy(
-                    params.targetAvatar, params.count); // Targeted items might care about this
+                    ITEM_USE_TARGET_SPECIFY_DEAD_AVATAR ->
+                    this.addEnergy(
+                            params.targetAvatar,
+                            params.count); // Targeted items might care about this
             case ITEM_USE_TARGET_NONE -> false;
         };
     }
@@ -56,7 +59,8 @@ public abstract class ItemUseAddEnergy extends ItemUseAction {
     private boolean addEnergy(Avatar avatar, float multiplier) {
         float energy = this.getAddEnergy(avatar.getSkillDepot()) * multiplier;
         if (energy < 0.01f) return false;
-        avatar.getAsEntity().addEnergy(energy, PropChangeReason.PropChangeReason_PROP_CHANGE_ENERGY_BALL);
+        avatar.getAsEntity()
+                .addEnergy(energy, PropChangeReason.PropChangeReason_PROP_CHANGE_ENERGY_BALL);
         return true;
     }
 }

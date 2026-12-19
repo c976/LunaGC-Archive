@@ -57,7 +57,9 @@ public final class RestoreCommand implements CommandHandler {
         private final Player sender;
         private final Player targetPlayer;
 
-        @Option(names = "--all", description = "Restore HP for all owned characters, not only the active team")
+        @Option(
+                names = "--all",
+                description = "Restore HP for all owned characters, not only the active team")
         private boolean all;
 
         private Hp(Player sender, Player targetPlayer) {
@@ -71,7 +73,8 @@ public final class RestoreCommand implements CommandHandler {
             restoreHp(targetPlayer);
             if (all) {
                 int offTeam = targetPlayer.getTeamManager().healAllAvatars();
-                CommandOutput.sendMessage(sender,
+                CommandOutput.sendMessage(
+                        sender,
                         "Restored active-team HP and " + offTeam + " off-team character(s).");
             } else {
                 CommandOutput.sendMessage(sender, translate(sender, "commands.heal.success"));
@@ -91,7 +94,8 @@ public final class RestoreCommand implements CommandHandler {
 
         @Override
         public void run() {
-            if (!hasPermission(sender, targetPlayer, "player.setprop", "player.setprop.others")) return;
+            if (!hasPermission(sender, targetPlayer, "player.setprop", "player.setprop.others"))
+                return;
             restoreEnergy(targetPlayer);
             CommandOutput.sendMessage(sender, "Restored elemental energy successfully.");
         }
@@ -110,7 +114,8 @@ public final class RestoreCommand implements CommandHandler {
         @Override
         public void run() {
             if (!hasPermission(sender, targetPlayer, "player.heal", "player.heal.others")) return;
-            if (!hasPermission(sender, targetPlayer, "player.setprop", "player.setprop.others")) return;
+            if (!hasPermission(sender, targetPlayer, "player.setprop", "player.setprop.others"))
+                return;
             restoreHp(targetPlayer);
             restoreEnergy(targetPlayer);
             CommandOutput.sendMessage(sender, "Restored HP and elemental energy successfully.");
@@ -120,70 +125,67 @@ public final class RestoreCommand implements CommandHandler {
     static void restoreHp(Player player) {
         player.getTeamManager()
                 .getActiveTeam()
-                .forEach(
-                        entity -> {
-                            boolean wasAlive = entity.isAlive();
-                            if (wasAlive) {
-                                entity.setFightProperty(
-                                        FightProperty.FIGHT_PROP_CUR_HP,
-                                        entity.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP));
-                            } else {
-                                entity.reviveToRatio(1f);
-                            }
+                .forEach(entity -> {
+                    boolean wasAlive = entity.isAlive();
+                    if (wasAlive) {
+                        entity.setFightProperty(
+                                FightProperty.FIGHT_PROP_CUR_HP,
+                                entity.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP));
+                    } else {
+                        entity.reviveToRatio(1f);
+                    }
 
-                            if (entity.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS) > 0) {
-                                entity.setFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS, 0.0f);
-                                entity.getWorld()
-                                        .broadcastPacket(
-                                                new PacketEntityFightPropUpdateNotify(
-                                                        entity,
-                                                        FightProperty.FIGHT_PROP_CUR_HP_DEBTS));
-                                entity.getWorld()
-                                        .broadcastPacket(
-                                                new PacketEntityFightPropChangeReasonNotify(
-                                                        entity,
-                                                        FightProperty.FIGHT_PROP_CUR_HP_DEBTS,
-                                                        0f,
-                                                        PropChangeReason.PropChangeReason_PROP_CHANGE_NONE,
-                                                        _ChangeHpDebtsReason
-                                                                ._ChangeHpDebtsReason_CHANGE_HP_DEBTS_PAY_FINISH));
-                            }
+                    if (entity.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS) > 0) {
+                        entity.setFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS, 0.0f);
+                        entity.getWorld()
+                                .broadcastPacket(
+                                        new PacketEntityFightPropUpdateNotify(
+                                                entity, FightProperty.FIGHT_PROP_CUR_HP_DEBTS));
+                        entity.getWorld()
+                                .broadcastPacket(
+                                        new PacketEntityFightPropChangeReasonNotify(
+                                                entity,
+                                                FightProperty.FIGHT_PROP_CUR_HP_DEBTS,
+                                                0f,
+                                                PropChangeReason.PropChangeReason_PROP_CHANGE_NONE,
+                                                _ChangeHpDebtsReason
+                                                        ._ChangeHpDebtsReason_CHANGE_HP_DEBTS_PAY_FINISH));
+                    }
 
-                            if (wasAlive) {
-                                entity.getWorld()
-                                        .broadcastPacket(
-                                                new PacketAvatarFightPropUpdateNotify(
-                                                        entity.getAvatar(), FightProperty.FIGHT_PROP_CUR_HP));
-                            }
-                        });
+                    if (wasAlive) {
+                        entity.getWorld()
+                                .broadcastPacket(
+                                        new PacketAvatarFightPropUpdateNotify(
+                                                entity.getAvatar(),
+                                                FightProperty.FIGHT_PROP_CUR_HP));
+                    }
+                });
     }
 
     static void restoreEnergy(Player player) {
         player.getTeamManager()
                 .getActiveTeam()
-                .forEach(
-                        entity -> {
-                            boolean alive = entity.isAlive();
-                            for (FightProperty[] pair : ENERGY_PROPERTIES) {
-                                entity.setFightProperty(pair[0], entity.getFightProperty(pair[1]));
-                                entity.getWorld()
-                                        .broadcastPacket(
-                                                new PacketAvatarFightPropUpdateNotify(
-                                                        entity.getAvatar(), pair[0]));
-                            }
+                .forEach(entity -> {
+                    boolean alive = entity.isAlive();
+                    for (FightProperty[] pair : ENERGY_PROPERTIES) {
+                        entity.setFightProperty(pair[0], entity.getFightProperty(pair[1]));
+                        entity.getWorld()
+                                .broadcastPacket(
+                                        new PacketAvatarFightPropUpdateNotify(
+                                                entity.getAvatar(), pair[0]));
+                    }
 
-                            var avatar = entity.getAvatar();
-                            avatar.setFightProperty(
-                                    FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY,
-                                    avatar.getFightProperty(FightProperty.FIGHT_PROP_MAX_SPECIAL_ENERGY));
-                            player.sendPacket(new PacketAvatarFightPropNotify(avatar));
-                            if (!alive) {
-                                entity.getWorld()
-                                        .broadcastPacket(
-                                                new PacketAvatarLifeStateChangeNotify(
-                                                        entity.getAvatar()));
-                            }
-                        });
+                    var avatar = entity.getAvatar();
+                    avatar.setFightProperty(
+                            FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY,
+                            avatar.getFightProperty(FightProperty.FIGHT_PROP_MAX_SPECIAL_ENERGY));
+                    player.sendPacket(new PacketAvatarFightPropNotify(avatar));
+                    if (!alive) {
+                        entity.getWorld()
+                                .broadcastPacket(
+                                        new PacketAvatarLifeStateChangeNotify(entity.getAvatar()));
+                    }
+                });
     }
 
     private static boolean hasPermission(

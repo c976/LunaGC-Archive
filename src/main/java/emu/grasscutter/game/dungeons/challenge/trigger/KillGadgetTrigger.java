@@ -9,7 +9,8 @@ public class KillGadgetTrigger extends ChallengeTrigger {
     public void onBegin(WorldChallenge challenge) {
         challenge
                 .getScene()
-                .broadcastPacket(new PacketChallengeDataNotify(challenge, 2, challenge.getScore().get()));
+                .broadcastPacket(
+                        new PacketChallengeDataNotify(challenge, 2, challenge.getScore().get()));
     }
 
     @Override

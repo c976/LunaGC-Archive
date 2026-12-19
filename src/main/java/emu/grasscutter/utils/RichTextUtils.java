@@ -9,7 +9,9 @@ package emu.grasscutter.utils;
 public final class RichTextUtils {
     private RichTextUtils() {}
 
-    /** Bytes a single-character colour tag costs: {@code <color=#RRGGBB>} + char + {@code </color>}. */
+    /**
+     * Bytes a single-character colour tag costs: {@code <color=#RRGGBB>} + char + {@code </color>}.
+     */
     public static final int BYTES_PER_GRADIENT_CHAR = 24;
 
     /**
@@ -38,7 +40,9 @@ public final class RichTextUtils {
 
     /** Interpolates two packed 0xRRGGBB values per channel. */
     public static int lerpColor(int from, int to, float t) {
-        int r = Math.round(((from >> 16) & 0xFF) + (((to >> 16) & 0xFF) - ((from >> 16) & 0xFF)) * t);
+        int r =
+                Math.round(
+                        ((from >> 16) & 0xFF) + (((to >> 16) & 0xFF) - ((from >> 16) & 0xFF)) * t);
         int g = Math.round(((from >> 8) & 0xFF) + (((to >> 8) & 0xFF) - ((from >> 8) & 0xFF)) * t);
         int b = Math.round((from & 0xFF) + ((to & 0xFF) - (from & 0xFF)) * t);
         return (r << 16) | (g << 8) | b;

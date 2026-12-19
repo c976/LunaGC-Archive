@@ -9,7 +9,10 @@ import emu.grasscutter.game.quest.*;
 public class ContentFinishPlot extends BaseContent {
     @Override
     public boolean execute(
-            GameQuest quest, QuestData.QuestContentCondition condition, String paramStr, int... params) {
+            GameQuest quest,
+            QuestData.QuestContentCondition condition,
+            String paramStr,
+            int... params) {
         var talkData = quest.getMainQuest().getTalks().get(params[0]);
         var subQuest = quest.getMainQuest().getChildQuestById(params[0]);
         return (talkData != null && subQuest != null || condition.getParamStr().equals(paramStr))

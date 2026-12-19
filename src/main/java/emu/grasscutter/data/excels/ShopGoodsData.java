@@ -47,7 +47,8 @@ public class ShopGoodsData extends GameResource {
                     switch (this.refreshType) {
                         case "SHOP_REFRESH_DAILY" -> ShopInfo.ShopRefreshType.SHOP_REFRESH_DAILY;
                         case "SHOP_REFRESH_WEEKLY" -> ShopInfo.ShopRefreshType.SHOP_REFRESH_WEEKLY;
-                        case "SHOP_REFRESH_MONTHLY" -> ShopInfo.ShopRefreshType.SHOP_REFRESH_MONTHLY;
+                        case "SHOP_REFRESH_MONTHLY" ->
+                                ShopInfo.ShopRefreshType.SHOP_REFRESH_MONTHLY;
                         default -> ShopInfo.ShopRefreshType.NONE;
                     };
         }

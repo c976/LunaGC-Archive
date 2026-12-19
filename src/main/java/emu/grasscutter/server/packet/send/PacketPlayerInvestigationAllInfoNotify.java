@@ -50,29 +50,27 @@ public class PacketPlayerInvestigationAllInfoNotify extends BasePacket {
     private static List<Investigation> toProto(Collection<InvestigationInfo> investigations) {
         if (investigations == null) return List.of();
         return investigations.stream()
-                .map(
-                        inv ->
-                                Investigation.newBuilder()
-                                        .setId(inv.id())
-                                        .setProgress(inv.progress())
-                                        .setTotalProgress(inv.totalProgress())
-                                        .setStateValue(inv.state())
-                                        .build())
+                .map(inv ->
+                        Investigation.newBuilder()
+                                .setId(inv.id())
+                                .setProgress(inv.progress())
+                                .setTotalProgress(inv.totalProgress())
+                                .setStateValue(inv.state())
+                                .build())
                 .toList();
     }
 
     private static List<InvestigationTarget> toTargetProto(Collection<TargetInfo> targets) {
         if (targets == null) return List.of();
         return targets.stream()
-                .map(
-                        t ->
-                                InvestigationTarget.newBuilder()
-                                        .setInvestigationId(t.investigationId())
-                                        .setQuestId(t.questId())
-                                        .setProgress(t.progress())
-                                        .setTotalProgress(t.totalProgress())
-                                        .setStateValue(t.state())
-                                        .build())
+                .map(t ->
+                        InvestigationTarget.newBuilder()
+                                .setInvestigationId(t.investigationId())
+                                .setQuestId(t.questId())
+                                .setProgress(t.progress())
+                                .setTotalProgress(t.totalProgress())
+                                .setStateValue(t.state())
+                                .build())
                 .toList();
     }
 }

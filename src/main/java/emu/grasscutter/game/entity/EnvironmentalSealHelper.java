@@ -4,8 +4,6 @@
 package emu.grasscutter.game.entity;
 
 import emu.grasscutter.Grasscutter;
-import emu.grasscutter.game.entity.EntityGadget;
-import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.game.props.ElementType;
 import emu.grasscutter.game.props.FightProperty;
 import emu.grasscutter.server.event.entity.EntityDamageEvent;
@@ -16,11 +14,11 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class EnvironmentalSealHelper {
     private static final float BRAMBLE_BURN_HP = 600.0f;
     private static final float BRAMBLE_MIN_TICK = 35.0f;
-    private static final ConcurrentHashMap<Integer, Float> burnLeftByEntityId = new ConcurrentHashMap();
+    private static final ConcurrentHashMap<Integer, Float> burnLeftByEntityId =
+            new ConcurrentHashMap();
     private static final Set<Integer> finishedBrambleChests = ConcurrentHashMap.newKeySet();
 
-    private EnvironmentalSealHelper() {
-    }
+    private EnvironmentalSealHelper() {}
 
     public static void clearEntityState(int entityId) {
         burnLeftByEntityId.remove(entityId);
@@ -32,7 +30,9 @@ public final class EnvironmentalSealHelper {
             return;
         }
         EnvironmentalSealHelper.tryProcessAttack(
-                entityGadget, entityDamageEvent.getDamage(), entityDamageEvent.getAttackElementType());
+                entityGadget,
+                entityDamageEvent.getDamage(),
+                entityDamageEvent.getAttackElementType());
     }
 
     /**
@@ -108,11 +108,11 @@ public final class EnvironmentalSealHelper {
                 && !finishedBrambleChests.contains(entityGadget.getId());
     }
 
-    public static void tryClear(EntityGadget entityGadget, ElementType elementType) {
-    }
+    public static void tryClear(EntityGadget entityGadget, ElementType elementType) {}
 
     private static boolean isBrambleChestPrefab(String string) {
-        return string.contains("Chest_Bramble") || string.contains("Bramble_Lv") && string.contains("Chest");
+        return string.contains("Chest_Bramble")
+                || string.contains("Bramble_Lv") && string.contains("Chest");
     }
 
     private static boolean isSealedBrambleChest(EntityGadget entityGadget, int n, String string) {
@@ -149,7 +149,11 @@ public final class EnvironmentalSealHelper {
         }
         entityGadget.updateState(0);
         EnvironmentalSealHelper.reviveAsIndestructible(entityGadget);
-        Grasscutter.getLogger().info("BrambleBurn vines cleared, chest kept gadgetId={} entityId={}", (Object)entityGadget.getGadgetId(), (Object)entityGadget.getId());
+        Grasscutter.getLogger()
+                .info(
+                        "BrambleBurn vines cleared, chest kept gadgetId={} entityId={}",
+                        (Object) entityGadget.getGadgetId(),
+                        (Object) entityGadget.getId());
     }
 
     private static void reviveAsIndestructible(EntityGadget entityGadget) {
@@ -174,8 +178,16 @@ public final class EnvironmentalSealHelper {
         if (entityGadget.getScene() == null) {
             return;
         }
-        entityGadget.getScene().broadcastPacket(new PacketEntityFightPropUpdateNotify((GameEntity)entityGadget, FightProperty.FIGHT_PROP_MAX_HP));
-        entityGadget.getScene().broadcastPacket(new PacketEntityFightPropUpdateNotify((GameEntity)entityGadget, FightProperty.FIGHT_PROP_CUR_HP));
+        entityGadget
+                .getScene()
+                .broadcastPacket(
+                        new PacketEntityFightPropUpdateNotify(
+                                (GameEntity) entityGadget, FightProperty.FIGHT_PROP_MAX_HP));
+        entityGadget
+                .getScene()
+                .broadcastPacket(
+                        new PacketEntityFightPropUpdateNotify(
+                                (GameEntity) entityGadget, FightProperty.FIGHT_PROP_CUR_HP));
     }
 
     private static void applyWallBurn(EntityGadget entityGadget, float f) {
@@ -198,16 +210,19 @@ public final class EnvironmentalSealHelper {
     }
 
     private static boolean isBrambleWall(String string) {
-        return string.contains("BrambleWall") || string.contains("BrambleWorld") || string.contains("ThornObstacle") || string.contains("ThornWall");
+        return string.contains("BrambleWall")
+                || string.contains("BrambleWorld")
+                || string.contains("ThornObstacle")
+                || string.contains("ThornWall");
     }
 
     private static String jsonName(EntityGadget entityGadget) {
         try {
-            if (entityGadget.getGadgetData() != null && entityGadget.getGadgetData().getJsonName() != null) {
+            if (entityGadget.getGadgetData() != null
+                    && entityGadget.getGadgetData().getJsonName() != null) {
                 return entityGadget.getGadgetData().getJsonName();
             }
-        }
-        catch (Throwable throwable) {
+        } catch (Throwable throwable) {
             // empty catch block
         }
         return "";

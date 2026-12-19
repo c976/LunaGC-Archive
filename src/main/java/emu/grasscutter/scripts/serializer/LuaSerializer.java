@@ -172,7 +172,10 @@ public class LuaSerializer implements Serializer {
                         methodAccess.invoke(
                                 object,
                                 fieldMeta.index,
-                                serialize(fieldMeta.getType(), fieldMeta.getField(), keyValue.checktable()));
+                                serialize(
+                                        fieldMeta.getType(),
+                                        fieldMeta.getField(),
+                                        keyValue.checktable()));
                     } else if (fieldMeta.getType().equals(float.class)) {
                         methodAccess.invoke(object, fieldMeta.index, keyValue.tofloat());
                     } else if (fieldMeta.getType().equals(int.class)) {
@@ -213,26 +216,24 @@ public class LuaSerializer implements Serializer {
 
         Arrays.stream(type.getDeclaredFields())
                 .filter(field -> methodNameSet.contains(getSetterName(field.getName())))
-                .forEach(
-                        field -> {
-                            var setter = getSetterName(field.getName());
-                            var index = methodAccess.getIndex(setter);
-                            fieldMetaMap.put(
-                                    field.getName(),
-                                    new FieldMeta(field.getName(), setter, index, field.getType(), field));
-                        });
+                .forEach(field -> {
+                    var setter = getSetterName(field.getName());
+                    var index = methodAccess.getIndex(setter);
+                    fieldMetaMap.put(
+                            field.getName(),
+                            new FieldMeta(field.getName(), setter, index, field.getType(), field));
+                });
 
         Arrays.stream(type.getFields())
                 .filter(field -> !fieldMetaMap.containsKey(field.getName()))
                 .filter(field -> methodNameSet.contains(getSetterName(field.getName())))
-                .forEach(
-                        field -> {
-                            var setter = getSetterName(field.getName());
-                            var index = methodAccess.getIndex(setter);
-                            fieldMetaMap.put(
-                                    field.getName(),
-                                    new FieldMeta(field.getName(), setter, index, field.getType(), field));
-                        });
+                .forEach(field -> {
+                    var setter = getSetterName(field.getName());
+                    var index = methodAccess.getIndex(setter);
+                    fieldMetaMap.put(
+                            field.getName(),
+                            new FieldMeta(field.getName(), setter, index, field.getType(), field));
+                });
 
         fieldMetaCache.put(type, fieldMetaMap);
         return fieldMetaMap;
@@ -241,6 +242,10 @@ public class LuaSerializer implements Serializer {
     public String getSetterName(String fieldName) {
         if (fieldName == null || fieldName.length() == 0) {
             return null;
+        }
+        // Lombok treats boolean is_foo as a property named _foo.
+        if (fieldName.startsWith("is_")) {
+            return "set" + fieldName.substring(2);
         }
         if (fieldName.length() == 1) {
             return "set" + fieldName.toUpperCase();

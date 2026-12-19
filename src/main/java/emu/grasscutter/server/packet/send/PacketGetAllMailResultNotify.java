@@ -15,25 +15,26 @@ public final class PacketGetAllMailResultNotify extends BasePacket {
     public PacketGetAllMailResultNotify(Player player, boolean gifts) {
         super(PacketOpcodes.GetAllMailResultNotify);
 
-		var packet =
-				GetAllMailResultNotify.newBuilder()
-						.setTransaction(player.getUid() + "-" + Utils.getCurrentSeconds() + "-" + 0)
-						.setIsCollected(gifts)
-						.setPageIndex(1)
-						.setTotalPageCount(1);
+        var packet =
+                GetAllMailResultNotify.newBuilder()
+                        .setTransaction(player.getUid() + "-" + Utils.getCurrentSeconds() + "-" + 0)
+                        .setIsCollected(gifts)
+                        .setPageIndex(1)
+                        .setTotalPageCount(1);
 
-        var inbox = player.getAllMail();
-        if (!gifts && inbox.size() > 0) {
-            packet.addAllMailList(
-                    inbox.stream()
-                            .filter(mail -> mail.stateValue == 1)
-                            .filter(mail -> mail.expireTime > Instant.now().getEpochSecond())
-                            .map(mail -> mail.toProto(player))
-                            .toList());
-        } else {
-            // Empty mailbox.
-            // TODO: Implement the gift mailbox.
-            packet.addAllMailList(List.of());
+        synchronized (player) {
+            var inbox = player.getAllMail();
+            if (!gifts && !inbox.isEmpty()) {
+                packet.addAllMailList(
+                        inbox.stream()
+                                .filter(mail -> mail.stateValue == 1)
+                                .filter(mail -> mail.expireTime > Instant.now().getEpochSecond())
+                                .map(mail -> mail.toProto(player))
+                                .toList());
+            } else {
+                // TODO: Implement the gift mailbox.
+                packet.addAllMailList(List.of());
+            }
         }
 
         this.setData(packet.build());

@@ -73,15 +73,14 @@ final class BundledRewardRegistryCoverageTest {
     }
 
     private static Set<String> bindings(String css, String name) {
-        var matches = Pattern.compile("(?m)^\\s*--" + name + "\\s*:\\s*([^;]+);")
-                .matcher(css);
+        var matches = Pattern.compile("(?m)^\\s*--" + name + "\\s*:\\s*([^;]+);").matcher(css);
         var values = new HashSet<String>();
         while (matches.find()) {
             String raw = matches.group(1).replace("[", "").replace("]", "").replace("\"", "");
             for (String value : raw.split(",")) {
                 String trimmed = value.trim();
-                assertTrue(trimmed.matches("[a-z][a-z0-9_]*"),
-                        "Invalid reward binding: " + trimmed);
+                assertTrue(
+                        trimmed.matches("[a-z][a-z0-9_]*"), "Invalid reward binding: " + trimmed);
                 values.add(trimmed);
             }
         }

@@ -9,7 +9,10 @@ public class PacketAvatarDieAnimationEndRsp extends BasePacket {
         super(PacketOpcodes.AvatarDieAnimationEndRsp);
 
         AvatarDieAnimationEndRsp proto =
-                AvatarDieAnimationEndRsp.newBuilder().setDieGuid(dieGuid).setSkillId(skillId).build();
+                AvatarDieAnimationEndRsp.newBuilder()
+                        .setDieGuid(dieGuid)
+                        .setSkillId(skillId)
+                        .build();
 
         this.setData(proto);
     }

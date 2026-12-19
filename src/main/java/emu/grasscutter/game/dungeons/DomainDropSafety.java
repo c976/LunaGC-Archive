@@ -5,8 +5,8 @@ import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.function.IntFunction;
 import java.util.function.BiFunction;
+import java.util.function.IntFunction;
 
 /** Validation and one-claim commit guard for configured dungeon rewards. */
 final class DomainDropSafety {
@@ -15,19 +15,26 @@ final class DomainDropSafety {
 
     private DomainDropSafety() {}
 
-    enum RewardSource { NATIVE_ROOT, VALIDATED_PROXY, NONE }
+    enum RewardSource {
+        NATIVE_ROOT,
+        VALIDATED_PROXY,
+        NONE
+    }
 
     /**
-     * Presence of positive weights is not proof that a legacy native root belongs to
-     * this dungeon. Compare every reachable reward-family leaf before selecting it.
-     * Preview data is corroborating metadata, never a payable reward source.
+     * Presence of positive weights is not proof that a legacy native root belongs to this dungeon.
+     * Compare every reachable reward-family leaf before selecting it. Preview data is corroborating
+     * metadata, never a payable reward source.
      */
     static RewardSource chooseRewardSource(boolean verifiedNative, boolean verifiedProxy) {
         if (verifiedNative) return RewardSource.NATIVE_ROOT;
         return verifiedProxy ? RewardSource.VALIDATED_PROXY : RewardSource.NONE;
     }
 
-    /** Resolve every positive-weight terminal; reject broken or cyclic graphs, including mixed cycles. */
+    /**
+     * Resolve every positive-weight terminal; reject broken or cyclic graphs, including mixed
+     * cycles.
+     */
     static Set<Integer> nativeLeafIds(int root, IntFunction<List<Integer>> children) {
         if (root <= 0) return Set.of();
         var pending = new ArrayDeque<NativeVisit>();
@@ -68,15 +75,18 @@ final class DomainDropSafety {
 
     /** Artifact IDs use a three-digit set family; talent/weapon tiers use a five-digit family. */
     static int rewardFamily(int itemId, DungeonSubType subType) {
-        return subType == DungeonSubType.DUNGEON_SUB_RELIQUARY
-                ? itemId / 100 : itemId / 10;
+        return subType == DungeonSubType.DUNGEON_SUB_RELIQUARY ? itemId / 100 : itemId / 10;
     }
 
     static boolean matchesNativeFamilies(
-            Set<Integer> nativeItems, Set<Integer> expectedItems, DungeonSubType type,
+            Set<Integer> nativeItems,
+            Set<Integer> expectedItems,
+            DungeonSubType type,
             java.util.function.IntPredicate isCategoryReward) {
-        if (nativeItems == null || nativeItems.isEmpty()
-                || expectedItems == null || expectedItems.isEmpty()) return false;
+        if (nativeItems == null
+                || nativeItems.isEmpty()
+                || expectedItems == null
+                || expectedItems.isEmpty()) return false;
         var expected = new HashSet<Integer>();
         for (int id : expectedItems) {
             if (isCategoryReward.test(id)) expected.add(rewardFamily(id, type));
@@ -115,7 +125,10 @@ final class DomainDropSafety {
             List<Integer> counts = entry.getCounts();
             Integer start = counts.get(0);
             Integer end = counts.get(counts.size() - 1);
-            if (start == null || end == null || start < 0 || end < start
+            if (start == null
+                    || end == null
+                    || start < 0
+                    || end < start
                     || end > MAX_ITEMS_PER_ROLL) {
                 throw invalid(dungeonId, "entry " + index + " has invalid count bounds");
             }
@@ -126,7 +139,9 @@ final class DomainDropSafety {
             validateWeights(dungeonId, index, "count", entry.getProbabilities(), (int) choices);
 
             List<Integer> items = entry.getItems();
-            if (items == null || items.isEmpty() || items.stream().anyMatch(id -> id == null || id <= 0)) {
+            if (items == null
+                    || items.isEmpty()
+                    || items.stream().anyMatch(id -> id == null || id <= 0)) {
                 throw invalid(dungeonId, "entry " + index + " has no valid item pool");
             }
             validateWeights(dungeonId, index, "item", entry.getItemProbabilities(), items.size());
@@ -148,7 +163,8 @@ final class DomainDropSafety {
         long total = 0;
         for (Integer weight : weights) {
             if (weight == null || weight < 0) {
-                throw invalid(dungeonId, "entry " + index + " has negative/null " + kind + " weight");
+                throw invalid(
+                        dungeonId, "entry " + index + " has negative/null " + kind + " weight");
             }
             total += weight;
         }
@@ -166,9 +182,9 @@ final class DomainDropSafety {
      * Serialize a single claim for this dungeon session. The grant implementation is responsible
      * for validating the complete item batch and applying any inventory constraints.
      *
-     * <p>The grant receives a confirmation callback. It must invoke that callback only after
-     * a payment succeeds, and before adding any items. This prevents a retry from charging a
-     * second time if the subsequent grant throws. It is not a database transaction.
+     * <p>The grant receives a confirmation callback. It must invoke that callback only after a
+     * payment succeeds, and before adding any items. This prevents a retry from charging a second
+     * time if the subsequent grant throws. It is not a database transaction.
      */
     static <T> boolean commitOnce(
             Object lock,
@@ -177,7 +193,9 @@ final class DomainDropSafety {
             List<T> rewards,
             BiFunction<List<T>, Runnable, Boolean> attemptGrant) {
         synchronized (lock) {
-            if (rewarded == null || rewarded.contains(uid) || rewards == null
+            if (rewarded == null
+                    || rewarded.contains(uid)
+                    || rewards == null
                     || rewards.isEmpty()) {
                 return false;
             }

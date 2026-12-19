@@ -10,13 +10,12 @@ import emu.grasscutter.game.dungeons.enums.DungeonSubType;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Set;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -32,55 +31,66 @@ final class DomainDropSafetyTest {
 
     @Test
     void sourceSelectionRequiresVerifiedNativeOrVerifiedProxy() {
-        assertEquals(DomainDropSafety.RewardSource.NATIVE_ROOT,
+        assertEquals(
+                DomainDropSafety.RewardSource.NATIVE_ROOT,
                 DomainDropSafety.chooseRewardSource(true, true));
-        assertEquals(DomainDropSafety.RewardSource.VALIDATED_PROXY,
+        assertEquals(
+                DomainDropSafety.RewardSource.VALIDATED_PROXY,
                 DomainDropSafety.chooseRewardSource(false, true));
-        assertEquals(DomainDropSafety.RewardSource.NONE,
+        assertEquals(
+                DomainDropSafety.RewardSource.NONE,
                 DomainDropSafety.chooseRewardSource(false, false));
     }
 
     @Test
     void nativeGraphDoesNotTrustLegacyArtifactsFor4706() {
-        var graph = Map.of(85315500, List.of(85315501),
-                85315501, List.of(202, 71513, 72523));
+        var graph = Map.of(85315500, List.of(85315501), 85315501, List.of(202, 71513, 72523));
         var nativeItems = DomainDropSafety.nativeLeafIds(85315500, graph::get);
         var proxyItems = Set.of(202, 47513, 47523, 48513, 48523);
-        assertFalse(DomainDropSafety.matchesNativeFamilies(nativeItems, proxyItems,
-                DungeonSubType.DUNGEON_SUB_RELIQUARY, id -> id >= 20000));
-        assertEquals(DomainDropSafety.RewardSource.VALIDATED_PROXY,
+        assertFalse(
+                DomainDropSafety.matchesNativeFamilies(
+                        nativeItems,
+                        proxyItems,
+                        DungeonSubType.DUNGEON_SUB_RELIQUARY,
+                        id -> id >= 20000));
+        assertEquals(
+                DomainDropSafety.RewardSource.VALIDATED_PROXY,
                 DomainDropSafety.chooseRewardSource(false, true));
-        assertTrue(DomainDropSafety.matchesNativeFamilies(
-                Set.of(202, 47513, 48513), proxyItems,
-                DungeonSubType.DUNGEON_SUB_RELIQUARY, id -> id >= 20000));
+        assertTrue(
+                DomainDropSafety.matchesNativeFamilies(
+                        Set.of(202, 47513, 48513),
+                        proxyItems,
+                        DungeonSubType.DUNGEON_SUB_RELIQUARY,
+                        id -> id >= 20000));
     }
 
     @Test
     void brokenAndCyclicNativeGraphsFailClosed() {
-        assertTrue(DomainDropSafety.nativeLeafIds(1,
-                Map.of(1, List.<Integer>of())::get).isEmpty());
-        assertTrue(DomainDropSafety.nativeLeafIds(1,
-                Map.of(1, List.of(2), 2, List.of(1))::get).isEmpty());
-        assertTrue(DomainDropSafety.nativeLeafIds(1,
-                Map.of(1, List.of(0))::get).isEmpty());
+        assertTrue(DomainDropSafety.nativeLeafIds(1, Map.of(1, List.<Integer>of())::get).isEmpty());
+        assertTrue(
+                DomainDropSafety.nativeLeafIds(1, Map.of(1, List.of(2), 2, List.of(1))::get)
+                        .isEmpty());
+        assertTrue(DomainDropSafety.nativeLeafIds(1, Map.of(1, List.of(0))::get).isEmpty());
     }
 
     @Test
     void mixedCyclicNativeGraphIsRejectedEvenWithValidLeaves() {
-        var graph = Map.of(
-                1, List.of(2, 3),
-                2, List.of(1),
-                3, List.of(114049));
+        var graph =
+                Map.of(
+                        1, List.of(2, 3),
+                        2, List.of(1),
+                        3, List.of(114049));
         assertTrue(DomainDropSafety.nativeLeafIds(1, graph::get).isEmpty());
     }
 
     @Test
     void sharedNativeSubtableIsNotMistakenForACycle() {
-        var graph = Map.of(
-                1, List.of(2, 3),
-                2, List.of(4),
-                3, List.of(4),
-                4, List.of(114049));
+        var graph =
+                Map.of(
+                        1, List.of(2, 3),
+                        2, List.of(4),
+                        3, List.of(4),
+                        4, List.of(114049));
         assertEquals(Set.of(114049), DomainDropSafety.nativeLeafIds(1, graph::get));
     }
 
@@ -90,7 +100,8 @@ final class DomainDropSafetyTest {
         DungeonDrop[] drops = new Gson().fromJson(source, DungeonDrop[].class);
         var pools = new HashMap<Integer, List<DungeonDropEntry>>();
         for (var drop : drops) {
-            assertTrue(pools.putIfAbsent(drop.getDungeonId(), drop.getDrops()) == null,
+            assertTrue(
+                    pools.putIfAbsent(drop.getDungeonId(), drop.getDrops()) == null,
                     "Duplicate dungeon pool: " + drop.getDungeonId());
         }
         int[] bases = {4470, 4500, 4504};
@@ -104,8 +115,7 @@ final class DomainDropSafetyTest {
                 final int lastMaterial = firstMaterial + tier;
                 var pool = pools.get(dungeonId);
                 assertTrue(pool != null && !pool.isEmpty(), "Missing rewards: " + dungeonId);
-                DomainDropSafety.validatePool(
-                        dungeonId, pool, DungeonSubType.DUNGEON_SUB_WEAPON);
+                DomainDropSafety.validatePool(dungeonId, pool, DungeonSubType.DUNGEON_SUB_WEAPON);
                 var expectedIds = new HashSet<>(Set.of(102, 202, 105));
                 for (int grade = 0; grade <= tier; grade++) {
                     expectedIds.add(firstMaterial + grade);
@@ -114,24 +124,42 @@ final class DomainDropSafetyTest {
                 pool.forEach(entry -> actualIds.addAll(entry.getItems()));
                 assertEquals(expectedIds, actualIds, "Wrong reward family: " + dungeonId);
                 for (int rolls : new int[] {1, 2, 3}) {
-                    var rewards = DomainDropRoller.roll(
-                            dungeonId, DungeonSubType.DUNGEON_SUB_WEAPON,
-                            pool, rolls, false);
+                    var rewards =
+                            DomainDropRoller.roll(
+                                    dungeonId,
+                                    DungeonSubType.DUNGEON_SUB_WEAPON,
+                                    pool,
+                                    rolls,
+                                    false);
                     assertFalse(rewards.isEmpty(), "Empty rewards: " + dungeonId);
-                    assertTrue(rewards.stream().allMatch(item ->
-                            item.getCount() > 0 && expectedIds.contains(item.getId())));
-                    assertEquals(100 * rolls, rewards.stream()
-                            .filter(item -> item.getId() == 102)
-                            .mapToInt(item -> item.getCount()).sum());
-                    assertEquals(mora[tier] * rolls, rewards.stream()
-                            .filter(item -> item.getId() == 202)
-                            .mapToInt(item -> item.getCount()).sum());
-                    assertEquals(friendship[tier] * rolls, rewards.stream()
-                            .filter(item -> item.getId() == 105)
-                            .mapToInt(item -> item.getCount()).sum());
-                    assertTrue(rewards.stream().anyMatch(
-                            item -> item.getId() >= firstMaterial
-                                    && item.getId() <= lastMaterial),
+                    assertTrue(
+                            rewards.stream()
+                                    .allMatch(item ->
+                                            item.getCount() > 0
+                                                    && expectedIds.contains(item.getId())));
+                    assertEquals(
+                            100 * rolls,
+                            rewards.stream()
+                                    .filter(item -> item.getId() == 102)
+                                    .mapToInt(item -> item.getCount())
+                                    .sum());
+                    assertEquals(
+                            mora[tier] * rolls,
+                            rewards.stream()
+                                    .filter(item -> item.getId() == 202)
+                                    .mapToInt(item -> item.getCount())
+                                    .sum());
+                    assertEquals(
+                            friendship[tier] * rolls,
+                            rewards.stream()
+                                    .filter(item -> item.getId() == 105)
+                                    .mapToInt(item -> item.getCount())
+                                    .sum());
+                    assertTrue(
+                            rewards.stream()
+                                    .anyMatch(item ->
+                                            item.getId() >= firstMaterial
+                                                    && item.getId() <= lastMaterial),
                             "Missing weapon material: " + dungeonId);
                 }
             }
@@ -142,16 +170,17 @@ final class DomainDropSafetyTest {
     void actual4706CompatibilityPoolUsesOnlyExpectedArtifactFamilies() throws IOException {
         var source = Files.readString(Path.of("data", "DungeonDrop.json"));
         DungeonDrop[] drops = new Gson().fromJson(source, DungeonDrop[].class);
-        var pool = Arrays.stream(drops).filter(drop -> drop.getDungeonId() == 4706)
-                .findFirst().orElseThrow();
-        DomainDropSafety.validatePool(4706, pool.getDrops(),
-                DungeonSubType.DUNGEON_SUB_RELIQUARY);
+        var pool =
+                Arrays.stream(drops)
+                        .filter(drop -> drop.getDungeonId() == 4706)
+                        .findFirst()
+                        .orElseThrow();
+        DomainDropSafety.validatePool(4706, pool.getDrops(), DungeonSubType.DUNGEON_SUB_RELIQUARY);
         var ids = new HashSet<Integer>();
         pool.getDrops().forEach(entry -> ids.addAll(entry.getItems()));
         ids.removeIf(id -> id < 20000);
         assertTrue(DomainDropSafety.isVerifiedCompatibilityPool(4706, ids));
-        assertFalse(DomainDropSafety.isVerifiedCompatibilityPool(
-                4706, Set.of(71513, 72523)));
+        assertFalse(DomainDropSafety.isVerifiedCompatibilityPool(4706, Set.of(71513, 72523)));
     }
 
     @Test
@@ -165,15 +194,24 @@ final class DomainDropSafetyTest {
 
     @Test
     void rejectsEmptyItemPoolAndBrokenCounts() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> DomainDropSafety.validatePool(5000, List.of(entry(List.of(5), List.of()))));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> DomainDropSafety.validatePool(5000, List.of(entry(List.of(), List.of(202)))));
-        assertThrows(IllegalArgumentException.class,
-                () -> DomainDropSafety.validatePool(5000, List.of(entry(List.of(3, 2), List.of(202)))));
-        assertThrows(IllegalArgumentException.class,
-                () -> DomainDropSafety.validatePool(5000, List.of(entry(List.of(0, 10001), List.of(202)))));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        DomainDropSafety.validatePool(
+                                5000, List.of(entry(List.of(3, 2), List.of(202)))));
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        DomainDropSafety.validatePool(
+                                5000, List.of(entry(List.of(0, 10001), List.of(202)))));
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> DomainDropSafety.validatePool(5000, List.of(entry(List.of(1), List.of(-1)))));
     }
 
@@ -181,22 +219,26 @@ final class DomainDropSafetyTest {
     void rejectsBadWeightsBeforeRandomSelection() {
         var wrongLength = entry(List.of(1, 3), List.of(202));
         wrongLength.setProbabilities(List.of(50, 50));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> DomainDropSafety.validatePool(5000, List.of(wrongLength)));
 
         var zeroMass = entry(List.of(1), List.of(202, 203));
         zeroMass.setItemProbabilities(List.of(0, 0));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> DomainDropSafety.validatePool(5000, List.of(zeroMass)));
 
         var negative = entry(List.of(1), List.of(202, 203));
         negative.setItemProbabilities(List.of(-1, 2));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> DomainDropSafety.validatePool(5000, List.of(negative)));
 
         var overflow = entry(List.of(1), List.of(202, 203));
         overflow.setItemProbabilities(List.of(Integer.MAX_VALUE, 1));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> DomainDropSafety.validatePool(5000, List.of(overflow)));
     }
 
@@ -207,7 +249,8 @@ final class DomainDropSafetyTest {
         var source = Files.readString(Path.of("data", "DungeonDrop.json"));
         DungeonDrop[] drops = new Gson().fromJson(source, DungeonDrop[].class);
         assertTrue(Arrays.stream(drops).anyMatch(drop -> drop.getDungeonId() == dungeonId));
-        assertEquals(DomainDropSafety.RewardSource.NATIVE_ROOT,
+        assertEquals(
+                DomainDropSafety.RewardSource.NATIVE_ROOT,
                 DomainDropSafety.chooseRewardSource(true, true));
     }
 
@@ -221,9 +264,13 @@ final class DomainDropSafetyTest {
             byId.put(drop.getDungeonId(), drop.getDrops());
         }
         assertTrue(byId.containsKey(dungeonId));
-        assertThrows(IllegalArgumentException.class,
-                () -> DomainDropSafety.validatePool(
-                        dungeonId, byId.get(dungeonId), DungeonSubType.DUNGEON_SUB_RELIQUARY));
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        DomainDropSafety.validatePool(
+                                dungeonId,
+                                byId.get(dungeonId),
+                                DungeonSubType.DUNGEON_SUB_RELIQUARY));
     }
 
     @Test
@@ -241,7 +288,8 @@ final class DomainDropSafetyTest {
                 invalid.add(drop.getDungeonId());
             }
         }
-        assertTrue(existingMalformed.containsAll(invalid),
+        assertTrue(
+                existingMalformed.containsAll(invalid),
                 "New invalid DungeonDrop.json pool(s): " + invalid);
     }
 
@@ -249,8 +297,16 @@ final class DomainDropSafetyTest {
     void emptyRewardsNeverInvokeGrant() {
         var attempts = new AtomicInteger();
         var rewarded = new HashSet<Integer>();
-        boolean success = DomainDropSafety.commitOnce(new Object(), rewarded, 101,
-                List.of(), (items, confirmed) -> { attempts.incrementAndGet(); return true; });
+        boolean success =
+                DomainDropSafety.commitOnce(
+                        new Object(),
+                        rewarded,
+                        101,
+                        List.of(),
+                        (items, confirmed) -> {
+                            attempts.incrementAndGet();
+                            return true;
+                        });
         assertFalse(success);
         assertEquals(0, attempts.get());
         assertTrue(rewarded.isEmpty());
@@ -260,18 +316,28 @@ final class DomainDropSafetyTest {
     void declinedGrantLeavesClaimAvailable() {
         var rewarded = new HashSet<Integer>();
         var attempts = new AtomicInteger();
-        assertFalse(DomainDropSafety.commitOnce(new Object(), rewarded, 101,
-                List.of(202), (items, confirmed) -> {
-                    attempts.incrementAndGet();
-                    return false;
-                }));
+        assertFalse(
+                DomainDropSafety.commitOnce(
+                        new Object(),
+                        rewarded,
+                        101,
+                        List.of(202),
+                        (items, confirmed) -> {
+                            attempts.incrementAndGet();
+                            return false;
+                        }));
         assertTrue(rewarded.isEmpty());
-        assertTrue(DomainDropSafety.commitOnce(new Object(), rewarded, 101,
-                List.of(202), (items, confirmed) -> {
-                    attempts.incrementAndGet();
-                    confirmed.run();
-                    return true;
-                }));
+        assertTrue(
+                DomainDropSafety.commitOnce(
+                        new Object(),
+                        rewarded,
+                        101,
+                        List.of(202),
+                        (items, confirmed) -> {
+                            attempts.incrementAndGet();
+                            confirmed.run();
+                            return true;
+                        }));
         assertEquals(2, attempts.get());
         assertTrue(rewarded.contains(101));
     }
@@ -283,14 +349,19 @@ final class DomainDropSafetyTest {
         var payments = new AtomicInteger();
         var grants = new AtomicInteger();
         for (int attempt = 0; attempt < 2; attempt++) {
-            boolean success = DomainDropSafety.commitOnce(lock, rewarded, 101,
-                    List.of(202), (items, confirmed) -> {
-                        assertEquals(List.of(202), items);
-                        payments.incrementAndGet();
-                        confirmed.run();
-                        grants.incrementAndGet();
-                        return true;
-                    });
+            boolean success =
+                    DomainDropSafety.commitOnce(
+                            lock,
+                            rewarded,
+                            101,
+                            List.of(202),
+                            (items, confirmed) -> {
+                                assertEquals(List.of(202), items);
+                                payments.incrementAndGet();
+                                confirmed.run();
+                                grants.incrementAndGet();
+                                return true;
+                            });
             assertEquals(attempt == 0, success);
         }
         assertEquals(1, payments.get());
@@ -303,21 +374,33 @@ final class DomainDropSafetyTest {
         Object lock = new Object();
         var rewarded = new HashSet<Integer>();
         var charged = new AtomicInteger();
-        assertThrows(IllegalStateException.class,
-                () -> DomainDropSafety.commitOnce(lock, rewarded, 101,
-                        List.of(202), (items, confirmed) -> {
-                            charged.incrementAndGet();
-                            confirmed.run();
-                            throw new IllegalStateException("inventory failure");
-                        }));
+        assertThrows(
+                IllegalStateException.class,
+                () ->
+                        DomainDropSafety.commitOnce(
+                                lock,
+                                rewarded,
+                                101,
+                                List.of(202),
+                                (items, confirmed) -> {
+                                    charged.incrementAndGet();
+                                    confirmed.run();
+                                    throw new IllegalStateException("inventory failure");
+                                }));
         assertTrue(rewarded.contains(101));
-        assertFalse(DomainDropSafety.commitOnce(lock, rewarded, 101,
-                List.of(202), (items, confirmed) -> {
-                    charged.incrementAndGet();
-                    return true;
-                }));
+        assertFalse(
+                DomainDropSafety.commitOnce(
+                        lock,
+                        rewarded,
+                        101,
+                        List.of(202),
+                        (items, confirmed) -> {
+                            charged.incrementAndGet();
+                            return true;
+                        }));
         assertEquals(1, charged.get());
     }
+
     @Test
     void concurrentClaimAndResetShareMonitorAndPreventDuplicateCharge() throws Exception {
         Object monitor = new Object();
@@ -330,34 +413,43 @@ final class DomainDropSafetyTest {
         var mayFinish = new java.util.concurrent.CountDownLatch(1);
         var resetDone = new java.util.concurrent.CountDownLatch(1);
 
-        var claiming = new Thread(() -> DomainDropSafety.commitOnce(
-                monitor, rewarded, 70632, List.of(47513), (items, confirmed) -> {
-                    paid.incrementAndGet();
-                    confirmed.run();
-                    inClaim.countDown();
-                    try {
-                        if (!mayFinish.await(3, java.util.concurrent.TimeUnit.SECONDS)) {
-                            throw new IllegalStateException("claim blocked");
-                        }
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        throw new RuntimeException(e);
+        var claiming =
+                new Thread(() ->
+                        DomainDropSafety.commitOnce(
+                                monitor,
+                                rewarded,
+                                70632,
+                                List.of(47513),
+                                (items, confirmed) -> {
+                                    paid.incrementAndGet();
+                                    confirmed.run();
+                                    inClaim.countDown();
+                                    try {
+                                        if (!mayFinish.await(
+                                                3, java.util.concurrent.TimeUnit.SECONDS)) {
+                                            throw new IllegalStateException("claim blocked");
+                                        }
+                                    } catch (InterruptedException e) {
+                                        Thread.currentThread().interrupt();
+                                        throw new RuntimeException(e);
+                                    }
+                                    granted.incrementAndGet();
+                                    return true;
+                                }));
+        var restarting =
+                new Thread(() -> {
+                    synchronized (monitor) {
+                        rewarded.clear();
+                        run.restart();
                     }
-                    granted.incrementAndGet();
-                    return true;
-                }));
-        var restarting = new Thread(() -> {
-            synchronized (monitor) {
-                rewarded.clear();
-                run.restart();
-            }
-            resetDone.countDown();
-        });
+                    resetDone.countDown();
+                });
         claiming.start();
         try {
             assertTrue(inClaim.await(3, java.util.concurrent.TimeUnit.SECONDS));
             restarting.start();
-            assertFalse(resetDone.await(150, java.util.concurrent.TimeUnit.MILLISECONDS),
+            assertFalse(
+                    resetDone.await(150, java.util.concurrent.TimeUnit.MILLISECONDS),
                     "Reset must wait while paid claim is completing");
         } finally {
             mayFinish.countDown();
@@ -372,21 +464,31 @@ final class DomainDropSafetyTest {
         assertFalse(firstRunId.equals(run.operationId(4471)));
 
         // A delayed request from the previous run cannot authorize another charge.
-        assertFalse(DomainDropSafety.commitOnce(
-                monitor, rewarded, 70632, List.of(47513), (items, confirmed) -> {
-                    if (!firstRunId.equals(run.operationId(4471))) return false;
-                    paid.incrementAndGet();
-                    confirmed.run();
-                    return true;
-                }));
+        assertFalse(
+                DomainDropSafety.commitOnce(
+                        monitor,
+                        rewarded,
+                        70632,
+                        List.of(47513),
+                        (items, confirmed) -> {
+                            if (!firstRunId.equals(run.operationId(4471))) return false;
+                            paid.incrementAndGet();
+                            confirmed.run();
+                            return true;
+                        }));
         assertEquals(1, paid.get());
-        assertTrue(DomainDropSafety.commitOnce(
-                monitor, rewarded, 70632, List.of(47513), (items, confirmed) -> {
-                    paid.incrementAndGet();
-                    confirmed.run();
-                    granted.incrementAndGet();
-                    return true;
-                }));
+        assertTrue(
+                DomainDropSafety.commitOnce(
+                        monitor,
+                        rewarded,
+                        70632,
+                        List.of(47513),
+                        (items, confirmed) -> {
+                            paid.incrementAndGet();
+                            confirmed.run();
+                            granted.incrementAndGet();
+                            return true;
+                        }));
         assertEquals(2, paid.get());
         assertEquals(2, granted.get());
     }
@@ -396,5 +498,4 @@ final class DomainDropSafetyTest {
         var reset = DungeonManager.class.getDeclaredMethod("restartDungeon");
         assertTrue(java.lang.reflect.Modifier.isSynchronized(reset.getModifiers()));
     }
-
 }

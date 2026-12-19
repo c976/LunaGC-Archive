@@ -26,7 +26,8 @@ public class PlayerActivityDataMappingBuilder {
         return new PlayerActivityDataMappingBuilder(activities).buildMappings();
     }
 
-    public PlayerActivityDataMappingBuilder(Map<Integer, PlayerActivityData> playerActivityDataMap) {
+    public PlayerActivityDataMappingBuilder(
+            Map<Integer, PlayerActivityData> playerActivityDataMap) {
         this.playerActivityDataMap = playerActivityDataMap;
         activityCondMap = GameData.getActivityCondExcelConfigDataMap();
     }
@@ -35,10 +36,10 @@ public class PlayerActivityDataMappingBuilder {
         Int2ObjectMap<PlayerActivityData> result = new Int2ObjectRBTreeMap<>();
 
         activityCondMap.int2ObjectEntrySet().stream()
-                .map(
-                        entry ->
-                                new BasicEntry<>(
-                                        entry.getIntKey(), getPlayerActivityDataByCondId(entry.getIntKey())))
+                .map(entry ->
+                        new BasicEntry<>(
+                                entry.getIntKey(),
+                                getPlayerActivityDataByCondId(entry.getIntKey())))
                 .filter(entry -> entry.getValue() != null)
                 .forEach(entry -> result.put(entry.getIntKey(), entry.getValue()));
 
@@ -56,10 +57,10 @@ public class PlayerActivityDataMappingBuilder {
      * <p>Generally, there are 3 cases:
      *
      * <ol>
-     *   <li>Activity data id >= 5003. Then cond id will be activity data id plus 3 additional digits.
-     *       For example: activity data id = 5087, cond id = 5087xxx (x - any digit)
-     *   <li>Activity data id = 5001. Then cond id will be activity data id plus 2 additional digits.
-     *       For example: activity data id = 5001, cond id = 5001xx (x - any digit)
+     *   <li>Activity data id >= 5003. Then cond id will be activity data id plus 3 additional
+     *       digits. For example: activity data id = 5087, cond id = 5087xxx (x - any digit)
+     *   <li>Activity data id = 5001. Then cond id will be activity data id plus 2 additional
+     *       digits. For example: activity data id = 5001, cond id = 5001xx (x - any digit)
      *   <li>Activity data id one of [1001]. Then cond id will be activity data id plus 2 additional
      *       digits. This also applied to activity data id = 1002. For example: activity data id =
      *       1001, cond id = 1001x (x - any digit>

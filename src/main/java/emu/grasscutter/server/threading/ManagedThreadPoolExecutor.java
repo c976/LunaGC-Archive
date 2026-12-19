@@ -9,7 +9,8 @@ import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
 
 /** A {@link ThreadPoolExecutor} that times its tasks and registers itself for status readouts. */
-public final class ManagedThreadPoolExecutor extends ThreadPoolExecutor implements ManagedThreadPool {
+public final class ManagedThreadPoolExecutor extends ThreadPoolExecutor
+        implements ManagedThreadPool {
     private final ThreadPoolConfig config;
     private final ThreadPoolStats stats;
     private final long createdAtMillis = System.currentTimeMillis();

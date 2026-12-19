@@ -1,13 +1,13 @@
 package emu.grasscutter.server.packet.send;
 
 import emu.grasscutter.data.GameData;
-import emu.grasscutter.data.common.PointData;
 import emu.grasscutter.data.binout.ScenePointEntry;
+import emu.grasscutter.data.common.PointData;
 import emu.grasscutter.data.excels.dungeon.DungeonData;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.net.proto.DungeonEntryInfoOuterClass.DungeonEntryInfo;
-import emu.grasscutter.net.proto.DungeonEntryPointInfoOuterClass.DungeonEntryPointInfo;
 import emu.grasscutter.net.proto.DungeonEntryInfoRspOuterClass.DungeonEntryInfoRsp;
+import emu.grasscutter.net.proto.DungeonEntryPointInfoOuterClass.DungeonEntryPointInfo;
 import java.util.*;
 
 public class PacketDungeonEntryInfoRsp extends BasePacket {
@@ -21,16 +21,20 @@ public class PacketDungeonEntryInfoRsp extends BasePacket {
     }
 
     /**
-     * Both 7.1 request forms use the same entry data. The response flag must match the request:
-     * the native handler dispatches single-entry and entry-list responses to different UI events.
+     * Both 7.1 request forms use the same entry data. The response flag must match the request: the
+     * native handler dispatches single-entry and entry-list responses to different UI events.
      */
     public PacketDungeonEntryInfoRsp(
             Map<ScenePointEntry, List<Integer>> entries, int playerLevel, boolean entryList) {
         super(PacketOpcodes.DungeonEntryInfoRsp);
         var response = DungeonEntryInfoRsp.newBuilder().setHGBKKNDDABP(entryList);
         for (var entry : entries.entrySet()) {
-            var point = buildEntryPoint(entry.getKey().getPointData(), entry.getValue(),
-                    entry.getKey().getSceneId(), playerLevel);
+            var point =
+                    buildEntryPoint(
+                            entry.getKey().getPointData(),
+                            entry.getValue(),
+                            entry.getKey().getSceneId(),
+                            playerLevel);
             response.addDungeonEntryPointList(point);
             if (response.getDungeonEntryPointListCount() == 1) {
                 response.setPointId(point.getPointId())
@@ -44,7 +48,8 @@ public class PacketDungeonEntryInfoRsp extends BasePacket {
 
     private static DungeonEntryPointInfo buildEntryPoint(
             PointData pointData, List<Integer> additional, int sceneId, int playerLevel) {
-        if (pointData.getDungeonRandomList() != null && pointData.getDungeonRandomList().length > 0) {
+        if (pointData.getDungeonRandomList() != null
+                && pointData.getDungeonRandomList().length > 0) {
             pointData.updateDailyDungeon();
         }
         var dungeonIds = new LinkedHashSet<Integer>();
@@ -54,10 +59,11 @@ public class PacketDungeonEntryInfoRsp extends BasePacket {
         if (additional != null) {
             for (Integer id : additional) if (id != null && id > 0) dungeonIds.add(id);
         }
-        var point = DungeonEntryPointInfo.newBuilder()
-                .setPointId(pointData.getId())
-                .setSceneId(sceneId)
-                .setRecommendDungeonId(pickRecommend(dungeonIds, playerLevel));
+        var point =
+                DungeonEntryPointInfo.newBuilder()
+                        .setPointId(pointData.getId())
+                        .setSceneId(sceneId)
+                        .setRecommendDungeonId(pickRecommend(dungeonIds, playerLevel));
         for (int id : dungeonIds) {
             point.addDungeonEntryList(DungeonEntryInfo.newBuilder().setDungeonId(id));
         }

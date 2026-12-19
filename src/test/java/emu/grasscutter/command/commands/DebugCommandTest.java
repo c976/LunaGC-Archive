@@ -10,7 +10,8 @@ public final class DebugCommandTest {
     @Test
     void debugCommandsParseWithSelectedOrMissingPlayer() {
         var command = new DebugCommand();
-        assertEquals(Command.TargetRequirement.NONE,
+        assertEquals(
+                Command.TargetRequirement.NONE,
                 DebugCommand.class.getAnnotation(Command.class).targetRequirement());
         var cli = command.createCommandLine(null, null);
         assertDoesNotThrow(() -> cli.parseArgs("abilities", "123", "--config"));

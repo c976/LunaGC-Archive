@@ -3,16 +3,13 @@ package emu.grasscutter.game.entity;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.google.gson.Gson;
-
 import emu.grasscutter.data.binout.routes.RoutePoint;
 import emu.grasscutter.game.world.Position;
 import emu.grasscutter.server.scheduler.ServerTask;
-
+import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import java.util.*;
 
 /** Separate stop-marker unit; the timing tests run independently on unmarked routes. */
 class ConfigRouteStopTest {

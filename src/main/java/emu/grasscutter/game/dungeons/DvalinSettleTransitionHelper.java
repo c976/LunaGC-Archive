@@ -13,8 +13,8 @@ import java.util.List;
 /**
  * Stormterror weekly domain (scene 20025) post-settle cleanup.
  *
- * <p>Never remove Dvalin_S04_Platform gadgets (1002-1010) — they ARE the arena floor.
- * Removing them causes the ground to vanish and the player to fall forever.
+ * <p>Never remove Dvalin_S04_Platform gadgets (1002-1010) — they ARE the arena floor. Removing them
+ * causes the ground to vanish and the player to fall forever.
  *
  * <p>Do not ENTER_GOTO / removePlayer — that reloads the group and re-spawns Dvalin.
  */
@@ -92,14 +92,13 @@ public final class DvalinSettleTransitionHelper {
             try {
                 p.getTeamManager()
                         .getGadgets()
-                        .removeIf(
-                                g -> {
-                                    try {
-                                        return !scene.getEntities().containsKey(g.getId());
-                                    } catch (Throwable t) {
-                                        return false;
-                                    }
-                                });
+                        .removeIf(g -> {
+                            try {
+                                return !scene.getEntities().containsKey(g.getId());
+                            } catch (Throwable t) {
+                                return false;
+                            }
+                        });
             } catch (Throwable ignored) {
             }
         }

@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * An immutable, arbitrarily deep resource path. Path segments have no fixed
- * namespace/type/name positions; each consumer owns its own schema.
+ * An immutable, arbitrarily deep resource path. Path segments have no fixed namespace/type/name
+ * positions; each consumer owns its own schema.
  */
 public record ResourceId(List<String> segments) {
     public ResourceId {

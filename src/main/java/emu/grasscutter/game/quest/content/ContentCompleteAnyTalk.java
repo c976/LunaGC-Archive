@@ -10,8 +10,13 @@ import java.util.Arrays;
 public class ContentCompleteAnyTalk extends BaseContent {
     @Override
     public boolean execute(
-            GameQuest quest, QuestData.QuestContentCondition condition, String paramStr, int... params) {
-        if (params.length == 0 || condition.getParamStr() == null || condition.getParamStr().isBlank()) {
+            GameQuest quest,
+            QuestData.QuestContentCondition condition,
+            String paramStr,
+            int... params) {
+        if (params.length == 0
+                || condition.getParamStr() == null
+                || condition.getParamStr().isBlank()) {
             return false;
         }
 

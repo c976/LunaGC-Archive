@@ -2,7 +2,6 @@ package emu.grasscutter.server.packet.send;
 
 import emu.grasscutter.net.packet.BasePacket;
 import emu.grasscutter.utils.ProtoWire;
-
 import java.io.ByteArrayOutputStream;
 
 /**

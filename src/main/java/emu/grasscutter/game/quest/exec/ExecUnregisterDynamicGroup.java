@@ -11,7 +11,8 @@ import lombok.val;
 public class ExecUnregisterDynamicGroup extends QuestExecHandler {
 
     @Override
-    public boolean execute(GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
+    public boolean execute(
+            GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
         int groupId = parseGroupId(paramStr);
         if (groupId <= 0 || quest == null || quest.getOwner() == null) return false;
         // Native actions may omit the unused second flag, including MQ18000 cleanup.
@@ -25,8 +26,7 @@ public class ExecUnregisterDynamicGroup extends QuestExecHandler {
         }
 
         // Remove suites if they are registered
-        quest
-                .getMainQuest()
+        quest.getMainQuest()
                 .getQuestGroupSuites()
                 .removeIf(gs -> gs.getGroup() == groupId && gs.getScene() == scene.getId());
 

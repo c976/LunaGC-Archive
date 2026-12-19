@@ -9,7 +9,8 @@ import emu.grasscutter.game.quest.handlers.QuestExecHandler;
 public class ExecRefreshGroupMonster extends QuestExecHandler {
 
     @Override
-    public boolean execute(GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
+    public boolean execute(
+            GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
         var groupId = Integer.parseInt(paramStr[0]);
 
         return quest.getOwner().getScene().getScriptManager().refreshGroupMonster(groupId);

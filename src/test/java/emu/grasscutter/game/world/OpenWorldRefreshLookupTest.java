@@ -26,7 +26,8 @@ class OpenWorldRefreshLookupTest {
 
     private int resolve(Scene input, int group) throws Exception {
         var method =
-                OpenWorldSpawnHelper.class.getDeclaredMethod("resolveRefreshId", Scene.class, int.class);
+                OpenWorldSpawnHelper.class.getDeclaredMethod(
+                        "resolveRefreshId", Scene.class, int.class);
         method.setAccessible(true);
         int result = (Integer) method.invoke(null, input, group);
         assertEquals(0, scripts.loadingLookups, "Passive lookup must not call getGroupById");

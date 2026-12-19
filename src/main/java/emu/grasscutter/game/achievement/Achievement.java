@@ -10,11 +10,13 @@ import lombok.*;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public class Achievement {
     private Status status;
+
     /**
-     * Durable reward redemption history, independent of completion progress.
-     * Revoking and later re-granting an achievement must never mint its reward twice.
+     * Durable reward redemption history, independent of completion progress. Revoking and later
+     * re-granting an achievement must never mint its reward twice.
      */
     private boolean rewardClaimed;
+
     private int id;
     private int totalProgress;
     @Setter private int curProgress;
@@ -32,8 +34,7 @@ public class Achievement {
 
     /** Remember a claim even when the command moves the achievement back to UNFINISHED. */
     public void setStatus(Status nextStatus) {
-        if (this.status == Status.Status_REWARD_TAKEN
-                || nextStatus == Status.Status_REWARD_TAKEN) {
+        if (this.status == Status.Status_REWARD_TAKEN || nextStatus == Status.Status_REWARD_TAKEN) {
             this.rewardClaimed = true;
         }
         this.status = nextStatus;
@@ -46,9 +47,7 @@ public class Achievement {
 
     /** Re-completion restores the already-claimed state instead of enabling another payout. */
     public Status statusOnCompletion() {
-        return this.hasClaimedReward()
-                ? Status.Status_REWARD_TAKEN
-                : Status.Status_FINISHED;
+        return this.hasClaimedReward() ? Status.Status_REWARD_TAKEN : Status.Status_FINISHED;
     }
 
     public AchievementOuterClass.Achievement toProto() {

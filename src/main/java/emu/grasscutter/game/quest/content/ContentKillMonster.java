@@ -9,7 +9,10 @@ import emu.grasscutter.game.quest.*;
 public class ContentKillMonster extends BaseContent {
     @Override
     public boolean execute(
-            GameQuest quest, QuestData.QuestContentCondition condition, String paramStr, int... params) {
+            GameQuest quest,
+            QuestData.QuestContentCondition condition,
+            String paramStr,
+            int... params) {
         return condition.getParam()[0] == params[0];
     }
 }

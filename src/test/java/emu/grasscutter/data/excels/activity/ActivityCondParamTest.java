@@ -20,7 +20,9 @@ class ActivityCondParamTest {
 
     @Test
     void numericParamsAreKept() {
-        var cond = parse("{\"type\": \"NEW_ACTIVITY_COND_DAYS_GREAT_EQUAL\", \"param\": [\"7\", \"\"]}");
+        var cond =
+                parse(
+                        "{\"type\": \"NEW_ACTIVITY_COND_DAYS_GREAT_EQUAL\", \"param\": [\"7\", \"\"]}");
         assertArrayEquals(new int[] {7}, cond.paramArray());
     }
 }

@@ -9,10 +9,11 @@ public class PacketEvtBeingHitNotify extends BasePacket {
     public PacketEvtBeingHitNotify(EvtBeingHitInfo hitInfo) {
         super(PacketOpcodes.EvtBeingHitNotify);
 
-        EvtBeingHitNotify proto = EvtBeingHitNotify.newBuilder()
-                .setBeingHitInfo(hitInfo)
-                .setForwardType(ForwardType.ForwardType_FORWARD_TO_ALL)
-                .build();
+        EvtBeingHitNotify proto =
+                EvtBeingHitNotify.newBuilder()
+                        .setBeingHitInfo(hitInfo)
+                        .setForwardType(ForwardType.ForwardType_FORWARD_TO_ALL)
+                        .build();
 
         this.setData(proto);
     }

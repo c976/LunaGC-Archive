@@ -1,6 +1,6 @@
 /*
  * Decompiled with CFR 0.152.
- * 
+ *
  * Could not load the following classes:
  *  emu.grasscutter.Grasscutter
  *  emu.grasscutter.game.world.Scene
@@ -12,7 +12,6 @@
 package emu.grasscutter.game.dungeons;
 
 import emu.grasscutter.Grasscutter;
-import emu.grasscutter.game.dungeons.DomainDungeonHelper;
 import emu.grasscutter.game.world.OpenWorldSpawnHelper;
 import emu.grasscutter.game.world.Scene;
 import emu.grasscutter.game.world.SceneGroupInstance;
@@ -21,8 +20,7 @@ import emu.grasscutter.scripts.data.SceneBlock;
 import emu.grasscutter.scripts.data.SceneGroup;
 
 public final class DomainMonsterSpawnHelper {
-    private DomainMonsterSpawnHelper() {
-    }
+    private DomainMonsterSpawnHelper() {}
 
     public static void clearDomainSpawnRecords(Scene scene) {
         if (scene == null || !DomainDungeonHelper.isDomainScene(scene)) {
@@ -39,24 +37,26 @@ public final class DomainMonsterSpawnHelper {
                 if (sceneGroup == null || sceneGroup.id <= 0) continue;
                 try {
                     OpenWorldSpawnHelper.clearGroupDeathRecords(scene, sceneGroup.id);
-                }
-                catch (Throwable throwable) {
+                } catch (Throwable throwable) {
                     // empty catch block
                 }
                 try {
-                    SceneGroupInstance sceneGroupInstance = sceneScriptManager.getGroupInstanceById(sceneGroup.id);
+                    SceneGroupInstance sceneGroupInstance =
+                            sceneScriptManager.getGroupInstanceById(sceneGroup.id);
                     if (sceneGroupInstance != null) {
                         sceneGroupInstance.getDeadEntities().clear();
                         sceneGroupInstance.save();
                     }
-                }
-                catch (Throwable throwable) {
+                } catch (Throwable throwable) {
                     // empty catch block
                 }
                 ++n;
             }
         }
-        Grasscutter.getLogger().info("Cleared domain spawn death records scene={} groups={}", (Object)scene.getId(), (Object)n);
+        Grasscutter.getLogger()
+                .info(
+                        "Cleared domain spawn death records scene={} groups={}",
+                        (Object) scene.getId(),
+                        (Object) n);
     }
 }
-

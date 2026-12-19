@@ -96,7 +96,8 @@ public class BasePacket {
         }
 
         ByteArrayOutputStream baos =
-                new ByteArrayOutputStream(2 + 2 + 2 + 4 + getHeader().length + getData().length + 2);
+                new ByteArrayOutputStream(
+                        2 + 2 + 2 + 4 + getHeader().length + getData().length + 2);
 
         this.writeUint16(baos, const1);
         this.writeUint16(baos, opcode);

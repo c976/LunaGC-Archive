@@ -3,7 +3,6 @@ package emu.grasscutter.game.ability;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.google.protobuf.ByteString;
-
 import emu.grasscutter.ServerResourceFixture;
 import emu.grasscutter.data.binout.AbilityData;
 import emu.grasscutter.data.binout.AbilityModifier.AbilityModifierAction;
@@ -25,20 +24,8 @@ import emu.grasscutter.net.proto.AbilityScalarValueEntryOuterClass.AbilityScalar
 import emu.grasscutter.net.proto.AbilityStringOuterClass.AbilityString;
 import emu.grasscutter.net.proto.AvatarFightPropUpdateNotifyOuterClass.AvatarFightPropUpdateNotify;
 import emu.grasscutter.server.packet.send.PacketAvatarFightPropUpdateNotify;
-
 import it.unimi.dsi.fastutil.ints.Int2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.EnumSource;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
-
-import sun.misc.Unsafe;
-
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.Map;
@@ -46,6 +33,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import sun.misc.Unsafe;
 
 @ExtendWith(ServerResourceFixture.class)
 final class ArlecchinoGlobalSyncTest {
@@ -259,18 +254,15 @@ final class ArlecchinoGlobalSyncTest {
 
     private static Stream<Arguments> metaSources() {
         return Stream.of(false, true)
-                .flatMap(
-                        clear ->
-                                Stream.of(Source.values())
-                                        .map(source -> Arguments.of(clear, source)));
+                .flatMap(clear ->
+                        Stream.of(Source.values()).map(source -> Arguments.of(clear, source)));
     }
 
     private static Stream<Arguments> aliasKeys() {
         return Stream.of(false, true)
-                .flatMap(
-                        clear ->
-                                Stream.of("_HPDebts", "_ABILITY_Cur_HPDebts")
-                                        .map(key -> Arguments.of(clear, key)));
+                .flatMap(clear ->
+                        Stream.of("_HPDebts", "_ABILITY_Cur_HPDebts")
+                                .map(key -> Arguments.of(clear, key)));
     }
 
     private enum Source {

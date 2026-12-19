@@ -11,6 +11,12 @@ public class HandlerGetShopReq extends PacketHandler {
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
         GetShopReq req = GetShopReq.parseFrom(payload);
 
-        session.send(new PacketGetShopRsp(session.getPlayer(), req.getShopType()));
+        var player = session.getPlayer();
+        PacketGetShopRsp response;
+        // Building the listing also refreshes the same counters used by purchases.
+        synchronized (player.getInventory()) {
+            response = new PacketGetShopRsp(player, req.getShopType());
+        }
+        session.send(response);
     }
 }

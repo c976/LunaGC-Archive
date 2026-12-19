@@ -14,7 +14,8 @@ import org.luaj.vm2.*;
 @Setter
 public final class SceneGroup {
     public transient int
-            block_id; // Not an actual variable in the scripts but we will keep it here for reference
+            block_id; // Not an actual variable in the scripts but we will keep it here for
+    // reference
 
     public int id;
     public int refresh_id;
@@ -69,7 +70,7 @@ public final class SceneGroup {
     }
 
     public SceneSuite getSuiteByIndex(int index) {
-        if (index < 1 || index > suites.size()) {
+        if (this.suites == null || index < 1 || index > suites.size()) {
             return null;
         }
         return this.suites.get(index - 1);
@@ -116,7 +117,9 @@ public final class SceneGroup {
             this.monsters.values().forEach(m -> m.group = this);
 
             this.npcs =
-                    ScriptLoader.getSerializer().toList(SceneNPC.class, this.bindings.get("npcs")).stream()
+                    ScriptLoader.getSerializer()
+                            .toList(SceneNPC.class, this.bindings.get("npcs"))
+                            .stream()
                             .collect(Collectors.toMap(x -> x.config_id, y -> y, (a, b) -> a));
             this.npcs.values().forEach(m -> m.group = this);
 
@@ -135,7 +138,8 @@ public final class SceneGroup {
             this.triggers.values().forEach(t -> t.currentGroup = this);
 
             this.suites =
-                    ScriptLoader.getSerializer().toList(SceneSuite.class, this.bindings.get("suites"));
+                    ScriptLoader.getSerializer()
+                            .toList(SceneSuite.class, this.bindings.get("suites"));
             this.regions =
                     ScriptLoader.getSerializer()
                             .toList(SceneRegion.class, this.bindings.get("regions"))
@@ -155,29 +159,38 @@ public final class SceneGroup {
                     this.garbages.gadgets =
                             ScriptLoader.getSerializer()
                                     .toList(
-                                            SceneGadget.class, garbagesTable.checktable().get("gadgets").checktable());
+                                            SceneGadget.class,
+                                            garbagesTable.checktable().get("gadgets").checktable());
                     this.garbages.gadgets.forEach(m -> m.group = this);
                 }
             }
 
             // Add variables to suite
             this.variables =
-                    ScriptLoader.getSerializer().toList(SceneVar.class, this.bindings.get("variables"));
+                    ScriptLoader.getSerializer()
+                            .toList(SceneVar.class, this.bindings.get("variables"));
 
             // Add monsters and gadgets to suite
             this.suites.forEach(i -> i.init(this));
         } catch (ScriptException e) {
             Grasscutter.getLogger()
                     .error(
-                            "An error occurred while loading group " + this.id + " in scene " + sceneId + ".", e);
+                            "An error occurred while loading group "
+                                    + this.id
+                                    + " in scene "
+                                    + sceneId
+                                    + ".",
+                            e);
         } catch (LuaError luaError) {
             Grasscutter.getLogger()
                     .error(
-                            "An error occurred while loading group %s in scene %s.".formatted(this.id, sceneId),
+                            "An error occurred while loading group %s in scene %s."
+                                    .formatted(this.id, sceneId),
                             luaError);
         }
 
-        Grasscutter.getLogger().trace("Successfully loaded group {} in scene {}.", this.id, sceneId);
+        Grasscutter.getLogger()
+                .trace("Successfully loaded group {} in scene {}.", this.id, sceneId);
         return this;
     }
 
@@ -203,6 +216,9 @@ public final class SceneGroup {
     }
 
     public Optional<SceneBossChest> searchBossChestInGroup() {
+        if (this.gadgets == null) {
+            return Optional.empty();
+        }
         return this.gadgets.values().stream()
                 .filter(g -> g.boss_chest != null && g.boss_chest.monster_config_id > 0)
                 .map(g -> g.boss_chest)

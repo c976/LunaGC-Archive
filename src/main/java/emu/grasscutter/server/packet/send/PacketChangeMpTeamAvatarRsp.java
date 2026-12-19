@@ -3,8 +3,14 @@ package emu.grasscutter.server.packet.send;
 import emu.grasscutter.game.player.*;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.net.proto.ChangeMpTeamAvatarRspOuterClass.ChangeMpTeamAvatarRsp;
+import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 
 public class PacketChangeMpTeamAvatarRsp extends BasePacket {
+
+    public PacketChangeMpTeamAvatarRsp(Retcode reason) {
+        super(PacketOpcodes.ChangeMpTeamAvatarRsp);
+        this.setData(ChangeMpTeamAvatarRsp.newBuilder().setRetcode(reason.getNumber()));
+    }
 
     public PacketChangeMpTeamAvatarRsp(Player player, TeamInfo teamInfo) {
         super(PacketOpcodes.ChangeMpTeamAvatarRsp);

@@ -20,25 +20,21 @@ import emu.grasscutter.game.props.FightProperty;
 import emu.grasscutter.net.packet.BasePacket;
 import emu.grasscutter.net.proto.AttackResultOuterClass.AttackResult;
 import emu.grasscutter.net.proto.SceneEntityInfoOuterClass.SceneEntityInfo;
-
 import it.unimi.dsi.fastutil.ints.Int2FloatMap;
 import it.unimi.dsi.fastutil.ints.Int2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
-
+import java.lang.reflect.Field;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-
 import sun.misc.Unsafe;
-
-import java.lang.reflect.Field;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
 
 @ExtendWith(ServerResourceFixture.class)
 public final class SceneArlecchinoCombatTest {
@@ -73,14 +69,16 @@ public final class SceneArlecchinoCombatTest {
         var ability = normalAbility(modifier);
 
         if (actionFirst) {
-            assertTrue(new ActionReduceHPDebts().execute(ability, action, ByteString.EMPTY, attacker));
+            assertTrue(
+                    new ActionReduceHPDebts().execute(ability, action, ByteString.EMPTY, attacker));
             assertEquals(5000f, debt(), 0.001f);
             Thread.sleep(delayMs);
             scene.handleAttack(hit(scene, "ATK01_Plus"));
         } else {
             scene.handleAttack(hit(scene, "ATK01_Plus"));
             Thread.sleep(delayMs);
-            assertTrue(new ActionReduceHPDebts().execute(ability, action, ByteString.EMPTY, attacker));
+            assertTrue(
+                    new ActionReduceHPDebts().execute(ability, action, ByteString.EMPTY, attacker));
         }
 
         assertEquals(4625f, debt(), 0.001f);

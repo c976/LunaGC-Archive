@@ -3,8 +3,8 @@
  */
 package emu.grasscutter.game.avatar;
 
-import emu.grasscutter.net.packet.PacketOpcodes;
 import emu.grasscutter.Grasscutter;
+import emu.grasscutter.net.packet.PacketOpcodes;
 
 public final class AvatarExtraLevelOpcodes {
     public static final int PROMOTE_REQ = 6091;
@@ -18,11 +18,13 @@ public final class AvatarExtraLevelOpcodes {
     private static int discoveredReqOpcode;
     private static int discoveredRspOpcode;
 
-    private AvatarExtraLevelOpcodes() {
-    }
+    private AvatarExtraLevelOpcodes() {}
 
     public static boolean isKnownRequestOpcode(int n) {
-        return n == 6091 || n == 7979 || n == 25098 || discoveredReqOpcode > 0 && n == discoveredReqOpcode;
+        return n == 6091
+                || n == 7979
+                || n == 25098
+                || discoveredReqOpcode > 0 && n == discoveredReqOpcode;
     }
 
     public static void noteDiscoveredRequest(int n) {
@@ -30,7 +32,7 @@ public final class AvatarExtraLevelOpcodes {
             return;
         }
         discoveredReqOpcode = n;
-        Grasscutter.getLogger().info("AvatarExtraLevel discovered REQ opcode={}", (Object)n);
+        Grasscutter.getLogger().info("AvatarExtraLevel discovered REQ opcode={}", (Object) n);
     }
 
     public static void noteDiscoveredResponse(int n) {
@@ -38,7 +40,7 @@ public final class AvatarExtraLevelOpcodes {
             return;
         }
         discoveredRspOpcode = n;
-        Grasscutter.getLogger().info("AvatarExtraLevel discovered RSP opcode={}", (Object)n);
+        Grasscutter.getLogger().info("AvatarExtraLevel discovered RSP opcode={}", (Object) n);
     }
 
     public static int resolveRequestOpcode(int n) {

@@ -16,21 +16,21 @@ public class HandlerEnterTrialAvatarActivityDungeonReq extends PacketHandler {
         val req = EnterTrialAvatarActivityDungeonReq.parseFrom(payload);
 
         val handler =
-                session
-                        .getPlayer()
+                session.getPlayer()
                         .getActivityManager()
                         .getActivityHandlerAs(
-                                ActivityType.NEW_ACTIVITY_TRIAL_AVATAR, TrialAvatarActivityHandler.class);
+                                ActivityType.NEW_ACTIVITY_TRIAL_AVATAR,
+                                TrialAvatarActivityHandler.class);
 
         boolean result =
                 handler.isPresent()
-                        && handler
-                                .get()
+                        && handler.get()
                                 .enterTrialDungeon(
-                                        session.getPlayer(), req.getTrialAvatarIndexId(), req.getEnterPointId());
+                                        session.getPlayer(),
+                                        req.getTrialAvatarIndexId(),
+                                        req.getEnterPointId());
 
-        session
-                .getPlayer()
+        session.getPlayer()
                 .sendPacket(
                         new PacketEnterTrialAvatarActivityDungeonRsp(
                                 req.getActivityId(), req.getTrialAvatarIndexId(), result));

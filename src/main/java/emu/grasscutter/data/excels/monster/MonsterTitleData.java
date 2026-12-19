@@ -9,7 +9,9 @@ import lombok.Getter;
 @ResourceType(name = "MonsterTitleExcelConfigData.json", loadPriority = LoadPriority.HIGH)
 @Getter
 public class MonsterTitleData extends GameResource {
-    @SerializedName(value = "titleId", alternate = {"titleID"})
+    @SerializedName(
+            value = "titleId",
+            alternate = {"titleID"})
     private int titleId;
 
     private long titleNameTextMapHash;

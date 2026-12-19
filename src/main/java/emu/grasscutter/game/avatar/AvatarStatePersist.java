@@ -3,7 +3,6 @@
  */
 package emu.grasscutter.game.avatar;
 
-import emu.grasscutter.game.avatar.Avatar;
 import emu.grasscutter.game.props.FightProperty;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -11,14 +10,13 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class AvatarStatePersist {
     private static final Map<Integer, float[]> PENDING = new ConcurrentHashMap<Integer, float[]>();
 
-    private AvatarStatePersist() {
-    }
+    private AvatarStatePersist() {}
 
     public static void stash(Avatar avatar, float f, float f2, float f3) {
         if (avatar == null) {
             return;
         }
-        PENDING.put(System.identityHashCode(avatar), new float[]{f, f2, f3});
+        PENDING.put(System.identityHashCode(avatar), new float[] {f, f2, f3});
     }
 
     public static void afterRecalc(Avatar avatar) {
@@ -71,11 +69,10 @@ public final class AvatarStatePersist {
                 avatar.setCurrentEnergy(f2);
             }
             if ((f = fArray[2]) > 0.0f) {
-                avatar.setFightProperty(FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY, f);
+                avatar.setFightProperty(FightProperty.FIGHT_PROP_CUR_NATLAN_HP, f);
                 avatar.setNyxValue(f);
             }
-        }
-        catch (Throwable throwable) {
+        } catch (Throwable throwable) {
             // empty catch block
         }
     }

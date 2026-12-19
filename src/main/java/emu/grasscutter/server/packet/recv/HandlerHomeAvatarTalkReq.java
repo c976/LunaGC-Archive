@@ -14,8 +14,7 @@ public class HandlerHomeAvatarTalkReq extends PacketHandler {
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
         var req = HomeAvatarTalkReqOuterClass.HomeAvatarTalkReq.parseFrom(payload);
         var talkIdSet =
-                session
-                        .getPlayer()
+                session.getPlayer()
                         .getCurHomeWorld()
                         .getHome()
                         .onTalkedWithAvatar(req.getAvatarId(), req.getTalkId());

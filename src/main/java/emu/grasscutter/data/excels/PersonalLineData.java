@@ -16,6 +16,7 @@ public class PersonalLineData extends GameResource {
 
     @SerializedName(value = "avatarId", alternate = "avatarID")
     int avatarID;
+
     List<Integer> preQuestId;
     int startQuestId;
     int chapterId;

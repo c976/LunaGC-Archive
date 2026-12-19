@@ -11,6 +11,7 @@ public class TrialAvatarCustomData {
     private int skillDepotId;
 
     public void onLoad() {
-        this.trialAvatarParamList = trialAvatarParamList.stream().filter(x -> !x.isBlank()).toList();
+        this.trialAvatarParamList =
+                trialAvatarParamList.stream().filter(x -> !x.isBlank()).toList();
     }
 }

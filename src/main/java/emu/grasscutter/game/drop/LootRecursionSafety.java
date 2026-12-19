@@ -4,16 +4,15 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.MathContext;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Exact expected size of the pool invocation tree. Every invocation, including
- * the root and anonymous nested pools, contributes one node. Item quantities
- * do not contribute nodes unless they execute another pool.
+ * Exact expected size of the pool invocation tree. Every invocation, including the root and
+ * anonymous nested pools, contributes one node. Item quantities do not contribute nodes unless they
+ * execute another pool.
  */
 final class LootRecursionSafety {
     static final Fraction MAX_EXPECTED_NODES = Fraction.integer(100);
@@ -55,25 +54,29 @@ final class LootRecursionSafety {
         }
 
         Fraction add(Fraction other) {
-            return ratio(numerator.multiply(other.denominator).add(
-                    other.numerator.multiply(denominator)),
+            return ratio(
+                    numerator
+                            .multiply(other.denominator)
+                            .add(other.numerator.multiply(denominator)),
                     denominator.multiply(other.denominator));
         }
 
         Fraction subtract(Fraction other) {
-            return ratio(numerator.multiply(other.denominator).subtract(
-                    other.numerator.multiply(denominator)),
+            return ratio(
+                    numerator
+                            .multiply(other.denominator)
+                            .subtract(other.numerator.multiply(denominator)),
                     denominator.multiply(other.denominator));
         }
 
         Fraction multiply(Fraction other) {
-            return ratio(numerator.multiply(other.numerator),
-                    denominator.multiply(other.denominator));
+            return ratio(
+                    numerator.multiply(other.numerator), denominator.multiply(other.denominator));
         }
 
         Fraction divide(Fraction other) {
-            return ratio(numerator.multiply(other.denominator),
-                    denominator.multiply(other.numerator));
+            return ratio(
+                    numerator.multiply(other.denominator), denominator.multiply(other.numerator));
         }
 
         boolean isZero() {
@@ -86,15 +89,17 @@ final class LootRecursionSafety {
 
         @Override
         public int compareTo(Fraction other) {
-            return numerator.multiply(other.denominator).compareTo(
-                    other.numerator.multiply(denominator));
+            return numerator
+                    .multiply(other.denominator)
+                    .compareTo(other.numerator.multiply(denominator));
         }
 
         @Override
         public String toString() {
             if (denominator.equals(BigInteger.ONE)) return numerator.toString();
-            return new BigDecimal(numerator).divide(
-                    new BigDecimal(denominator), MathContext.DECIMAL64).toPlainString();
+            return new BigDecimal(numerator)
+                    .divide(new BigDecimal(denominator), MathContext.DECIMAL64)
+                    .toPlainString();
         }
     }
 
@@ -103,8 +108,8 @@ final class LootRecursionSafety {
         if (raw == null) return Fraction.ONE;
         String text = raw.toString().trim();
         if (text.contains(":") || text.contains(",")) {
-            WeightedChoice<Integer> options = WeightedChoice.parse(
-                    text, "count", Integer::parseInt);
+            WeightedChoice<Integer> options =
+                    WeightedChoice.parse(text, "count", Integer::parseInt);
             Fraction sum = Fraction.ZERO;
             Fraction weightSum = Fraction.ZERO;
             for (int i = 0; i < options.candidates().size(); i++) {
@@ -118,8 +123,8 @@ final class LootRecursionSafety {
             String[] bounds = text.split("[~;]");
             long low = Integer.parseInt(bounds[0]);
             long high = Integer.parseInt(bounds[1]);
-            return Fraction.ratio(BigInteger.valueOf(low).add(BigInteger.valueOf(high)),
-                    BigInteger.TWO);
+            return Fraction.ratio(
+                    BigInteger.valueOf(low).add(BigInteger.valueOf(high)), BigInteger.TWO);
         }
         return Fraction.integer(Integer.parseInt(text));
     }
@@ -215,21 +220,34 @@ final class LootRecursionSafety {
             for (var root : roots.entrySet()) {
                 Fraction expected = totals.get(root.getValue());
                 if (expected.compareTo(MAX_EXPECTED_NODES) > 0) {
-                    throw new IllegalArgumentException("Loot pool " + root.getKey()
-                            + " has expected " + expected + " nodes; maximum is "
-                            + MAX_EXPECTED_NODES);
+                    throw new IllegalArgumentException(
+                            "Loot pool "
+                                    + root.getKey()
+                                    + " has expected "
+                                    + expected
+                                    + " nodes; maximum is "
+                                    + MAX_EXPECTED_NODES);
                 }
             }
             var tails = LootProbability.verify(components, roots);
             var report = new LinkedHashMap<String, YamlLootTables.SafetyReport>();
-            roots.forEach((name, node) -> report.put(name, new YamlLootTables.SafetyReport(
-                    totals.get(node).toString(), tails.get(name).nodes(), tails.get(name).depth())));
+            roots.forEach((name, node) ->
+                    report.put(
+                            name,
+                            new YamlLootTables.SafetyReport(
+                                    totals.get(node).toString(),
+                                    tails.get(name).nodes(),
+                                    tails.get(name).depth())));
             return Map.copyOf(report);
         }
 
-        private static void visit(Node node, Map<Node, Integer> index,
-                Map<Node, Integer> low, List<Node> stack,
-                Map<Node, Boolean> onStack, int[] next,
+        private static void visit(
+                Node node,
+                Map<Node, Integer> index,
+                Map<Node, Integer> low,
+                List<Node> stack,
+                Map<Node, Boolean> onStack,
+                int[] next,
                 List<List<Node>> components) {
             int id = next[0]++;
             index.put(node, id);
@@ -257,8 +275,8 @@ final class LootRecursionSafety {
         }
 
         /**
-         * Solve (I - M)T = b exactly. A critical component is singular;
-         * a supercritical component has no strictly positive solution.
+         * Solve (I - M)T = b exactly. A critical component is singular; a supercritical component
+         * has no strictly positive solution.
          */
         private static Fraction[] solve(Fraction[][] matrix, Fraction[] values) {
             int size = values.length;
@@ -283,8 +301,8 @@ final class LootRecursionSafety {
                     if (row == column || matrix[row][column].isZero()) continue;
                     Fraction multiple = matrix[row][column];
                     for (int j = column; j < size; j++) {
-                        matrix[row][j] = matrix[row][j].subtract(
-                                multiple.multiply(matrix[column][j]));
+                        matrix[row][j] =
+                                matrix[row][j].subtract(multiple.multiply(matrix[column][j]));
                     }
                     values[row] = values[row].subtract(multiple.multiply(values[column]));
                 }

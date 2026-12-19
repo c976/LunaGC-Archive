@@ -26,7 +26,7 @@ public final class OpenConfigEntryObfuscatedTest {
                         "TPS_Weapon_IceGun",
                         """
                         [{"$type": "PHNIGFHBFMD", "LCNJMPKIAPA": true, "NCCKLDFFDOH": "Avatar_TPS_IceGun_PressAim"},
-                         {"$type": "PHNIGFHBFMD", "LCNJMPKIAPA": true, "NCCKLDFFDOH": "Avatar_TPS_Ammo_Manager"}]
+                        {"$type": "PHNIGFHBFMD", "LCNJMPKIAPA": true, "NCCKLDFFDOH": "Avatar_TPS_Ammo_Manager"}]
                         """);
 
         assertArrayEquals(
@@ -41,7 +41,7 @@ public final class OpenConfigEntryObfuscatedTest {
                         "TPS_Weapon_IceGun_Accessory_Magazine",
                         """
                         [{"$type": "CMGFNDNMFFO", "AAAENHAPNLB": "Unlock_Accessory_Magazine", "LCNJMPKIAPA": true, "NCCKLDFFDOH": "TPS_IceGun_Accessory_Manager"},
-                         {"$type": "GMOELNAHCOH", "IJFENBIJGLJ": "%1", "LCNJMPKIAPA": true, "LDACNDBDKBA": "IceGun_Accessory_Magazine_FireIntervalRatio", "NCCKLDFFDOH": "TPS_IceGun_Accessory_Manager"}]
+                        {"$type": "GMOELNAHCOH", "IJFENBIJGLJ": "%1", "LCNJMPKIAPA": true, "LDACNDBDKBA": "IceGun_Accessory_Magazine_FireIntervalRatio", "NCCKLDFFDOH": "TPS_IceGun_Accessory_Manager"}]
                         """);
 
         assertNotNull(entry.getTalentParamEntries());

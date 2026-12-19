@@ -9,7 +9,11 @@ import emu.grasscutter.game.entity.GameEntity;
 @AbilityMixin(value = AbilityMixinData.Type.ReviveElemEnergyMixin)
 public class ReviveElemEnergyMixin extends AbilityMixinHandler {
     @Override
-    public boolean execute(Ability ability, AbilityMixinData mixinData, ByteString abilityData, GameEntity target) {
+    public boolean execute(
+            Ability ability,
+            AbilityMixinData mixinData,
+            ByteString abilityData,
+            GameEntity target) {
         if (!(target instanceof EntityAvatar avatar)) return false;
         avatar.addAbilityEnergy(mixinData.ratio.get(ability));
         return true;

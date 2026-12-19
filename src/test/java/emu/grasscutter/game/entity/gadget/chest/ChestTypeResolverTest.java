@@ -27,19 +27,23 @@ class ChestTypeResolverTest {
 
     @Test
     void nativeIdentityIsOnlyDerivedFromRecognizedOrdinaryChestPrefabs() {
-        for (String name : new String[]{
-                "SceneObj_Chest_Default_Lv1",
-                "SceneObj_Chest_Locked_Lv2",
-                "SceneObj_Chest_Bramble_Lv3",
-                "SceneObj_Chest_Frozen_Lv4",
-                "SceneObj_Chest_Rock_Lv1",
-                "SceneObj_EssenceChest_Default_Lv1"}) {
+        for (String name :
+                new String[] {
+                    "SceneObj_Chest_Default_Lv1",
+                    "SceneObj_Chest_Locked_Lv2",
+                    "SceneObj_Chest_Bramble_Lv3",
+                    "SceneObj_Chest_Frozen_Lv4",
+                    "SceneObj_Chest_Rock_Lv1",
+                    "SceneObj_EssenceChest_Default_Lv1"
+                }) {
             assertEquals("normal", ChestTypeResolver.fromNativeJsonName(name), name);
         }
         assertNull(ChestTypeResolver.fromNativeJsonName(null));
-        assertNull(ChestTypeResolver.fromNativeJsonName(
-                "SceneObj_Area_Dq_Property_Ani_Prop_JunkChest_01"));
-        assertNull(ChestTypeResolver.fromNativeJsonName(
-                "SceneObj_Area_Common_Property_Ani_Prop_MoonlitBox_01"));
+        assertNull(
+                ChestTypeResolver.fromNativeJsonName(
+                        "SceneObj_Area_Dq_Property_Ani_Prop_JunkChest_01"));
+        assertNull(
+                ChestTypeResolver.fromNativeJsonName(
+                        "SceneObj_Area_Common_Property_Ani_Prop_MoonlitBox_01"));
     }
 }

@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+option java_package = "emu.grasscutter.net.proto";
+
+import "DDBNDHNGEMF.proto";
+import "PFFMGFPKANE.proto";
+
+message HDHLLCCCLJM {
+  fixed64 timestamp = 6;
+  repeated PFFMGFPKANE player_info_list = 7;
+  repeated DDBNDHNGEMF _level_record_list = 10;
+  uint32 schedule_id = 11;
+  bool OIFKDFIFIOP = 14;
+  uint32 difficulty = 15;
+}

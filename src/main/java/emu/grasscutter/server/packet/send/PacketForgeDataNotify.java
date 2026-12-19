@@ -12,7 +12,9 @@ public class PacketForgeDataNotify extends BasePacket {
         super(PacketOpcodes.ForgeDataNotify);
 
         ForgeDataNotify.Builder builder =
-                ForgeDataNotify.newBuilder().addAllForgeIdList(unlockedItem).setMaxQueueNum(numQueues);
+                ForgeDataNotify.newBuilder()
+                        .addAllForgeIdList(unlockedItem)
+                        .setMaxQueueNum(numQueues);
 
         for (int queueId : queueData.keySet()) {
             var data = queueData.get(queueId);

@@ -29,12 +29,15 @@ public class ShopSystem extends BaseGameSystem {
 
     public static int getShopNextRefreshTime(ShopInfo shopInfo) {
         return switch (shopInfo.getShopRefreshType()) {
-            case SHOP_REFRESH_DAILY -> Utils.getNextTimestampOfThisHour(
-                    REFRESH_HOUR, TIME_ZONE, shopInfo.getShopRefreshParam());
-            case SHOP_REFRESH_WEEKLY -> Utils.getNextTimestampOfThisHourInNextWeek(
-                    REFRESH_HOUR, TIME_ZONE, shopInfo.getShopRefreshParam());
-            case SHOP_REFRESH_MONTHLY -> Utils.getNextTimestampOfThisHourInNextMonth(
-                    REFRESH_HOUR, TIME_ZONE, shopInfo.getShopRefreshParam());
+            case SHOP_REFRESH_DAILY ->
+                    Utils.getNextTimestampOfThisHour(
+                            REFRESH_HOUR, TIME_ZONE, shopInfo.getShopRefreshParam());
+            case SHOP_REFRESH_WEEKLY ->
+                    Utils.getNextTimestampOfThisHourInNextWeek(
+                            REFRESH_HOUR, TIME_ZONE, shopInfo.getShopRefreshParam());
+            case SHOP_REFRESH_MONTHLY ->
+                    Utils.getNextTimestampOfThisHourInNextMonth(
+                            REFRESH_HOUR, TIME_ZONE, shopInfo.getShopRefreshParam());
             default -> 0;
         };
     }
@@ -66,17 +69,16 @@ public class ShopSystem extends BaseGameSystem {
                 // excel data, so appending there would list those items twice. Fill only the
                 // shops it does not define.
                 GameData.getShopGoodsDataEntries()
-                        .forEach(
-                                (k, v) -> {
-                                    int shopId = k.intValue();
-                                    if (getShopData().containsKey(shopId)) return;
+                        .forEach((k, v) -> {
+                            int shopId = k.intValue();
+                            if (getShopData().containsKey(shopId)) return;
 
-                                    var items = new ArrayList<ShopInfo>(v.size());
-                                    for (ShopGoodsData sgd : v) {
-                                        items.add(new ShopInfo(sgd));
-                                    }
-                                    getShopData().put(shopId, items);
-                                });
+                            var items = new ArrayList<ShopInfo>(v.size());
+                            for (ShopGoodsData sgd : v) {
+                                items.add(new ShopInfo(sgd));
+                            }
+                            getShopData().put(shopId, items);
+                        });
             }
         } catch (Exception e) {
             Grasscutter.getLogger().error("Unable to load shop data.", e);
@@ -88,19 +90,18 @@ public class ShopSystem extends BaseGameSystem {
         try {
             Map<Integer, String> chestMap =
                     DataLoader.loadMap("ShopChest.v2.json", Integer.class, String.class);
-            chestMap.forEach(
-                    (chestId, itemStr) -> {
-                        if (itemStr.isEmpty()) return;
-                        var entries = itemStr.split(",");
-                        var list = new ArrayList<ItemParamData>(entries.length);
-                        for (var entry : entries) {
-                            var idAndCount = entry.split(":");
-                            int id = Integer.parseInt(idAndCount[0]);
-                            int count = Integer.parseInt(idAndCount[1]);
-                            list.add(new ItemParamData(id, count));
-                        }
-                        this.shopChestData.put((int) chestId, list);
-                    });
+            chestMap.forEach((chestId, itemStr) -> {
+                if (itemStr.isEmpty()) return;
+                var entries = itemStr.split(",");
+                var list = new ArrayList<ItemParamData>(entries.length);
+                for (var entry : entries) {
+                    var idAndCount = entry.split(":");
+                    int id = Integer.parseInt(idAndCount[0]);
+                    int count = Integer.parseInt(idAndCount[1]);
+                    list.add(new ItemParamData(id, count));
+                }
+                this.shopChestData.put((int) chestId, list);
+            });
             Grasscutter.getLogger().debug("Loaded " + chestMap.size() + " ShopChest entries.");
         } catch (Exception e) {
             Grasscutter.getLogger().error("Unable to load ShopChest data.", e);

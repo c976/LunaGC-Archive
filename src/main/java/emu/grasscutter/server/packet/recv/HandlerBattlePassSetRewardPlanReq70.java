@@ -1,6 +1,6 @@
 /*
  * Decompiled with CFR 0.152.
- * 
+ *
  * Could not load the following classes:
  *  com.google.protobuf.CodedOutputStream
  *  emu.grasscutter.Grasscutter
@@ -46,7 +46,12 @@ public class HandlerBattlePassSetRewardPlanReq70 extends PacketHandler {
         }
         if (player != null) {
             BattlePassCompatHelper.setSelectedPlan(player, plan);
-            Grasscutter.getLogger().debug("SetRewardPlan uid={} plan={} noRemind={}", player.getUid(), plan, noRemind);
+            Grasscutter.getLogger()
+                    .debug(
+                            "SetRewardPlan uid={} plan={} noRemind={}",
+                            player.getUid(),
+                            plan,
+                            noRemind);
         }
         var rsp = _BattlePassSetRewardPlanRsp.newBuilder().setBattlePassPlan(plan);
         for (int tier = 1; tier <= 5; ++tier) rsp.addAffectedTierIdList(tier);

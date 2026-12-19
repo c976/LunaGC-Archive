@@ -22,7 +22,8 @@ public class KahnsSort {
             mainList = new HashMap<>();
             this.nodeList = nodeList;
 
-            for (int i = 0; i < nodeList.size(); i++) mainList.put(nodeList.get(i), new ArrayList<>());
+            for (int i = 0; i < nodeList.size(); i++)
+                mainList.put(nodeList.get(i), new ArrayList<>());
 
             degreeList = new HashMap<>();
             for (int i = 0; i < nodeList.size(); i++) degreeList.put(nodeList.get(i), 0);
@@ -39,10 +40,9 @@ public class KahnsSort {
         Map<Integer, Integer> degreeList = graph.degreeList;
 
         Stack<Integer> zeroStack = new Stack<>();
-        degreeList.forEach(
-                (key, value) -> {
-                    if (value == 0) zeroStack.add(key);
-                });
+        degreeList.forEach((key, value) -> {
+            if (value == 0) zeroStack.add(key);
+        });
 
         while (!zeroStack.isEmpty()) {
             int element = zeroStack.pop();

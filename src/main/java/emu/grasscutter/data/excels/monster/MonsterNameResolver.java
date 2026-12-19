@@ -13,7 +13,10 @@ public final class MonsterNameResolver {
         var describe = data.getDescribeData();
         int titleId = metadata != null ? metadata.title_id : 0;
         if (!validTitle(titleId)) {
-            titleId = describe != null && validTitle(describe.getTitleId()) ? describe.getTitleId() : 0;
+            titleId =
+                    describe != null && validTitle(describe.getTitleId())
+                            ? describe.getTitleId()
+                            : 0;
         }
 
         int specialNameId = metadata != null ? metadata.special_name_id : 0;

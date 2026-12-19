@@ -3,9 +3,7 @@ package emu.grasscutter.data.binout.routes;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.google.gson.JsonParser;
-
 import emu.grasscutter.utils.JsonUtils;
-
 import org.junit.jupiter.api.Test;
 
 class RouteResourceAliasesTest {

@@ -5,8 +5,8 @@ import static emu.grasscutter.utils.lang.Language.translate;
 import emu.grasscutter.command.Command;
 import emu.grasscutter.command.CommandHandler;
 import emu.grasscutter.command.CommandOutput;
-import emu.grasscutter.game.player.Player;
 import emu.grasscutter.data.GameData;
+import emu.grasscutter.game.player.Player;
 import picocli.CommandLine;
 import picocli.CommandLine.Parameters;
 
@@ -20,6 +20,7 @@ public final class EnterDungeonCommand implements CommandHandler {
     public String getDescriptionKey() {
         return "commands.enter_dungeon.description";
     }
+
     static boolean validDungeonId(int id) {
         return id > 0;
     }
@@ -44,11 +45,14 @@ public final class EnterDungeonCommand implements CommandHandler {
 
         @Override
         public void run() {
-            if (targetPlayer == null || !targetPlayer.isOnline()
+            if (targetPlayer == null
+                    || !targetPlayer.isOnline()
                     || targetPlayer.getSession() == null
                     || !targetPlayer.getSession().isActive()
-                    || targetPlayer.getScene() == null || targetPlayer.getWorld() == null) {
-                CommandOutput.sendMessage(sender, "Entering a dungeon requires an online player in a scene.");
+                    || targetPlayer.getScene() == null
+                    || targetPlayer.getWorld() == null) {
+                CommandOutput.sendMessage(
+                        sender, "Entering a dungeon requires an online player in a scene.");
                 return;
             }
             if (!validDungeonId(dungeonId)) {
@@ -57,21 +61,28 @@ public final class EnterDungeonCommand implements CommandHandler {
             }
             var data = GameData.getDungeonDataMap().get(dungeonId);
             if (data == null) {
-                CommandOutput.sendMessage(sender, translate(sender, "commands.enter_dungeon.not_found_error"));
+                CommandOutput.sendMessage(
+                        sender, translate(sender, "commands.enter_dungeon.not_found_error"));
                 return;
             }
             var currentManager = targetPlayer.getScene().getDungeonManager();
-            if (currentManager != null && currentManager.getDungeonData() != null
+            if (currentManager != null
+                    && currentManager.getDungeonData() != null
                     && currentManager.getDungeonData().getId() == dungeonId) {
-                CommandOutput.sendMessage(sender, translate(sender, "commands.enter_dungeon.in_dungeon_error"));
+                CommandOutput.sendMessage(
+                        sender, translate(sender, "commands.enter_dungeon.in_dungeon_error"));
                 return;
             }
 
             // savePrevious preserves the return scene; it does not bypass entry conditions.
-            boolean entered = targetPlayer.getServer().getDungeonSystem()
-                    .enterDungeon(targetPlayer, 0, dungeonId, true);
+            boolean entered =
+                    targetPlayer
+                            .getServer()
+                            .getDungeonSystem()
+                            .enterDungeon(targetPlayer, 0, dungeonId, true);
             if (entered) {
-                CommandOutput.sendMessage(sender, translate(sender, "commands.enter_dungeon.changed", dungeonId));
+                CommandOutput.sendMessage(
+                        sender, translate(sender, "commands.enter_dungeon.changed", dungeonId));
             } else {
                 CommandOutput.sendMessage(sender, "Could not enter dungeon " + dungeonId + ".");
             }

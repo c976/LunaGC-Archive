@@ -1,0 +1,12 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+
+// Pinned author 7.2 reference; unresolved field names retained.
+message _BeyondGachaBriefInfo {
+  uint32 NPGMIFEJBGC = 1;
+  uint32 _beyond_gacha_type = 2;
+  uint32 LHJOFHCIKPG = 4;
+  uint32 schedule_id = 7;
+  uint32 ONBHPCGJGHD = 10;
+  uint32 GIMDINGLDOD = 11;
+}

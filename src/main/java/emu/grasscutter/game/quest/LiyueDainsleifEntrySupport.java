@@ -5,7 +5,9 @@ import emu.grasscutter.game.quest.enums.LogicType;
 import emu.grasscutter.game.quest.enums.QuestCond;
 import emu.grasscutter.game.quest.enums.QuestState;
 
-/** Rechecks reviewed Dainsleif entry gates without completing prerequisites or moving the player. */
+/**
+ * Rechecks reviewed Dainsleif entry gates without completing prerequisites or moving the player.
+ */
 public final class LiyueDainsleifEntrySupport {
     private LiyueDainsleifEntrySupport() {}
 
@@ -25,8 +27,10 @@ public final class LiyueDainsleifEntrySupport {
         if (!QuestManager.isQuestingActive()) return;
         var end = manager.getQuestById(102510);
         var main = manager.getMainQuestById(1025);
-        if (end == null || end.getState() != QuestState.QUEST_STATE_FINISHED
-                || main == null || !main.isFinished()
+        if (end == null
+                || end.getState() != QuestState.QUEST_STATE_FINISHED
+                || main == null
+                || !main.isFinished()
                 || manager.getQuestGlobalVarValue(10006) != 1) return;
 
         for (int id : new int[] {1800001, 800010, 800001}) {
@@ -40,13 +44,25 @@ public final class LiyueDainsleifEntrySupport {
             for (int i = 0; i < conditions.size(); i++) {
                 var condition = conditions.get(i);
                 var params = condition.getParam();
-                if (condition.getType() == null || params == null || params.length == 0
+                if (condition.getType() == null
+                        || params == null
+                        || params.length == 0
                         || params[0] <= 0) continue;
-                progress[i] = manager.getPlayer().getServer().getQuestSystem()
-                        .triggerCondition(manager.getPlayer(), data, condition,
-                                condition.getParamStr(), params) ? 1 : 0;
+                progress[i] =
+                        manager.getPlayer()
+                                        .getServer()
+                                        .getQuestSystem()
+                                        .triggerCondition(
+                                                manager.getPlayer(),
+                                                data,
+                                                condition,
+                                                condition.getParamStr(),
+                                                params)
+                                ? 1
+                                : 0;
             }
-            // Read all gates from current state, including a ended activity that has no live handler.
+            // Read all gates from current state, including a ended activity that has no live
+            // handler.
             if (LogicType.calculate(data.getAcceptCondComb(), progress)) manager.addQuest(data);
         }
     }

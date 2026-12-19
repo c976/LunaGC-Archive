@@ -14,6 +14,7 @@ public class BannedIp {
 
     /** Epoch seconds. Zero means no expiration, including legacy IP bans. */
     private int endTime;
+
     private long banTime;
 
     @Deprecated // Morphia only. Do not use.

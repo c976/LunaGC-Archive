@@ -48,22 +48,25 @@ public class DataLoader {
      * Load a data file by its name.
      *
      * @param resourcePath The path to the data file to be loaded.
-     * @param useFallback If the file does not exist in the /data directory, should it use the default
-     *     file in the jar?
+     * @param useFallback If the file does not exist in the /data directory, should it use the
+     *     default file in the jar?
      * @return InputStream of the data file.
      * @throws FileNotFoundException
      */
     public static InputStream load(String resourcePath, boolean useFallback)
             throws FileNotFoundException {
         Path path =
-                useFallback ? FileUtils.getDataPath(resourcePath) : FileUtils.getDataUserPath(resourcePath);
+                useFallback
+                        ? FileUtils.getDataPath(resourcePath)
+                        : FileUtils.getDataUserPath(resourcePath);
         if (Files.exists(path)) {
             // Data is in the resource directory
             try {
                 return Files.newInputStream(path);
             } catch (IOException e) {
                 throw new FileNotFoundException(
-                        e.getMessage()); // This is evil but so is changing the function signature at this point
+                        e.getMessage()); // This is evil but so is changing the function
+                // signature at this point
             }
         }
         return null;
@@ -136,12 +139,14 @@ public class DataLoader {
             if (filenames == null) {
                 Grasscutter.getLogger().error("We were unable to locate your default data files.");
             } // else for (Path file : filenames) {
-            //     String relativePath = String.valueOf(file).split("defaults[\\\\\\/]data[\\\\\\/]")[1];
+            //     String relativePath =
+            // String.valueOf(file).split("defaults[\\\\\\/]data[\\\\\\/]")[1];
 
             //     checkAndCopyData(relativePath);
             // }
         } catch (Exception e) {
-            Grasscutter.getLogger().error("An error occurred while trying to check the data folder.", e);
+            Grasscutter.getLogger()
+                    .error("An error occurred while trying to check the data folder.", e);
         }
     }
 

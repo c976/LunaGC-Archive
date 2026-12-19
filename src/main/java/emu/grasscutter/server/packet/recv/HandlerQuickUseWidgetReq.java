@@ -35,8 +35,10 @@ public class HandlerQuickUseWidgetReq extends PacketHandler {
                 return;
             }
 
-            // Artifact Transmuter: non-consumable — sync Offer data (fixes TxtItemName placeholders).
-            if (materialId == emu.grasscutter.game.systems.ArtifactTransmuterSystem.GADGET_ITEM_ID) {
+            // Artifact Transmuter: non-consumable — sync Offer data (fixes TxtItemName
+            // placeholders).
+            if (materialId
+                    == emu.grasscutter.game.systems.ArtifactTransmuterSystem.GADGET_ITEM_ID) {
                 emu.grasscutter.game.systems.ArtifactTransmuterSystem.ensureGadget(pl);
                 emu.grasscutter.game.systems.ArtifactTransmuterSystem.sendDataNotify(pl);
                 proto.setRetcode(0).setMaterialId(materialId);
@@ -56,10 +58,12 @@ public class HandlerQuickUseWidgetReq extends PacketHandler {
                 session.send(rsp);
                 return;
             }
-            // Widgets that do not stack (Grey Eyes 220133, the gadgets and devices) are reusable; only
+            // Widgets that do not stack (Grey Eyes 220133, the gadgets and devices) are reusable;
+            // only
             // stackable ones such as bombs are spent on use.
             if (item.getItemData() == null || item.getItemData().getStackLimit() <= 1) {
-                Grasscutter.getLogger().debug("[Widget] quick use of reusable widget {}", materialId);
+                Grasscutter.getLogger()
+                        .debug("[Widget] quick use of reusable widget {}", materialId);
                 proto.setRetcode(0).setMaterialId(materialId);
                 BasePacket rsp = new BasePacket(PacketOpcodes.QuickUseWidgetRsp);
                 rsp.setData(proto);
@@ -79,7 +83,8 @@ public class HandlerQuickUseWidgetReq extends PacketHandler {
                 BasePacket rsp = new BasePacket(PacketOpcodes.QuickUseWidgetRsp);
                 rsp.setData(proto);
                 session.send(rsp);
-                Grasscutter.getLogger().warn("class has no effects in the game, feel free to implement it");
+                Grasscutter.getLogger()
+                        .warn("class has no effects in the game, feel free to implement it");
                 // but no effects in the game, feel free to implement it!
             }
         }

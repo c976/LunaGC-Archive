@@ -22,7 +22,8 @@ public class MusicGamePlayerData {
                         GameData.getMusicGameBasicDataMap().values().stream()
                                 .collect(
                                         Collectors.toMap(
-                                                MusicGameBasicData::getId, MusicGamePlayerData.MusicGameRecord::create)))
+                                                MusicGameBasicData::getId,
+                                                MusicGamePlayerData.MusicGameRecord::create)))
                 .personalCustomBeatmapRecord(new HashMap<>())
                 .othersCustomBeatmapRecord(new HashMap<>())
                 .build();
@@ -62,8 +63,8 @@ public class MusicGamePlayerData {
                     //                .setCanShare(true)
                     //                .setCreateTime(musicGameBeatmap.getCreateTime())
                     .setMusicId(musicGameBeatmap.getMusicId());
-                    //                .setPosition(musicGameBeatmap.getSavePosition())
-                    //                .setMusicNoteCount(musicGameBeatmap.getMusicNoteCount())
+            //                .setPosition(musicGameBeatmap.getSavePosition())
+            //                .setMusicNoteCount(musicGameBeatmap.getMusicNoteCount())
         }
 
         public UgcMusicBriefInfoOuterClass.UgcMusicBriefInfo.Builder toOthersBriefProto() {

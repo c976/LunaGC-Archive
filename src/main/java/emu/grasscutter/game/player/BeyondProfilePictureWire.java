@@ -8,7 +8,10 @@ public final class BeyondProfilePictureWire {
 
     private BeyondProfilePictureWire() {}
 
-    /** OFNJDNHLGJI { uint32 NNMPJPNDJMP=1; bool LBCKMAELOHL=2; string FICGJEKJFPL=3; string PAODDIHPDGL=4; uint32 CIJHCIPGFIK=5; } */
+    /**
+     * OFNJDNHLGJI { uint32 NNMPJPNDJMP=1; bool LBCKMAELOHL=2; string FICGJEKJFPL=3; string
+     * PAODDIHPDGL=4; uint32 CIJHCIPGFIK=5; }
+     */
     public static byte[] ofnjdnhlgji(int id, String iconPath, int unlockParam) {
         ByteArrayOutputStream o = new ByteArrayOutputStream(64);
         varintField(o, 1, id);
@@ -21,7 +24,10 @@ public final class BeyondProfilePictureWire {
         return o.toByteArray();
     }
 
-    /** CNMPPAPJDDI { uint32 HKKLBNIPGPE=1; string FICGJEKJFPL=2; string PAODDIHPDGL=3; uint32 CIJHCIPGFIK=4; bool LPAGKMAGDJE=5; } */
+    /**
+     * CNMPPAPJDDI { uint32 HKKLBNIPGPE=1; string FICGJEKJFPL=2; string PAODDIHPDGL=3; uint32
+     * CIJHCIPGFIK=4; bool LPAGKMAGDJE=5; }
+     */
     public static byte[] cnmppapjddi(int id, String iconPath, int unlockParam) {
         ByteArrayOutputStream o = new ByteArrayOutputStream(64);
         varintField(o, 1, id);

@@ -1,13 +1,12 @@
 package emu.grasscutter.game.player;
 
-import emu.grasscutter.net.proto.PushTipsAllDataNotifyOuterClass;
 import com.google.protobuf.CodedOutputStream;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.net.packet.BasePacket;
 import emu.grasscutter.net.packet.PacketOpcodes;
+import emu.grasscutter.net.proto.PushTipsAllDataNotifyOuterClass;
 import emu.grasscutter.net.proto.PushTipsDataOuterClass.PushTipsData;
 import emu.grasscutter.server.game.GameServer;
-
 import java.io.ByteArrayOutputStream;
 import java.util.List;
 
@@ -15,12 +14,12 @@ import java.util.List;
  * Marks push tips as already finished so the feature-unlock toast does not cover a widget UI the
  * moment it opens.
  *
- * <p>The widget systems (Artifact Transmuter, Repertoire of Myriad Melodies) push their data notify as soon as the gadget is used, and
- * on a private server the matching tip is still unread - the client then paints the "new feature"
- * banner over the page that just opened. The official server never hits this because the tip was
- * finished long before, which is what {@code PushTipsAllDataNotify} (opcode 2160) carries: a list of
- * {@link PushTipsData}, each {@code state} 1 for unread and 3 for finished (both values read
- * straight off a 7.0 capture).
+ * <p>The widget systems (Artifact Transmuter, Repertoire of Myriad Melodies) push their data notify
+ * as soon as the gadget is used, and on a private server the matching tip is still unread - the
+ * client then paints the "new feature" banner over the page that just opened. The official server
+ * never hits this because the tip was finished long before, which is what {@code
+ * PushTipsAllDataNotify} (opcode 2160) carries: a list of {@link PushTipsData}, each {@code state}
+ * 1 for unread and 3 for finished (both values read straight off a 7.0 capture).
  *
  * <p>Only {@code PushTipsData} itself has a descriptor in this tree - the enclosing notify does not
  * - so the envelope is written by hand. The repeated field is assumed to be field 1; if that is
@@ -71,8 +70,7 @@ public final class PushTipsSuppressHelper {
         if (server == null || server.getScheduler() == null) {
             return;
         }
-        server
-                .getScheduler()
+        server.getScheduler()
                 .scheduleDelayedTask(() -> suppressAll(player), LOGIN_SUPPRESS_DELAY_TICKS);
     }
 
@@ -86,7 +84,10 @@ public final class PushTipsSuppressHelper {
             for (int tipId : tipIds) {
                 cos.writeMessage(
                         PUSH_TIPS_LIST_FIELD,
-                        PushTipsData.newBuilder().setPushTipsId(tipId).setState(STATE_FINISH).build());
+                        PushTipsData.newBuilder()
+                                .setPushTipsId(tipId)
+                                .setState(STATE_FINISH)
+                                .build());
             }
             cos.flush();
 

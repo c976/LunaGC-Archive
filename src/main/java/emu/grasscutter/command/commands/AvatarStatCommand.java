@@ -12,10 +12,10 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import picocli.CommandLine;
+import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
 import picocli.CommandLine.Spec;
-import picocli.CommandLine.Model.CommandSpec;
 
 /** Internal avatar subcommand, not a standalone command or alias. */
 final class AvatarStatCommand {
@@ -145,8 +145,9 @@ final class AvatarStatCommand {
                 target.sendPacket(new PacketAvatarFightPropNotify(avatar));
             } else {
                 entity.setFightProperty(stat.stat().prop, parsed);
-                entity.getWorld().broadcastPacket(
-                        new PacketEntityFightPropUpdateNotify(entity, stat.stat().prop));
+                entity.getWorld()
+                        .broadcastPacket(
+                                new PacketEntityFightPropUpdateNotify(entity, stat.stat().prop));
             }
             report(sender, target, Action.ACTION_SET, stat.stat(), parsed);
         }
@@ -176,7 +177,8 @@ final class AvatarStatCommand {
                 try {
                     parsed = parsePercent(value);
                 } catch (NumberFormatException invalid) {
-                    CommandOutput.sendTranslatedMessage(sender, "commands.generic.invalid.statValue");
+                    CommandOutput.sendTranslatedMessage(
+                            sender, "commands.generic.invalid.statValue");
                     return;
                 }
             }

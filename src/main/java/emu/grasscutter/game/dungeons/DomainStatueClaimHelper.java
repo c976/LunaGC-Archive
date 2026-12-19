@@ -11,8 +11,8 @@ import java.util.List;
  * Resolves petrified-tree claim options.
  *
  * <p>Remote GadgetInteractReq schema is older (no field 3 / FRAGILE enum constants). Official 7.0
- * clients still send those wire fields — they land in {@link UnknownFieldSet}. We read both
- * known getters (via reflection) and unknown varints.
+ * clients still send those wire fields — they land in {@link UnknownFieldSet}. We read both known
+ * getters (via reflection) and unknown varints.
  */
 public final class DomainStatueClaimHelper {
     public static final int FRAGILE_RESIN_ITEM_ID = 107009;

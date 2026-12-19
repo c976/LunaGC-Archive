@@ -6,7 +6,9 @@ import emu.grasscutter.net.proto.QuestQuickLaunchReq._QuestQuickLaunchReq;
 import emu.grasscutter.net.proto.QuestQuickLaunchRsp._QuestQuickLaunchRsp;
 import emu.grasscutter.server.game.GameSession;
 
-/** Quest quick launch: had no handler, so the client got no reply. Accept it and echo the request. */
+/**
+ * Quest quick launch: had no handler, so the client got no reply. Accept it and echo the request.
+ */
 @Opcodes(PacketOpcodes._QuestQuickLaunchReq)
 public class HandlerQuestQuickLaunchReq extends PacketHandler {
 
@@ -25,8 +27,7 @@ public class HandlerQuestQuickLaunchReq extends PacketHandler {
         int miaoQuestId = req.getQuestId();
         if (miaoQuestId > 0) {
             try {
-                var miaoQuest =
-                        session.getPlayer().getQuestManager().addQuest(miaoQuestId);
+                var miaoQuest = session.getPlayer().getQuestManager().addQuest(miaoQuestId);
             } catch (Throwable t) {
             }
         }

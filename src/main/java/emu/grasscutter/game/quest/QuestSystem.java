@@ -6,6 +6,8 @@ import emu.grasscutter.data.excels.quest.QuestData.*;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.quest.conditions.BaseCondition;
 import emu.grasscutter.game.quest.content.BaseContent;
+import emu.grasscutter.game.quest.enums.QuestExec;
+import emu.grasscutter.game.quest.exec.ExecNotifyGroupLua;
 import emu.grasscutter.game.quest.handlers.QuestExecHandler;
 import emu.grasscutter.server.game.*;
 import it.unimi.dsi.fastutil.ints.*;
@@ -44,9 +46,21 @@ public final class QuestSystem extends BaseGameSystem {
             if (handlerClass.isAnnotationPresent(QuestValueExec.class)) {
                 QuestValueExec opcode = handlerClass.getAnnotation(QuestValueExec.class);
                 value = opcode.value().getValue();
+                var handler = handlerClass.getDeclaredConstructor().newInstance();
+                if (value != 0) map.put(value, handler);
+                for (var alias : opcode.aliases()) {
+                    if (alias.getValue() != 0) map.put(alias.getValue(), handler);
+                }
+                return;
             } else if (handlerClass.isAnnotationPresent(QuestValueContent.class)) {
                 QuestValueContent opcode = handlerClass.getAnnotation(QuestValueContent.class);
                 value = opcode.value().getValue();
+                var handler = handlerClass.getDeclaredConstructor().newInstance();
+                if (value != 0) map.put(value, handler);
+                for (var alias : opcode.aliases()) {
+                    if (alias.getValue() != 0) map.put(alias.getValue(), handler);
+                }
+                return;
             } else if (handlerClass.isAnnotationPresent(QuestValueCond.class)) {
                 QuestValueCond opcode = handlerClass.getAnnotation(QuestValueCond.class);
                 value = opcode.value().getValue();
@@ -77,7 +91,10 @@ public final class QuestSystem extends BaseGameSystem {
 
         if (handler == null || questData == null) {
             Grasscutter.getLogger()
-                    .debug("Could not trigger condition {} at {}", condition.getType().getValue(), questData);
+                    .debug(
+                            "Could not trigger condition {} at {}",
+                            condition.getType().getValue(),
+                            questData);
             return false;
         }
 
@@ -101,26 +118,36 @@ public final class QuestSystem extends BaseGameSystem {
     }
 
     public void triggerExec(GameQuest quest, QuestExecParam execParam, String... params) {
-        QuestExecHandler handler = execHandlers.get(execParam.getType().getValue());
+        var type = execParam.getType();
+        if (type == null) return;
+        QuestExecHandler handler = execHandlers.get(type.getValue());
 
         if (handler == null || quest.getQuestData() == null) {
             Grasscutter.getLogger()
-                    .debug(
-                            "Could not trigger exec {} at {}",
-                            execParam.getType().getValue(),
-                            quest.getQuestData());
+                    .debug("Could not trigger exec {} at {}", type, quest.getQuestData());
             return;
         }
 
-        QuestManager.eventExecutor.submit(
+        var actionState = quest.getState();
+        Runnable execute =
                 () -> {
-                    if (!handler.execute(quest, execParam, params)) {
+                    boolean executed =
+                            handler instanceof ExecNotifyGroupLua notify
+                                    ? notify.executeForState(quest, actionState, params)
+                                    : handler.execute(quest, execParam, params);
+                    if (!executed) {
                         Grasscutter.getLogger()
                                 .debug(
                                         "Execute trigger failed for {} at {}.",
-                                        execParam.getType().name(),
+                                        type,
                                         quest.getQuestData());
                     }
-                });
+                };
+        // Completing a quest can settle the current dungeon in the same call.
+        if (type == QuestExec.QUEST_EXEC_MODIFY_DUNGEON_EXIT_POINT) {
+            execute.run();
+        } else {
+            QuestManager.eventExecutor.submit(execute);
+        }
     }
 }

@@ -12,7 +12,8 @@ import lombok.val;
 @QuestValueExec(QuestExec.QUEST_EXEC_CHANGE_AVATAR_ELEMET)
 public class ExecChangeAvatarElemet extends QuestExecHandler {
     @Override
-    public boolean execute(GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
+    public boolean execute(
+            GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
         val targetElement = ElementType.getTypeByValue(Integer.parseInt(paramStr[0]));
         val owner = quest.getOwner();
         val mainAvatar = owner.getAvatars().getAvatarById(owner.getMainCharacterId());

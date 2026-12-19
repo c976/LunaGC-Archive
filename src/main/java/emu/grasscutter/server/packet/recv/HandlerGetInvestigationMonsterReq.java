@@ -10,7 +10,8 @@ public class HandlerGetInvestigationMonsterReq extends PacketHandler {
 
     @Override
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
-        var req = GetInvestigationMonsterReqOuterClass.GetInvestigationMonsterReq.parseFrom(payload);
+        var req =
+                GetInvestigationMonsterReqOuterClass.GetInvestigationMonsterReq.parseFrom(payload);
 
         session.send(
                 new PacketGetInvestigationMonsterRsp(

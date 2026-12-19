@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+option java_package = "emu.grasscutter.net.proto";
+
+message GetWorldMpInfoRsp {
+  int32 retcode = 5;
+  bool is_in_mp_mode = 2;
+  uint32 quit_mp_valid_time = 13;
+}

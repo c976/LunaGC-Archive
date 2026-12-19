@@ -12,6 +12,9 @@ public class PacketCutsceneBeginNotify extends BasePacket {
     public PacketCutsceneBeginNotify(int cutsceneId, boolean waitForFinish) {
         super(PacketOpcodes.CutSceneBeginNotify, true);
 
-        setData(CutSceneBeginNotify.newBuilder().setCutsceneId(cutsceneId).setIsWaitOthers(waitForFinish));
+        setData(
+                CutSceneBeginNotify.newBuilder()
+                        .setCutsceneId(cutsceneId)
+                        .setIsWaitOthers(waitForFinish));
     }
 }

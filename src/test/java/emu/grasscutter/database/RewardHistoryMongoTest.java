@@ -1,7 +1,7 @@
 package emu.grasscutter.database;
 
-import static org.junit.jupiter.api.Assertions.*;
 import static emu.grasscutter.net.proto.AchievementOuterClass.Achievement.Status.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.mongodb.client.MongoClients;
 import dev.morphia.Morphia;
@@ -23,6 +23,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 @ExtendWith(ServerResourceFixture.class)
 class RewardHistoryMongoTest {
     @Test
+    @SuppressWarnings("removal") // Morphia 2.4+ deprecates Mapper.map in favour of config mapping.
     void claimedAchievementsAndHandbookSurviveFreshMongoClient() {
         String name = "astaps_reward_history_test_" + UUID.randomUUID().toString().replace("-", "");
         String uri = "mongodb://127.0.0.1:27017/?serverSelectionTimeoutMS=3000";
@@ -34,10 +35,14 @@ class RewardHistoryMongoTest {
                 // Revoking progress must not erase the redemption history on disk.
                 var revoked = new Achievement(Status_REWARD_TAKEN, 10002, 3, 3, 1234);
                 revoked.setStatus(Status_UNFINISHED);
-                store.save(Achievements.of().uid(12345)
-                        .achievementList(new HashMap<>(Map.of(10001, claimed, 10002, revoked)))
-                        .finishedAchievementNum(1).takenGoalRewardIdList(new ArrayList<>(List.of(80001)))
-                        .build());
+                store.save(
+                        Achievements.of()
+                                .uid(12345)
+                                .achievementList(
+                                        new HashMap<>(Map.of(10001, claimed, 10002, revoked)))
+                                .finishedAchievementNum(1)
+                                .takenGoalRewardIdList(new ArrayList<>(List.of(80001)))
+                                .build());
                 var owner = new HandbookOwner();
                 owner.id = 12345;
                 owner.progress = new PlayerProgress();
@@ -57,7 +62,8 @@ class RewardHistoryMongoTest {
                 assertEquals(Status_REWARD_TAKEN, saved.getStatus(10001));
                 assertTrue(saved.getAchievementList().get(10001).hasClaimedReward());
                 assertTrue(saved.getAchievementList().get(10002).hasClaimedReward());
-                assertEquals(Status_REWARD_TAKEN,
+                assertEquals(
+                        Status_REWARD_TAKEN,
                         saved.getAchievementList().get(10002).statusOnCompletion());
                 assertEquals(List.of(80001), saved.getTakenGoalRewardIdList());
                 var owner = store.find(HandbookOwner.class).first();
@@ -69,7 +75,9 @@ class RewardHistoryMongoTest {
                 assertEquals(8, owner.progress.getHandbookReliquaryHistoryCount(5));
             }
         } finally {
-            try (var client = MongoClients.create(uri)) { client.getDatabase(name).drop(); }
+            try (var client = MongoClients.create(uri)) {
+                client.getDatabase(name).drop();
+            }
         }
     }
 
@@ -77,6 +85,7 @@ class RewardHistoryMongoTest {
     public static class HandbookOwner {
         @Id int id;
         PlayerProgress progress;
+
         public HandbookOwner() {}
     }
 }

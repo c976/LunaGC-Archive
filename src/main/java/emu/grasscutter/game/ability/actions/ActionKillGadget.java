@@ -20,7 +20,10 @@ public final class ActionKillGadget extends AbilityActionHandler {
 
     @Override
     public boolean execute(
-            Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+            Ability ability,
+            AbilityModifierAction action,
+            ByteString abilityData,
+            GameEntity target) {
         var configId = action.gadgetInfo != null ? action.gadgetInfo.configID : 0;
         if (configId == 0 || target == null) return false;
 
@@ -31,11 +34,10 @@ public final class ActionKillGadget extends AbilityActionHandler {
         // Collected before removing: killEntity edits the same map this walks.
         var doomed =
                 scene.getEntities().values().stream()
-                        .filter(
-                                entity ->
-                                        entity instanceof EntityGadget gadget
-                                                && gadget.getGadgetId() == configId
-                                                && gadget.getOwner() == owner)
+                        .filter(entity ->
+                                entity instanceof EntityGadget gadget
+                                        && gadget.getGadgetId() == configId
+                                        && gadget.getOwner() == owner)
                         .toList();
 
         doomed.forEach(scene::killEntity);

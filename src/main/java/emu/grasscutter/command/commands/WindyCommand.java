@@ -4,27 +4,25 @@ import emu.grasscutter.command.Command;
 import emu.grasscutter.command.CommandHandler;
 import emu.grasscutter.command.CommandOutput;
 import emu.grasscutter.game.player.Player;
+import emu.grasscutter.server.packet.send.GameSpeedScript;
 import emu.grasscutter.server.packet.send.PacketWindSeedClientNotify;
-import emu.grasscutter.utils.LuaShell;
 import emu.grasscutter.server.packet.send.PacketWindy;
 import emu.grasscutter.server.packet.send.UidWatermarkScript;
+import emu.grasscutter.utils.LuaShell;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Set;
 import picocli.CommandLine;
 import picocli.CommandLine.Parameters;
 
 @Command(label = "windy")
 public final class WindyCommand implements CommandHandler {
-    private static final Set<Double> SUPPORTED_SPEEDS =
-            Set.of(0.1, 0.2, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0);
-
     @Override
     public CommandLine createCommandLine(Player sender, Player targetPlayer) {
         var commandLine = new CommandLine(new Root(sender, targetPlayer));
-        commandLine.addSubcommand("fps", new Packaged(sender, targetPlayer, "fps", "FPS script sent."));
+        commandLine.addSubcommand(
+                "fps", new Packaged(sender, targetPlayer, "fps", "FPS script sent."));
         commandLine.addSubcommand("speed", new Speed(sender, targetPlayer));
         commandLine.addSubcommand(
                 "hide-ui", new Packaged(sender, targetPlayer, "HideUI", "UI hidden successfully."));
@@ -37,11 +35,14 @@ public final class WindyCommand implements CommandHandler {
                         targetPlayer,
                         "RemoveCensorship",
                         "Remove-censorship script sent."));
-        //commandLine.addSubcommand("uid", new Uid(sender, targetPlayer));
+        commandLine.addSubcommand("uid", new Uid(sender, targetPlayer));
         return commandLine;
     }
 
-    /** Compiled chunks of the server's own, read from {@code lua/} beside the server as before the port. */
+    /**
+     * Compiled chunks of the server's own, read from {@code lua/} beside the server as before the
+     * port.
+     */
     static final Path CUSTOM_SCRIPTS = Path.of("lua");
 
     @CommandLine.Command(name = "windy")
@@ -49,7 +50,10 @@ public final class WindyCommand implements CommandHandler {
         private final Player sender;
         private final Player targetPlayer;
 
-        @Parameters(index = "0", arity = "0..1", paramLabel = "[lua]",
+        @Parameters(
+                index = "0",
+                arity = "0..1",
+                paramLabel = "[lua]",
                 description = "A compiled chunk under lua/ beside the server")
         private String script;
 
@@ -79,7 +83,8 @@ public final class WindyCommand implements CommandHandler {
                 return;
             }
             //targetPlayer.sendPacket(new PacketWindSeedClientNotify(chunk));
-            CommandOutput.sendMessage(sender, "Read BYTECODE from Lua script: " + path.toAbsolutePath());
+            CommandOutput.sendMessage(
+                    sender, "Read BYTECODE from Lua script: " + path.toAbsolutePath());
         }
     }
 
@@ -118,8 +123,13 @@ public final class WindyCommand implements CommandHandler {
         private final Player sender;
         private final Player targetPlayer;
 
-        @Parameters(index = "0", paramLabel = "<speed>")
-        private double speed;
+        @Parameters(
+                index = "0",
+                arity = "0..1",
+                paramLabel = "[multiplier|list]",
+                description =
+                        "A positive multiplier, optionally ending in x; 1x restores normal speed")
+        private String multiplier;
 
         private Speed(Player sender, Player targetPlayer) {
             this.sender = sender;
@@ -129,13 +139,32 @@ public final class WindyCommand implements CommandHandler {
         @Override
         public void run() {
             if (!hasPermission(sender, targetPlayer)) return;
-            if (!SUPPORTED_SPEEDS.contains(speed)) {
-                WindyCommand.this.sendUsageMessage(sender);
+            if (multiplier == null || multiplier.equalsIgnoreCase("list")) {
+                CommandOutput.sendMessage(
+                        sender,
+                        "Speed presets: "
+                                + GameSpeedScript.PRESETS.stream()
+                                        .map(value ->
+                                                java.math.BigDecimal.valueOf(value)
+                                                                .stripTrailingZeros()
+                                                                .toPlainString()
+                                                        + "x")
+                                        .collect(java.util.stream.Collectors.joining(", "))
+                                + ". Custom: /speed 12.5x. Reset: /speed 1x.");
                 return;
             }
-            String text = Double.toString(speed);
-            targetPlayer.sendPacket(new PacketWindy("GameSpeed/speed" + text));
-            CommandOutput.sendMessage(sender, "GameSpeed changed to " + text + " successfully!");
+            final double speed;
+            try {
+                speed = GameSpeedScript.parseMultiplier(multiplier);
+            } catch (IllegalArgumentException e) {
+                CommandOutput.sendMessage(
+                        sender,
+                        "Use a positive finite multiplier, e.g. /speed 0.05x or /speed 12.5. Reset:"
+                                + " /speed 1x.");
+                return;
+            }
+            targetPlayer.sendPacket(new PacketWindy(GameSpeedScript.forMultiplier(speed)));
+            CommandOutput.sendMessage(sender, "GameSpeed changed to " + speed + "x.");
         }
     }
 
@@ -144,8 +173,12 @@ public final class WindyCommand implements CommandHandler {
         private final Player sender;
         private final Player targetPlayer;
 
-        @Parameters(index = "0..*", arity = "0..*", paramLabel = "[text|default]",
-                description = "Custom watermark text; omit it or pass default for the login Lua shell")
+        @Parameters(
+                index = "0..*",
+                arity = "0..*",
+                paramLabel = "[text|default]",
+                description =
+                        "Custom watermark text; omit it or pass default for the login Lua shell")
         private List<String> text = List.of();
 
         private Uid(Player sender, Player targetPlayer) {
@@ -164,8 +197,11 @@ public final class WindyCommand implements CommandHandler {
             String joined = String.join(" ", text);
             byte[] chunk = UidWatermarkScript.forText(joined);
             if (chunk == null) {
-                CommandOutput.sendMessage(sender, "Watermark text is limited to "
-                        + UidWatermarkScript.MAX_TEXT_BYTES + " UTF-8 bytes.");
+                CommandOutput.sendMessage(
+                        sender,
+                        "Watermark text is limited to "
+                                + UidWatermarkScript.MAX_TEXT_BYTES
+                                + " UTF-8 bytes.");
                 return;
             }
             //targetPlayer.sendPacket(new PacketWindSeedClientNotify(chunk));

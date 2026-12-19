@@ -8,9 +8,8 @@ import java.io.ByteArrayOutputStream;
 import java.util.List;
 
 /**
- * 7.1 头像解锁列表（CmdId 27126）。
- * NLCLNLDGECL { repeated uint32 KPIDIHGBNKB = 7; }
- * 依据：同名字段 KPIDIHGBNKB 出现在 4400 GetAllUnlockNameCardRsp（名片解锁列表）。
+ * 7.1 头像解锁列表（CmdId 27126）。 NLCLNLDGECL { repeated uint32 KPIDIHGBNKB = 7; } 依据：同名字段 KPIDIHGBNKB 出现在
+ * 4400 GetAllUnlockNameCardRsp（名片解锁列表）。
  */
 public class PacketProfilePictureUnlockNotify extends BasePacket {
 
@@ -32,11 +31,16 @@ public class PacketProfilePictureUnlockNotify extends BasePacket {
             data = out.toByteArray();
             count = list.size();
         } catch (Throwable t) {
-            Grasscutter.getLogger().warn("PacketProfilePictureUnlockNotify build failed: {}", t.toString());
+            Grasscutter.getLogger()
+                    .warn("PacketProfilePictureUnlockNotify build failed: {}", t.toString());
             data = new byte[0];
         }
         this.setData(data);
-        Grasscutter.getLogger().debug("ProfilePictureUnlockNotify opcode=27126 ids={} bytes={}", count, data.length);
+        Grasscutter.getLogger()
+                .debug(
+                        "ProfilePictureUnlockNotify opcode=27126 ids={} bytes={}",
+                        count,
+                        data.length);
     }
 
     private static void writeVarint(ByteArrayOutputStream o, long v) {

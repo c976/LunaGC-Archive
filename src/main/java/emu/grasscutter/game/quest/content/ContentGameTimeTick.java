@@ -10,10 +10,14 @@ import lombok.val;
 public class ContentGameTimeTick extends BaseContent {
     @Override
     public boolean execute(
-            GameQuest quest, QuestData.QuestContentCondition condition, String paramStr, int... params) {
-        val daysSinceStart =
-                quest.getOwner().getWorld().getTotalGameTimeDays() - quest.getStartGameDay();
-        val currentHour = quest.getOwner().getWorld().getGameTimeHours();
+            GameQuest quest,
+            QuestData.QuestContentCondition condition,
+            String paramStr,
+            int... params) {
+        var world = quest.getOwner().getWorld();
+        if (world == null) return false;
+        val daysSinceStart = world.getTotalGameTimeDays() - quest.getStartGameDay();
+        val currentHour = world.getGameTimeHours();
 
         // params[0] is days since start, str is hours of day
         val range = condition.getParamStr().split(",");

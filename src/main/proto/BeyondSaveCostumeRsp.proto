@@ -1,0 +1,11 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+
+// Pinned 7.2 reference; unresolved field names retained.
+message BeyondSaveCostumeRsp {
+  uint32 source_style_index = 1;
+  uint64 avatar_guid = 2;
+  int32 retcode = 3;
+  uint32 save_request_id = 11;
+  uint32 data_index = 13;
+}

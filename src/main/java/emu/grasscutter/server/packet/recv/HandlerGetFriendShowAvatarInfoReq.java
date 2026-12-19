@@ -21,7 +21,8 @@ public class HandlerGetFriendShowAvatarInfoReq extends PacketHandler {
         }
         if (targetPlayer.isShowAvatars()) {
             session.send(
-                    new PacketGetFriendShowAvatarInfoRsp(targetUid, targetPlayer.getShowAvatarInfoList()));
+                    new PacketGetFriendShowAvatarInfoRsp(
+                            targetUid, targetPlayer.getShowAvatarInfoList()));
         }
     }
 }

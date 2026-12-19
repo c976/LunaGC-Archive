@@ -19,13 +19,17 @@ public class PacketTakeDailyTaskScoreRewardRsp extends BasePacket {
         var proto =
                 _TakeDailyTaskScoreRewardRsp.newBuilder()
                         .setRetcode(retcode)
-                        // Echoed rather than decided here: the client sets it to say which screen it
+                        // Echoed rather than decided here: the client sets it to say which screen
+                        // it
                         // is claiming from, and the reply is about the same claim.
                         .setIsClaimDailyAttendance(isClaimDailyAttendance);
 
         for (ItemParamData item : items) {
             proto.addItemList(
-                    ItemParam.newBuilder().setItemId(item.getId()).setCount(item.getCount()).build());
+                    ItemParam.newBuilder()
+                            .setItemId(item.getId())
+                            .setCount(item.getCount())
+                            .build());
         }
 
         this.setData(proto.build());

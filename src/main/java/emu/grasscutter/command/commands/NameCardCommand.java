@@ -34,7 +34,8 @@ public final class NameCardCommand implements CommandHandler {
                 NameCardArg.class,
                 value -> {
                     String normalized = value.trim().toLowerCase();
-                    if (Set.of("clear", "default", "reset", "remove", "none").contains(normalized)) {
+                    if (Set.of("clear", "default", "reset", "remove", "none")
+                            .contains(normalized)) {
                         return new NameCardArg(DEFAULT_NAMECARD_ID);
                     }
                     try {

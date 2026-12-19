@@ -3,7 +3,6 @@ package emu.grasscutter.game.tower;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.google.gson.Gson;
-
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.common.ItemParamData;
 import emu.grasscutter.data.excels.ItemData;
@@ -14,12 +13,9 @@ import emu.grasscutter.game.inventory.*;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.ActionReason;
 import emu.grasscutter.server.game.GameServer;
-
-import org.junit.jupiter.api.*;
-
-import sun.misc.Unsafe;
-
 import java.util.*;
+import org.junit.jupiter.api.*;
+import sun.misc.Unsafe;
 
 /**
  * Exercises the real star-claim, chamber-settlement loot, and skipped-floor loot paths. Reward ids
@@ -30,8 +26,8 @@ final class TowerRewardClaimsTest {
     private final Map<Integer, TowerFloorData> oldFloors = new HashMap<>();
     private final Map<Integer, TowerLevelData> oldLevels = new HashMap<>();
     private final Map<Integer, RewardData> oldRewards = new HashMap<>();
+    private final Map<Integer, TowerRewardData> oldGroupRows = new HashMap<>();
     private ItemData oldPrimogem;
-    private TowerRewardData oldGroup;
     private TestPlayer player;
     private TestTower manager;
     private TowerLevelRecord record;
@@ -46,16 +42,20 @@ final class TowerRewardClaimsTest {
         oldFloors.putAll(GameData.getTowerFloorDataMap());
         oldLevels.putAll(GameData.getTowerLevelDataMap());
         oldRewards.putAll(GameData.getRewardDataMap());
+        oldGroupRows.putAll(GameData.getTowerRewardDataMap());
         GameData.getTowerFloorDataMap().clear();
         GameData.getTowerLevelDataMap().clear();
         GameData.getRewardDataMap().clear();
+        // The rotation table must contain only this test's row; a real pack also carries group 4,
+        // which would make the absent-group fallback check select authored rewards instead.
+        GameData.getTowerRewardDataMap().clear();
         GameData.getTowerFloorDataMap()
                 .put(
                         1044,
                         json(
                                 "{\"floorId\":1044,\"floorIndex\":9,\"levelGroupId\":44,"
-                                    + "\"rewardIdThreeStars\":610009,\"rewardIdSixStars\":610031,"
-                                    + "\"rewardIdNineStars\":610049}",
+                                        + "\"rewardIdThreeStars\":610009,\"rewardIdSixStars\":610031,"
+                                        + "\"rewardIdNineStars\":610049}",
                                 TowerFloorData.class));
         for (int i = 1; i <= 3; i++) {
             GameData.getTowerLevelDataMap()
@@ -86,6 +86,7 @@ final class TowerRewardClaimsTest {
         player = allocate(TestPlayer.class);
         player.inventory = allocate(RecordingInventory.class);
         player.inventory.grants = new ArrayList<>();
+        player.inventory.allowGrant = true;
         player.server = allocate(GameServer.class);
         player.tower = allocate(TestSystem.class);
         var towerField = GameServer.class.getDeclaredField("towerSystem");
@@ -105,13 +106,14 @@ final class TowerRewardClaimsTest {
                                 + "\"rewardId6Stars\":610029,\"rewardId9Stars\":610053,"
                                 + "\"rewardIdRoom\":[626301,626302,626303]}",
                         TowerRewardData.class);
-        oldGroup = GameData.getTowerRewardDataMap().put(row.getId(), row);
+        GameData.getTowerRewardDataMap().put(row.getId(), row);
     }
 
     @AfterEach
     void restore() {
-        if (oldGroup == null) GameData.getTowerRewardDataMap().remove(1509);
-        else GameData.getTowerRewardDataMap().put(1509, oldGroup);
+        GameData.getTowerRewardDataMap().clear();
+        GameData.getTowerRewardDataMap().putAll(oldGroupRows);
+        oldGroupRows.clear();
         if (oldPrimogem == null) GameData.getItemDataMap().remove(201);
         else GameData.getItemDataMap().put(201, oldPrimogem);
         GameData.getTowerFloorDataMap().clear();
@@ -132,6 +134,22 @@ final class TowerRewardClaimsTest {
         assertFalse(manager.claimFloorStarReward(1044));
         assertEquals(250, player.inventory.total());
         assertEquals(1, player.saves);
+    }
+
+    @Test
+    void inventoryRefusalLeavesEarnedTiersClaimable() {
+        record.setLevelStars(130, 3).setLevelStars(131, 3).setLevelStars(132, 3);
+        player.inventory.allowGrant = false;
+        assertFalse(manager.claimFloorStarReward(1044));
+        assertEquals(0, player.inventory.total());
+        assertEquals(0, record.getFloorStarRewardProgress());
+        assertEquals(0, player.saves);
+
+        player.inventory.allowGrant = true;
+        assertTrue(manager.claimFloorStarReward(1044));
+        assertEquals(250, player.inventory.total());
+        assertEquals(9, record.getFloorStarRewardProgress());
+        assertFalse(manager.claimFloorStarReward(1044));
     }
 
     @Test
@@ -253,6 +271,7 @@ final class TowerRewardClaimsTest {
     private static final class RecordingInventory extends Inventory {
         List<GameItem> grants;
         ActionReason reason;
+        boolean allowGrant;
 
         RecordingInventory() {
             super(null);
@@ -261,8 +280,19 @@ final class TowerRewardClaimsTest {
         @Override
         public InventoryAddResult addItems(Collection<GameItem> items, ActionReason reason) {
             this.reason = reason;
+            if (!allowGrant) {
+                return InventoryAddResult.rejected(items, InventoryAddResult.Status.CAPACITY_FULL);
+            }
             grants.addAll(items);
-            return null;
+            return new InventoryAddResult(
+                    items.stream()
+                            .map(item ->
+                                    new InventoryAddResult.Entry(
+                                            item.getItemId(),
+                                            item.getCount(),
+                                            item.getCount(),
+                                            InventoryAddResult.Status.ADDED))
+                            .toList());
         }
 
         int total() {

@@ -1,8 +1,8 @@
 package emu.grasscutter.server.packet.recv;
 
-import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.ability.NyxHelper;
 import emu.grasscutter.game.ability.SkirkCunningBridge;
+import emu.grasscutter.game.player.Player;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.net.proto.AbilityInvocationsNotifyOuterClass.AbilityInvocationsNotify;
 import emu.grasscutter.net.proto.AbilityInvokeEntryOuterClass.AbilityInvokeEntry;
@@ -33,7 +33,8 @@ public class HandlerAbilityInvocationsNotify extends PacketHandler {
                 }
             }
         } catch (Throwable t) {
-            emu.grasscutter.Grasscutter.getLogger().warn("Skirk drain tick hook failed: {}", t.toString());
+            emu.grasscutter.Grasscutter.getLogger()
+                    .warn("Skirk drain tick hook failed: {}", t.toString());
         }
     }
 }

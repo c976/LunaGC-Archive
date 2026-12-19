@@ -20,19 +20,28 @@ public class HandlerGadgetInteractReq extends PacketHandler {
                 && flower.getScene().getBlossomManager().hasRewardChest(flower)) {
             // Capture the client's actual C2S bytes before drawing conclusions about the
             // obfuscated Global 7.1 20/40-resin selector. Proto reserialization is not raw wire.
-            String fields = req.getAllFields().entrySet().stream()
-                    .sorted(Comparator.comparingInt(entry -> entry.getKey().getNumber()))
-                    .map(entry -> entry.getKey().getNumber() + "=" + entry.getValue())
-                    .collect(Collectors.joining(","));
-            Grasscutter.getLogger().info(
-                    "Ley-line client claim wire uid={} op={} resinCostType={} fields=[{}] payloadHex={}",
-                    session.getPlayer().getUid(), req.getOpType(), req.getResinCostType(),
-                    fields, HexFormat.of().formatHex(payload));
+            String fields =
+                    req.getAllFields().entrySet().stream()
+                            .sorted(Comparator.comparingInt(entry -> entry.getKey().getNumber()))
+                            .map(entry -> entry.getKey().getNumber() + "=" + entry.getValue())
+                            .collect(Collectors.joining(","));
+            Grasscutter.getLogger()
+                    .info(
+                            "Ley-line client claim wire uid={} op={} resinCostType={} fields=[{}] payloadHex={}",
+                            session.getPlayer().getUid(),
+                            req.getOpType(),
+                            req.getResinCostType(),
+                            fields,
+                            HexFormat.of().formatHex(payload));
         }
         if (entity instanceof emu.grasscutter.game.entity.EntityGadget gadget
-                && (gadget.getContent() instanceof emu.grasscutter.game.entity.gadget.GadgetLiyueDustBell
-                    || gadget.getContent() instanceof emu.grasscutter.game.entity.gadget.GadgetLiyueGuizhong
-                    || gadget.getContent() instanceof emu.grasscutter.game.entity.gadget.GadgetLiyueJadeMaterials)) {
+                && (gadget.getContent()
+                                instanceof emu.grasscutter.game.entity.gadget.GadgetLiyueDustBell
+                        || gadget.getContent()
+                                instanceof emu.grasscutter.game.entity.gadget.GadgetLiyueGuizhong
+                        || gadget.getContent()
+                                instanceof
+                                emu.grasscutter.game.entity.gadget.GadgetLiyueJadeMaterials)) {
             session.getPlayer().interactWith(req.getGadgetEntityId(), req);
             return;
         }

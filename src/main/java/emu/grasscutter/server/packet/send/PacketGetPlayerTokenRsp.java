@@ -34,18 +34,18 @@ public class PacketGetPlayerTokenRsp extends BasePacket {
         this.setUseDispatchKey(true);
 
         var packet =
-            GetPlayerTokenRsp.newBuilder()
-                .setUid(session.getPlayer() != null ? session.getPlayer().getUid() : 0)
-                .setRetcode(Retcode.RET_STOP_SERVER_VALUE)
-                .setMsg(message)
-                .setStopServer(
-                    StopServerInfo.newBuilder()
-                        .setContentMsg(message)
-                        .setStopBeginTime(0)
-                        .setStopEndTime(Integer.MAX_VALUE)
-                        .build())
-                .setCountryCode("US")
-                .build();
+                GetPlayerTokenRsp.newBuilder()
+                        .setUid(session.getPlayer() != null ? session.getPlayer().getUid() : 0)
+                        .setRetcode(Retcode.RET_STOP_SERVER_VALUE)
+                        .setMsg(message)
+                        .setStopServer(
+                                StopServerInfo.newBuilder()
+                                        .setContentMsg(message)
+                                        .setStopBeginTime(0)
+                                        .setStopEndTime(Integer.MAX_VALUE)
+                                        .build())
+                        .setCountryCode("US")
+                        .build();
 
         this.setData(packet.toByteArray());
     }
@@ -56,11 +56,11 @@ public class PacketGetPlayerTokenRsp extends BasePacket {
         this.setUseDispatchKey(true);
 
         var packet =
-            GetPlayerTokenRsp.newBuilder()
-                .setUid(session.getPlayer() != null ? session.getPlayer().getUid() : 0)
-                .setRetcode(retcode.getNumber())
-                .setCountryCode("US")
-                .build();
+                GetPlayerTokenRsp.newBuilder()
+                        .setUid(session.getPlayer() != null ? session.getPlayer().getUid() : 0)
+                        .setRetcode(retcode.getNumber())
+                        .setCountryCode("US")
+                        .build();
 
         this.setData(packet.toByteArray());
     }
@@ -101,7 +101,8 @@ public class PacketGetPlayerTokenRsp extends BasePacket {
         if (blackEndTime > 0) {
             p.setBlackUidEndTime(blackEndTime);
         } else if (retcode == 21) {
-            // For a permanent ban use a far-future timestamp (2035) so the client does not hit a parse
+            // For a permanent ban use a far-future timestamp (2035) so the client does not hit a
+            // parse
             // error on an empty one.
             p.setBlackUidEndTime(2051193600);
         }
@@ -115,7 +116,8 @@ public class PacketGetPlayerTokenRsp extends BasePacket {
         var player = session.getPlayer();
         if (player != null) {
             p.setUid(player.getUid());
-            p.setIsProficientPlayer(player.getNickname() != null && !player.getNickname().isEmpty());
+            p.setIsProficientPlayer(
+                    player.getNickname() != null && !player.getNickname().isEmpty());
         }
 
         p.setAccountType(1)

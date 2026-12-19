@@ -13,7 +13,8 @@ import org.jetbrains.annotations.NotNull;
 public final class HttpJsonResponse implements Handler {
     private final String response;
     private final String[]
-            missingRoutes = { // TODO: When http requests for theses routes are found please remove it
+            missingRoutes = { // TODO: When http requests for theses routes are found please remove
+        // it
         // from this list and update the route request type in the DispatchServer
         "/common/hk4e_global/announcement/api/getAlertPic",
         "/common/hk4e_global/announcement/api/getAlertAnn",
@@ -33,18 +34,21 @@ public final class HttpJsonResponse implements Handler {
 
     @Override
     public void handle(@NotNull Context ctx) throws Exception {
-        // Checking for ALL here isn't required as when ALL is enabled enableDevLogging() gets enabled
+        // Checking for ALL here isn't required as when ALL is enabled enableDevLogging() gets
+        // enabled
         if (DISPATCH_INFO.logRequests == ServerDebugMode.MISSING
                 && Arrays.stream(missingRoutes)
-                        .anyMatch(x -> Objects.equals(x, ctx.endpointHandlerPath()))) {
+                        .anyMatch(x -> Objects.equals(x, ctx.endpoint().path))) {
             Grasscutter.getLogger()
                     .info(
                             translate(
                                             "messages.dispatch.request",
                                             Utils.address(ctx),
                                             ctx.method(),
-                                            ctx.endpointHandlerPath())
-                                    + (DISPATCH_INFO.logRequests == ServerDebugMode.MISSING ? "(MISSING)" : ""));
+                                            ctx.endpoint().path)
+                                    + (DISPATCH_INFO.logRequests == ServerDebugMode.MISSING
+                                            ? "(MISSING)"
+                                            : ""));
         }
         ctx.result(response);
     }

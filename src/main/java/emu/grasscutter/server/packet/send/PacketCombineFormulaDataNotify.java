@@ -9,7 +9,10 @@ public class PacketCombineFormulaDataNotify extends BasePacket {
         super(PacketOpcodes.CombineFormulaDataNotify);
 
         CombineFormulaDataNotify proto =
-                CombineFormulaDataNotify.newBuilder().setCombineId(combineId).setIsLocked(false).build();
+                CombineFormulaDataNotify.newBuilder()
+                        .setCombineId(combineId)
+                        .setIsLocked(false)
+                        .build();
 
         this.setData(proto);
     }

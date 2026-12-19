@@ -14,12 +14,14 @@ public final class StatueTalkQuests {
     private static final Int2IntMap AREA_TO_NPC = new Int2IntOpenHashMap();
     private static final IntSet GODDESS_NPC_IDS = new IntOpenHashSet();
     private static volatile boolean goddessNpcIdsLoaded;
+
     /**
      * SotS pillar gadgets that sometimes omit {@code maxSpringVolume} in scene3_point (Nod-Krai
      * City 7 points 1515–1517 use type {@code KDEHKECBDBO}).
      */
     private static final IntSet STATUE_GADGETS =
             new IntOpenHashSet(new int[] {70130009, 70130010, 70130011, 73176017});
+
     // scene3_point.json maxSpringVolume>0 npcId (starter 1201 has no npcId on point 7)
     private static final IntSet KNOWN_GODDESS_NPCS =
             new IntOpenHashSet(
@@ -41,7 +43,9 @@ public final class StatueTalkQuests {
         AREA_TO_NPC.put(72, 7902);
     }
 
-    /** @return goddess npcId for area tip, or 0 if unknown */
+    /**
+     * @return goddess npcId for area tip, or 0 if unknown
+     */
     public static int npcForArea(int areaId) {
         if (!AREA_TO_NPC.containsKey(areaId)) {
             return 0;

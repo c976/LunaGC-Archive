@@ -195,6 +195,8 @@
       "given_level": "已將 %s 等級 %s %s 個給予 %s",
       "given_avatar": "已將 %s 等級 %s 給予 %s。",
       "giveall_success": "成功給予所有物品。",
+      "giveall_partial": "有 %s 件物品發放失敗，請檢查背包容量和堆疊上限。",
+      "grant_failed": "物品發放失敗，請檢查物品和背包上限。",
       "description": "給予指定物品。"
     },
     "heal": {
@@ -357,6 +359,9 @@
     },
     "openstate": {
       "description": "依名稱查詢或修改開放狀態：openstate <name|id> [true|false]；openstate list [filter] 可查名稱。"
+    },
+    "kresnik": {
+      "description": "查詢克什尼克能量，或將目前能量設為 0 至 500。"
     },
     "prop": {
       "description": "查詢或修改世界等級、無敵模式、體力、元素能量和紀行等級等玩家屬性。省略 [value] 查詢，提供數值則修改。地圖解鎖用 unlock map，開放狀態用 openstate。"

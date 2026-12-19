@@ -14,10 +14,7 @@ import picocli.CommandLine;
 import picocli.CommandLine.Parameters;
 
 /** Places or inspects NPCs for 7.1 scene/quest debugging. */
-@Command(
-        label = "npc",
-        permission = "server.npc",
-        permissionTargeted = "server.npc.others")
+@Command(label = "npc", permission = "server.npc", permissionTargeted = "server.npc.others")
 public final class NpcCommand implements CommandHandler {
     private static final double DISTANCE = 2.5;
 
@@ -141,14 +138,13 @@ public final class NpcCommand implements CommandHandler {
                     .filter(e -> e.getPos() != null && e.getPos().computeDistance(here) <= r)
                     .sorted(Comparator.comparingDouble(e -> e.getPos().computeDistance(here)))
                     .limit(20)
-                    .forEach(
-                            e ->
-                                    lines.add(
-                                            "%d  %.1fm  group %d"
-                                                    .formatted(
-                                                            e.getId(),
-                                                            e.getPos().computeDistance(here),
-                                                            e.getGroupId())));
+                    .forEach(e ->
+                            lines.add(
+                                    "%d  %.1fm  group %d"
+                                            .formatted(
+                                                    e.getId(),
+                                                    e.getPos().computeDistance(here),
+                                                    e.getGroupId())));
         }
 
         if (lines.isEmpty()) {

@@ -9,9 +9,9 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Delivers callbacks when a specific player is in this scene.
- * Scene loading can finish before a player returns from a dungeon; a one-shot
- * scene-loaded callback by itself cannot represent that transition.
+ * Delivers callbacks when a specific player is in this scene. Scene loading can finish before a
+ * player returns from a dungeon; a one-shot scene-loaded callback by itself cannot represent that
+ * transition.
  */
 final class ScenePlayerEntryGate {
     private final Set<Integer> present = new HashSet<>();

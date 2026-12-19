@@ -37,10 +37,13 @@ public final class IceCreatureAbilities {
     private IceCreatureAbilities() {}
 
     /** Appends the Icemaking embryos while the player holds the Snezhnaya grant. */
-    public static int appendEmbryos(EntityAvatar avatar, AbilityControlBlock.Builder block, int embryoId) {
-        if (avatar == null || block == null || !SnezhnayaFrigid.isGranted(avatar.getPlayer())) return embryoId;
+    public static int appendEmbryos(
+            EntityAvatar avatar, AbilityControlBlock.Builder block, int embryoId) {
+        if (avatar == null || block == null || !SnezhnayaFrigid.isGranted(avatar.getPlayer()))
+            return embryoId;
         Set<Integer> existing = new HashSet<>();
-        for (AbilityEmbryo embryo : block.getAbilityEmbryoListList()) existing.add(embryo.getAbilityNameHash());
+        for (AbilityEmbryo embryo : block.getAbilityEmbryoListList())
+            existing.add(embryo.getAbilityNameHash());
         for (String name : AVATAR_ABILITIES) {
             int hash = Utils.abilityHash(name);
             if (!existing.add(hash)) continue;
@@ -63,8 +66,8 @@ public final class IceCreatureAbilities {
     /**
      * Follows a grant or withdrawal for the active team.
      *
-     * @param notify whether to resend each control block; false while entering a scene, whose packets
-     *     carry the blocks anyway
+     * @param notify whether to resend each control block; false while entering a scene, whose
+     *     packets carry the blocks anyway
      */
     public static void sync(Player player, boolean enable, boolean notify) {
         if (player.getTeamManager() == null) return;
@@ -76,8 +79,10 @@ public final class IceCreatureAbilities {
                 if (enable) {
                     for (String name : AVATAR_ABILITIES) addInstance(player, avatar, name);
                 } else {
-                    instances.removeIf(
-                            a -> a != null && a.getData() != null && AVATAR_ABILITIES.contains(a.getData().abilityName));
+                    instances.removeIf(a ->
+                            a != null
+                                    && a.getData() != null
+                                    && AVATAR_ABILITIES.contains(a.getData().abilityName));
                 }
             }
             if (notify) player.sendPacket(new PacketAbilityChangeNotify(avatar));
@@ -89,7 +94,10 @@ public final class IceCreatureAbilities {
         if (data == null) return;
         boolean present =
                 avatar.getInstancedAbilities().stream()
-                        .anyMatch(a -> a != null && a.getData() != null && name.equals(a.getData().abilityName));
+                        .anyMatch(a ->
+                                a != null
+                                        && a.getData() != null
+                                        && name.equals(a.getData().abilityName));
         if (!present) player.getAbilityManager().addAbilityToEntity(avatar, data);
     }
 }

@@ -28,19 +28,23 @@ public class ScriptLoader {
     @Getter private static Serializer serializer;
     @Getter private static ScriptLib scriptLib;
     @Getter private static LuaValue scriptLibLua;
+
     /** suggest GC to remove it if the memory is less */
     private static Map<String, SoftReference<String>> scriptSources = new ConcurrentHashMap<>();
 
     private static Map<String, SoftReference<CompiledScript>> scriptsCache =
             new ConcurrentHashMap<>();
+
     /** sceneId - SceneMeta */
     /** The globals every per-script environment is copied from. */
     private static Globals baseGlobals;
 
-    private static Map<Integer, SoftReference<SceneMeta>> sceneMetaCache = new ConcurrentHashMap<>();
+    private static Map<Integer, SoftReference<SceneMeta>> sceneMetaCache =
+            new ConcurrentHashMap<>();
 
     private static final AtomicReference<Bindings> currentBindings = new AtomicReference<>(null);
-    private static final AtomicReference<ScriptContext> currentContext = new AtomicReference<>(null);
+    private static final AtomicReference<ScriptContext> currentContext =
+            new AtomicReference<>(null);
 
     /** How many scripts have gone missing under each folder, so far this run. */
     private static final Map<String, Integer> missingScripts = new ConcurrentHashMap<>();
@@ -49,21 +53,23 @@ public class ScriptLoader {
      * Reports a script that is not on disk.
      *
      * <p>A scene whose group scripts were never shipped asks for hundreds of them, on every single
-     * load, and one error line each buried everything else in the log. The first miss in a folder
-     * says what is wrong; the rest repeat it, so they go to debug.
+     * load. That is routine rather than an error, so all misses are logged at debug; the per-folder
+     * counts stay available through {@link #getMissingScripts()}.
      */
     private static void reportMissingScript(String path) {
         var cut = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
         var folder = cut > 0 ? path.substring(0, cut) : path;
 
-        if (missingScripts.merge(folder, 1, Integer::sum) == 1) {
-            Grasscutter.getLogger()
-                    .warn(
-                            "Could not find script at path {} - further misses under {} are logged at debug.",
-                            path,
-                            folder);
-        } else {
+        int missing = missingScripts.merge(folder, 1, Integer::sum);
+        if (missing == 1) {
             Grasscutter.getLogger().debug("Could not find script at path {}", path);
+        } else {
+            Grasscutter.getLogger()
+                    .debug(
+                            "Could not find script at path {} ({} missing under {})",
+                            path,
+                            missing,
+                            folder);
         }
     }
 
@@ -110,7 +116,8 @@ public class ScriptLoader {
         ctx.globals.set(
                 "EventType",
                 CoerceJavaToLua.coerce(
-                        new EventType())); // TODO - make static class to avoid instantiating a new class every
+                        new EventType())); // TODO - make static class to avoid instantiating a new
+        // class every
         // scene
         ctx.globals.set("GadgetState", CoerceJavaToLua.coerce(new ScriptGadgetState()));
         ctx.globals.set("RegionShape", CoerceJavaToLua.coerce(new ScriptRegionShape()));
@@ -124,11 +131,10 @@ public class ScriptLoader {
             LuajContext ctx, T[] enumArray, String name) {
         LuaTable table = new LuaTable();
         Arrays.stream(enumArray)
-                .forEach(
-                        e -> {
-                            table.set(e.name(), e.ordinal());
-                            table.set(e.name().toUpperCase(), e.ordinal());
-                        });
+                .forEach(e -> {
+                    table.set(e.name(), e.ordinal());
+                    table.set(e.name().toUpperCase(), e.ordinal());
+                });
         ctx.globals.set(name, table);
     }
 
@@ -136,11 +142,10 @@ public class ScriptLoader {
             LuajContext ctx, T[] enumArray, String name) {
         LuaTable table = new LuaTable();
         Arrays.stream(enumArray)
-                .forEach(
-                        e -> {
-                            table.set(e.name(), e.getValue());
-                            table.set(e.name().toUpperCase(), e.getValue());
-                        });
+                .forEach(e -> {
+                    table.set(e.name(), e.getValue());
+                    table.set(e.name().toUpperCase(), e.getValue());
+                });
         ctx.globals.set(name, table);
     }
 
@@ -195,7 +200,10 @@ public class ScriptLoader {
             } catch (Exception exception) {
                 if (DebugConstants.LOG_MISSING_LUA_SCRIPTS) {
                     Grasscutter.getLogger()
-                            .error("Loading script {} failed! - {}", scriptPath, exception.getLocalizedMessage());
+                            .error(
+                                    "Loading script {} failed! - {}",
+                                    scriptPath,
+                                    exception.getLocalizedMessage());
                 }
             }
 
@@ -286,6 +294,15 @@ public class ScriptLoader {
             return sc.get();
         }
 
+        // The engine may not be initialized yet (early startup, unit tests). Without the template
+        // globals a prototype cannot be compiled, and the callers already treat null as a missing
+        // script, so do not turn this into a NullPointerException.
+        if (ScriptLoader.baseGlobals == null) {
+            Grasscutter.getLogger()
+                    .debug("Script engine is not initialized; cannot load script {}.", path);
+            return null;
+        }
+
         try {
             // Load the script sources. fastRequire now only decides whether Common scripts are
             // inlined - the compile path is shared, because a prototype is what lets each
@@ -317,7 +334,8 @@ public class ScriptLoader {
 
             // Compile a prototype rather than a closure. The closure is built per evaluation,
             // against its own globals.
-            var prototype = ScriptLoader.baseGlobals.compilePrototype(new StringReader(sources), path);
+            var prototype =
+                    ScriptLoader.baseGlobals.compilePrototype(new StringReader(sources), path);
             CompiledScript script = new IsolatedCompiledScript(prototype);
 
             // Cache the script.
@@ -335,9 +353,9 @@ public class ScriptLoader {
      *
      * <p>LuaJ's script engine keeps ONE Globals for every script and just re-points its metatable
      * at whichever bindings ran last. Group scripts evaluated at different times therefore see each
-     * other's globals - `gadgets`, `monsters`, `defs` - and the loser fails with "attempt to index ?
-     * (a nil value)", nondeterministically, depending on load order. Each script gets its own copy
-     * of the template instead, with a metatable bound to its own bindings for good.
+     * other's globals - `gadgets`, `monsters`, `defs` - and the loser fails with "attempt to index
+     * ? (a nil value)", nondeterministically, depending on load order. Each script gets its own
+     * copy of the template instead, with a metatable bound to its own bindings for good.
      */
     private static Globals createScriptGlobals(Bindings bindings) {
         var globals = new Globals();
@@ -420,11 +438,10 @@ public class ScriptLoader {
 
     public static SceneMeta getSceneMeta(int sceneId) {
         return tryGet(sceneMetaCache.get(sceneId))
-                .orElseGet(
-                        () -> {
-                            var instance = SceneMeta.of(sceneId);
-                            sceneMetaCache.put(sceneId, new SoftReference<>(instance));
-                            return instance;
-                        });
+                .orElseGet(() -> {
+                    var instance = SceneMeta.of(sceneId);
+                    sceneMetaCache.put(sceneId, new SoftReference<>(instance));
+                    return instance;
+                });
     }
 }

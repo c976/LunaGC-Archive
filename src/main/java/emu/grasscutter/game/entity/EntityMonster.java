@@ -1,6 +1,5 @@
 package emu.grasscutter.game.entity;
 
-import java.util.ArrayList;
 import static emu.grasscutter.scripts.constants.EventType.EVENT_SPECIFIC_MONSTER_HP_CHANGE;
 
 import emu.grasscutter.data.GameData;
@@ -34,6 +33,7 @@ import emu.grasscutter.server.event.entity.EntityDamageEvent;
 import emu.grasscutter.utils.helpers.ProtoHelper;
 import it.unimi.dsi.fastutil.ints.Int2FloatOpenHashMap;
 import java.util.*;
+import java.util.ArrayList;
 import javax.annotation.Nullable;
 import lombok.*;
 
@@ -60,8 +60,12 @@ public class EntityMonster extends GameEntity {
 
     @Getter private List<Player> playerOnBattle;
     @Nullable @Getter @Setter private SceneMonster metaMonster;
-    /** Set when gather reward was already granted via interact (avoid double drop on killEntity). */
+
+    /**
+     * Set when gather reward was already granted via interact (avoid double drop on killEntity).
+     */
     @Getter @Setter private boolean envGatherRewarded;
+
     private boolean commissionDeathReported;
     @Getter @Setter private boolean goldenHousePhaseTransitionPending;
 
@@ -84,7 +88,10 @@ public class EntityMonster extends GameEntity {
         if (GameData.getMonsterMappingMap().containsKey(this.getMonsterId())) {
             this.configEntityMonster =
                     GameData.getMonsterConfigData()
-                            .get(GameData.getMonsterMappingMap().get(this.getMonsterId()).getMonsterJson());
+                            .get(
+                                    GameData.getMonsterMappingMap()
+                                            .get(this.getMonsterId())
+                                            .getMonsterJson());
         } else {
             this.configEntityMonster = null;
         }
@@ -122,7 +129,9 @@ public class EntityMonster extends GameEntity {
     public void initAbilities() {
         // Affix abilities
         var optionalGroup =
-                this.getScene().getLoadedGroups().stream().filter(g -> g.id == this.getGroupId()).findAny();
+                this.getScene().getLoadedGroups().stream()
+                        .filter(g -> g.id == this.getGroupId())
+                        .findAny();
         List<Integer> affixes = null;
         if (optionalGroup.isPresent()) {
             var group = optionalGroup.get();
@@ -157,7 +166,9 @@ public class EntityMonster extends GameEntity {
 
         // TODO: Research if any monster is non humanoid
         for (var ability :
-                GameData.getConfigGlobalCombat().getDefaultAbilities().getNonHumanoidMoveAbilities()) {
+                GameData.getConfigGlobalCombat()
+                        .getDefaultAbilities()
+                        .getNonHumanoidMoveAbilities()) {
             this.addConfigAbility(ability);
         }
 
@@ -167,8 +178,8 @@ public class EntityMonster extends GameEntity {
                 try {
                     if (emu.grasscutter.game.world.AzhdahaCombatStartHelper.isAzhdahaScene(
                                     this.getScene().getId())
-                            && emu.grasscutter.game.world.AzhdahaCombatStartHelper.shouldSkipAbility(
-                                    abilityName)) {
+                            && emu.grasscutter.game.world.AzhdahaCombatStartHelper
+                                    .shouldSkipAbility(abilityName)) {
                         continue;
                     }
                 } catch (Throwable ignored) {
@@ -186,7 +197,9 @@ public class EntityMonster extends GameEntity {
             var group = optionalGroup.get();
             var monster = group.monsters.get(getConfigId());
             var eliteAbility =
-                    GameData.getConfigGlobalCombat().getDefaultAbilities().getMonterEliteAbilityName();
+                    GameData.getConfigGlobalCombat()
+                            .getDefaultAbilities()
+                            .getMonterEliteAbilityName();
             if (monster != null && monster.isElite && eliteAbility != null) {
                 this.addConfigAbility(eliteAbility);
             }
@@ -247,7 +260,8 @@ public class EntityMonster extends GameEntity {
 
         // Reward once, and only once the item is in the bag.
         if (this.envGatherRewarded
-                || !player.getInventory().addItem(gatherData.getGatherItem(), ActionReason.SubfieldDrop)) {
+                || !player.getInventory()
+                        .addItem(gatherData.getGatherItem(), ActionReason.SubfieldDrop)) {
             return;
         }
         this.envGatherRewarded = true;
@@ -278,7 +292,9 @@ public class EntityMonster extends GameEntity {
                 .getScriptManager()
                 .callEvent(
                         new ScriptArgs(
-                                this.getGroupId(), EventType.EVENT_ANY_MONSTER_LIVE, this.getConfigId()));
+                                this.getGroupId(),
+                                EventType.EVENT_ANY_MONSTER_LIVE,
+                                this.getConfigId()));
     }
 
     @Override
@@ -287,7 +303,8 @@ public class EntityMonster extends GameEntity {
         float hpBeforeDamage = this.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP);
 
         try {
-            if (emu.grasscutter.game.world.SignoraCombatStartHelper.tryInterceptDamage(this, amount)) {
+            if (emu.grasscutter.game.world.SignoraCombatStartHelper.tryInterceptDamage(
+                    this, amount)) {
                 return;
             }
         } catch (Throwable ignored) {
@@ -326,9 +343,12 @@ public class EntityMonster extends GameEntity {
                                         getConfigId(),
                                         monsterData.getId())
                                 .setSourceEntityId(getId())
-                                .setParam3(hpPercentage(
-                                        this.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP),
-                                        this.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP)))
+                                .setParam3(
+                                        hpPercentage(
+                                                this.getFightProperty(
+                                                        FightProperty.FIGHT_PROP_CUR_HP),
+                                                this.getFightProperty(
+                                                        FightProperty.FIGHT_PROP_MAX_HP)))
                                 .setEventSource(getConfigId()));
     }
 
@@ -346,9 +366,14 @@ public class EntityMonster extends GameEntity {
         try {
             emu.grasscutter.game.world.WorldBossSpawnHelper.onWorldBossKilled(this);
         } catch (Throwable t) {
-            emu.grasscutter.Grasscutter.getLogger().error(
-                    "World boss death handling failed scene={} group={} cfg={} monster={}",
-                    scene.getId(), getGroupId(), getConfigId(), getEntityTypeId(), t);
+            emu.grasscutter.Grasscutter.getLogger()
+                    .error(
+                            "World boss death handling failed scene={} group={} cfg={} monster={}",
+                            scene.getId(),
+                            getGroupId(),
+                            getConfigId(),
+                            getEntityTypeId(),
+                            t);
         }
         var challenge = Optional.ofNullable(scene.getChallenge());
         var scriptManager = scene.getScriptManager();
@@ -358,7 +383,27 @@ public class EntityMonster extends GameEntity {
         // first set the challenge data
         challenge.ifPresent(c -> c.onMonsterDeath(this));
 
-        if (scriptManager.isInit() && this.getGroupId() > 0) {
+        if (scene.getBlossomManager() != null
+                && scene.getBlossomManager().isNativeCampGroup(this.getGroupId())) {
+            emu.grasscutter.Grasscutter.getLogger()
+                    .info(
+                            "Ley-line monster death scene={} group={} config={} deathTriggers={}",
+                            scene.getId(),
+                            this.getGroupId(),
+                            this.getConfigId(),
+                            scriptManager
+                                    .getTriggersByEvent(EventType.EVENT_ANY_MONSTER_DIE)
+                                    .stream()
+                                    .filter(trigger ->
+                                            trigger.getCurrentGroup().id == this.getGroupId())
+                                    .count());
+        }
+        if (this.getGroupId() > 0
+                && (scriptManager.isInit()
+                        || (scene.getBlossomManager() != null
+                                && scene.getBlossomManager().isNativeCampGroup(this.getGroupId())
+                                && scriptManager.getGroupInstanceById(this.getGroupId())
+                                        != null))) {
             Optional.ofNullable(scriptManager.getScriptMonsterSpawnService())
                     .ifPresent(s -> s.onMonsterDead(this));
 
@@ -369,7 +414,9 @@ public class EntityMonster extends GameEntity {
             var future =
                     scriptManager.callEvent(
                             new ScriptArgs(
-                                    this.getGroupId(), EventType.EVENT_ANY_MONSTER_DIE, this.getConfigId()));
+                                    this.getGroupId(),
+                                    EventType.EVENT_ANY_MONSTER_DIE,
+                                    this.getConfigId()));
             try {
                 future.get();
             } catch (Exception e) {
@@ -383,32 +430,32 @@ public class EntityMonster extends GameEntity {
             host.getDailyTaskManager().onMonsterDeath(scene, getGroupId(), getPosition());
         }
         // Battle Pass trigger
-        scene
-                .getPlayers()
-                .forEach(
-                        p ->
-                                p.getBattlePassManager()
-                                        .triggerMission(
-                                                WatcherTriggerType.TRIGGER_MONSTER_DIE, this.getMonsterId(), 1));
+        scene.getPlayers()
+                .forEach(p ->
+                        p.getBattlePassManager()
+                                .triggerMission(
+                                        WatcherTriggerType.TRIGGER_MONSTER_DIE,
+                                        this.getMonsterId(),
+                                        1));
 
-        scene
-                .getPlayers()
-                .forEach(
-                        p ->
-                                p.getQuestManager()
-                                        .queueEvent(QuestContent.QUEST_CONTENT_MONSTER_DIE, this.getMonsterId()));
-        scene
-                .getPlayers()
-                .forEach(
-                        p ->
-                                p.getQuestManager()
-                                        .queueEvent(QuestContent.QUEST_CONTENT_KILL_MONSTER, this.getMonsterId()));
-        scene
-                .getPlayers()
-                .forEach(
-                        p ->
-                                p.getQuestManager()
-                                        .queueEvent(QuestContent.QUEST_CONTENT_CLEAR_GROUP_MONSTER, this.getGroupId()));
+        scene.getPlayers()
+                .forEach(p ->
+                        p.getQuestManager()
+                                .queueEvent(
+                                        QuestContent.QUEST_CONTENT_MONSTER_DIE,
+                                        this.getMonsterId()));
+        scene.getPlayers()
+                .forEach(p ->
+                        p.getQuestManager()
+                                .queueEvent(
+                                        QuestContent.QUEST_CONTENT_KILL_MONSTER,
+                                        this.getMonsterId()));
+        scene.getPlayers()
+                .forEach(p ->
+                        p.getQuestManager()
+                                .queueEvent(
+                                        QuestContent.QUEST_CONTENT_CLEAR_GROUP_MONSTER,
+                                        this.getGroupId()));
 
         SceneGroupInstance groupInstance =
                 scene.getScriptManager().getGroupInstanceById(this.getGroupId());
@@ -464,24 +511,26 @@ public class EntityMonster extends GameEntity {
         MonsterData.definedFightProperties.forEach(
                 prop -> this.setFightProperty(prop, data.getFightProperty(prop)));
 
-        // Level curve
+        // Level curve. Resource rows may omit the grow curves entirely.
         MonsterCurveData curve = GameData.getMonsterCurveDataMap().get(this.getLevel());
-        if (curve != null) {
-            for (PropGrowCurve growCurve : data.getPropGrowCurves()) {
+        var growCurves = data.getPropGrowCurves();
+        if (curve != null && growCurves != null) {
+            for (PropGrowCurve growCurve : growCurves) {
                 FightProperty prop = FightProperty.getPropByName(growCurve.getType());
                 this.setFightProperty(
-                        prop, this.getFightProperty(prop) * curve.getMultByProp(growCurve.getGrowCurve()));
+                        prop,
+                        this.getFightProperty(prop)
+                                * curve.getMultByProp(growCurve.getGrowCurve()));
             }
         }
 
         // Set % stats
-        FightProperty.forEachCompoundProperty(
-                c ->
-                        this.setFightProperty(
-                                c.getResult(),
-                                this.getFightProperty(c.getFlat())
-                                        + (this.getFightProperty(c.getBase())
-                                                * (1f + this.getFightProperty(c.getPercent())))));
+        FightProperty.forEachCompoundProperty(c ->
+                this.setFightProperty(
+                        c.getResult(),
+                        this.getFightProperty(c.getFlat())
+                                + (this.getFightProperty(c.getBase())
+                                        * (1f + this.getFightProperty(c.getPercent())))));
 
         // If in tower, scale max hp by
         //   +50%: Floors 3 – 7
@@ -506,7 +555,8 @@ public class EntityMonster extends GameEntity {
 
             this.setFightProperty(
                     FightProperty.FIGHT_PROP_MAX_HP,
-                    this.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP) * (1 + additionalScaleFactor));
+                    this.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP)
+                            * (1 + additionalScaleFactor));
         }
 
         // Set current hp
@@ -519,8 +569,7 @@ public class EntityMonster extends GameEntity {
     public SceneEntityInfo toProto() {
         var data = this.getMonsterData();
 
-        var aiInfo =
-                SceneEntityAiInfo.newBuilder().setIsEnteredCombat(true);
+        var aiInfo = SceneEntityAiInfo.newBuilder().setIsEnteredCombat(true);
         if (ownerEntityId != 0) {
             aiInfo.setServantInfo(ServantInfo.newBuilder().setMasterEntityId(ownerEntityId));
         }
@@ -549,7 +598,9 @@ public class EntityMonster extends GameEntity {
         entityInfo.addPropList(
                 PropPair.newBuilder()
                         .setType(PlayerProperty.PROP_LEVEL.getId())
-                        .setPropValue(ProtoHelper.newPropValue(PlayerProperty.PROP_LEVEL, this.getLevel()))
+                        .setPropValue(
+                                ProtoHelper.newPropValue(
+                                        PlayerProperty.PROP_LEVEL, this.getLevel()))
                         .build());
 
         var monsterInfo =
@@ -572,7 +623,10 @@ public class EntityMonster extends GameEntity {
         if (this.getMonsterWeaponId() > 0) {
             SceneWeaponInfo weaponInfo =
                     SceneWeaponInfo.newBuilder()
-                            .setEntityId(this.getWeaponEntity() != null ? this.getWeaponEntity().getId() : 0)
+                            .setEntityId(
+                                    this.getWeaponEntity() != null
+                                            ? this.getWeaponEntity().getId()
+                                            : 0)
                             .setGadgetId(this.getMonsterWeaponId())
                             .setAbilityInfo(AbilitySyncStateInfo.newBuilder())
                             .build();

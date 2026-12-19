@@ -97,28 +97,31 @@ public final class PlayerBuffManager extends BasePlayerManager {
                 Optional.ofNullable(GameData.getAbilityData(buffData.getAbilityName()))
                         .map(data -> data.modifiers.get(buffData.getModifierName()))
                         .map(modifier -> modifier.onAdded)
-                        .map(
-                                onAdded -> {
-                                    var shouldHeal = false;
-                                    for (var ability : onAdded) {
-                                        if (ability.type == null) {
-                                            continue;
-                                        }
+                        .map(onAdded -> {
+                            var shouldHeal = false;
+                            for (var ability : onAdded) {
+                                if (ability.type == null) {
+                                    continue;
+                                }
 
-                                        if (ability.type == AbilityModifierAction.Type.HealHP) {
-                                            if (target == null) continue;
+                                if (ability.type == AbilityModifierAction.Type.HealHP) {
+                                    if (target == null) continue;
 
-                                            var maxHp = target.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP);
-                                            var amount =
-                                                    ability.amount.get() + ability.amountByCasterMaxHPRatio.get() * maxHp;
+                                    var maxHp =
+                                            target.getFightProperty(
+                                                    FightProperty.FIGHT_PROP_MAX_HP);
+                                    var amount =
+                                            ability.amount.get()
+                                                    + ability.amountByCasterMaxHPRatio.get()
+                                                            * maxHp;
 
-                                            target.getAsEntity().heal(amount);
-                                            shouldHeal = true;
-                                        }
-                                    }
+                                    target.getAsEntity().heal(amount);
+                                    shouldHeal = true;
+                                }
+                            }
 
-                                    return shouldHeal;
-                                })
+                            return shouldHeal;
+                        })
                         .orElse(false);
 
         // Set duration. Excel uses -1 for permanent / leave-scene buffs.
@@ -141,14 +144,18 @@ public final class PlayerBuffManager extends BasePlayerManager {
         getPlayer()
                 .sendPacket(
                         new PacketServerBuffChangeNotify(
-                                getPlayer(), ServerBuffChangeType.ServerBuffChangeType_ADD_SERVER_BUFF, buff));
+                                getPlayer(),
+                                ServerBuffChangeType.ServerBuffChangeType_ADD_SERVER_BUFF,
+                                buff));
 
         // Dulin's Blood: ServerBuff alone is VFX-only; arm the smash GVs and ability for ice seals.
         try {
             if (buffId == emu.grasscutter.game.entity.gadget.ScarletQuartzCombatHelper.BUFF_ID
                     || buffData.getGroupId()
-                            == emu.grasscutter.game.entity.gadget.ScarletQuartzCombatHelper.BUFF_GROUP_ID) {
-                emu.grasscutter.game.entity.gadget.ScarletQuartzCombatHelper.onBuffGranted(getPlayer());
+                            == emu.grasscutter.game.entity.gadget.ScarletQuartzCombatHelper
+                                    .BUFF_GROUP_ID) {
+                emu.grasscutter.game.entity.gadget.ScarletQuartzCombatHelper.onBuffGranted(
+                        getPlayer());
             }
         } catch (Throwable t) {
             Grasscutter.getLogger().warn("ScarletQuartz arm after buff failed: {}", t.toString());
@@ -170,11 +177,15 @@ public final class PlayerBuffManager extends BasePlayerManager {
             getPlayer()
                     .sendPacket(
                             new PacketServerBuffChangeNotify(
-                                    getPlayer(), ServerBuffChangeType.ServerBuffChangeType_DEL_SERVER_BUFF, buff));
+                                    getPlayer(),
+                                    ServerBuffChangeType.ServerBuffChangeType_DEL_SERVER_BUFF,
+                                    buff));
             try {
                 if (buffGroupId
-                        == emu.grasscutter.game.entity.gadget.ScarletQuartzCombatHelper.BUFF_GROUP_ID) {
-                    emu.grasscutter.game.entity.gadget.ScarletQuartzCombatHelper.onBuffCleared(getPlayer());
+                        == emu.grasscutter.game.entity.gadget.ScarletQuartzCombatHelper
+                                .BUFF_GROUP_ID) {
+                    emu.grasscutter.game.entity.gadget.ScarletQuartzCombatHelper.onBuffCleared(
+                            getPlayer());
                 }
             } catch (Throwable ignored) {
             }
@@ -193,12 +204,11 @@ public final class PlayerBuffManager extends BasePlayerManager {
         // Add to pending buffs to remove if buff has expired
         this.buffs
                 .values()
-                .removeIf(
-                        buff -> {
-                            if (currentTime <= buff.getEndTime()) return false;
-                            this.pendingBuffs.add(buff);
-                            return true;
-                        });
+                .removeIf(buff -> {
+                    if (currentTime <= buff.getEndTime()) return false;
+                    this.pendingBuffs.add(buff);
+                    return true;
+                });
 
         if (this.pendingBuffs.size() > 0) {
             // Send packet

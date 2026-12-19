@@ -11,6 +11,7 @@ public class PacketHomeAvatarTalkFinishInfoNotify extends BasePacket {
 
         this.setData(
                 HomeAvatarTalkFinishInfoNotifyOuterClass.HomeAvatarTalkFinishInfoNotify.newBuilder()
-                        .addAllAvatarTalkInfoList(homeOwner.getHome().toAvatarTalkFinishInfoProto()));
+                        .addAllAvatarTalkInfoList(
+                                homeOwner.getHome().toAvatarTalkFinishInfoProto()));
     }
 }

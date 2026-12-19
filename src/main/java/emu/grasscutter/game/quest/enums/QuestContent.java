@@ -18,7 +18,7 @@ public enum QuestContent implements QuestTrigger {
     QUEST_CONTENT_ENTER_MY_WORLD(10),
     QUEST_CONTENT_FINISH_DUNGEON(11),
     QUEST_CONTENT_DESTROY_GADGET(12),
-    QUEST_CONTENT_OBTAIN_MATERIAL_WITH_SUBTYPE(13), // missing, finish
+    QUEST_CONTENT_OBTAIN_MATERIAL_WITH_SUBTYPE(13),
     QUEST_CONTENT_NICK_NAME(14), // missing, currently unused
     QUEST_CONTENT_WORKTOP_SELECT(15), // currently unused
     QUEST_CONTENT_SEAL_BATTLE_RESULT(16), // missing, currently unused
@@ -34,7 +34,7 @@ public enum QuestContent implements QuestTrigger {
     QUEST_CONTENT_DAILY_TASK_COMP_FINISH(26), // missing, currently unused
     QUEST_CONTENT_FINISH_ITEM_GIVING(27),
     QUEST_CONTENT_SKILL(107),
-    QUEST_CONTENT_CITY_LEVEL_UP(109), // missing, finish
+    QUEST_CONTENT_CITY_LEVEL_UP(109),
     QUEST_CONTENT_PATTERN_GROUP_CLEAR_MONSTER(110), // missing, finish, for random quests
     QUEST_CONTENT_ITEM_LESS_THAN(111),
     QUEST_CONTENT_PLAYER_LEVEL_UP(112),
@@ -47,7 +47,7 @@ public enum QuestContent implements QuestTrigger {
     QUEST_CONTENT_QUEST_VAR_EQUAL(119),
     QUEST_CONTENT_QUEST_VAR_GREATER(120),
     QUEST_CONTENT_QUEST_VAR_LESS(121),
-    QUEST_CONTENT_OBTAIN_VARIOUS_ITEM(122), // missing, finish
+    QUEST_CONTENT_OBTAIN_VARIOUS_ITEM(122),
     QUEST_CONTENT_FINISH_TOWER_LEVEL(123), // missing, currently unused
     QUEST_CONTENT_BARGAIN_SUCC(124),
     QUEST_CONTENT_BARGAIN_FAIL(125),
@@ -57,14 +57,14 @@ public enum QuestContent implements QuestTrigger {
     QUEST_CONTENT_ANY_MANUAL_TRANSPORT(129),
     QUEST_CONTENT_USE_ITEM(130),
     QUEST_CONTENT_MAIN_COOP_ENTER_ANY_SAVE_POINT(131), // missing, finish and fail
-    QUEST_CONTENT_ENTER_MY_HOME_WORLD(132), // missing, finish and fail
-    QUEST_CONTENT_ENTER_MY_WORLD_SCENE(133), // missing, finish
+    QUEST_CONTENT_ENTER_MY_HOME_WORLD(132),
+    QUEST_CONTENT_ENTER_MY_WORLD_SCENE(133),
     QUEST_CONTENT_TIME_VAR_GT_EQ(134),
     QUEST_CONTENT_TIME_VAR_PASS_DAY(135),
     QUEST_CONTENT_QUEST_STATE_EQUAL(136),
     QUEST_CONTENT_QUEST_STATE_NOT_EQUAL(137),
-    QUEST_CONTENT_UNLOCKED_RECIPE(138), // missing, finish
-    QUEST_CONTENT_NOT_UNLOCKED_RECIPE(139), // missing, finish
+    QUEST_CONTENT_UNLOCKED_RECIPE(138),
+    QUEST_CONTENT_NOT_UNLOCKED_RECIPE(139),
     QUEST_CONTENT_FISHING_SUCC(140), // missing, finish
     QUEST_CONTENT_ENTER_ROGUE_DUNGEON(141), // missing, finish
     QUEST_CONTENT_USE_WIDGET(142), // missing, finish, only in unreleased quest
@@ -74,12 +74,31 @@ public enum QuestContent implements QuestTrigger {
     QUEST_CONTENT_ENTER_VEHICLE(147),
     QUEST_CONTENT_SCENE_LEVEL_TAG_EQ(148), // missing, finish
     QUEST_CONTENT_LEAVE_SCENE(149),
-    QUEST_CONTENT_LEAVE_SCENE_RANGE(150), // missing, fail
+    QUEST_CONTENT_LEAVE_SCENE_RANGE(150),
     QUEST_CONTENT_IRODORI_FINISH_FLOWER_COMBINATION(151), // missing, finish
     QUEST_CONTENT_IRODORI_POETRY_REACH_MIN_PROGRESS(152), // missing, finish
     QUEST_CONTENT_IRODORI_POETRY_FINISH_FILL_POETRY(153), // missing, finish
     QUEST_CONTENT_ACTIVITY_TRIGGER_UPDATE(154), // missing
-    QUEST_CONTENT_GADGET_STATE_CHANGE(155), // missing
+    QUEST_CONTENT_GADGET_STATE_CHANGE(155),
+    QUEST_CONTENT_QUEST_GLOBAL_VAR_EQUAL(160),
+    QUEST_CONTENT_QUEST_GLOBAL_VAR_GREATER(161),
+    QUEST_CONTENT_QUEST_GLOBAL_VAR_LESS(162),
+    QUEST_CONTENT_UNLOCK_ANY_TRANS_POINT(167),
+    QUEST_CONTENT_ITEM_NUM_EQUAL(168),
+    QUEST_CONTENT_ITEM_NUM_GREATER(169),
+    QUEST_CONTENT_ITEM_NUM_LESS(170),
+    QUEST_CONTENT_QUEST_VAR_NOT_EQUAL(171),
+    QUEST_CONTENT_QUEST_GLOBAL_VAR_NOT_EQUAL(172),
+    QUEST_CONTENT_PRESENT_AT_SPECIFIC_SCENE(177),
+    QUEST_CONTENT_LEAVE_VEHICLE(182),
+    QUEST_CONTENT_PARENT_QUEST_STATE_EQUAL(186),
+    // Name-based resource conditions use distinct internal handler keys.
+    QUEST_CONTENT_SPECIFIC_WIDGET_ATTACHED(-1),
+    QUEST_CONTENT_LEAVE_SCENE_RANGE_AND_ROOM(-5),
+    // The resource names identify these events. Negative values are handler keys only.
+    QUEST_CONTENT_ENTER_FEATURE_TAG_VEHICLE(-2),
+    QUEST_CONTENT_LEAVE_FEATURE_TAG_VEHICLE(-3),
+    QUEST_CONTENT_FINISH_ANY_FOOD_COOK(-4),
     QUEST_CONTENT_UNKNOWN(9999);
 
     private final int value;
@@ -97,11 +116,10 @@ public enum QuestContent implements QuestTrigger {
 
     static {
         Stream.of(values())
-                .forEach(
-                        e -> {
-                            contentMap.put(e.getValue(), e);
-                            contentStringMap.put(e.name(), e);
-                        });
+                .forEach(e -> {
+                    if (e.getValue() >= 0) contentMap.put(e.getValue(), e);
+                    contentStringMap.put(e.name(), e);
+                });
     }
 
     public static QuestContent getContentTriggerByValue(int value) {

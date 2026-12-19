@@ -23,9 +23,11 @@ final class GadgetChestNativeDropTest {
 
     @Test
     void headerOnlyDropRowHasAnEmptyVector() {
-        var row = new Gson().fromJson(
-                "{\"id\":1010100,\"randomType\":1,\"fallToGround\":true,\"historyLimit\":1}",
-                DropTableData.class);
+        var row =
+                new Gson()
+                        .fromJson(
+                                "{\"id\":1010100,\"randomType\":1,\"fallToGround\":true,\"historyLimit\":1}",
+                                DropTableData.class);
         row.onLoad();
         assertNotNull(row.getDropVec());
         assertTrue(row.getDropVec().isEmpty());

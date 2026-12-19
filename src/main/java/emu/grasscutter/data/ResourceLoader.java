@@ -15,7 +15,6 @@ import emu.grasscutter.data.custom.*;
 import emu.grasscutter.data.excels.trial.TrialAvatarActivityDataData;
 import emu.grasscutter.data.server.*;
 import emu.grasscutter.game.activity.ActivityManager;
-import emu.grasscutter.game.managers.blossom.BlossomConfig;
 import emu.grasscutter.game.quest.*;
 import emu.grasscutter.game.world.*;
 import emu.grasscutter.game.world.SpawnDataEntry.*;
@@ -42,18 +41,16 @@ public final class ResourceLoader {
         Set<?> classes = Grasscutter.reflector.getSubTypesOf(GameResource.class);
 
         List<Class<?>> classList = new ArrayList<>(classes.size());
-        classes.forEach(
-                o -> {
-                    Class<?> c = (Class<?>) o;
-                    if (c.getAnnotation(ResourceType.class) != null) {
-                        classList.add(c);
-                    }
-                });
+        classes.forEach(o -> {
+            Class<?> c = (Class<?>) o;
+            if (c.getAnnotation(ResourceType.class) != null) {
+                classList.add(c);
+            }
+        });
 
-        classList.sort(
-                (a, b) ->
-                        b.getAnnotation(ResourceType.class).loadPriority().value()
-                                - a.getAnnotation(ResourceType.class).loadPriority().value());
+        classList.sort((a, b) ->
+                b.getAnnotation(ResourceType.class).loadPriority().value()
+                        - a.getAnnotation(ResourceType.class).loadPriority().value());
 
         return classList;
     }
@@ -65,14 +62,12 @@ public final class ResourceLoader {
         val map = new LinkedHashMap<ResourceType.LoadPriority, Set<Class<?>>>(priorities.size());
         priorities.forEach(p -> map.put(p, new HashSet<>()));
 
-        classes.forEach(
-                c -> {
-
-                    val annotation = c.getAnnotation(ResourceType.class);
-                    if (annotation != null) {
-                        map.get(annotation.loadPriority()).add(c);
-                    }
-                });
+        classes.forEach(c -> {
+            val annotation = c.getAnnotation(ResourceType.class);
+            if (annotation != null) {
+                map.get(annotation.loadPriority()).add(c);
+            }
+        });
         return List.copyOf(map.values());
     }
 
@@ -98,14 +93,15 @@ public final class ResourceLoader {
 
         loadSpawnData();
         loadQuests();
+        loadParentQuestVideoKeys();
         loadScriptSceneData();
 
         loadScenePoints();
+        ScenePointResources.loadMissing();
 
         loadHomeworldDefaultSaveData();
         loadNpcBornData();
         loadRoutes();
-        loadBlossomResources();
         cacheTalentLevelSets();
 
         ActivityManager.loadActivityConfigData();
@@ -132,38 +128,35 @@ public final class ResourceLoader {
 
     public static void loadResources(boolean doReload) {
         long startTime = System.nanoTime();
-        val errors =
-                new ConcurrentLinkedQueue<
-                        Pair<String, Exception>>();
+        val errors = new ConcurrentLinkedQueue<Pair<String, Exception>>();
 
         getResourceDefClassesPrioritySets()
-                .forEach(
-                        classes -> {
-                            classes.stream()
-                                    .parallel()
-                                    .unordered()
-                                    .forEach(
-                                            c -> {
-                                                val type = c.getAnnotation(ResourceType.class);
-                                                if (type == null) return;
+                .forEach(classes -> {
+                    classes.stream()
+                            .parallel()
+                            .unordered()
+                            .forEach(c -> {
+                                val type = c.getAnnotation(ResourceType.class);
+                                if (type == null) return;
 
-                                                val map = GameData.getMapByResourceDef(c);
-                                                if (map == null) return;
+                                val map = GameData.getMapByResourceDef(c);
+                                if (map == null) return;
 
-                                                try {
-                                                    loadFromResource(c, type, map, doReload);
-                                                } catch (Exception e) {
-                                                    errors.add(Pair.of(Arrays.toString(type.name()), e));
-                                                }
-                                            });
-                        });
-        errors.forEach(
-                pair ->
-                        Grasscutter.getLogger()
-                                .error("Error loading resource file: " + pair.left(), pair.right()));
+                                try {
+                                    loadFromResource(c, type, map, doReload);
+                                } catch (Exception e) {
+                                    errors.add(Pair.of(Arrays.toString(type.name()), e));
+                                }
+                            });
+                });
+        errors.forEach(pair ->
+                Grasscutter.getLogger()
+                        .error("Error loading resource file: " + pair.left(), pair.right()));
+        emu.grasscutter.game.icecreature.IceCreatureResources.loadMissingGadgets();
         long endTime = System.nanoTime();
         long ns = (endTime - startTime);
-        Grasscutter.getLogger().debug("Loading resources took " + ns + "ns == " + ns / 1000000 + "ms");
+        Grasscutter.getLogger()
+                .debug("Loading resources took " + ns + "ns == " + ns / 1000000 + "ms");
     }
 
     @SuppressWarnings("rawtypes")
@@ -174,7 +167,8 @@ public final class ResourceLoader {
             for (String name : type.name()) {
                 var path = FileUtils.getExcelPath(name);
                 if (type.optional() && !java.nio.file.Files.exists(path)) {
-                    Grasscutter.getLogger().debug("Optional resource {} is not present, skipped", name);
+                    Grasscutter.getLogger()
+                            .debug("Optional resource {} is not present, skipped", name);
                     continue;
                 }
                 loadFromResource(c, path, map);
@@ -196,12 +190,11 @@ public final class ResourceLoader {
         if (results == null) return;
 
         val before = map.size();
-        results.forEach(
-                o -> {
-                    GameResource res = (GameResource) o;
-                    res.onLoad();
-                    map.put(res.getId(), res);
-                });
+        results.forEach(o -> {
+            GameResource res = (GameResource) o;
+            res.onLoad();
+            map.put(res.getId(), res);
+        });
 
         reportCollapse(c, filename.getFileName().toString(), results.size(), map.size() - before);
     }
@@ -231,12 +224,11 @@ public final class ResourceLoader {
     protected static <T> void loadFromResource(Class<T> c, String fileName, Int2ObjectMap map)
             throws Exception {
         JsonUtils.loadToList(getResourcePath("ExcelBinOutput/" + fileName), c)
-                .forEach(
-                        o -> {
-                            GameResource res = (GameResource) o;
-                            res.onLoad();
-                            map.put(res.getId(), res);
-                        });
+                .forEach(o -> {
+                    GameResource res = (GameResource) o;
+                    res.onLoad();
+                    map.put(res.getId(), res);
+                });
     }
 
     private static void loadGlobalCombatConfig() {
@@ -247,10 +239,14 @@ public final class ResourceLoader {
             if (config.isDefaultAbilitiesMissing()) {
                 // A resource dump with re-obfuscated keys: say which keys it has, so the new
                 // name can be added as an alternate.
-                var keys = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(path))
-                        .getAsJsonObject().keySet();
+                var keys =
+                        com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(path))
+                                .getAsJsonObject()
+                                .keySet();
                 Grasscutter.getLogger()
-                        .error("ConfigGlobalCombat.json has no defaultAbilities; default abilities are empty. Top-level keys: " + keys);
+                        .error(
+                                "ConfigGlobalCombat.json has no defaultAbilities; default abilities are empty. Top-level keys: "
+                                        + keys);
             }
         } catch (IOException e) {
             Grasscutter.getLogger()
@@ -261,37 +257,36 @@ public final class ResourceLoader {
     private static void loadScenePoints() {
         val pattern = Pattern.compile("scene([0-9]+)_point\\.json");
         try (val stream =
-                Files.newDirectoryStream(getResourcePath("BinOutput/Scene/Point"), "scene*_point.json")) {
-            stream.forEach(
-                            path -> {
-                                val matcher = pattern.matcher(path.getFileName().toString());
-                                if (!matcher.find()) return;
-                                int sceneId = Integer.parseInt(matcher.group(1));
+                Files.newDirectoryStream(
+                        getResourcePath("BinOutput/Scene/Point"), "scene*_point.json")) {
+            stream.forEach(path -> {
+                val matcher = pattern.matcher(path.getFileName().toString());
+                if (!matcher.find()) return;
+                int sceneId = Integer.parseInt(matcher.group(1));
 
-                                ScenePointConfig config;
-                                try {
-                                    config = JsonUtils.loadToClass(path, ScenePointConfig.class);
-                                } catch (Exception e) {
-                                    e.printStackTrace();
-                                    return;
-                                }
+                ScenePointConfig config;
+                try {
+                    config = JsonUtils.loadToClass(path, ScenePointConfig.class);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    return;
+                }
 
-                                if (config.points == null) return;
+                if (config.points == null) return;
 
-                                val scenePoints = new IntArrayList();
-                                config.points.forEach(
-                                        (pointId, pointData) -> {
-                                            val scenePoint = new ScenePointEntry(sceneId, pointData);
-                                            scenePoints.add((int) pointId);
-                                            pointData.setId(pointId);
+                val scenePoints = new IntArrayList();
+                config.points.forEach((pointId, pointData) -> {
+                    val scenePoint = new ScenePointEntry(sceneId, pointData);
+                    scenePoints.add((int) pointId);
+                    pointData.setId(pointId);
 
-                                            GameData.getScenePointIdList().add((int) pointId);
-                                            GameData.getScenePointEntryMap().put((sceneId << 16) + pointId, scenePoint);
+                    GameData.getScenePointIdList().add((int) pointId);
+                    GameData.getScenePointEntryMap().put((sceneId << 16) + pointId, scenePoint);
 
-                                            pointData.updateDailyDungeon();
-                                        });
-                                GameData.getScenePointsPerScene().put(sceneId, scenePoints);
-                            });
+                    pointData.updateDailyDungeon();
+                });
+                GameData.getScenePointsPerScene().put(sceneId, scenePoints);
+            });
         } catch (IOException ignored) {
             Grasscutter.getLogger()
                     .error("Scene point files cannot be found, you cannot use teleport waypoints!");
@@ -300,23 +295,23 @@ public final class ResourceLoader {
 
     private static void loadRoutes() {
         try (val stream =
-                Files.newDirectoryStream(getResourcePath("BinOutput/LevelDesign/Routes/"), "*.json")) {
-            stream.forEach(
-                            path -> {
-                                try {
-                                    val data = JsonUtils.loadToClass(path, SceneRoutes.class);
-                                    val routesArray = data.getRoutes();
-                                    if (routesArray == null) return;
-                                    val routesMap =
-                                            GameData.getSceneRouteData()
-                                                    .getOrDefault(data.getSceneId(), new Int2ObjectOpenHashMap<>());
-                                    for (Route route : routesArray) {
-                                        routesMap.put(route.getLocalId(), route);
-                                    }
-                                    GameData.getSceneRouteData().put(data.getSceneId(), routesMap);
-                                } catch (IOException ignored) {
-                                }
-                            });
+                Files.newDirectoryStream(
+                        getResourcePath("BinOutput/LevelDesign/Routes/"), "*.json")) {
+            stream.forEach(path -> {
+                try {
+                    val data = JsonUtils.loadToClass(path, SceneRoutes.class);
+                    val routesArray = data.getRoutes();
+                    if (routesArray == null) return;
+                    val routesMap =
+                            GameData.getSceneRouteData()
+                                    .getOrDefault(data.getSceneId(), new Int2ObjectOpenHashMap<>());
+                    for (Route route : routesArray) {
+                        routesMap.put(route.getLocalId(), route);
+                    }
+                    GameData.getSceneRouteData().put(data.getSceneId(), routesMap);
+                } catch (IOException ignored) {
+                }
+            });
             Grasscutter.getLogger()
                     .debug("Loaded " + GameData.getSceneNpcBornData().size() + " SceneRouteDatas.");
         } catch (IOException e) {
@@ -327,25 +322,24 @@ public final class ResourceLoader {
     private static void cacheTalentLevelSets() {
 
         GameData.getProudSkillDataMap()
-                .forEach(
-                        (id, data) ->
-                                GameData.getProudSkillGroupLevels()
-                                        .computeIfAbsent(data.getProudSkillGroupId(), i -> new IntArraySet())
-                                        .add(data.getLevel()));
+                .forEach((id, data) ->
+                        GameData.getProudSkillGroupLevels()
+                                .computeIfAbsent(
+                                        data.getProudSkillGroupId(), i -> new IntArraySet())
+                                .add(data.getLevel()));
 
         GameData.getAvatarSkillDataMap()
-                .forEach(
-                        (id, data) ->
-                                GameData.getAvatarSkillLevels()
-                                        .put(
-                                                (int) id,
-                                                GameData.getProudSkillGroupLevels().get(data.getProudSkillGroupId())));
+                .forEach((id, data) ->
+                        GameData.getAvatarSkillLevels()
+                                .put(
+                                        (int) id,
+                                        GameData.getProudSkillGroupLevels()
+                                                .get(data.getProudSkillGroupId())));
 
         GameData.getProudSkillGroupLevels()
-                .forEach(
-                        (id, set) ->
-                                GameData.getProudSkillGroupMaxLevels()
-                                        .put((int) id, set.intStream().max().orElse(-1)));
+                .forEach((id, set) ->
+                        GameData.getProudSkillGroupMaxLevels()
+                                .put((int) id, set.intStream().max().orElse(-1)));
     }
 
     private static void loadAbilityEmbryos() {
@@ -353,7 +347,8 @@ public final class ResourceLoader {
 
         try {
             embryoList =
-                    JsonUtils.loadToList(getDataPath("AbilityEmbryos.json"), AbilityEmbryoEntry.class);
+                    JsonUtils.loadToList(
+                            getDataPath("AbilityEmbryos.json"), AbilityEmbryoEntry.class);
         } catch (Exception ignored) {
         }
 
@@ -363,31 +358,31 @@ public final class ResourceLoader {
 
             var entries = new ArrayList<AbilityEmbryoEntry>();
             try (var stream =
-                    Files.newDirectoryStream(getResourcePath("BinOutput/Avatar/"), "ConfigAvatar_*.json")) {
+                    Files.newDirectoryStream(
+                            getResourcePath("BinOutput/Avatar/"), "ConfigAvatar_*.json")) {
 
-                stream.forEach(
-                        path -> {
-                            var matcher = pattern.matcher(path.getFileName().toString());
-                            if (!matcher.find()) return;
+                stream.forEach(path -> {
+                    var matcher = pattern.matcher(path.getFileName().toString());
+                    if (!matcher.find()) return;
 
-                            var avatarName = matcher.group(1);
-                            AvatarConfig config;
-                            try {
-                                config = JsonUtils.loadToClass(path, AvatarConfig.class);
-                            } catch (Exception e) {
-                                Grasscutter.getLogger().error("Error loading player ability embryos:", e);
-                                return;
-                            }
+                    var avatarName = matcher.group(1);
+                    AvatarConfig config;
+                    try {
+                        config = JsonUtils.loadToClass(path, AvatarConfig.class);
+                    } catch (Exception e) {
+                        Grasscutter.getLogger().error("Error loading player ability embryos:", e);
+                        return;
+                    }
 
-                            if (config.abilities == null) return;
+                    if (config.abilities == null) return;
 
-                            entries.add(
-                                    new AbilityEmbryoEntry(
-                                            avatarName,
-                                            config.abilities.stream()
-                                                    .map(Object::toString)
-                                                    .toArray(size -> new String[config.abilities.size()])));
-                        });
+                    entries.add(
+                            new AbilityEmbryoEntry(
+                                    avatarName,
+                                    config.abilities.stream()
+                                            .map(Object::toString)
+                                            .toArray(size -> new String[config.abilities.size()])));
+                });
             } catch (IOException e) {
                 Grasscutter.getLogger().error("Error loading ability embryos: no files found");
                 return;
@@ -427,14 +422,12 @@ public final class ResourceLoader {
         questAbilityNames.clear();
 
         try (Stream<Path> paths = Files.walk(getResourcePath("BinOutput/Ability/Temp/"))) {
-            paths
-                    .filter(Files::isRegularFile)
+            paths.filter(Files::isRegularFile)
                     .filter(path -> path.toString().endsWith(".json"))
                     .forEach(ResourceLoader::loadAbilityModifiers);
         } catch (IOException e) {
             Grasscutter.getLogger().error("Error loading ability modifiers: ", e);
         }
-
     }
 
     private static void loadAbilityModifiers(Path path) {
@@ -443,9 +436,11 @@ public final class ResourceLoader {
             JsonUtils.loadToListLenient(path, AbilityConfigData.class)
                     .forEach(data -> {
                         if (data.Default != null) {
-                            data.Default.isDynamicAbility = data.Default.isDynamicAbility || data.isDynamicAbility;
+                            data.Default.isDynamicAbility =
+                                    data.Default.isDynamicAbility || data.isDynamicAbility;
                             loadAbilityData(data.Default);
-                            // Last definition loaded wins in the ability map, so track it the same way.
+                            // Last definition loaded wins in the ability map, so track it the same
+                            // way.
                             if (data.Default.abilityName != null) {
                                 if (fromQuestDir) {
                                     questAbilityNames.add(data.Default.abilityName);
@@ -457,55 +452,71 @@ public final class ResourceLoader {
                     });
         } catch (IOException e) {
             Grasscutter.getLogger()
-                    .error("Error loading ability modifiers from path " + path.toString() + ": ", e);
+                    .error(
+                            "Error loading ability modifiers from path " + path.toString() + ": ",
+                            e);
         }
     }
 
     private static void mergeDynamicAbilitiesIntoEmbryos() {
 
-    for (Map.Entry<String, AbilityEmbryoEntry> entry : GameData.getAbilityEmbryoInfo().entrySet()) {
+        for (Map.Entry<String, AbilityEmbryoEntry> entry :
+                GameData.getAbilityEmbryoInfo().entrySet()) {
 
-        String avatarName = entry.getKey();
+            String avatarName = entry.getKey();
 
-        AbilityEmbryoEntry embryo = entry.getValue();
+            AbilityEmbryoEntry embryo = entry.getValue();
 
-        List<String> mergedAbilities = new ArrayList<>(Arrays.asList(embryo.getAbilities()));
+            List<String> mergedAbilities = new ArrayList<>(Arrays.asList(embryo.getAbilities()));
 
-        for (AbilityData abilityData : GameData.getAbilityDataMap().values()) {
-            if (!abilityData.isDynamicAbility) {
-                continue;
-            }
+            for (AbilityData abilityData : GameData.getAbilityDataMap().values()) {
+                if (!abilityData.isDynamicAbility) {
+                    continue;
+                }
 
-            // Quest abilities are dynamic too, but only a quest may grant them. Avatar_Columbina_MainQuest
-            // sets a team global value that hides Slot2/Slot5 for every member, so merging it made
-            // Columbina's whole team lose E and Q. The name check alone misses quest abilities without
-            // "Quest" in their name: Avatar_Nahida_BossRush_SpecialArt adds a 30s special raycast that
-            // forced every Nahida E, tapped or held, into an uncancellable hold. So anything loaded from
-            // the QuestAbilities directory is skipped as well.
-            if (isQuestAbility(abilityData.abilityName)) {
-                continue;
-            }
+                // Quest abilities are dynamic too, but only a quest may grant them.
+                // Avatar_Columbina_MainQuest
+                // sets a team global value that hides Slot2/Slot5 for every member, so merging it
+                // made
+                // Columbina's whole team lose E and Q. The name check alone misses quest abilities
+                // without
+                // "Quest" in their name: Avatar_Nahida_BossRush_SpecialArt adds a 30s special
+                // raycast that
+                // forced every Nahida E, tapped or held, into an uncancellable hold. So anything
+                // loaded from
+                // the QuestAbilities directory is skipped as well.
+                if (isQuestAbility(abilityData.abilityName)) {
+                    continue;
+                }
 
-            if (abilityData.abilityName.startsWith("Avatar_" + avatarName)) {
-                if (!mergedAbilities.contains(abilityData.abilityName)) {
-                    mergedAbilities.add(abilityData.abilityName);
-                    Grasscutter.getLogger().debug("Merged dynamic ability " + abilityData.abilityName +
-                            " into embryo for avatar " + avatarName);
-                } else {
-                    Grasscutter.getLogger().debug("Dynamic ability " + abilityData.abilityName +
-                            " already exists in embryo for avatar " + avatarName);
+                if (abilityData.abilityName.startsWith("Avatar_" + avatarName)) {
+                    if (!mergedAbilities.contains(abilityData.abilityName)) {
+                        mergedAbilities.add(abilityData.abilityName);
+                        Grasscutter.getLogger()
+                                .debug(
+                                        "Merged dynamic ability "
+                                                + abilityData.abilityName
+                                                + " into embryo for avatar "
+                                                + avatarName);
+                    } else {
+                        Grasscutter.getLogger()
+                                .debug(
+                                        "Dynamic ability "
+                                                + abilityData.abilityName
+                                                + " already exists in embryo for avatar "
+                                                + avatarName);
+                    }
                 }
             }
+
+            AbilityEmbryoEntry mergedEntry =
+                    new AbilityEmbryoEntry(
+                            embryo.getName(),
+                            mergedAbilities.toArray(new String[mergedAbilities.size()]));
+
+            GameData.getAbilityEmbryoInfo().put(avatarName, mergedEntry);
         }
-
-        AbilityEmbryoEntry mergedEntry = new AbilityEmbryoEntry(
-            embryo.getName(),
-            mergedAbilities.toArray(new String[mergedAbilities.size()])
-        );
-
-        GameData.getAbilityEmbryoInfo().put(avatarName, mergedEntry);
     }
-}
 
     static boolean isQuestAbilityPath(Path path) {
         for (Path segment : path) {
@@ -525,7 +536,8 @@ public final class ResourceLoader {
 
         GameData.getAbilityDataMap().put(data.abilityName, data);
         GameData.getAbilityHashes().put(Utils.abilityHash(data.abilityName), data.abilityName);
-        // Client OVERRIDE/REINIT often keys ability specials by hash only (e.g. CrimsonPlum_LifeCostRatio).
+        // Client OVERRIDE/REINIT often keys ability specials by hash only (e.g.
+        // CrimsonPlum_LifeCostRatio).
         if (data.abilitySpecials != null) {
             for (var specialName : data.abilitySpecials.keySet()) {
                 if (specialName != null && !specialName.isEmpty()) {
@@ -539,42 +551,35 @@ public final class ResourceLoader {
 
         var name = data.abilityName;
         var modifierEntry = new AbilityModifierEntry(name);
-        modifiers.forEach(
-                (key, modifier) -> {
-                    Stream.ofNullable(modifier.onAdded)
-                            .flatMap(Stream::of)
-
-                            .filter(action -> action.type == AbilityModifierAction.Type.HealHP)
-                            .forEach(action -> modifierEntry.getOnAdded().add(action));
-                    Stream.ofNullable(modifier.onThinkInterval)
-                            .flatMap(Stream::of)
-
-                            .filter(action -> action.type == AbilityModifierAction.Type.HealHP)
-                            .forEach(action -> modifierEntry.getOnThinkInterval().add(action));
-                    Stream.ofNullable(modifier.onRemoved)
-                            .flatMap(Stream::of)
-
-                            .filter(action -> action.type == AbilityModifierAction.Type.HealHP)
-                            .forEach(action -> modifierEntry.getOnRemoved().add(action));
-                });
+        modifiers.forEach((key, modifier) -> {
+            Stream.ofNullable(modifier.onAdded)
+                    .flatMap(Stream::of)
+                    .filter(action -> action.type == AbilityModifierAction.Type.HealHP)
+                    .forEach(action -> modifierEntry.getOnAdded().add(action));
+            Stream.ofNullable(modifier.onThinkInterval)
+                    .flatMap(Stream::of)
+                    .filter(action -> action.type == AbilityModifierAction.Type.HealHP)
+                    .forEach(action -> modifierEntry.getOnThinkInterval().add(action));
+            Stream.ofNullable(modifier.onRemoved)
+                    .flatMap(Stream::of)
+                    .filter(action -> action.type == AbilityModifierAction.Type.HealHP)
+                    .forEach(action -> modifierEntry.getOnRemoved().add(action));
+        });
     }
 
     private static void loadTalents() {
 
         try (var paths = Files.walk(getResourcePath("BinOutput/Talent/AvatarTalents/"))) {
-            paths
-                    .filter(Files::isDirectory)
-                    .forEach(
-                            (folderPath) -> {
-                                try (var paths2 = Files.walk(folderPath)) {
-                                    paths2
-                                            .filter(Files::isRegularFile)
-                                            .filter(path -> path.toString().endsWith(".json"))
-                                            .forEach(ResourceLoader::loadTalent);
-                                } catch (IOException e) {
-                                    Grasscutter.getLogger().error("Error loading talents: ", e);
-                                }
-                            });
+            paths.filter(Files::isDirectory)
+                    .forEach(folderPath -> {
+                        try (var paths2 = Files.walk(folderPath)) {
+                            paths2.filter(Files::isRegularFile)
+                                    .filter(path -> path.toString().endsWith(".json"))
+                                    .forEach(ResourceLoader::loadTalent);
+                        } catch (IOException e) {
+                            Grasscutter.getLogger().error("Error loading talents: ", e);
+                        }
+                    });
         } catch (IOException e) {
             Grasscutter.getLogger().error("Error loading talents: ", e);
         }
@@ -585,10 +590,14 @@ public final class ResourceLoader {
             GameData.getTalents()
                     .putAll(
                             JsonUtils.loadToMap(
-                                    path, String.class, new TypeToken<List<TalentData>>() {}.getType()));
+                                    path,
+                                    String.class,
+                                    new TypeToken<List<TalentData>>() {}.getType()));
         } catch (IOException e) {
             Grasscutter.getLogger()
-                    .error("Error loading ability modifiers from path " + path.toString() + ": ", e);
+                    .error(
+                            "Error loading ability modifiers from path " + path.toString() + ": ",
+                            e);
         }
     }
 
@@ -617,17 +626,15 @@ public final class ResourceLoader {
         HashMap<GridBlockId, ArrayList<SpawnDataEntry>> areaSort = new HashMap<>();
 
         for (SpawnGroupEntry entry : spawnEntryMap) {
-            entry
-                    .getSpawns()
-                    .forEach(
-                            s -> {
-                                s.setGroup(entry);
-                                GridBlockId point = s.getBlockId();
-                                if (!areaSort.containsKey(point)) {
-                                    areaSort.put(point, new ArrayList<>());
-                                }
-                                areaSort.get(point).add(s);
-                            });
+            entry.getSpawns()
+                    .forEach(s -> {
+                        s.setGroup(entry);
+                        GridBlockId point = s.getBlockId();
+                        if (!areaSort.containsKey(point)) {
+                            areaSort.put(point, new ArrayList<>());
+                        }
+                        areaSort.get(point).add(s);
+                    });
         }
         GameDepot.addSpawnListById(areaSort);
     }
@@ -638,7 +645,8 @@ public final class ResourceLoader {
 
         for (var proudSkill : GameData.getProudSkillDataMap().values()) {
             if (proudSkill.getOpenConfig() != null && !proudSkill.getOpenConfig().isEmpty()) {
-                openConfigToGroup.put(proudSkill.getOpenConfig(), proudSkill.getProudSkillGroupId());
+                openConfigToGroup.put(
+                        proudSkill.getOpenConfig(), proudSkill.getProudSkillGroupId());
             }
         }
 
@@ -649,12 +657,23 @@ public final class ResourceLoader {
             if (configEntry.getAbilityVarSetters() == null) continue;
             for (var setter : configEntry.getAbilityVarSetters()) {
                 if (setter.getAbilityName() == null || setter.getVarName() == null) continue;
-                var tv = new GameData.AbilityTalentVar(configEntry.getName(), setter.getVarName(), setter.getParamIndex());
-                abilityTalentVarMap.computeIfAbsent(setter.getAbilityName(), k -> new java.util.ArrayList<>()).add(tv);
+                var tv =
+                        new GameData.AbilityTalentVar(
+                                configEntry.getName(), setter.getVarName(), setter.getParamIndex());
+                abilityTalentVarMap
+                        .computeIfAbsent(setter.getAbilityName(), k -> new java.util.ArrayList<>())
+                        .add(tv);
 
-                String combo = configEntry.getName() + "|" + setter.getVarName() + "|" + setter.getParamIndex();
+                String combo =
+                        configEntry.getName()
+                                + "|"
+                                + setter.getVarName()
+                                + "|"
+                                + setter.getParamIndex();
                 if (addedCombos.add(combo)) {
-                    varNameMap.computeIfAbsent(setter.getVarName(), k -> new java.util.ArrayList<>()).add(tv);
+                    varNameMap
+                            .computeIfAbsent(setter.getVarName(), k -> new java.util.ArrayList<>())
+                            .add(tv);
                 }
             }
         }
@@ -671,19 +690,21 @@ public final class ResourceLoader {
 
         if (list == null) {
             Map<String, OpenConfigEntry> map = new TreeMap<>();
-            String[] folderNames = {"BinOutput/Talent/EquipTalents/", "BinOutput/Talent/AvatarTalents/"};
+            String[] folderNames = {
+                "BinOutput/Talent/EquipTalents/", "BinOutput/Talent/AvatarTalents/"
+            };
 
             for (String folderName : folderNames) {
                 try (val stream = Files.newDirectoryStream(getResourcePath(folderName), "*.json")) {
-                    stream.forEach(
-                                    path -> {
-                                        try {
-                                            JsonUtils.loadToMap(path, String.class, OpenConfigData[].class)
-                                                    .forEach((name, data) -> map.put(name, new OpenConfigEntry(name, data)));
-                                        } catch (Exception e) {
-                                            e.printStackTrace();
-                                        }
-                                    });
+                    stream.forEach(path -> {
+                        try {
+                            JsonUtils.loadToMap(path, String.class, OpenConfigData[].class)
+                                    .forEach((name, data) ->
+                                            map.put(name, new OpenConfigEntry(name, data)));
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                    });
                 } catch (IOException e) {
                     Grasscutter.getLogger()
                             .error("Error loading open config: no files found in " + folderName);
@@ -704,18 +725,39 @@ public final class ResourceLoader {
         }
     }
 
+    private static void loadParentQuestVideoKeys() {
+        var keys = GameData.getParentQuestVideoKeys();
+        keys.clear();
+        // The data folder overrides the resource distribution, as with other local resource fixes.
+        for (var path :
+                List.of(
+                        getResourcePath(ParentQuestVideoKey.FILE_NAME),
+                        FileUtils.getDataUserPath(ParentQuestVideoKey.FILE_NAME))) {
+            if (!Files.exists(path)) continue;
+            try {
+                keys.putAll(ParentQuestVideoKey.load(path));
+            } catch (IOException | RuntimeException e) {
+                // Parser exceptions may contain key material. Report the file, never its contents.
+                Grasscutter.getLogger()
+                        .error(
+                                "Unable to load {}. Check the format in docs/parent-quest-video-keys-7.2.md.",
+                                path);
+            }
+        }
+        Grasscutter.getLogger().info("Loaded {} parent-quest video-key records.", keys.size());
+    }
+
     private static void loadQuests() {
         try (var files = Files.list(getResourcePath("BinOutput/Quest/"))) {
-            files.forEach(
-                    path -> {
-                        try {
-                            val mainQuest = JsonUtils.loadToClass(path, MainQuestData.class);
-                            GameData.getMainQuestDataMap().put(mainQuest.getId(), mainQuest);
+            files.forEach(path -> {
+                try {
+                    val mainQuest = JsonUtils.loadToClass(path, MainQuestData.class);
+                    GameData.getMainQuestDataMap().put(mainQuest.getId(), mainQuest);
 
-                            mainQuest.onLoad();
-                        } catch (IOException ignored) {
-                        }
-                    });
+                    mainQuest.onLoad();
+                } catch (IOException ignored) {
+                }
+            });
         } catch (IOException e) {
             Grasscutter.getLogger().error("Quest data missing");
             return;
@@ -747,19 +789,21 @@ public final class ResourceLoader {
 
     public static void loadScriptSceneData() {
         try (val stream = Files.list(getResourcePath("ScriptSceneData/"))) {
-            stream.forEach(
-                            path -> {
-                                try {
-                                    GameData.getScriptSceneDataMap()
-                                            .put(
-                                                    path.getFileName().toString(),
-                                                    JsonUtils.loadToClass(path, ScriptSceneData.class));
-                                } catch (IOException e) {
-                                    e.printStackTrace();
-                                }
-                            });
+            stream.forEach(path -> {
+                try {
+                    GameData.getScriptSceneDataMap()
+                            .put(
+                                    path.getFileName().toString(),
+                                    JsonUtils.loadToClass(path, ScriptSceneData.class));
+                } catch (IOException e) {
+                    e.printStackTrace();
+                }
+            });
             Grasscutter.getLogger()
-                    .debug("Loaded " + GameData.getScriptSceneDataMap().size() + " ScriptSceneDatas.");
+                    .debug(
+                            "Loaded "
+                                    + GameData.getScriptSceneDataMap().size()
+                                    + " ScriptSceneDatas.");
         } catch (IOException e) {
             Grasscutter.getLogger().debug("ScriptSceneData folder missing or empty.");
         }
@@ -769,19 +813,19 @@ public final class ResourceLoader {
         val pattern = Pattern.compile("scene([0-9]+)_home_config\\.json");
         try (val stream =
                 Files.newDirectoryStream(
-                        getResourcePath("BinOutput/HomeworldDefaultSave"), "scene*_home_config.json")) {
-            stream.forEach(
-                            path -> {
-                                val matcher = pattern.matcher(path.getFileName().toString());
-                                if (!matcher.find()) return;
+                        getResourcePath("BinOutput/HomeworldDefaultSave"),
+                        "scene*_home_config.json")) {
+            stream.forEach(path -> {
+                val matcher = pattern.matcher(path.getFileName().toString());
+                if (!matcher.find()) return;
 
-                                try {
-                                    val sceneId = Integer.parseInt(matcher.group(1));
-                                    val data = JsonUtils.loadToClass(path, HomeworldDefaultSaveData.class);
-                                    GameData.getHomeworldDefaultSaveData().put(sceneId, data);
-                                } catch (Exception ignored) {
-                                }
-                            });
+                try {
+                    val sceneId = Integer.parseInt(matcher.group(1));
+                    val data = JsonUtils.loadToClass(path, HomeworldDefaultSaveData.class);
+                    GameData.getHomeworldDefaultSaveData().put(sceneId, data);
+                } catch (Exception ignored) {
+                }
+            });
             Grasscutter.getLogger()
                     .debug(
                             "Loaded "
@@ -794,31 +838,35 @@ public final class ResourceLoader {
 
     private static void loadNpcBornData() {
         try (val stream =
-                Files.newDirectoryStream(getResourcePath("BinOutput/Scene/SceneNpcBorn/"), "*.json")) {
-            stream.forEach(
-                            path -> {
-                                try {
-                                    val data = JsonUtils.loadToClass(path, SceneNpcBornData.class);
-                                    if (data.getBornPosList() == null || data.getBornPosList().size() == 0) {
-                                        return;
-                                    }
+                Files.newDirectoryStream(
+                        getResourcePath("BinOutput/Scene/SceneNpcBorn/"), "*.json")) {
+            stream.forEach(path -> {
+                try {
+                    val data = JsonUtils.loadToClass(path, SceneNpcBornData.class);
+                    if (data.getBornPosList() == null || data.getBornPosList().size() == 0) {
+                        return;
+                    }
 
-                                    data.setIndex(
-                                            SceneIndexManager.buildIndex(
-                                                    3, data.getBornPosList(), item -> item.getPos().toPoint()));
-                                    GameData.getSceneNpcBornData().put(data.getSceneId(), data);
-                                } catch (IOException ignored) {
-                                }
-                            });
+                    data.setIndex(
+                            SceneIndexManager.buildIndex(
+                                    3, data.getBornPosList(), item -> item.getPos().toPoint()));
+                    GameData.getSceneNpcBornData().put(data.getSceneId(), data);
+                } catch (IOException ignored) {
+                }
+            });
             Grasscutter.getLogger()
-                    .debug("Loaded " + GameData.getSceneNpcBornData().size() + " SceneNpcBornDatas.");
+                    .debug(
+                            "Loaded "
+                                    + GameData.getSceneNpcBornData().size()
+                                    + " SceneNpcBornDatas.");
         } catch (IOException e) {
             Grasscutter.getLogger().error("Failed to load SceneNpcBorn folder.");
         }
     }
 
     private static void loadConfigData() {
-        loadConfigData(GameData.getAvatarConfigData(), "BinOutput/Avatar/", ConfigEntityAvatar.class);
+        loadConfigData(
+                GameData.getAvatarConfigData(), "BinOutput/Avatar/", ConfigEntityAvatar.class);
         loadConfigData(
                 GameData.getMonsterConfigData(), "BinOutput/Monster/", ConfigEntityMonster.class);
         loadConfigDataMap(
@@ -829,16 +877,19 @@ public final class ResourceLoader {
             Map<String, T> targetMap, String folderPath, Class<T> configClass) {
         val className = configClass.getName();
         try (val stream = Files.newDirectoryStream(getResourcePath(folderPath), "*.json")) {
-            stream.forEach(
-                    path -> {
-                        try {
-                            val name = path.getFileName().toString().replace(".json", "");
-                            targetMap.put(name, JsonUtils.loadToClass(path, configClass));
-                        } catch (Exception e) {
-                            Grasscutter.getLogger()
-                                    .error("failed to load {} entries for {}", className, path.toString(), e);
-                        }
-                    });
+            stream.forEach(path -> {
+                try {
+                    val name = path.getFileName().toString().replace(".json", "");
+                    targetMap.put(name, JsonUtils.loadToClass(path, configClass));
+                } catch (Exception e) {
+                    Grasscutter.getLogger()
+                            .error(
+                                    "failed to load {} entries for {}",
+                                    className,
+                                    path.toString(),
+                                    e);
+                }
+            });
 
             reportConfigLoad(className, folderPath, targetMap.size());
         } catch (IOException e) {
@@ -854,9 +905,11 @@ public final class ResourceLoader {
      */
     private static void reportConfigLoad(String className, String folderPath, int loaded) {
         if (loaded > 0) {
-            Grasscutter.getLogger().debug("Loaded {} {} entries from {}.", loaded, className, folderPath);
+            Grasscutter.getLogger()
+                    .debug("Loaded {} {} entries from {}.", loaded, className, folderPath);
         } else {
-            Grasscutter.getLogger().warn("No {} entries in {} - is the folder there?", className, folderPath);
+            Grasscutter.getLogger()
+                    .warn("No {} entries in {} - is the folder there?", className, folderPath);
         }
     }
 
@@ -864,37 +917,31 @@ public final class ResourceLoader {
             Map<String, T> targetMap, String folderPath, Class<T> configClass) {
         val className = configClass.getName();
         try (val stream = Files.newDirectoryStream(getResourcePath(folderPath), "*.json")) {
-            stream.forEach(
-                    path -> {
-                        try {
-                            // An empty or malformed file parses to null rather than an empty map,
-                            // and putAll(null) is what actually threw - one such file used to be
-                            // reported as a failure of the whole folder's class.
-                            var entries = JsonUtils.loadToMap(path, String.class, configClass);
-                            if (entries == null) {
-                                Grasscutter.getLogger()
-                                        .debug("No {} entries in {}.", className, path.toString());
-                                return;
-                            }
-                            targetMap.putAll(entries);
-                        } catch (Exception e) {
-                            Grasscutter.getLogger()
-                                    .error("failed to load {} entries for {}", className, path.toString(), e);
-                        }
-                    });
+            stream.forEach(path -> {
+                try {
+                    // An empty or malformed file parses to null rather than an empty map,
+                    // and putAll(null) is what actually threw - one such file used to be
+                    // reported as a failure of the whole folder's class.
+                    var entries = JsonUtils.loadToMap(path, String.class, configClass);
+                    if (entries == null) {
+                        Grasscutter.getLogger()
+                                .debug("No {} entries in {}.", className, path.toString());
+                        return;
+                    }
+                    targetMap.putAll(entries);
+                } catch (Exception e) {
+                    Grasscutter.getLogger()
+                            .error(
+                                    "failed to load {} entries for {}",
+                                    className,
+                                    path.toString(),
+                                    e);
+                }
+            });
 
             reportConfigLoad(className, folderPath, targetMap.size());
         } catch (IOException e) {
             Grasscutter.getLogger().error("Failed to load {} folder.", className);
-        }
-    }
-
-    private static void loadBlossomResources() {
-        try {
-            GameDepot.setBlossomConfig(DataLoader.loadClass("BlossomConfig.json", BlossomConfig.class));
-            Grasscutter.getLogger().debug("Loaded BlossomConfig.");
-        } catch (IOException e) {
-            Grasscutter.getLogger().warn("Failed to load BlossomConfig.");
         }
     }
 
@@ -905,21 +952,21 @@ public final class ResourceLoader {
         try {
             try (var stream =
                     Files.newDirectoryStream(
-                            getResourcePath("BinOutput/LevelEntity/"), "ConfigLevelEntity_*.json")) {
-            stream.forEach(
-                    path -> {
-                        val matcher = pattern.matcher(path.getFileName().toString());
-                        if (!matcher.find()) return;
-                        Map<String, ConfigLevelEntity> config;
+                            getResourcePath("BinOutput/LevelEntity/"),
+                            "ConfigLevelEntity_*.json")) {
+                stream.forEach(path -> {
+                    val matcher = pattern.matcher(path.getFileName().toString());
+                    if (!matcher.find()) return;
+                    Map<String, ConfigLevelEntity> config;
 
-                        try {
-                            config = JsonUtils.loadToMap(path, String.class, ConfigLevelEntity.class);
-                        } catch (Exception e) {
-                            Grasscutter.getLogger().error("Error loading player ability embryos:", e);
-                            return;
-                        }
-                        GameData.getConfigLevelEntityDataMap().putAll(config);
-                    });
+                    try {
+                        config = JsonUtils.loadToMap(path, String.class, ConfigLevelEntity.class);
+                    } catch (Exception e) {
+                        Grasscutter.getLogger().error("Error loading player ability embryos:", e);
+                        return;
+                    }
+                    GameData.getConfigLevelEntityDataMap().putAll(config);
+                });
             }
         } catch (IOException e) {
             Grasscutter.getLogger().error("Error loading config level entity: no files found");
@@ -940,42 +987,50 @@ public final class ResourceLoader {
         try {
             var bindings = ScriptLoader.getEngine().createBindings();
             try (var stream =
-                    Files.newDirectoryStream(getResourcePath("Scripts/Quest/Share/"), "Q*ShareConfig.lua")) {
-            stream.forEach(
-                    path -> {
-                        val matcher = pattern.matcher(path.getFileName().toString());
-                        if (!matcher.find()) return;
+                    Files.newDirectoryStream(
+                            getResourcePath("Scripts/Quest/Share/"), "Q*ShareConfig.lua")) {
+                stream.forEach(path -> {
+                    val matcher = pattern.matcher(path.getFileName().toString());
+                    if (!matcher.find()) return;
 
-                        var cs = ScriptLoader.getScript("Quest/Share/" + path.getFileName().toString());
-                        if (cs == null) return;
+                    var cs = ScriptLoader.getScript("Quest/Share/" + path.getFileName().toString());
+                    if (cs == null) return;
 
-                        try {
-                            ScriptLoader.eval(cs, bindings);
+                    try {
+                        ScriptLoader.eval(cs, bindings);
 
-                            var teleportDataMap =
-                                    ScriptLoader.getSerializer()
-                                            .toMap(TeleportData.class, bindings.get("quest_data"));
-                            var rewindDataMap =
-                                    ScriptLoader.getSerializer().toMap(RewindData.class, bindings.get("rewind_data"));
+                        var teleportDataMap =
+                                ScriptLoader.getSerializer()
+                                        .toMap(TeleportData.class, bindings.get("quest_data"));
+                        var rewindDataMap =
+                                ScriptLoader.getSerializer()
+                                        .toMap(RewindData.class, bindings.get("rewind_data"));
 
-                            GameData.getTeleportDataMap()
-                                    .putAll(
-                                            teleportDataMap.entrySet().stream()
-                                                    .collect(
-                                                            Collectors.toMap(
-                                                                    entry -> Integer.valueOf(entry.getKey()), Entry::getValue)));
-                            GameData.getRewindDataMap()
-                                    .putAll(
-                                            rewindDataMap.entrySet().stream()
-                                                    .collect(
-                                                            Collectors.toMap(
-                                                                    entry -> Integer.valueOf(entry.getKey()), Entry::getValue)));
-                        } catch (Throwable e) {
-                            Grasscutter.getLogger()
-                                    .error(
-                                            "Error while loading Quest Share Config: {}", path.getFileName().toString());
-                        }
-                    });
+                        GameData.getTeleportDataMap()
+                                .putAll(
+                                        teleportDataMap.entrySet().stream()
+                                                .collect(
+                                                        Collectors.toMap(
+                                                                entry ->
+                                                                        Integer.valueOf(
+                                                                                entry.getKey()),
+                                                                Entry::getValue)));
+                        GameData.getRewindDataMap()
+                                .putAll(
+                                        rewindDataMap.entrySet().stream()
+                                                .collect(
+                                                        Collectors.toMap(
+                                                                entry ->
+                                                                        Integer.valueOf(
+                                                                                entry.getKey()),
+                                                                Entry::getValue)));
+                    } catch (Throwable e) {
+                        Grasscutter.getLogger()
+                                .error(
+                                        "Error while loading Quest Share Config: {}",
+                                        path.getFileName().toString());
+                    }
+                });
             }
         } catch (IOException e) {
             Grasscutter.getLogger().error("Error loading Quest Share Config: no files found");
@@ -994,7 +1049,8 @@ public final class ResourceLoader {
         try {
             val gadgetMap = GameData.getGadgetMappingMap();
             try {
-                JsonUtils.loadToList(getResourcePath("Server/GadgetMapping.json"), GadgetMapping.class)
+                JsonUtils.loadToList(
+                                getResourcePath("Server/GadgetMapping.json"), GadgetMapping.class)
                         .forEach(entry -> gadgetMap.put(entry.getGadgetId(), entry));
             } catch (IOException | NullPointerException ignored) {
             }
@@ -1008,9 +1064,10 @@ public final class ResourceLoader {
         try {
             val subfieldMap = GameData.getSubfieldMappingMap();
             try {
-                JsonUtils.loadToList(getResourcePath("Server/SubfieldMapping.json"), SubfieldMapping.class)
+                JsonUtils.loadToList(
+                                getResourcePath("Server/SubfieldMapping.json"),
+                                SubfieldMapping.class)
                         .forEach(entry -> subfieldMap.put(entry.getEntityId(), entry));
-                ;
             } catch (IOException | NullPointerException ignored) {
             }
             Grasscutter.getLogger().debug("Loaded {} subfield mappings.", subfieldMap.size());
@@ -1022,12 +1079,13 @@ public final class ResourceLoader {
             val dropSubfieldMap = GameData.getDropSubfieldMappingMap();
             try {
                 JsonUtils.loadToList(
-                                getResourcePath("Server/DropSubfieldMapping.json"), DropSubfieldMapping.class)
+                                getResourcePath("Server/DropSubfieldMapping.json"),
+                                DropSubfieldMapping.class)
                         .forEach(entry -> dropSubfieldMap.put(entry.getDropId(), entry));
-                ;
             } catch (IOException | NullPointerException ignored) {
             }
-            Grasscutter.getLogger().debug("Loaded {} drop subfield mappings.", dropSubfieldMap.size());
+            Grasscutter.getLogger()
+                    .debug("Loaded {} drop subfield mappings.", dropSubfieldMap.size());
         } catch (Exception e) {
             Grasscutter.getLogger().error("Unable to load drop subfield mappings.", e);
         }
@@ -1039,7 +1097,6 @@ public final class ResourceLoader {
                                 getResourcePath("Server/DropTableExcelConfigData.json"),
                                 DropTableExcelConfigData.class)
                         .forEach(entry -> dropTableExcelConfigDataMap.put(entry.getId(), entry));
-                ;
             } catch (IOException | NullPointerException ignored) {
             }
             Grasscutter.getLogger()
@@ -1053,7 +1110,8 @@ public final class ResourceLoader {
         try {
             var monsterMap = GameData.getMonsterMappingMap();
             try {
-                JsonUtils.loadToList(getResourcePath("Server/MonsterMapping.json"), MonsterMapping.class)
+                JsonUtils.loadToList(
+                                getResourcePath("Server/MonsterMapping.json"), MonsterMapping.class)
                         .forEach(entry -> monsterMap.put(entry.getMonsterId(), entry));
             } catch (IOException | NullPointerException ignored) {
             }
@@ -1069,7 +1127,8 @@ public final class ResourceLoader {
             val gadgetMap = GameData.getActivityCondGroupMap();
             try {
                 JsonUtils.loadToList(
-                                getResourcePath("Server/ActivityCondGroups.json"), ActivityCondGroup.class)
+                                getResourcePath("Server/ActivityCondGroups.json"),
+                                ActivityCondGroup.class)
                         .forEach(entry -> gadgetMap.put(entry.getCondGroupId(), entry));
             } catch (IOException | NullPointerException ignored) {
             }
@@ -1084,38 +1143,39 @@ public final class ResourceLoader {
             String pathName = "CustomResources/TrialAvatarExcels/";
             try {
                 JsonUtils.loadToList(
-                                getResourcePath(pathName + "TrialAvatarActivityDataExcelConfigData.json"),
+                                getResourcePath(
+                                        pathName + "TrialAvatarActivityDataExcelConfigData.json"),
                                 TrialAvatarActivityDataData.class)
-                        .forEach(
-                                instance -> {
-                                    instance.onLoad();
-                                    GameData.getTrialAvatarActivityDataCustomData()
-                                            .put(instance.getTrialAvatarIndexId(), instance);
-                                });
+                        .forEach(instance -> {
+                            instance.onLoad();
+                            GameData.getTrialAvatarActivityDataCustomData()
+                                    .put(instance.getTrialAvatarIndexId(), instance);
+                        });
             } catch (IOException | NullPointerException ignored) {
             }
             Grasscutter.getLogger().debug("Loaded trial activity custom data.");
             try {
                 JsonUtils.loadToList(
-                                getResourcePath(pathName + "TrialAvatarActivityExcelConfigData.json"),
+                                getResourcePath(
+                                        pathName + "TrialAvatarActivityExcelConfigData.json"),
                                 TrialAvatarActivityCustomData.class)
-                        .forEach(
-                                instance -> {
-                                    instance.onLoad();
-                                    GameData.getTrialAvatarActivityCustomData()
-                                            .put(instance.getScheduleId(), instance);
-                                });
+                        .forEach(instance -> {
+                            instance.onLoad();
+                            GameData.getTrialAvatarActivityCustomData()
+                                    .put(instance.getScheduleId(), instance);
+                        });
             } catch (IOException | NullPointerException ignored) {
             }
             Grasscutter.getLogger().debug("Loaded trial activity schedule custom data.");
             try {
                 JsonUtils.loadToList(
-                                getResourcePath(pathName + "TrialAvatarData.json"), TrialAvatarCustomData.class)
-                        .forEach(
-                                instance -> {
-                                    instance.onLoad();
-                                    GameData.getTrialAvatarCustomData().put(instance.getTrialAvatarId(), instance);
-                                });
+                                getResourcePath(pathName + "TrialAvatarData.json"),
+                                TrialAvatarCustomData.class)
+                        .forEach(instance -> {
+                            instance.onLoad();
+                            GameData.getTrialAvatarCustomData()
+                                    .put(instance.getTrialAvatarId(), instance);
+                        });
             } catch (IOException | NullPointerException ignored) {
             }
             Grasscutter.getLogger().debug("Loaded trial avatar custom data.");
@@ -1145,7 +1205,10 @@ public final class ResourceLoader {
                             replacementsMap.entrySet().stream()
                                     .collect(
                                             Collectors.toMap(
-                                                    entry -> Integer.valueOf(entry.getValue().getId()), Entry::getValue)));
+                                                    entry ->
+                                                            Integer.valueOf(
+                                                                    entry.getValue().getId()),
+                                                    Entry::getValue)));
 
         } catch (Throwable e) {
             Grasscutter.getLogger().error("Error while loading Group Replacements");
@@ -1186,13 +1249,19 @@ public final class ResourceLoader {
     public static class OpenConfigData {
         public String $type;
 
-        @SerializedName(value = "abilityName", alternate = {"BEAFNCHOJGD", "NCCKLDFFDOH"})
+        @SerializedName(
+                value = "abilityName",
+                alternate = {"BEAFNCHOJGD", "NCCKLDFFDOH"})
         public String abilityName;
 
-        @SerializedName(value = "varName", alternate = {"AAAENDNEBIG", "paramSpecial", "LDACNDBDKBA"})
+        @SerializedName(
+                value = "varName",
+                alternate = {"AAAENDNEBIG", "paramSpecial", "LDACNDBDKBA"})
         public String varName;
 
-        @SerializedName(value = "varValue", alternate = {"KCHPDCEBCNI", "paramDelta", "IJFENBIJGLJ"})
+        @SerializedName(
+                value = "varValue",
+                alternate = {"KCHPDCEBCNI", "paramDelta", "IJFENBIJGLJ"})
         public com.google.gson.JsonElement varValue;
 
         @SerializedName(
@@ -1210,12 +1279,13 @@ public final class ResourceLoader {
                 alternate = {"IGEBKIHPOIF"})
         public int pointDelta;
 
-        @SerializedName(value = "talentParam", alternate = {"FJIKJIDMFNH", "AAAENHAPNLB"})
+        @SerializedName(
+                value = "talentParam",
+                alternate = {"FJIKJIDMFNH", "AAAENHAPNLB"})
         public String talentParam;
     }
 
-    public static
-    class ScenePointConfig {
+    public static class ScenePointConfig {
         public Map<Integer, PointData> points;
     }
 }

@@ -25,11 +25,10 @@ class PlayerUidReservationTest {
             var futures = new java.util.ArrayList<Future<Integer>>(calls);
             for (int i = 0; i < calls; i++) {
                 futures.add(
-                        executor.submit(
-                                () -> {
-                                    start.await();
-                                    return PlayerUidReservation.next(0, store);
-                                }));
+                        executor.submit(() -> {
+                            start.await();
+                            return PlayerUidReservation.next(0, store);
+                        }));
             }
             start.countDown();
             var ids = ConcurrentHashMap.<Integer>newKeySet();
@@ -43,8 +42,16 @@ class PlayerUidReservationTest {
         var store = new FakeStore();
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             var start = new CountDownLatch(1);
-            var one = executor.submit(() -> { start.await(); return PlayerUidReservation.next(42, store); });
-            var two = executor.submit(() -> { start.await(); return PlayerUidReservation.next(42, store); });
+            var one =
+                    executor.submit(() -> {
+                        start.await();
+                        return PlayerUidReservation.next(42, store);
+                    });
+            var two =
+                    executor.submit(() -> {
+                        start.await();
+                        return PlayerUidReservation.next(42, store);
+                    });
             start.countDown();
             int first = one.get(5, TimeUnit.SECONDS);
             int second = two.get(5, TimeUnit.SECONDS);

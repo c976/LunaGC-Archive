@@ -3,12 +3,10 @@ package emu.grasscutter.game.entity;
 import static org.junit.jupiter.api.Assertions.*;
 
 import emu.grasscutter.game.world.Position;
-
+import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import java.util.*;
 
 /** Server publication + timed handoff only; no invented native interpolation/render oracle. */
 class ConfigRoutePreStartApproachTest {

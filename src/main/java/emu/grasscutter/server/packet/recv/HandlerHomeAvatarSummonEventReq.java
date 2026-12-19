@@ -17,6 +17,7 @@ public class HandlerHomeAvatarSummonEventReq extends PacketHandler {
                 moduleManager.fireAvatarSummonEvent(
                         session.getPlayer(), req.getAvatarId(), req.getGuid(), req.getSuitId());
         session.send(
-                eventOrError.map(PacketHomeAvatarSummonEventRsp::new, PacketHomeAvatarSummonEventRsp::new));
+                eventOrError.map(
+                        PacketHomeAvatarSummonEventRsp::new, PacketHomeAvatarSummonEventRsp::new));
     }
 }

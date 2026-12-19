@@ -14,8 +14,8 @@ import java.util.List;
 import picocli.CommandLine;
 
 /**
- * Hot-reload only the modules that already supported it. No game-resource, quest or script
- * reload is implied: those need an explicit restart to prevent stale scene state.
+ * Hot-reload only the modules that already supported it. No game-resource, quest or script reload
+ * is implied: those need an explicit restart to prevent stale scene state.
  */
 @Command(
         label = "reload",
@@ -71,8 +71,8 @@ public final class ReloadCommand implements CommandHandler {
             }
         } catch (RuntimeException failure) {
             Grasscutter.getLogger().error("Reload of {} failed.", label, failure);
-            CommandOutput.sendMessage(sender,
-                    "Reload " + label + " failed: " + failure.getMessage());
+            CommandOutput.sendMessage(
+                    sender, "Reload " + label + " failed: " + failure.getMessage());
             return;
         }
 
@@ -80,7 +80,9 @@ public final class ReloadCommand implements CommandHandler {
         if (!all) CommandOutput.sendMessage(sender, "Reloaded: " + label);
     }
 
-    @CommandLine.Command(name = "reload", description = "Reload configurable modules; no quest or script reload.")
+    @CommandLine.Command(
+            name = "reload",
+            description = "Reload configurable modules; no quest or script reload.")
     private static final class Root implements Runnable {
         private final Player sender;
 

@@ -16,7 +16,10 @@ import emu.grasscutter.utils.*;
 public class ActionSummon extends AbilityActionHandler {
     @Override
     public synchronized boolean execute(
-            Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+            Ability ability,
+            AbilityModifierAction action,
+            ByteString abilityData,
+            GameEntity target) {
         AbilityActionSummon summonPosRot = null;
         try {
             // In game version 4.0, summoned entity's
@@ -27,7 +30,9 @@ public class ActionSummon extends AbilityActionHandler {
             summonPosRot = AbilityActionSummon.parseFrom(abilityData);
         } catch (InvalidProtocolBufferException e) {
             Grasscutter.getLogger()
-                    .error("Failed to parse abilityData: {}", Utils.bytesToHex(abilityData.toByteArray()));
+                    .error(
+                            "Failed to parse abilityData: {}",
+                            Utils.bytesToHex(abilityData.toByteArray()));
             return false;
         }
 
@@ -71,10 +76,10 @@ public class ActionSummon extends AbilityActionHandler {
     /**
      * The position to place this summon at.
      *
-     * <p>A summon born on a global position key takes the server's copy of that key, which
-     * {@link ActionSetGlobalPos} wrote. The vector packed in the notify is not usable there: proto3
-     * leaves zero-valued fields out of the wire, and the client has nothing to report for a position
-     * the server never told it about, so it parses back as the world origin - thousands of units from
+     * <p>A summon born on a global position key takes the server's copy of that key, which {@link
+     * ActionSetGlobalPos} wrote. The vector packed in the notify is not usable there: proto3 leaves
+     * zero-valued fields out of the wire, and the client has nothing to report for a position the
+     * server never told it about, so it parses back as the world origin - thousands of units from
      * the caster, where the entity falls through the terrain and {@code die_y} culls it.
      *
      * <p>Born types that are not keyed on a global position keep the client's value, which is

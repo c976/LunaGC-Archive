@@ -10,10 +10,12 @@ import java.util.regex.Pattern;
 public final class CommandHelpers {
     private CommandHelpers() {}
 
-    // Argument patterns from the pre-picocli command parser. Built-in commands no longer use them, but
+    // Argument patterns from the pre-picocli command parser. Built-in commands no longer use them,
+    // but
     // plugins built against the old API read these fields and fail to load without them.
     public static final Pattern lvlRegex = Pattern.compile("(?<!\\w)l(?:vl?)?(\\d+)");
-    public static final Pattern amountRegex = Pattern.compile("((?<=(?<!\\w)x)\\d+|\\d+(?=x)(?!x\\d))");
+    public static final Pattern amountRegex =
+            Pattern.compile("((?<=(?<!\\w)x)\\d+|\\d+(?=x)(?!x\\d))");
     public static final Pattern refineRegex = Pattern.compile("(?<!\\w)r(\\d+)");
     public static final Pattern rankRegex = Pattern.compile("(\\d+)\\*");
     public static final Pattern constellationRegex = Pattern.compile("(?<!\\w)c(\\d+)");
@@ -30,28 +32,32 @@ public final class CommandHelpers {
     public static final Pattern sceneRegex = Pattern.compile("scene(\\d+)");
     public static final Pattern suiteRegex = Pattern.compile("suite(\\d+)");
 
-    /** The first capture of {@code pattern} in {@code arg} as an int, or -1. Pre-picocli plugin API. */
+    /**
+     * The first capture of {@code pattern} in {@code arg} as an int, or -1. Pre-picocli plugin API.
+     */
     public static int matchIntOrNeg(Pattern pattern, String arg) {
         Matcher match = pattern.matcher(arg);
         return match.find() ? Integer.parseInt(match.group(1)) : -1;
     }
 
-    /** Consumes the arguments that match a pattern, feeding each value to its setter. Pre-picocli plugin API. */
+    /**
+     * Consumes the arguments that match a pattern, feeding each value to its setter. Pre-picocli
+     * plugin API.
+     */
     public static <T> List<String> parseIntParameters(
             List<String> args, T params, Map<Pattern, BiConsumer<T, Integer>> map) {
-        args.removeIf(
-                arg -> {
-                    var argL = arg.toLowerCase();
-                    boolean deleteArg = false;
-                    for (var entry : map.entrySet()) {
-                        int argNum = matchIntOrNeg(entry.getKey(), argL);
-                        if (argNum != -1) {
-                            entry.getValue().accept(params, argNum);
-                            deleteArg = true;
-                        }
-                    }
-                    return deleteArg;
-                });
+        args.removeIf(arg -> {
+            var argL = arg.toLowerCase();
+            boolean deleteArg = false;
+            for (var entry : map.entrySet()) {
+                int argNum = matchIntOrNeg(entry.getKey(), argL);
+                if (argNum != -1) {
+                    entry.getValue().accept(params, argNum);
+                    deleteArg = true;
+                }
+            }
+            return deleteArg;
+        });
         return args;
     }
 

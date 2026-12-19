@@ -1,0 +1,9 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+message _BeyondProfilePictureSlotInfo {
+  uint32 index = 1;
+  string image_key = 2;
+  string thumbnail_image_key = 3;
+  uint32 CBEBPHHOEEG = 4;
+  bool HEMLOGOEFCH = 5;
+}

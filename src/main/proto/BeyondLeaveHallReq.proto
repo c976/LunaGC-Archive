@@ -1,0 +1,4 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+// 7.2 OFPBIOLBHPK / 26403, captured from Return to Teyvat.
+message BeyondLeaveHallReq {}

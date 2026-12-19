@@ -21,11 +21,15 @@ final class DomainHandbookResponseStateTest {
 
     @Test
     void missingHandbookFlagDoesNotListDomain() {
-        var unflagged = GSON.fromJson(
-                "{\"id\":99001,\"sceneId\":991,\"dungeonEntryId\":77}", DungeonEntryData.class);
-        var flagged = GSON.fromJson(
-                "{\"id\":99002,\"sceneId\":991,\"dungeonEntryId\":78,"
-                        + "\"isShowInAdvHandbook\":true}", DungeonEntryData.class);
+        var unflagged =
+                GSON.fromJson(
+                        "{\"id\":99001,\"sceneId\":991,\"dungeonEntryId\":77}",
+                        DungeonEntryData.class);
+        var flagged =
+                GSON.fromJson(
+                        "{\"id\":99002,\"sceneId\":991,\"dungeonEntryId\":78,"
+                                + "\"isShowInAdvHandbook\":true}",
+                        DungeonEntryData.class);
         assertFalse(unflagged.isShowInAdvHandbook());
         assertTrue(flagged.isShowInAdvHandbook());
     }
@@ -36,32 +40,44 @@ final class DomainHandbookResponseStateTest {
         int pointKey = (sceneId << 16) + pointId;
         var entries = GameData.getDungeonEntryDataMap();
         var points = GameData.getScenePointEntryMap();
-        var previousEntry = entries.put(configId, GSON.fromJson(
-                "{\"id\":990882,\"sceneId\":991,\"dungeonEntryId\":773,"
-                        + "\"isShowInAdvHandbook\":true}", DungeonEntryData.class));
-        var previousPoint = points.put(pointKey, new ScenePointEntry(
-                sceneId, GSON.fromJson(
-                        "{\"id\":773,\"$type\":\"DungeonEntry\",\"dungeonIds\":[990883]}",
-                        PointData.class)));
+        var previousEntry =
+                entries.put(
+                        configId,
+                        GSON.fromJson(
+                                "{\"id\":990882,\"sceneId\":991,\"dungeonEntryId\":773,"
+                                        + "\"isShowInAdvHandbook\":true}",
+                                DungeonEntryData.class));
+        var previousPoint =
+                points.put(
+                        pointKey,
+                        new ScenePointEntry(
+                                sceneId,
+                                GSON.fromJson(
+                                        "{\"id\":773,\"$type\":\"DungeonEntry\",\"dungeonIds\":[990883]}",
+                                        PointData.class)));
         try {
             var player = new Player();
             var locked = response(player, sceneId);
             assertEquals(1, locked.getDailyDungeonInfoListCount());
             assertFalse(locked.getDailyDungeonInfoList(0).getIsQuickOpen());
-            assertFalse(locked.getDailyDungeonInfoList(0)
-                    .getRecommendDungeonEntryInfo().getIsPassed());
+            assertFalse(
+                    locked.getDailyDungeonInfoList(0).getRecommendDungeonEntryInfo().getIsPassed());
 
             player.getUnlockedScenePoints(sceneId).add(pointId);
             var unlocked = response(player, sceneId);
             assertTrue(unlocked.getDailyDungeonInfoList(0).getIsQuickOpen());
-            assertFalse(unlocked.getDailyDungeonInfoList(0)
-                    .getRecommendDungeonEntryInfo().getIsPassed());
+            assertFalse(
+                    unlocked.getDailyDungeonInfoList(0)
+                            .getRecommendDungeonEntryInfo()
+                            .getIsPassed());
 
             player.getPlayerProgress().getCompletedDungeons().add(dungeonId);
             var cleared = response(player, sceneId);
             assertTrue(cleared.getDailyDungeonInfoList(0).getIsQuickOpen());
-            assertTrue(cleared.getDailyDungeonInfoList(0)
-                    .getRecommendDungeonEntryInfo().getIsPassed());
+            assertTrue(
+                    cleared.getDailyDungeonInfoList(0)
+                            .getRecommendDungeonEntryInfo()
+                            .getIsPassed());
 
             player.getForceLockedScenePoints(sceneId).add(pointId);
             assertFalse(response(player, sceneId).getDailyDungeonInfoList(0).getIsQuickOpen());
@@ -73,7 +89,8 @@ final class DomainHandbookResponseStateTest {
         }
     }
 
-    private static GetDailyDungeonEntryInfoRsp response(Player player, int sceneId) throws Exception {
+    private static GetDailyDungeonEntryInfoRsp response(Player player, int sceneId)
+            throws Exception {
         return GetDailyDungeonEntryInfoRsp.parseFrom(
                 new PacketGetDailyDungeonEntryInfoRsp(player, sceneId).getData());
     }

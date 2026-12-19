@@ -2,7 +2,6 @@ package emu.grasscutter.server.packet.send;
 
 import emu.grasscutter.net.packet.BasePacket;
 import emu.grasscutter.utils.ProtoWire;
-
 import java.io.ByteArrayOutputStream;
 
 /** S2C confirm rsp — guid + retcode (EBAHKKBAKFO 4711 layout as safe default). */

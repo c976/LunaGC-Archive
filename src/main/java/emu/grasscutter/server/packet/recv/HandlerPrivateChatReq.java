@@ -13,16 +13,20 @@ public class HandlerPrivateChatReq extends PacketHandler {
         PrivateChatReq req = PrivateChatReq.parseFrom(payload);
         PrivateChatReq.ContentCase content = req.getContentCase();
 
-        Grasscutter.getLogger().debug("PrivateChatReq: contentCase={}, targetUid={}, text='{}', icon={}", content, req.getTargetUid(), req.getText(), req.getIcon());
+        Grasscutter.getLogger()
+                .debug(
+                        "PrivateChatReq: contentCase={}, targetUid={}, text='{}', icon={}",
+                        content,
+                        req.getTargetUid(),
+                        req.getText(),
+                        req.getIcon());
 
         if (content == PrivateChatReq.ContentCase.TEXT) {
-            session
-                    .getServer()
+            session.getServer()
                     .getChatSystem()
                     .sendPrivateMessage(session.getPlayer(), req.getTargetUid(), req.getText());
         } else if (content == PrivateChatReq.ContentCase.ICON) {
-            session
-                    .getServer()
+            session.getServer()
                     .getChatSystem()
                     .sendPrivateMessage(session.getPlayer(), req.getTargetUid(), req.getIcon());
         }

@@ -11,9 +11,13 @@ final class InventoryGrantBuilderTest {
 
     private static ItemData item(int id, String type, int stackLimit) {
         return GSON.fromJson(
-                "{\"id\":" + id + ",\"itemType\":\"" + type
+                "{\"id\":"
+                        + id
+                        + ",\"itemType\":\""
+                        + type
                         + "\",\"materialType\":\"MATERIAL_NONE\",\"stackLimit\":"
-                        + stackLimit + "}",
+                        + stackLimit
+                        + "}",
                 ItemData.class);
     }
 
@@ -35,26 +39,30 @@ final class InventoryGrantBuilderTest {
 
     @Test
     void invalidQuantityAndMissingDefinitionAreRejected() {
-        assertThrows(IllegalArgumentException.class,
-                () -> InventoryGrantBuilder.create(null, 1, 1));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class, () -> InventoryGrantBuilder.create(null, 1, 1));
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> InventoryGrantBuilder.create(item(2001, "ITEM_MATERIAL", 10), 0, 1));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> InventoryGrantBuilder.create(item(11501, "ITEM_WEAPON", 1), 10001, 1));
     }
 
     @Test
     void useOnGainQuantityCreatesOneEffectPerCard() {
-        ItemData data = GSON.fromJson(
-                "{\"id\":210001,\"itemType\":\"ITEM_MATERIAL\","
-                        + "\"materialType\":\"MATERIAL_NAMECARD\",\"useOnGain\":true}",
-                ItemData.class);
+        ItemData data =
+                GSON.fromJson(
+                        "{\"id\":210001,\"itemType\":\"ITEM_MATERIAL\","
+                                + "\"materialType\":\"MATERIAL_NAMECARD\",\"useOnGain\":true}",
+                        ItemData.class);
         var cards = InventoryGrantBuilder.create(data, 3, 1);
         assertEquals(3, cards.size());
         assertNotSame(cards.get(0), cards.get(1));
         assertEquals(1, cards.get(0).getCount());
         assertEquals(1, cards.get(2).getCount());
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> InventoryGrantBuilder.create(data, 10_001, 1));
     }
 }

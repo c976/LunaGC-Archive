@@ -3,11 +3,21 @@ package emu.grasscutter.server.packet.send;
 import emu.grasscutter.game.avatar.Avatar;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.net.proto.AvatarUpgradeRspOuterClass.AvatarUpgradeRsp;
+import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 import java.util.Map;
 
 public class PacketAvatarUpgradeRsp extends BasePacket {
 
-    public PacketAvatarUpgradeRsp(Avatar avatar, int oldLevel, Map<Integer, Float> oldFightPropMap) {
+    public PacketAvatarUpgradeRsp(long avatarGuid, Retcode reason) {
+        super(PacketOpcodes.AvatarUpgradeRsp);
+        this.setData(
+                AvatarUpgradeRsp.newBuilder()
+                        .setAvatarGuid(avatarGuid)
+                        .setRetcode(reason.getNumber()));
+    }
+
+    public PacketAvatarUpgradeRsp(
+            Avatar avatar, int oldLevel, Map<Integer, Float> oldFightPropMap) {
         super(PacketOpcodes.AvatarUpgradeRsp);
 
         this.buildHeader(0);
@@ -17,8 +27,8 @@ public class PacketAvatarUpgradeRsp extends BasePacket {
                         .setAvatarGuid(avatar.getGuid())
                         .setOldLevel(oldLevel)
                         .setCurLevel(avatar.getLevel())
-                        //.putAllOldFightPropMap(oldFightPropMap)
-                        //.putAllCurFightPropMap(avatar.getFightProperties())
+                        // .putAllOldFightPropMap(oldFightPropMap)
+                        // .putAllCurFightPropMap(avatar.getFightProperties())
                         .build();
 
         this.setData(proto);

@@ -3,10 +3,10 @@ package emu.grasscutter.game.tower;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.google.gson.Gson;
-
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.excels.tower.*;
-
+import java.util.HashMap;
+import java.util.Map;
 import org.junit.jupiter.api.*;
 
 /** Pins rotation group, floor-number and chamber-index selection independently of inventory. */
@@ -18,7 +18,7 @@ final class TowerRewardsTest {
                             + "\"rewardIdSixStars\":12,\"rewardIdNineStars\":13}",
                     TowerFloorData.class);
     private static final TowerLevelData LEVEL = level(2);
-    private TowerRewardData previous;
+    private final Map<Integer, TowerRewardData> previous = new HashMap<>();
 
     private static TowerScheduleData schedule(int group) {
         return GSON.fromJson("{\"rewardGroup\":" + group + "}", TowerScheduleData.class);
@@ -37,19 +37,23 @@ final class TowerRewardsTest {
 
     @BeforeEach
     void setup() {
-        previous =
-                GameData.getTowerRewardDataMap()
-                        .put(
-                                1509,
-                                row(
-                                        "\"rewardId3Stars\":31,\"rewardId6Stars\":32,\"rewardId9Stars\":33,"
-                                            + "\"rewardIdRoom\":[41,42,43]"));
+        // Isolate the rotation table: real resource packs carry a group 4 row, which would stop
+        // the legacy-fallback checks below from exercising an absent group.
+        previous.putAll(GameData.getTowerRewardDataMap());
+        GameData.getTowerRewardDataMap().clear();
+        GameData.getTowerRewardDataMap()
+                .put(
+                        1509,
+                        row(
+                                "\"rewardId3Stars\":31,\"rewardId6Stars\":32,\"rewardId9Stars\":33,"
+                                        + "\"rewardIdRoom\":[41,42,43]"));
     }
 
     @AfterEach
     void restore() {
-        if (previous == null) GameData.getTowerRewardDataMap().remove(1509);
-        else GameData.getTowerRewardDataMap().put(1509, previous);
+        GameData.getTowerRewardDataMap().clear();
+        GameData.getTowerRewardDataMap().putAll(previous);
+        previous.clear();
     }
 
     @Test

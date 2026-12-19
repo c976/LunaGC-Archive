@@ -16,60 +16,75 @@ public final class ActionSetAnimatorTrigger extends AbilityActionHandler {
 
     @Override
     public boolean execute(
-            Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+            Ability ability,
+            AbilityModifierAction action,
+            ByteString abilityData,
+            GameEntity target) {
         if (action.animatorParamName == null || target.getScene() == null) return true;
         broadcastAnimatorParam(target, action.animatorParamName, TRIGGER_TYPE, true);
         return true;
     }
 
-    static void broadcastAnimatorParam(GameEntity target, String paramName, int paraType, boolean boolVal) {
-        var value = AnimatorParameterValueInfo.newBuilder()
-                .setParaType(paraType)
-                .setBoolVal(boolVal)
-                .build();
-        var evtInfo = EvtAnimatorParameterInfo.newBuilder()
-                .setEntityId(target.getId())
-                .setNameId(Utils.animatorHash(paramName))
-                .setValue(value)
-                .build();
-        var entry = CombatInvokeEntry.newBuilder()
-                .setCombatData(evtInfo.toByteString())
-                .setArgumentTypeValue(6)
-                .build();
+    static void broadcastAnimatorParam(
+            GameEntity target, String paramName, int paraType, boolean boolVal) {
+        var value =
+                AnimatorParameterValueInfo.newBuilder()
+                        .setParaType(paraType)
+                        .setBoolVal(boolVal)
+                        .build();
+        var evtInfo =
+                EvtAnimatorParameterInfo.newBuilder()
+                        .setEntityId(target.getId())
+                        .setNameId(Utils.animatorHash(paramName))
+                        .setValue(value)
+                        .build();
+        var entry =
+                CombatInvokeEntry.newBuilder()
+                        .setCombatData(evtInfo.toByteString())
+                        .setArgumentTypeValue(6)
+                        .build();
         target.getScene().broadcastPacket(new PacketCombatInvocationsNotify(entry));
     }
 
-    static void broadcastAnimatorParamInt(GameEntity target, String paramName, int paraType, int intVal) {
-        var value = AnimatorParameterValueInfo.newBuilder()
-                .setParaType(paraType)
-                .setIntVal(intVal)
-                .build();
-        var evtInfo = EvtAnimatorParameterInfo.newBuilder()
-                .setEntityId(target.getId())
-                .setNameId(Utils.animatorHash(paramName))
-                .setValue(value)
-                .build();
-        var entry = CombatInvokeEntry.newBuilder()
-                .setCombatData(evtInfo.toByteString())
-                .setArgumentTypeValue(6)
-                .build();
+    static void broadcastAnimatorParamInt(
+            GameEntity target, String paramName, int paraType, int intVal) {
+        var value =
+                AnimatorParameterValueInfo.newBuilder()
+                        .setParaType(paraType)
+                        .setIntVal(intVal)
+                        .build();
+        var evtInfo =
+                EvtAnimatorParameterInfo.newBuilder()
+                        .setEntityId(target.getId())
+                        .setNameId(Utils.animatorHash(paramName))
+                        .setValue(value)
+                        .build();
+        var entry =
+                CombatInvokeEntry.newBuilder()
+                        .setCombatData(evtInfo.toByteString())
+                        .setArgumentTypeValue(6)
+                        .build();
         target.getScene().broadcastPacket(new PacketCombatInvocationsNotify(entry));
     }
 
-    static void broadcastAnimatorParamFloat(GameEntity target, String paramName, int paraType, float floatVal) {
-        var value = AnimatorParameterValueInfo.newBuilder()
-                .setParaType(paraType)
-                .setFloatVal(floatVal)
-                .build();
-        var evtInfo = EvtAnimatorParameterInfo.newBuilder()
-                .setEntityId(target.getId())
-                .setNameId(Utils.animatorHash(paramName))
-                .setValue(value)
-                .build();
-        var entry = CombatInvokeEntry.newBuilder()
-                .setCombatData(evtInfo.toByteString())
-                .setArgumentTypeValue(6)
-                .build();
+    static void broadcastAnimatorParamFloat(
+            GameEntity target, String paramName, int paraType, float floatVal) {
+        var value =
+                AnimatorParameterValueInfo.newBuilder()
+                        .setParaType(paraType)
+                        .setFloatVal(floatVal)
+                        .build();
+        var evtInfo =
+                EvtAnimatorParameterInfo.newBuilder()
+                        .setEntityId(target.getId())
+                        .setNameId(Utils.animatorHash(paramName))
+                        .setValue(value)
+                        .build();
+        var entry =
+                CombatInvokeEntry.newBuilder()
+                        .setCombatData(evtInfo.toByteString())
+                        .setArgumentTypeValue(6)
+                        .build();
         target.getScene().broadcastPacket(new PacketCombatInvocationsNotify(entry));
     }
 }

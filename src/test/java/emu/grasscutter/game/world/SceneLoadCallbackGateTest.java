@@ -28,14 +28,15 @@ final class SceneLoadCallbackGateTest {
         var count = new AtomicInteger();
         var workers = new ArrayList<Thread>();
         for (int i = 0; i < 24; i++) {
-            var worker = new Thread(() -> {
-                try {
-                    release.await();
-                    gate.whenComplete(count::incrementAndGet);
-                } catch (InterruptedException interrupted) {
-                    Thread.currentThread().interrupt();
-                }
-            });
+            var worker =
+                    new Thread(() -> {
+                        try {
+                            release.await();
+                            gate.whenComplete(count::incrementAndGet);
+                        } catch (InterruptedException interrupted) {
+                            Thread.currentThread().interrupt();
+                        }
+                    });
             workers.add(worker);
             worker.start();
         }

@@ -16,7 +16,9 @@ import org.junit.jupiter.api.Test;
  */
 public class ProtoReadTest {
 
-    /** The captured GetPlayerTokenReq: account id, key slot, RSA blob and version, in wire order. */
+    /**
+     * The captured GetPlayerTokenReq: account id, key slot, RSA blob and version, in wire order.
+     */
     private static byte[] tokenRequest() throws Exception {
         var baos = new ByteArrayOutputStream();
         var cos = CodedOutputStream.newInstance(baos);
@@ -60,7 +62,8 @@ public class ProtoReadTest {
     @DisplayName("skips a fixed32 to reach the fields behind it")
     public void skipsFixedWidthFields() throws Exception {
         // The captured PingReq is #1 varint, #3 fixed32, #7 varint, #13 varint - so every field the
-        // ping handler wants sits BEHIND a fixed-width one. Mis-measuring that skip would not throw,
+        // ping handler wants sits BEHIND a fixed-width one. Mis-measuring that skip would not
+        // throw,
         // it would silently read garbage from the middle of the next field.
         var baos = new ByteArrayOutputStream();
         var cos = CodedOutputStream.newInstance(baos);

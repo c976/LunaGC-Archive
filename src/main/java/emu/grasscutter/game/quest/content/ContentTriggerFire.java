@@ -10,7 +10,10 @@ import lombok.val;
 public class ContentTriggerFire extends BaseContent {
     @Override
     public boolean execute(
-            GameQuest quest, QuestData.QuestContentCondition condition, String paramStr, int... params) {
+            GameQuest quest,
+            QuestData.QuestContentCondition condition,
+            String paramStr,
+            int... params) {
         val triggerId = condition.getParam()[0];
         val triggerName = quest.getTriggerNameById(triggerId);
         return quest.getTriggers().getOrDefault(triggerName, false);

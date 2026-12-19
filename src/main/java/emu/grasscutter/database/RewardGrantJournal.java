@@ -12,23 +12,33 @@ import org.bson.Document;
 /**
  * Durable, compare-and-set claim receipts for later reconciliation.
  *
- * <p>PREPARED means only the intent was saved; CONFIRMED means an irreversible
- * payment or claim confirmation was acknowledged; COMPLETED means the caller
- * reported delivery. A CONFIRMED receipt is not proof that every reward was
- * persisted. Never blindly replay unresolved receipts: virtual rewards and
- * merged material stacks are not inherently idempotent.
+ * <p>PREPARED means only the intent was saved; CONFIRMED means an irreversible payment or claim
+ * confirmation was acknowledged; COMPLETED means the caller reported delivery. A CONFIRMED receipt
+ * is not proof that every reward was persisted. Never blindly replay unresolved receipts: virtual
+ * rewards and merged material stacks are not inherently idempotent.
  *
- * <p>This class provides a journal API for reward sources; integration with
- * individual claim flows is separate. CONFIRMED receipts require inspection:
- * confirmation alone does not guarantee complete reward delivery.
+ * <p>This class provides a journal API for reward sources; integration with individual claim flows
+ * is separate. CONFIRMED receipts require inspection: confirmation alone does not guarantee
+ * complete reward delivery.
  */
 public final class RewardGrantJournal {
     public enum Source {
-        MAIL, SHOP, BATTLE_PASS, DOMAIN, WORLD_BOSS, WORLD_CHEST, BLOSSOM, TRANSPOINT, GACHA
+        MAIL,
+        SHOP,
+        BATTLE_PASS,
+        DOMAIN,
+        WORLD_BOSS,
+        WORLD_CHEST,
+        BLOSSOM,
+        TRANSPOINT,
+        GACHA
     }
 
     public enum Stage {
-        PREPARED, CONFIRMED, COMPLETED, ABORTED
+        PREPARED,
+        CONFIRMED,
+        COMPLETED,
+        ABORTED
     }
 
     public record Key(Source source, int uid, String operationId) {
@@ -72,7 +82,8 @@ public final class RewardGrantJournal {
             Objects.requireNonNull(stage, "stage");
             // Only first-activation discovery rewards allow an explicit zero payout.
             // Other paid/claimable sources must not silently settle an empty batch.
-            if (rewards == null || rewards.size() > 10_000
+            if (rewards == null
+                    || rewards.size() > 10_000
                     || (rewards.isEmpty() && key.source() != Source.TRANSPOINT)) {
                 throw new IllegalArgumentException("Invalid reward batch");
             }
@@ -105,8 +116,8 @@ public final class RewardGrantJournal {
     }
 
     /**
-     * Persist intent before an irreversible operation. A duplicate key must
-     * never replace the original receipt or permit a second attempt.
+     * Persist intent before an irreversible operation. A duplicate key must never replace the
+     * original receipt or permit a second attempt.
      */
     public boolean prepare(Key key, List<Reward> rewards) {
         return prepare(key, rewards, List.of());
@@ -122,10 +133,10 @@ public final class RewardGrantJournal {
     }
 
     /**
-     * End a PREPARED attempt only if the caller has positively established that
-     * no payment, claim flag or inventory write took place. Never call this from
-     * an exception handler or for an ambiguous remote/database outcome.
-     * ABORTED receipts remain durable and reject reuse of the same operation ID.
+     * End a PREPARED attempt only if the caller has positively established that no payment, claim
+     * flag or inventory write took place. Never call this from an exception handler or for an
+     * ambiguous remote/database outcome. ABORTED receipts remain durable and reject reuse of the
+     * same operation ID.
      */
     public void abortUnpaid(Key key) {
         advance(key, Stage.PREPARED, Stage.ABORTED);
@@ -140,7 +151,12 @@ public final class RewardGrantJournal {
         Objects.requireNonNull(key, "key");
         if (!store.transition(key, from, to)) {
             throw new IllegalStateException(
-                    "Reward receipt transition refused: " + key.storageId() + " " + from + " -> " + to);
+                    "Reward receipt transition refused: "
+                            + key.storageId()
+                            + " "
+                            + from
+                            + " -> "
+                            + to);
         }
     }
 
@@ -160,32 +176,42 @@ public final class RewardGrantJournal {
 
         @Override
         public boolean completed(Key key) {
-            return collection().find(Filters.and(Filters.eq("_id", key.storageId()),
-                    Filters.eq("stage", Stage.COMPLETED.name()))).first() != null;
+            return collection()
+                            .find(
+                                    Filters.and(
+                                            Filters.eq("_id", key.storageId()),
+                                            Filters.eq("stage", Stage.COMPLETED.name())))
+                            .first()
+                    != null;
         }
 
         @Override
         public boolean insert(Receipt receipt) {
             return DatabaseHelper.callSynchronousDatabaseWrite(() -> {
-                List<Document> lines = receipt.rewards().stream()
-                        .map(line -> new Document("itemId", line.itemId())
-                                .append("count", line.count())
-                                .append("level", line.level()))
-                        .toList();
-                List<Document> debits = receipt.debits().stream()
-                        .map(line -> new Document("itemId", line.itemId())
-                                .append("count", line.count()))
-                        .toList();
+                List<Document> lines =
+                        receipt.rewards().stream()
+                                .map(line ->
+                                        new Document("itemId", line.itemId())
+                                                .append("count", line.count())
+                                                .append("level", line.level()))
+                                .toList();
+                List<Document> debits =
+                        receipt.debits().stream()
+                                .map(line ->
+                                        new Document("itemId", line.itemId())
+                                                .append("count", line.count()))
+                                .toList();
                 long now = System.currentTimeMillis();
-                var doc = new Document("_id", receipt.key().storageId())
-                        .append("uid", receipt.key().uid())
-                        .append("source", receipt.key().source().name())
-                        .append("operationId", receipt.key().operationId())
-                        .append("stage", receipt.stage().name())
-                        .append("rewards", lines)
-                        .append("debits", debits)
-                        .append("createdAt", now)
-                        .append("updatedAt", now);
+                var doc =
+                        new Document("_id", receipt.key().storageId())
+                                .append("uid", receipt.key().uid())
+                                .append("source", receipt.key().source().name())
+                                .append("operationId", receipt.key().operationId())
+                                .append("stage", receipt.stage().name())
+                                .append("rewards", lines)
+                                .append("debits", debits)
+                                .append("createdAt", now)
+                                .append("updatedAt", now);
                 try {
                     collection().insertOne(doc);
                     return true;
@@ -201,29 +227,39 @@ public final class RewardGrantJournal {
         @Override
         public boolean transition(Key key, Stage from, Stage to) {
             return DatabaseHelper.callSynchronousDatabaseWrite(() ->
-                    collection().updateOne(
-                            Filters.and(
-                                    Filters.eq("_id", key.storageId()),
-                                    Filters.eq("stage", from.name())),
-                            Updates.combine(
-                                    Updates.set("stage", to.name()),
-                                    Updates.set("updatedAt", System.currentTimeMillis())))
-                            .getModifiedCount() == 1);
+                    collection()
+                                    .updateOne(
+                                            Filters.and(
+                                                    Filters.eq("_id", key.storageId()),
+                                                    Filters.eq("stage", from.name())),
+                                            Updates.combine(
+                                                    Updates.set("stage", to.name()),
+                                                    Updates.set(
+                                                            "updatedAt",
+                                                            System.currentTimeMillis())))
+                                    .getModifiedCount()
+                            == 1);
         }
 
         @Override
         public List<Receipt> unresolved() {
             var result = new ArrayList<Receipt>();
-            for (Document doc : collection().find(Filters.in(
-                    "stage", Stage.PREPARED.name(), Stage.CONFIRMED.name()))) {
+            for (Document doc :
+                    collection()
+                            .find(
+                                    Filters.in(
+                                            "stage",
+                                            Stage.PREPARED.name(),
+                                            Stage.CONFIRMED.name()))) {
                 Source source = Source.valueOf(doc.getString("source"));
                 Key key = new Key(source, doc.getInteger("uid"), doc.getString("operationId"));
                 var rewards = new ArrayList<Reward>();
                 for (Document line : doc.getList("rewards", Document.class)) {
-                    rewards.add(new Reward(
-                            line.getInteger("itemId"),
-                            line.getInteger("count"),
-                            line.getInteger("level")));
+                    rewards.add(
+                            new Reward(
+                                    line.getInteger("itemId"),
+                                    line.getInteger("count"),
+                                    line.getInteger("level")));
                 }
                 var debits = new ArrayList<Debit>();
                 var storedDebits = doc.getList("debits", Document.class);
@@ -232,7 +268,8 @@ public final class RewardGrantJournal {
                         debits.add(new Debit(line.getInteger("itemId"), line.getInteger("count")));
                     }
                 }
-                result.add(new Receipt(key, Stage.valueOf(doc.getString("stage")), rewards, debits));
+                result.add(
+                        new Receipt(key, Stage.valueOf(doc.getString("stage")), rewards, debits));
             }
             return result;
         }

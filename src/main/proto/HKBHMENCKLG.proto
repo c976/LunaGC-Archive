@@ -1,0 +1,14 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+import "KPBMANOIGAN.proto";
+import "OFIIMMEDOKJ.proto";
+// Pinned author 7.2 reference; unresolved field names retained.
+message HKBHMENCKLG {
+  KPBMANOIGAN IDBNNGJHNGL = 2;
+  uint32 FGFNCOIHNOL = 3;
+  bool NECBGIALDDL = 4;
+  OFIIMMEDOKJ MHEHLOLFJMO = 6;
+  uint32 JIIHMAONKDJ = 12;
+  uint64 _hall_guid = 13;
+  uint32 BHHLAKCIKDG = 14;
+}

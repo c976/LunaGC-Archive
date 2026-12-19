@@ -3,9 +3,17 @@ package emu.grasscutter.server.packet.send;
 import emu.grasscutter.game.inventory.GameItem;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.net.proto.ReliquaryUpgradeRspOuterClass.ReliquaryUpgradeRsp;
+import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 import java.util.List;
 
 public class PacketReliquaryUpgradeRsp extends BasePacket {
+    public PacketReliquaryUpgradeRsp(long targetGuid, Retcode error) {
+        super(PacketOpcodes.ReliquaryUpgradeRsp);
+        this.setData(
+                ReliquaryUpgradeRsp.newBuilder()
+                        .setTargetReliquaryGuid(targetGuid)
+                        .setRetcode(error.getNumber()));
+    }
 
     public PacketReliquaryUpgradeRsp(
             GameItem relic, int rate, int oldLevel, List<Integer> oldAppendPropIdList) {

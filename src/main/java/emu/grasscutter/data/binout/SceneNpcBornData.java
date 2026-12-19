@@ -16,7 +16,9 @@ public class SceneNpcBornData {
 
     // 7.1 obfuscates this key. Read under its old name only, every file loaded as empty and was
     // skipped, so the server had no NPC spawn data for any scene.
-    @SerializedName(value = "bornPosList", alternate = {"GJLIHAJHKEO"})
+    @SerializedName(
+            value = "bornPosList",
+            alternate = {"GJLIHAJHKEO"})
     List<SceneNpcBornEntry> bornPosList;
 
     /** Spatial Index For NPC */

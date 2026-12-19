@@ -47,7 +47,8 @@ public final class AbilityTargetSelector {
             if (!wanted.isEmpty() && !isOfType(entity, wanted)) continue;
             if (!matchesCamp(entity, camp, ability)) continue;
             if (radius > 0 && horizontalDistance(origin, entity.getPosition()) > radius) continue;
-            if (height > 0 && Math.abs(origin.getY() - entity.getPosition().getY()) > height) continue;
+            if (height > 0 && Math.abs(origin.getY() - entity.getPosition().getY()) > height)
+                continue;
 
             found.add(entity);
         }
@@ -144,7 +145,8 @@ public final class AbilityTargetSelector {
         var player = ability != null ? ability.getPlayerOwner() : null;
         boolean own =
                 entity instanceof EntityAvatar avatar && avatar.getPlayer() == player
-                        || entity instanceof EntityClientGadget gadget && gadget.getOwner() == player;
+                        || entity instanceof EntityClientGadget gadget
+                                && gadget.getOwner() == player;
 
         return switch (camp) {
             case "Enemy" -> !own;

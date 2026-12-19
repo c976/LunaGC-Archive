@@ -13,8 +13,10 @@ public final class PacketWindyTest {
 
     @Test
     void missingOrEmptyScriptCannotMasqueradeAsUid() {
-        var missing = assertThrows(IllegalArgumentException.class,
-                () -> PacketWindy.loadScript("definitely-missing-script"));
+        var missing =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> PacketWindy.loadScript("definitely-missing-script"));
         assertTrue(missing.getMessage().contains("not found"));
         assertThrows(IllegalArgumentException.class, () -> PacketWindy.loadScript("../UID"));
         assertThrows(IllegalArgumentException.class, () -> PacketWindy.loadScript(""));

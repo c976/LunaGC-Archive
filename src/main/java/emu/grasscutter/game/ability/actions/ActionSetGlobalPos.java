@@ -13,9 +13,9 @@ import java.util.Map;
  *
  * <p>These keys are what a summon's born block reads back: the Perpetual Mechanical Array's split
  * writes {@code SplitPos1..4} as the boss's own position plus a small offset, and each minion's
- * Summon then asks for one of them by name. Without this handler the keys are never written, and the
- * only position left for the summon is the one packed in the notify - which is empty, because proto3
- * does not put zero-valued fields on the wire - so every minion spawned at the world origin,
+ * Summon then asks for one of them by name. Without this handler the keys are never written, and
+ * the only position left for the summon is the one packed in the notify - which is empty, because
+ * proto3 does not put zero-valued fields on the wire - so every minion spawned at the world origin,
  * thousands of units from the boss.
  *
  * <p>Only {@code ConfigBornBySelf} is resolved, which is what the world bosses use. Any other born
@@ -26,7 +26,10 @@ public final class ActionSetGlobalPos extends AbilityActionHandler {
 
     @Override
     public boolean execute(
-            Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+            Ability ability,
+            AbilityModifierAction action,
+            ByteString abilityData,
+            GameEntity target) {
         if (target == null || target.getScene() == null) return true;
         if (action.key == null) return true;
 
@@ -50,13 +53,14 @@ public final class ActionSetGlobalPos extends AbilityActionHandler {
     /**
      * Shift the caster's position by the born block's offset.
      *
-     * <p>With {@code onGround} the vertical component is taken as lateral rather than as height. The
-     * Perpetual Mechanical Array's four split points differ only by the sign of {@code y}, so reading
-     * it as height collapsed them into two pairs stacked on the same ground point, and the two with a
-     * negative offset spawned inside the terrain - below the surface the server has no floor to catch
-     * them, so they fell until {@code die_y} culled them and the player saw half the split vanish.
-     * Read as lateral the four become the corners of a square around the caster, which is what the
-     * fight looks like, and the caster's own height is the ground the client snaps them to.
+     * <p>With {@code onGround} the vertical component is taken as lateral rather than as height.
+     * The Perpetual Mechanical Array's four split points differ only by the sign of {@code y}, so
+     * reading it as height collapsed them into two pairs stacked on the same ground point, and the
+     * two with a negative offset spawned inside the terrain - below the surface the server has no
+     * floor to catch them, so they fell until {@code die_y} culled them and the player saw half the
+     * split vanish. Read as lateral the four become the corners of a square around the caster,
+     * which is what the fight looks like, and the caster's own height is the ground the client
+     * snaps them to.
      */
     @SuppressWarnings("unchecked")
     private static void applyOffset(Position pos, Object offset, boolean onGround) {

@@ -13,14 +13,18 @@ final class QuestNativeRewardFallbackTest {
 
     @Test
     void amberIntroRestoresNativeRewardLostByFlattening() {
-        var excel = GSON.fromJson(
-                """
-                {"subId":35402,"mainId":354,"beginExec":[],"finishExec":[],"failExec":[]}
-                """, QuestData.class);
-        var nativeData = GSON.fromJson(
-                """
-                {"subId":35402,"gainItems":[{"itemId":1021,"count":1}]}
-                """, MainQuestData.SubQuestData.class);
+        var excel =
+                GSON.fromJson(
+                        """
+                        {"subId":35402,"mainId":354,"beginExec":[],"finishExec":[],"failExec":[]}
+                        """,
+                        QuestData.class);
+        var nativeData =
+                GSON.fromJson(
+                        """
+                        {"subId":35402,"gainItems":[{"itemId":1021,"count":1}]}
+                        """,
+                        MainQuestData.SubQuestData.class);
 
         excel.applyFrom(nativeData);
         assertEquals(1, excel.getGainItems().size());
@@ -37,10 +41,12 @@ final class QuestNativeRewardFallbackTest {
 
     @Test
     void noNativeGrantDoesNotInjectCharactersInto353Tutorial() {
-        var tutorial = GSON.fromJson(
-                """
-                {"subId":35301,"gainItems":[]}
-                """, MainQuestData.SubQuestData.class);
+        var tutorial =
+                GSON.fromJson(
+                        """
+                        {"subId":35301,"gainItems":[]}
+                        """,
+                        MainQuestData.SubQuestData.class);
         assertTrue(QuestData.effectiveGainItems(null, tutorial.getGainItems()).isEmpty());
         assertTrue(QuestData.effectiveGainItems(null, null).isEmpty());
     }
@@ -49,7 +55,10 @@ final class QuestNativeRewardFallbackTest {
     void malformedOrEmptyRewardsCannotGrantItems() {
         var invalid = List.of(new ItemParamData(0, 1), new ItemParamData(1021, 0));
         assertTrue(QuestData.effectiveGainItems(invalid, List.of()).isEmpty());
-        assertEquals(1021, QuestData.effectiveGainItems(invalid,
-                List.of(new ItemParamData(1021, 1))).get(0).getId());
+        assertEquals(
+                1021,
+                QuestData.effectiveGainItems(invalid, List.of(new ItemParamData(1021, 1)))
+                        .get(0)
+                        .getId());
     }
 }

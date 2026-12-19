@@ -6,8 +6,8 @@ import java.util.List;
 /**
  * Collects the console feedback a command produces on the calling thread.
  *
- * <p>Console feedback normally only reaches the log. The web console runs a command through this
- * so it can hand the command's own output back with the response. A command that runs on its own
+ * <p>Console feedback normally only reaches the log. The web console runs a command through this so
+ * it can hand the command's own output back with the response. A command that runs on its own
  * thread ({@code threading = true}) is not captured; its output still reaches the log.
  */
 public final class CommandOutputCapture {

@@ -13,7 +13,9 @@ import emu.grasscutter.server.packet.send.PacketHomeAvatarRewardEventNotify;
 public class HandlerHomeAvatarRewardEventGetReq extends PacketHandler {
     @Override
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
-        var req = HomeAvatarRewardEventGetReqOuterClass.HomeAvatarRewardEventGetReq.parseFrom(payload);
+        var req =
+                HomeAvatarRewardEventGetReqOuterClass.HomeAvatarRewardEventGetReq.parseFrom(
+                        payload);
 
         var player = session.getPlayer();
         var rewardsOrError =
@@ -23,7 +25,9 @@ public class HandlerHomeAvatarRewardEventGetReq extends PacketHandler {
 
         session.send(
                 rewardsOrError.map(
-                        gameItems -> new PacketHomeAvatarRewardEventGetRsp(req.getEventId(), gameItems),
-                        integer -> new PacketHomeAvatarRewardEventGetRsp(req.getEventId(), integer)));
+                        gameItems ->
+                                new PacketHomeAvatarRewardEventGetRsp(req.getEventId(), gameItems),
+                        integer ->
+                                new PacketHomeAvatarRewardEventGetRsp(req.getEventId(), integer)));
     }
 }

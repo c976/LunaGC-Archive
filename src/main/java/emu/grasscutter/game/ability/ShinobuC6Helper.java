@@ -9,19 +9,18 @@ import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.game.props.FightProperty;
 import emu.grasscutter.server.packet.send.PacketAvatarFightPropNotify;
 import emu.grasscutter.server.packet.send.PacketEntityFightPropUpdateNotify;
-import it.unimi.dsi.fastutil.ints.Int2LongMaps;
 import it.unimi.dsi.fastutil.ints.Int2LongMap;
+import it.unimi.dsi.fastutil.ints.Int2LongMaps;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Kuki Shinobu's C6, Sanctifier of Souls.
  *
- * <p>Officially this runs through DoActionByEventMixin(HPDown), which this server never executes. The
- * approach matches {@link HutaoC6Helper}:
- * intercept in the server-side damage settle - lethal damage instead leaves 1 HP, and Elemental Mastery
- * is temporarily raised below 25% HP.
- * Each half has its own roughly 60 second cooldown, unrelated to the Barbara and Qiqi revive cooldowns.
+ * <p>Officially this runs through DoActionByEventMixin(HPDown), which this server never executes.
+ * The approach matches {@link HutaoC6Helper}: intercept in the server-side damage settle - lethal
+ * damage instead leaves 1 HP, and Elemental Mastery is temporarily raised below 25% HP. Each half
+ * has its own roughly 60 second cooldown, unrelated to the Barbara and Qiqi revive cooldowns.
  */
 public final class ShinobuC6Helper {
     public static final int AVATAR_ID = 10000065;
@@ -32,9 +31,12 @@ public final class ShinobuC6Helper {
     private static final float DEFAULT_DURATION_SEC = 15f;
     private static final long DEFAULT_CD_MS = 60_000L;
 
-    private static final Int2LongMap LETHAL_CD_UNTIL = Int2LongMaps.synchronize(new Int2LongOpenHashMap());
-    private static final Int2LongMap EM_CD_UNTIL = Int2LongMaps.synchronize(new Int2LongOpenHashMap());
-    private static final ConcurrentHashMap<Integer, Integer> EM_TASK_IDS = new ConcurrentHashMap<>();
+    private static final Int2LongMap LETHAL_CD_UNTIL =
+            Int2LongMaps.synchronize(new Int2LongOpenHashMap());
+    private static final Int2LongMap EM_CD_UNTIL =
+            Int2LongMaps.synchronize(new Int2LongOpenHashMap());
+    private static final ConcurrentHashMap<Integer, Integer> EM_TASK_IDS =
+            new ConcurrentHashMap<>();
 
     static {
         LETHAL_CD_UNTIL.defaultReturnValue(0L);
@@ -99,7 +101,8 @@ public final class ShinobuC6Helper {
         }
 
         float hpAfter = curHp - adjusted;
-        if ((belowRatio || hpAfter / maxHp < resolveHpRatio(avatar)) && now >= EM_CD_UNTIL.get(entityId)) {
+        if ((belowRatio || hpAfter / maxHp < resolveHpRatio(avatar))
+                && now >= EM_CD_UNTIL.get(entityId)) {
             triggerEmBuff(entity);
         }
 
@@ -140,7 +143,12 @@ public final class ShinobuC6Helper {
         syncEm(entity);
         scheduleEmClear(entity, durationSec, em);
         Grasscutter.getLogger()
-                .info("[ShinobuC6] EM +{} for {}s entity={} cdMs={}", em, durationSec, entityId, cdMs);
+                .info(
+                        "[ShinobuC6] EM +{} for {}s entity={} cdMs={}",
+                        em,
+                        durationSec,
+                        entityId,
+                        cdMs);
     }
 
     private static void scheduleEmClear(EntityAvatar entity, float durationSec, float em) {
@@ -161,7 +169,8 @@ public final class ShinobuC6Helper {
                                     EM_TASK_IDS.remove(entityId);
                                     try {
                                         if (entity.getScene() == null) return;
-                                        entity.addFightProperty(FightProperty.FIGHT_PROP_ELEMENT_MASTERY, -em);
+                                        entity.addFightProperty(
+                                                FightProperty.FIGHT_PROP_ELEMENT_MASTERY, -em);
                                         syncEm(entity);
                                     } catch (Throwable ignored) {
                                     }
@@ -183,7 +192,10 @@ public final class ShinobuC6Helper {
 
     private static boolean hasC6(EntityAvatar entity) {
         return PartyReviveHelper.hasC6(
-                entity != null ? entity.getAvatar() : null, AVATAR_ID, TALENT_C6, "Shinobu_Constellation");
+                entity != null ? entity.getAvatar() : null,
+                AVATAR_ID,
+                TALENT_C6,
+                "Shinobu_Constellation");
     }
 
     private static float resolveHpRatio(Avatar avatar) {

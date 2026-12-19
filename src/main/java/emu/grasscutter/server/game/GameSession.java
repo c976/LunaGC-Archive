@@ -20,11 +20,8 @@ public class GameSession implements GameSessionManager.KcpChannel {
     private final GameServer server;
     private GameSessionManager.KcpTunnel tunnel;
 
-    @Getter
-    @Setter
-    private Account account;
-    @Getter
-    private Player player;
+    @Getter @Setter private Account account;
+    @Getter private Player player;
 
     // Session-scoped GM playback completions must not drive gameplay state machines.
     private final ManualCutsceneTracker manualCutscenes = new ManualCutsceneTracker();
@@ -41,12 +38,10 @@ public class GameSession implements GameSessionManager.KcpChannel {
         return manualCutscenes.consume(cutsceneId);
     }
 
-    @Getter
-    private long encryptSeed = Crypto.ENCRYPT_SEED;
+    @Getter private long encryptSeed = Crypto.ENCRYPT_SEED;
     private byte[] encryptKey = Crypto.ENCRYPT_KEY;
 
-    @Setter
-    private boolean useSecretKey;
+    @Setter private boolean useSecretKey;
 
     // Whether this session has already reported a frame that would not decrypt.
     private boolean reportedBadMagic;
@@ -57,21 +52,13 @@ public class GameSession implements GameSessionManager.KcpChannel {
     // Packet classes already reported as having no 7.0 CmdId, so each is said once.
     private static final java.util.Set<String> missingCmdIdReported =
             java.util.concurrent.ConcurrentHashMap.newKeySet();
-    @Getter
-    @Setter
-    private SessionState state;
+    @Getter @Setter private SessionState state;
     // The last MOTION_LAND_SPEED sample; a landing time of 0 means no fall is pending.
-    @Getter
-    @Setter
-    private float landingSpeed;
-    @Getter
-    @Setter
-    private long landingTimeMillis;
+    @Getter @Setter private float landingSpeed;
+    @Getter @Setter private long landingTimeMillis;
 
-    @Getter
-    private int clientTime;
-    @Getter
-    private long lastPingTime;
+    @Getter private int clientTime;
+    @Getter private long lastPingTime;
     private int lastClientSeq = 10;
 
     public GameSession(GameServer server) {
@@ -128,8 +115,7 @@ public class GameSession implements GameSessionManager.KcpChannel {
         Path filePath = FileUtils.getPluginPath(name);
         File p = filePath.toFile();
 
-        if (!p.exists())
-            return;
+        if (!p.exists()) return;
 
         byte[] packet = FileUtils.read(p);
 
@@ -157,8 +143,10 @@ public class GameSession implements GameSessionManager.KcpChannel {
             // A non-positive opcode is a message 7.1 has no known CmdId for. Named once per packet
             // class, at debug: there are dozens of them and none is actionable in normal play.
             if (missingCmdIdReported.add(packet.getClass().getSimpleName())) {
-                Grasscutter.getLogger().debug("{} has no 7.1 CmdId, so it is not being sent.",
-                        packet.getClass().getSimpleName());
+                Grasscutter.getLogger()
+                        .debug(
+                                "{} has no 7.1 CmdId, so it is not being sent.",
+                                packet.getClass().getSimpleName());
             }
             return;
         }
@@ -172,21 +160,29 @@ public class GameSession implements GameSessionManager.KcpChannel {
         if (!event.isCanceled()) {
             try {
                 packet = event.getPacket();
-                DecodedPacketLogger.logDecodedPacket(this, "SEND", packet.getOpcode(),
-                        packet.getData(), null);
+                packet.setData(
+                        ProtoFieldNumberOverrides.rewriteOutgoing(
+                                packet.getOpcode(), packet.getData()));
+                DecodedPacketLogger.logDecodedPacket(
+                        this, "SEND", packet.getOpcode(), packet.getData(), null);
 
                 var bytes = packet.build();
                 if (packet.shouldEncrypt) {
                     if (Grasscutter.getConfig().server.game.useXorEncryption) {
-                        Crypto.xor(bytes,
-                                packet.useDispatchKey() || !useSecretKey() ? Crypto.DISPATCH_KEY
+                        Crypto.xor(
+                                bytes,
+                                packet.useDispatchKey() || !useSecretKey()
+                                        ? Crypto.DISPATCH_KEY
                                         : this.encryptKey);
                     }
                 }
                 tunnel.writeData(bytes);
             } catch (Exception e) {
-                Grasscutter.getLogger().debug("Unable to send packet {} to client: {}",
-                        packet.getOpcode(), e.toString());
+                Grasscutter.getLogger()
+                        .debug(
+                                "Unable to send packet {} to client: {}",
+                                packet.getOpcode(),
+                                e.toString());
             }
         }
     }
@@ -201,15 +197,13 @@ public class GameSession implements GameSessionManager.KcpChannel {
     /**
      * Decrypts a frame in place, working out which key it was sent under rather than assuming.
      *
-     * <p>
-     * The token exchange has a step where the two sides disagree about the key: the client moves to
-     * the session key the moment it accepts the response, and the server only knows that happened
-     * when a frame arrives. Guessing wrong in either direction is silent - the frame decrypts to
-     * noise and is dropped - and on a version migration that is indistinguishable from a client
-     * that never replied, which is exactly the false trail this cost us before.
+     * <p>The token exchange has a step where the two sides disagree about the key: the client moves
+     * to the session key the moment it accepts the response, and the server only knows that
+     * happened when a frame arrives. Guessing wrong in either direction is silent - the frame
+     * decrypts to noise and is dropped - and on a version migration that is indistinguishable from
+     * a client that never replied, which is exactly the false trail this cost us before.
      *
-     * <p>
-     * The frame magic settles it: XOR is its own inverse, so a wrong key can be undone and the
+     * <p>The frame magic settles it: XOR is its own inverse, so a wrong key can be undone and the
      * other one tried, and whichever produces the magic is the key the client is actually using.
      * The session then latches onto it, so this costs one extra XOR only while the two sides are
      * out of step.
@@ -217,21 +211,22 @@ public class GameSession implements GameSessionManager.KcpChannel {
     private void decryptWithEitherKey(byte[] bytes) {
         var primary = useSecretKey() ? this.encryptKey : Crypto.DISPATCH_KEY;
         Crypto.xor(bytes, primary);
-        if (bytes.length >= 2 && readMagic(bytes) == 17767)
-            return;
+        if (bytes.length >= 2 && readMagic(bytes) == 17767) return;
 
         // The session key only exists once a seed has been negotiated, so before that there is
         // nothing to fall back to and the frame really is undecryptable.
         var fallback = useSecretKey() ? Crypto.DISPATCH_KEY : this.encryptKey;
-        if (fallback == null || fallback == primary)
-            return;
+        if (fallback == null || fallback == primary) return;
 
         Crypto.xor(bytes, primary); // undo
         Crypto.xor(bytes, fallback);
         if (bytes.length >= 2 && readMagic(bytes) == 17767) {
             this.setUseSecretKey(!useSecretKey());
-            Grasscutter.getLogger().info("Client {} is now talking on the {} key - following it.",
-                    this.getAddress(), useSecretKey() ? "session" : "dispatch");
+            Grasscutter.getLogger()
+                    .info(
+                            "Client {} is now talking on the {} key - following it.",
+                            this.getAddress(),
+                            useSecretKey() ? "session" : "dispatch");
             return;
         }
         // Neither key works, so hand the caller the primary decode and let it report the bad magic.
@@ -268,19 +263,29 @@ public class GameSession implements GameSessionManager.KcpChannel {
                     // over the first bytes, which is what a key has to be recovered from.
                     if (!this.reportedBadMagic) {
                         this.reportedBadMagic = true;
-                        Grasscutter.getLogger().warn(
-                                "A {}-byte frame from {} did not decrypt (magic {}, expected 17767) - the {} key does not match this client. First bytes: {}",
-                                bytes.length, this.getAddress(), const1,
-                                useSecretKey() ? "session" : "dispatch",
-                                Utils.bytesToHex(java.util.Arrays.copyOf(bytes,
-                                        Math.min(bytes.length, 32))));
+                        Grasscutter.getLogger()
+                                .warn(
+                                        "A {}-byte frame from {} did not decrypt (magic {}, expected 17767) - the {} key does not match this client. First bytes: {}",
+                                        bytes.length,
+                                        this.getAddress(),
+                                        const1,
+                                        useSecretKey() ? "session" : "dispatch",
+                                        Utils.bytesToHex(
+                                                java.util.Arrays.copyOf(
+                                                        bytes, Math.min(bytes.length, 32))));
                     }
                     if (allDebug) {
                         int badOffset = packet.readerIndex() - 2;
-                        Grasscutter.getLogger().error(
-                                "Bad Data Package Received: got {} ,expect 17767 (bad magic at offset {} of {}-byte frame; prev packet opcode={} headerLen={} payloadLen={} startedAt={})",
-                                const1, badOffset, bytes.length, prevOpcode, prevHeaderLen,
-                                prevPayloadLen, prevStart);
+                        Grasscutter.getLogger()
+                                .error(
+                                        "Bad Data Package Received: got {} ,expect 17767 (bad magic at offset {} of {}-byte frame; prev packet opcode={} headerLen={} payloadLen={} startedAt={})",
+                                        const1,
+                                        badOffset,
+                                        bytes.length,
+                                        prevOpcode,
+                                        prevHeaderLen,
+                                        prevPayloadLen,
+                                        prevStart);
                         Grasscutter.getLogger().error("RAW FRAME HEX: {}", Utils.bytesToHex(bytes));
                     }
                     return; // Bad packet
@@ -312,8 +317,13 @@ public class GameSession implements GameSessionManager.KcpChannel {
         } catch (Throwable e) {
             // The rest of this datagram is lost either way, but printed to the console it never
             // reached the log, so a dropped packet left the player's action unexplained.
-            Grasscutter.getLogger().error("Dropped an inbound packet from {}.",
-                    this.getPlayer() != null ? this.getPlayer().getUid() : this.getAddress(), e);
+            Grasscutter.getLogger()
+                    .error(
+                            "Dropped an inbound packet from {}.",
+                            this.getPlayer() != null
+                                    ? this.getPlayer().getUid()
+                                    : this.getAddress(),
+                            e);
         } finally {
 
             packet.release();
@@ -322,8 +332,7 @@ public class GameSession implements GameSessionManager.KcpChannel {
 
     @Override
     public synchronized void handleClose() {
-        if (closeHandled)
-            return;
+        if (closeHandled) return;
         closeHandled = true;
         setState(SessionState.INACTIVE);
 
@@ -338,8 +347,8 @@ public class GameSession implements GameSessionManager.KcpChannel {
             try {
                 send(new BasePacket(PacketOpcodes.ServerDisconnectClientNotify));
             } catch (Throwable e) {
-                Grasscutter.getLogger().warn("Disconnect notification failed for {}", getAddress(),
-                        e);
+                Grasscutter.getLogger()
+                        .warn("Disconnect notification failed for {}", getAddress(), e);
             } finally {
                 tunnel = null;
             }
@@ -350,8 +359,7 @@ public class GameSession implements GameSessionManager.KcpChannel {
         // Already disconnected (a second login from the same account closes the first
         // session, which may have gone away on its own).
         var tunnel = this.tunnel;
-        if (tunnel != null)
-            tunnel.close();
+        if (tunnel != null) tunnel.close();
     }
 
     public boolean isActive() {

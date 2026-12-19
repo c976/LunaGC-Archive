@@ -15,7 +15,6 @@ import emu.grasscutter.scripts.data.SceneMonster;
 import emu.grasscutter.server.packet.send.PacketGetInvestigationMonsterRsp;
 import emu.grasscutter.server.packet.send.PacketMonsterForceAlertNotify;
 import java.io.BufferedReader;
-import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -28,29 +27,42 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Force-load Common/Elite investigation groups near players.
- * Elite (e.g. ToothTrap hunter) respawns 12h after kill; persists across restarts.
+ * Force-load Common/Elite investigation groups near players. Elite (e.g. ToothTrap hunter) respawns
+ * 12h after kill; persists across restarts.
  */
 public final class InvestigationSpawnHelper {
     private static final double NEAR_DIST = 140.0;
     private static final double LEAVE_DIST = 220.0;
     private static final long CHECK_INTERVAL_MS = 3000L;
+
     /** Anti flicker right after a successful create. */
     private static final long ANTI_FLICKER_MS = 45000L;
+
     /** Elite investigation respawn after kill. */
     private static final long ELITE_RESPAWN_MS = 12L * 60L * 60L * 1000L;
+
     private static final Path KILL_STORE = Path.of("data", "investigation_elite_respawn.json");
 
-    private static final ConcurrentHashMap<Integer, Long> lastCheckMs = new ConcurrentHashMap<Integer, Long>();
-    private static final ConcurrentHashMap<Integer, Long> lastSpawnOkMs = new ConcurrentHashMap<Integer, Long>();
+    private static final ConcurrentHashMap<Integer, Long> lastCheckMs =
+            new ConcurrentHashMap<Integer, Long>();
+    private static final ConcurrentHashMap<Integer, Long> lastSpawnOkMs =
+            new ConcurrentHashMap<Integer, Long>();
+
     /** groupId -> kill epoch ms */
-    private static final ConcurrentHashMap<Integer, Long> groupKilledAtMs = new ConcurrentHashMap<Integer, Long>();
+    private static final ConcurrentHashMap<Integer, Long> groupKilledAtMs =
+            new ConcurrentHashMap<Integer, Long>();
+
     private static final Set<Integer> heldGroups = ConcurrentHashMap.newKeySet();
     private static final Set<Integer> indexedGroupIds = ConcurrentHashMap.newKeySet();
+
     /** groupId -> investigationId */
-    private static final ConcurrentHashMap<Integer, Integer> groupToInvestigationId = new ConcurrentHashMap<Integer, Integer>();
+    private static final ConcurrentHashMap<Integer, Integer> groupToInvestigationId =
+            new ConcurrentHashMap<Integer, Integer>();
+
     /** investigationId -> cityId */
-    private static final ConcurrentHashMap<Integer, Integer> investigationCityId = new ConcurrentHashMap<Integer, Integer>();
+    private static final ConcurrentHashMap<Integer, Integer> investigationCityId =
+            new ConcurrentHashMap<Integer, Integer>();
+
     private static volatile List<SpawnEntry> index;
     private static volatile boolean killStoreLoaded;
 
@@ -78,7 +90,8 @@ public final class InvestigationSpawnHelper {
             this.blockId = blockId;
             this.monsterId = monsterId;
             this.position = position;
-            this.allowedMonsterIds = allowedMonsterIds == null ? Set.of() : Set.copyOf(allowedMonsterIds);
+            this.allowedMonsterIds =
+                    allowedMonsterIds == null ? Set.of() : Set.copyOf(allowedMonsterIds);
             this.elite = elite;
         }
     }
@@ -93,15 +106,19 @@ public final class InvestigationSpawnHelper {
                     JsonObject o = JsonParser.parseString(raw).getAsJsonObject();
                     for (Map.Entry<String, JsonElement> e : o.entrySet()) {
                         try {
-                            groupKilledAtMs.put(Integer.parseInt(e.getKey()), e.getValue().getAsLong());
+                            groupKilledAtMs.put(
+                                    Integer.parseInt(e.getKey()), e.getValue().getAsLong());
                         } catch (Exception ignored) {
                         }
                     }
-                    Grasscutter.getLogger().info(
-                        "InvestigationSpawnHelper loaded {} elite kill timers", groupKilledAtMs.size());
+                    Grasscutter.getLogger()
+                            .info(
+                                    "InvestigationSpawnHelper loaded {} elite kill timers",
+                                    groupKilledAtMs.size());
                 }
             } catch (Exception e) {
-                Grasscutter.getLogger().warn("InvestigationSpawnHelper kill-store load failed: {}", e.toString());
+                Grasscutter.getLogger()
+                        .warn("InvestigationSpawnHelper kill-store load failed: {}", e.toString());
             }
             killStoreLoaded = true;
         }
@@ -121,7 +138,8 @@ public final class InvestigationSpawnHelper {
             sb.append('}');
             Files.writeString(KILL_STORE, sb.toString(), StandardCharsets.UTF_8);
         } catch (Exception e) {
-            Grasscutter.getLogger().warn("InvestigationSpawnHelper kill-store save failed: {}", e.toString());
+            Grasscutter.getLogger()
+                    .warn("InvestigationSpawnHelper kill-store save failed: {}", e.toString());
         }
     }
 
@@ -139,10 +157,11 @@ public final class InvestigationSpawnHelper {
             InvestigationTrackHelper.invalidateGroup(groupId);
         } catch (Throwable ignored) {
         }
-        Grasscutter.getLogger().info(
-            "InvestigationSpawnHelper group {} killed; elite respawn in {}h",
-            groupId,
-            ELITE_RESPAWN_MS / 3600000L);
+        Grasscutter.getLogger()
+                .info(
+                        "InvestigationSpawnHelper group {} killed; elite respawn in {}h",
+                        groupId,
+                        ELITE_RESPAWN_MS / 3600000L);
     }
 
     public static void markKilled(EntityMonster monster) {
@@ -152,16 +171,17 @@ public final class InvestigationSpawnHelper {
         try {
             pushTrackRefreshAfterKill(monster, groupId);
         } catch (Throwable t) {
-            Grasscutter.getLogger().warn(
-                "InvestigationSpawnHelper track refresh after kill failed group {}: {}",
-                groupId,
-                t.toString());
+            Grasscutter.getLogger()
+                    .warn(
+                            "InvestigationSpawnHelper track refresh after kill failed group {}: {}",
+                            groupId,
+                            t.toString());
         }
     }
 
     /**
-     * After elite kill: push fresh handbook positions so the client tracking mark
-     * jumps to the next available spawn without reopening the handbook.
+     * After elite kill: push fresh handbook positions so the client tracking mark jumps to the next
+     * available spawn without reopening the handbook.
      */
     private static void pushTrackRefreshAfterKill(EntityMonster monster, int groupId) {
         ensureIndex();
@@ -174,10 +194,8 @@ public final class InvestigationSpawnHelper {
         Scene scene = monster.getScene();
         if (scene == null || scene.getPlayers() == null || scene.getPlayers().isEmpty()) return;
 
-        List<Integer> cities = List.of(
-                Integer.valueOf(cityId),
-                Integer.valueOf(1),
-                Integer.valueOf(6));
+        List<Integer> cities =
+                List.of(Integer.valueOf(cityId), Integer.valueOf(1), Integer.valueOf(6));
 
         for (Player player : scene.getPlayers()) {
             if (player == null || player.getServer() == null) continue;
@@ -185,12 +203,17 @@ public final class InvestigationSpawnHelper {
                 var wds = player.getServer().getWorldDataSystem();
                 player.sendPacket(new PacketGetInvestigationMonsterRsp(player, wds, cities));
 
-                emu.grasscutter.net.proto.InvestigationMonsterOuterClass.InvestigationMonster updated = null;
+                emu.grasscutter.net.proto.InvestigationMonsterOuterClass.InvestigationMonster
+                        updated = null;
                 for (Integer cid : cities) {
-                    List<emu.grasscutter.net.proto.InvestigationMonsterOuterClass.InvestigationMonster> list =
-                            wds.getInvestigationMonstersByCityId(player, cid.intValue());
+                    List<
+                                    emu.grasscutter.net.proto.InvestigationMonsterOuterClass
+                                            .InvestigationMonster>
+                            list = wds.getInvestigationMonstersByCityId(player, cid.intValue());
                     if (list == null) continue;
-                    for (emu.grasscutter.net.proto.InvestigationMonsterOuterClass.InvestigationMonster m : list) {
+                    for (emu.grasscutter.net.proto.InvestigationMonsterOuterClass
+                                    .InvestigationMonster
+                            m : list) {
                         if (m != null && m.getId() == invId) {
                             updated = m;
                             break;
@@ -200,18 +223,20 @@ public final class InvestigationSpawnHelper {
                 }
                 if (updated != null) {
                     boolean allCd = areAllGroupsOnCooldown(invId);
-                    Grasscutter.getLogger().info(
-                        "InvestigationSpawnHelper pushed track refresh uid={} inv={} after group {} allCd={}",
-                        player.getUid(),
-                        invId,
-                        groupId,
-                        allCd);
+                    Grasscutter.getLogger()
+                            .info(
+                                    "InvestigationSpawnHelper pushed track refresh uid={} inv={} after group {} allCd={}",
+                                    player.getUid(),
+                                    invId,
+                                    groupId,
+                                    allCd);
                 }
             } catch (Throwable t) {
-                Grasscutter.getLogger().warn(
-                    "InvestigationSpawnHelper push track uid={} failed: {}",
-                    player.getUid(),
-                    t.toString());
+                Grasscutter.getLogger()
+                        .warn(
+                                "InvestigationSpawnHelper push track uid={} failed: {}",
+                                player.getUid(),
+                                t.toString());
             }
         }
     }
@@ -226,7 +251,8 @@ public final class InvestigationSpawnHelper {
         for (SpawnEntry e : index) {
             if (e.investigationId != investigationId) continue;
             if (onKillCooldown(e, now)) continue;
-            double d = (from != null && e.position != null) ? from.computeDistance(e.position) : 0.0;
+            double d =
+                    (from != null && e.position != null) ? from.computeDistance(e.position) : 0.0;
             if (best == null || d < bestDist) {
                 best = e;
                 bestDist = d;
@@ -245,7 +271,9 @@ public final class InvestigationSpawnHelper {
         return null;
     }
 
-    /** Earliest unix-seconds when any group of this investigation leaves 12h lock; 0 if none locked. */
+    /**
+     * Earliest unix-seconds when any group of this investigation leaves 12h lock; 0 if none locked.
+     */
     public static int getEarliestRespawnUnix(int investigationId) {
         ensureIndex();
         ensureKillStoreLoaded();
@@ -330,7 +358,8 @@ public final class InvestigationSpawnHelper {
             if (index != null) return;
             ensureKillStoreLoaded();
             ArrayList<SpawnEntry> list = new ArrayList<SpawnEntry>();
-            Path cfg = Path.of("resources", "ExcelBinOutput", "InvestigationMonsterConfigData.json");
+            Path cfg =
+                    Path.of("resources", "ExcelBinOutput", "InvestigationMonsterConfigData.json");
             Path sceneDir = Path.of("resources", "Scripts", "Scene", "3");
             if (!Files.isRegularFile(cfg)) {
                 index = List.of();
@@ -342,7 +371,8 @@ public final class InvestigationSpawnHelper {
                 for (JsonElement el : arr) {
                     if (!el.isJsonObject()) continue;
                     JsonObject o = el.getAsJsonObject();
-                    String cat = o.has("monsterCategory") ? o.get("monsterCategory").getAsString() : "";
+                    String cat =
+                            o.has("monsterCategory") ? o.get("monsterCategory").getAsString() : "";
                     if (!"Common".equals(cat) && !"Elite".equals(cat)) continue;
                     boolean elite = "Elite".equals(cat);
                     if (!o.has("groupIdList") || !o.has("monsterIdList")) continue;
@@ -362,7 +392,9 @@ public final class InvestigationSpawnHelper {
                         if (pm == null) pm = parseFirstMonster(gp, null);
                         if (pm == null) continue;
                         int blockId = (gid / 1000) % 10000;
-                        list.add(new SpawnEntry(invId, gid, blockId, pm.monsterId, pm.pos, mids, elite));
+                        list.add(
+                                new SpawnEntry(
+                                        invId, gid, blockId, pm.monsterId, pm.pos, mids, elite));
                         indexedGroupIds.add(gid);
                         groupToInvestigationId.put(gid, invId);
                     }
@@ -371,8 +403,10 @@ public final class InvestigationSpawnHelper {
                 Grasscutter.getLogger().error("InvestigationSpawnHelper index failed", e);
             }
             index = List.copyOf(list);
-            Grasscutter.getLogger().info(
-                "InvestigationSpawnHelper indexed {} Common/Elite groups with scripts", index.size());
+            Grasscutter.getLogger()
+                    .info(
+                            "InvestigationSpawnHelper indexed {} Common/Elite groups with scripts",
+                            index.size());
         }
     }
 
@@ -454,7 +488,10 @@ public final class InvestigationSpawnHelper {
                     spawnOne(scene, sm, e, player, d, now);
                 } catch (Throwable t) {
                     Grasscutter.getLogger()
-                            .debug("InvestigationSpawnHelper spawn fail group {}: {}", e.groupId, t.toString());
+                            .debug(
+                                    "InvestigationSpawnHelper spawn fail group {}: {}",
+                                    e.groupId,
+                                    t.toString());
                 }
             }
         }
@@ -533,7 +570,12 @@ public final class InvestigationSpawnHelper {
     }
 
     private static void spawnOne(
-            Scene scene, SceneScriptManager sm, SpawnEntry e, Player player, double dist, long now) {
+            Scene scene,
+            SceneScriptManager sm,
+            SpawnEntry e,
+            Player player,
+            double dist,
+            long now) {
         Map<Integer, SceneBlock> blocks = sm.getBlocks();
         if (blocks == null || blocks.isEmpty()) return;
         SceneBlock block = resolveBlock(blocks, e);
@@ -559,13 +601,15 @@ public final class InvestigationSpawnHelper {
             group.dontUnload = true;
             group.dontUnload = true;
             if (group.monsters == null || group.monsters.isEmpty()) {
-                Grasscutter.getLogger().warn("InvestigationSpawnHelper group {} empty after load", e.groupId);
+                Grasscutter.getLogger()
+                        .warn("InvestigationSpawnHelper group {} empty after load", e.groupId);
                 return;
             }
             int spawned = 0;
             for (SceneMonster smon : group.monsters.values()) {
                 if (smon == null) continue;
-                if (!e.allowedMonsterIds.isEmpty() && !e.allowedMonsterIds.contains(smon.monster_id)) {
+                if (!e.allowedMonsterIds.isEmpty()
+                        && !e.allowedMonsterIds.contains(smon.monster_id)) {
                     continue;
                 }
                 GameEntity existing = scene.getEntityByConfigId(smon.config_id, e.groupId);
@@ -580,7 +624,8 @@ public final class InvestigationSpawnHelper {
                     }
                     scene.addEntity(em);
                     scene.broadcastPacket(new PacketMonsterForceAlertNotify(em.getId()));
-                    if (em.getPlayerOnBattle() != null && !em.getPlayerOnBattle().contains(player)) {
+                    if (em.getPlayerOnBattle() != null
+                            && !em.getPlayerOnBattle().contains(player)) {
                         em.getPlayerOnBattle().add(player);
                     }
                     spawned++;
@@ -592,10 +637,14 @@ public final class InvestigationSpawnHelper {
                 groupKilledAtMs.remove(e.groupId);
                 saveKillStore();
                 Grasscutter.getLogger()
-                        .info("InvestigationSpawnHelper group {} ok spawned={} held", e.groupId, spawned);
+                        .info(
+                                "InvestigationSpawnHelper group {} ok spawned={} held",
+                                e.groupId,
+                                spawned);
             }
         } catch (Throwable t) {
-            Grasscutter.getLogger().error("InvestigationSpawnHelper direct-spawn failed group " + e.groupId, t);
+            Grasscutter.getLogger()
+                    .error("InvestigationSpawnHelper direct-spawn failed group " + e.groupId, t);
         }
     }
 }

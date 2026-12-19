@@ -31,11 +31,16 @@ public final class WaypointsCommand implements CommandHandler {
 
     record UnlockSelection(List<Integer> points, Set<Integer> areas) {}
 
-    /** A requested area must never unlock unrelated areas. No filter retains the broad legacy unlock. */
-    static UnlockSelection selectWaypoints(Map<Integer, Integer> waypoints, List<Integer> requestedAreas) {
-        Set<Integer> wanted = requestedAreas == null || requestedAreas.isEmpty()
-                ? null
-                : new HashSet<>(requestedAreas);
+    /**
+     * A requested area must never unlock unrelated areas. No filter retains the broad legacy
+     * unlock.
+     */
+    static UnlockSelection selectWaypoints(
+            Map<Integer, Integer> waypoints, List<Integer> requestedAreas) {
+        Set<Integer> wanted =
+                requestedAreas == null || requestedAreas.isEmpty()
+                        ? null
+                        : new HashSet<>(requestedAreas);
         var points = new ArrayList<Integer>();
         var areas = new HashSet<Integer>();
         for (var entry : waypoints.entrySet()) {
@@ -75,7 +80,8 @@ public final class WaypointsCommand implements CommandHandler {
             int sceneId = targetPlayer.getSceneId();
             var waypoints = collectWaypoints(sceneId);
             if (waypoints.isEmpty()) {
-                CommandOutput.sendMessage(sender, "No waypoints are known for scene " + sceneId + ".");
+                CommandOutput.sendMessage(
+                        sender, "No waypoints are known for scene " + sceneId + ".");
                 return;
             }
 
@@ -84,23 +90,26 @@ public final class WaypointsCommand implements CommandHandler {
             var areas = selected.areas();
 
             if (points.isEmpty()) {
-                CommandOutput.sendMessage(sender, "No waypoints matched those areas. Try /waypoints list");
+                CommandOutput.sendMessage(
+                        sender, "No waypoints matched those areas. Try /waypoints list");
                 return;
             }
 
             var alreadyUnlocked = targetPlayer.getUnlockedScenePoints(sceneId);
-            int fresh = (int) points.stream().filter(point -> !alreadyUnlocked.contains(point)).count();
+            int fresh =
+                    (int) points.stream().filter(point -> !alreadyUnlocked.contains(point)).count();
             alreadyUnlocked.addAll(points);
 
             var unlockedAreas = targetPlayer.getUnlockedSceneAreas(sceneId);
-            int newAreas = (int) areas.stream().filter(area -> !unlockedAreas.contains(area)).count();
+            int newAreas =
+                    (int) areas.stream().filter(area -> !unlockedAreas.contains(area)).count();
             unlockedAreas.addAll(areas);
             targetPlayer.save();
 
             targetPlayer.sendPacket(
                     new PacketSceneAreaUnlockNotify(
                             sceneId, targetPlayer.getUnlockedSceneAreas(sceneId)));
-            targetPlayer.sendPacket(new PacketScenePointUnlockNotify(sceneId, alreadyUnlocked));
+            targetPlayer.sendPacket(new PacketScenePointUnlockNotify(targetPlayer, sceneId, alreadyUnlocked));
 
             CommandOutput.sendMessage(
                     sender,
@@ -110,7 +119,9 @@ public final class WaypointsCommand implements CommandHandler {
                             + sceneId
                             + " ("
                             + fresh
-                            + " new), opened " + newAreas + " new area flag(s)"
+                            + " new), opened "
+                            + newAreas
+                            + " new area flag(s)"
                             + (areaIds == null || areaIds.isEmpty()
                                     ? " across the scene."
                                     : " in the selected areas.")
@@ -133,7 +144,8 @@ public final class WaypointsCommand implements CommandHandler {
             int sceneId = targetPlayer.getSceneId();
             var waypoints = collectWaypoints(sceneId);
             if (waypoints.isEmpty()) {
-                CommandOutput.sendMessage(sender, "No waypoints are known for scene " + sceneId + ".");
+                CommandOutput.sendMessage(
+                        sender, "No waypoints are known for scene " + sceneId + ".");
                 return;
             }
 
@@ -147,15 +159,16 @@ public final class WaypointsCommand implements CommandHandler {
                 }
             }
 
-            var message = new StringBuilder("Waypoints in scene " + sceneId + " by area (unlocked/total):");
-            perArea.forEach(
-                    (area, counts) ->
-                            message.append("\n  area ")
-                                    .append(area)
-                                    .append(": ")
-                                    .append(counts[1])
-                                    .append("/")
-                                    .append(counts[0]));
+            var message =
+                    new StringBuilder(
+                            "Waypoints in scene " + sceneId + " by area (unlocked/total):");
+            perArea.forEach((area, counts) ->
+                    message.append("\n  area ")
+                            .append(area)
+                            .append(": ")
+                            .append(counts[1])
+                            .append("/")
+                            .append(counts[0]));
             CommandOutput.sendMessage(sender, message.toString());
         }
     }

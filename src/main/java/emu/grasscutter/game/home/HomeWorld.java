@@ -5,7 +5,6 @@ import emu.grasscutter.game.entity.EntityTeam;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.world.World;
 import emu.grasscutter.net.packet.BasePacket;
-import emu.grasscutter.net.proto.ChatInfoOuterClass;
 import emu.grasscutter.net.proto.SystemHintOuterClass;
 import emu.grasscutter.net.proto.SystemHintTypeOuterClass;
 import emu.grasscutter.server.born.BornIntroGate;
@@ -38,7 +37,8 @@ public class HomeWorld extends World {
                                 ? GameHome.create(owner.getUid())
                                 : GameHome.getByUid(owner.getUid());
 
-        // Fresh players also have no realm selected yet. Build the module manager once a valid realm
+        // Fresh players also have no realm selected yet. Build the module manager once a valid
+        // realm
         // exists instead of creating unusable Home scenes during the native born handoff.
         if (!freshBorn || owner.getCurrentRealmId() > 0) {
             this.refreshModuleManager();
@@ -92,6 +92,11 @@ public class HomeWorld extends World {
 
     @Override
     public synchronized void addPlayer(Player player) {
+        this.addPlayer(player, player.getSceneId());
+    }
+
+    @Override
+    public synchronized void addPlayer(Player player, int newSceneId) {
         if (this.getPlayers().contains(player)) {
             return;
         }
@@ -101,11 +106,11 @@ public class HomeWorld extends World {
         }
 
         player.setWorld(this);
+        player.setPeerId(0);
         this.getPlayers().add(player);
 
         if (this.getHost().equals(player)) {
             player.setPeerId(1);
-            this.getGuests().forEach(player1 -> player1.setPeerId(player1.getPeerId() + 1));
         } else {
             player.setPeerId(this.getNextPeerId());
         }
@@ -113,8 +118,7 @@ public class HomeWorld extends World {
         player.getTeamManager().setEntity(new EntityTeam(player));
 
         if (this.isMultiplayer()) {
-            player
-                    .getTeamManager()
+            player.getTeamManager()
                     .getMpTeam()
                     .copyFrom(
                             player.getTeamManager().getCurrentSinglePlayerTeamInfo(),
@@ -128,13 +132,15 @@ public class HomeWorld extends World {
                                 0,
                                 SystemHintOuterClass.SystemHint.newBuilder()
                                         .setType(
-                                                SystemHintTypeOuterClass.SystemHintType.SYSTEM_HINT_TYPE_CHAT_ENTER_WORLD
+                                                SystemHintTypeOuterClass.SystemHintType
+                                                        .SYSTEM_HINT_TYPE_CHAT_ENTER_WORLD
                                                         .getNumber())
                                         .build()));
             }
         }
 
-        var scene = this.getSceneById(player.getSceneId());
+        player.setSceneId(newSceneId);
+        var scene = this.getSceneById(newSceneId);
         scene.addPlayer(player);
 
         if (this.getPlayers().size() > 1) {
@@ -148,11 +154,10 @@ public class HomeWorld extends World {
                 new PacketDelTeamEntityNotify(
                         player.getSceneId(),
                         this.getPlayers().stream()
-                                .map(
-                                        p ->
-                                                p.getTeamManager().getEntity() == null
-                                                        ? 0
-                                                        : p.getTeamManager().getEntity().getId())
+                                .map(p ->
+                                        p.getTeamManager().getEntity() == null
+                                                ? 0
+                                                : p.getTeamManager().getEntity().getId())
                                 .toList()));
 
         this.getPlayers().remove(player);
@@ -173,7 +178,8 @@ public class HomeWorld extends World {
                         0,
                         SystemHintOuterClass.SystemHint.newBuilder()
                                 .setType(
-                                        SystemHintTypeOuterClass.SystemHintType.SYSTEM_HINT_TYPE_CHAT_LEAVE_WORLD
+                                        SystemHintTypeOuterClass.SystemHintType
+                                                .SYSTEM_HINT_TYPE_CHAT_LEAVE_WORLD
                                                 .getNumber())
                                 .build()));
     }
@@ -196,8 +202,16 @@ public class HomeWorld extends World {
     }
 
     @Override
-    public int getNextPeerId() {
-        return this.getPlayers().size() + 1;
+    public synchronized int getNextPeerId() {
+        int candidate = 2; // Slot 1 belongs to the home owner, including while they are away.
+        var occupied = this.getPlayers().stream().map(Player::getPeerId).toList();
+        while (occupied.contains(candidate)) candidate++;
+        return candidate;
+    }
+
+    @Override
+    public int getHostPeerId() {
+        return 1;
     }
 
     @Override

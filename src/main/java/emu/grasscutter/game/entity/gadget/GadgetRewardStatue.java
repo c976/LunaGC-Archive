@@ -24,15 +24,19 @@ public final class GadgetRewardStatue extends GadgetContent {
 
     @Override
     public boolean onInteract(Player player, GadgetInteractReq req) {
-        DungeonManager dm = player.getScene() == null ? null : player.getScene().getDungeonManager();
+        DungeonManager dm =
+                player.getScene() == null ? null : player.getScene().getDungeonManager();
         if (dm == null) {
-            Grasscutter.getLogger().warn("GadgetRewardStatue claim uid={} no DungeonManager", player.getUid());
+            Grasscutter.getLogger()
+                    .warn("GadgetRewardStatue claim uid={} no DungeonManager", player.getUid());
             return false;
         }
 
         if (!dm.isFinishedSuccessfully()) {
             try {
-                dm.triggerEvent(DungeonPassConditionType.DUNGEON_COND_FINISH_CHALLENGE, new int[] {1, 0, 0});
+                dm.triggerEvent(
+                        DungeonPassConditionType.DUNGEON_COND_FINISH_CHALLENGE,
+                        new int[] {1, 0, 0});
             } catch (Exception ignored) {
             }
             try {
@@ -71,7 +75,8 @@ public final class GadgetRewardStatue extends GadgetContent {
 
         if (!dm.isFinishedSuccessfully()) {
             player.sendPacket(
-                    new PacketGadgetInteractRsp(getGadget(), InteractType.InteractType_INTERACT_OPEN_STATUE));
+                    new PacketGadgetInteractRsp(
+                            getGadget(), InteractType.InteractType_INTERACT_OPEN_STATUE));
             DomainRewardStatueHelper.remindAfterFailedClaim(player, dm, getGadget());
             return false;
         }
@@ -84,7 +89,8 @@ public final class GadgetRewardStatue extends GadgetContent {
         }
 
         player.sendPacket(
-                new PacketGadgetInteractRsp(getGadget(), InteractType.InteractType_INTERACT_OPEN_STATUE));
+                new PacketGadgetInteractRsp(
+                        getGadget(), InteractType.InteractType_INTERACT_OPEN_STATUE));
         try {
             DungeonDropLoader.ensureLoaded();
         } catch (Throwable ignored) {

@@ -47,16 +47,16 @@ public enum ItemUseOp {
     ITEM_USE_UNLOCK_HOME_BGM(45),
     ITEM_USE_ADD_REGIONAL_PLAY_VAR(46),
     ITEM_USE_UNLOCK_AVATAR_TRACE(56),
-    ITEM_USE_UNLOCK_PROFILE_PICTURE(57);
+    ITEM_USE_UNLOCK_PROFILE_PICTURE(57),
+    ITEM_USE_ADD_PHLOGISTON(60);
 
     private static final Int2ObjectMap<ItemUseOp> map = new Int2ObjectOpenHashMap<>();
 
     static {
         Stream.of(values())
-                .forEach(
-                        e -> {
-                            map.put(e.getValue(), e);
-                        });
+                .forEach(e -> {
+                    map.put(e.getValue(), e);
+                });
     }
 
     private final int value;

@@ -21,7 +21,8 @@ public final class UnbanCommand implements CommandHandler {
 
     @CommandLine.Command(
             name = "unban",
-            description = "playerSelector: @UID (UID), username@ (account), username@UID (both match).",
+            description =
+                    "playerSelector: @UID (UID), username@ (account), username@UID (both match).",
             customSynopsis = "unban <playerSelector|IPv4>")
     private static final class Args implements Runnable {
         private final Player sender;
@@ -63,8 +64,8 @@ public final class UnbanCommand implements CommandHandler {
                 return;
             }
 
-            boolean someoneElse = sender != null
-                    && !sender.getAccount().getId().equals(account.getId());
+            boolean someoneElse =
+                    sender != null && !sender.getAccount().getId().equals(account.getId());
             if (!BanCommand.hasPermission(
                     sender, "server.ban", someoneElse ? "server.ban.others" : null)) return;
 

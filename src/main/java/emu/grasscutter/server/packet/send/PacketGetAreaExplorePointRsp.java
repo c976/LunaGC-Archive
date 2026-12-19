@@ -9,8 +9,8 @@ public class PacketGetAreaExplorePointRsp extends BasePacket {
     public PacketGetAreaExplorePointRsp(List<Integer> areaIds) {
         super(PacketOpcodes.GetAreaExplorePointRsp);
 
-        GetAreaExplorePointRsp.Builder p = GetAreaExplorePointRsp.newBuilder()
-            .addAllAreaIdList(areaIds);
+        GetAreaExplorePointRsp.Builder p =
+                GetAreaExplorePointRsp.newBuilder().addAllAreaIdList(areaIds);
 
         this.setData(p);
     }

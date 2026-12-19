@@ -1,6 +1,6 @@
 /*
  * Decompiled with CFR 0.152.
- * 
+ *
  * Could not load the following classes:
  *  emu.grasscutter.Grasscutter
  *  emu.grasscutter.game.avatar.Avatar
@@ -43,16 +43,17 @@ public final class XilonenC6HealHelper {
     private static final long INTERVAL_MS = 1500L;
     private static final long DURATION_MS = 5000L;
     private static final long SHOWTIME_CD_MS = 15000L;
-    private static final ScheduledExecutorService SCHEDULER = Executors.newSingleThreadScheduledExecutor(runnable -> {
-        Thread thread = new Thread(runnable, "xilonen-c6-heal");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private static final ScheduledExecutorService SCHEDULER =
+            Executors.newSingleThreadScheduledExecutor(runnable -> {
+                Thread thread = new Thread(runnable, "xilonen-c6-heal");
+                thread.setDaemon(true);
+                return thread;
+            });
     private static final Map<Integer, ScheduledFuture<?>> running = new ConcurrentHashMap();
-    private static final Map<Integer, Long> lastShowtimeStartMs = new ConcurrentHashMap<Integer, Long>();
+    private static final Map<Integer, Long> lastShowtimeStartMs =
+            new ConcurrentHashMap<Integer, Long>();
 
-    private XilonenC6HealHelper() {
-    }
+    private XilonenC6HealHelper() {}
 
     public static void onGlobalFloat(Player player, GameEntity gameEntity, String string, float f) {
         if (player == null || gameEntity == null || string == null) {
@@ -82,7 +83,9 @@ public final class XilonenC6HealHelper {
         if (player == null || !XilonenC6HealHelper.hasC6(entityAvatar2.getAvatar())) {
             return;
         }
-        if (!XilonenC6HealHelper.inNightsoul(entityAvatar2) && (entityAvatar = player.getTeamManager().getCurrentAvatarEntity()) != entityAvatar2) {
+        if (!XilonenC6HealHelper.inNightsoul(entityAvatar2)
+                && (entityAvatar = player.getTeamManager().getCurrentAvatarEntity())
+                        != entityAvatar2) {
             return;
         }
         int n = player.getUid();
@@ -111,20 +114,22 @@ public final class XilonenC6HealHelper {
             try {
                 if (entityClientGadget.getScene() != null) {
                     GameEntity owner =
-                            entityClientGadget.getScene().getEntityById(entityClientGadget.getOwnerEntityId());
+                            entityClientGadget
+                                    .getScene()
+                                    .getEntityById(entityClientGadget.getOwnerEntityId());
                     if (owner != null) {
                         resolved = owner;
                     }
                 }
-            }
-            catch (Throwable throwable) {
+            } catch (Throwable throwable) {
                 // empty catch block
             }
         }
         if (!(resolved instanceof EntityAvatar entityAvatar)) {
             return null;
         }
-        if (entityAvatar.getAvatar() == null || entityAvatar.getAvatar().getAvatarId() != 10000103) {
+        if (entityAvatar.getAvatar() == null
+                || entityAvatar.getAvatar().getAvatarId() != 10000103) {
             return null;
         }
         return entityAvatar;
@@ -145,11 +150,11 @@ public final class XilonenC6HealHelper {
         if (map == null) {
             return false;
         }
-        Float f = (Float)map.get(NYX_STATE_KEY);
+        Float f = (Float) map.get(NYX_STATE_KEY);
         if (f != null && f.floatValue() >= 0.5f) {
             return true;
         }
-        Float f2 = (Float)map.get(NYX_VALUE_KEY);
+        Float f2 = (Float) map.get(NYX_VALUE_KEY);
         return f2 != null && f2.floatValue() > 0.5f;
     }
 
@@ -160,33 +165,41 @@ public final class XilonenC6HealHelper {
         long l = System.currentTimeMillis();
         try {
             XilonenC6HealHelper.healTeam(player, entityAvatar);
-        }
-        catch (Throwable throwable) {
+        } catch (Throwable throwable) {
             Grasscutter.getLogger().warn("Xilonen C6 immediate heal failed", throwable);
         }
-        ScheduledFuture<?> scheduledFuture = SCHEDULER.scheduleAtFixedRate(() -> {
-            try {
-                if (System.currentTimeMillis() - l > 5200L) {
-                    Map map = entityAvatar.getGlobalAbilityValues();
-                    if (map != null) {
-                        map.put(SHOW_TIME_KEY, Float.valueOf(0.0f));
-                    }
-                    XilonenC6HealHelper.stop(n);
-                    return;
-                }
-                Player tickPlayer = entityAvatar.getPlayer();
-                if (tickPlayer == null || tickPlayer.getScene() == null) {
-                    XilonenC6HealHelper.stop(n);
-                    return;
-                }
-                XilonenC6HealHelper.healTeam(tickPlayer, entityAvatar);
-            }
-            catch (Throwable throwable) {
-                Grasscutter.getLogger().warn("Xilonen C6 heal tick failed", throwable);
-            }
-        }, 1500L, 1500L, TimeUnit.MILLISECONDS);
+        ScheduledFuture<?> scheduledFuture =
+                SCHEDULER.scheduleAtFixedRate(
+                        () -> {
+                            try {
+                                if (System.currentTimeMillis() - l > 5200L) {
+                                    Map map = entityAvatar.getGlobalAbilityValues();
+                                    if (map != null) {
+                                        map.put(SHOW_TIME_KEY, Float.valueOf(0.0f));
+                                    }
+                                    XilonenC6HealHelper.stop(n);
+                                    return;
+                                }
+                                Player tickPlayer = entityAvatar.getPlayer();
+                                if (tickPlayer == null || tickPlayer.getScene() == null) {
+                                    XilonenC6HealHelper.stop(n);
+                                    return;
+                                }
+                                XilonenC6HealHelper.healTeam(tickPlayer, entityAvatar);
+                            } catch (Throwable throwable) {
+                                Grasscutter.getLogger()
+                                        .warn("Xilonen C6 heal tick failed", throwable);
+                            }
+                        },
+                        1500L,
+                        1500L,
+                        TimeUnit.MILLISECONDS);
         running.put(n, scheduledFuture);
-        Grasscutter.getLogger().info("Xilonen C6 ShowTime heal started uid={} reason={}", (Object)n, (Object)string);
+        Grasscutter.getLogger()
+                .info(
+                        "Xilonen C6 ShowTime heal started uid={} reason={}",
+                        (Object) n,
+                        (Object) string);
     }
 
     private static void stop(int n) {
@@ -203,7 +216,11 @@ public final class XilonenC6HealHelper {
             f2 = entityAvatar.getAvatar().getFightProperty(FightProperty.FIGHT_PROP_CUR_DEFENSE);
         }
         if ((f = f2 * 1.2f) <= 1.0f) {
-            Grasscutter.getLogger().warn("Xilonen C6 heal skipped def={} amount={}", (Object)Float.valueOf(f2), (Object)Float.valueOf(f));
+            Grasscutter.getLogger()
+                    .warn(
+                            "Xilonen C6 heal skipped def={} amount={}",
+                            (Object) Float.valueOf(f2),
+                            (Object) Float.valueOf(f));
             return;
         }
         int n = 0;
@@ -216,36 +233,59 @@ public final class XilonenC6HealHelper {
             if (f6 <= 1.0f && entityAvatar2.getAvatar() != null) {
                 f6 = entityAvatar2.getAvatar().getFightProperty(FightProperty.FIGHT_PROP_MAX_HP);
             }
-            if (f5 <= 0.0f || f6 <= 1.0f || f5 >= f6 - 0.5f || (f4 = (f3 = Math.min(f6, f5 + f)) - f5) <= 0.5f) continue;
+            if (f5 <= 0.0f
+                    || f6 <= 1.0f
+                    || f5 >= f6 - 0.5f
+                    || (f4 = (f3 = Math.min(f6, f5 + f)) - f5) <= 0.5f) continue;
             entityAvatar2.setFightProperty(FightProperty.FIGHT_PROP_CUR_HP, f3);
             if (entityAvatar2.getAvatar() != null) {
                 entityAvatar2.getAvatar().setCurrentHp(f3);
                 try {
-                    player.sendPacket((BasePacket)new PacketAvatarFightPropUpdateNotify(entityAvatar2.getAvatar(), FightProperty.FIGHT_PROP_CUR_HP));
-                }
-                catch (Throwable throwable) {
+                    player.sendPacket(
+                            (BasePacket)
+                                    new PacketAvatarFightPropUpdateNotify(
+                                            entityAvatar2.getAvatar(),
+                                            FightProperty.FIGHT_PROP_CUR_HP));
+                } catch (Throwable throwable) {
                     // empty catch block
                 }
             }
             if (entityAvatar2.getScene() != null) {
                 try {
-                    entityAvatar2.getScene().broadcastPacket((BasePacket)new PacketEntityFightPropUpdateNotify((GameEntity)entityAvatar2, FightProperty.FIGHT_PROP_CUR_HP));
-                }
-                catch (Throwable throwable) {
+                    entityAvatar2
+                            .getScene()
+                            .broadcastPacket(
+                                    (BasePacket)
+                                            new PacketEntityFightPropUpdateNotify(
+                                                    (GameEntity) entityAvatar2,
+                                                    FightProperty.FIGHT_PROP_CUR_HP));
+                } catch (Throwable throwable) {
                     // empty catch block
                 }
             }
             try {
-                if (entityAvatar2.getScene() != null && entityAvatar2.getScene().getWorld() != null) {
-                    entityAvatar2.getScene().getWorld().broadcastPacket((BasePacket)new PacketEvtBeingHealedNotify((GameEntity)entityAvatar2, (GameEntity)entityAvatar, f, f4));
+                if (entityAvatar2.getScene() != null
+                        && entityAvatar2.getScene().getWorld() != null) {
+                    entityAvatar2
+                            .getScene()
+                            .getWorld()
+                            .broadcastPacket(
+                                    (BasePacket)
+                                            new PacketEvtBeingHealedNotify(
+                                                    (GameEntity) entityAvatar2,
+                                                    (GameEntity) entityAvatar,
+                                                    f,
+                                                    f4));
                 }
-            }
-            catch (Throwable throwable) {
+            } catch (Throwable throwable) {
                 // empty catch block
             }
             ++n;
         }
-        Grasscutter.getLogger().info("Xilonen C6 healed members={} amount={} def={}", new Object[]{n, Float.valueOf(f), Float.valueOf(f2)});
+        Grasscutter.getLogger()
+                .info(
+                        "Xilonen C6 healed members={} amount={} def={}",
+                        new Object[] {n, Float.valueOf(f), Float.valueOf(f2)});
     }
 
     public static void clearPlayerState(int uid) {
@@ -253,4 +293,3 @@ public final class XilonenC6HealHelper {
         lastShowtimeStartMs.remove(uid);
     }
 }
-

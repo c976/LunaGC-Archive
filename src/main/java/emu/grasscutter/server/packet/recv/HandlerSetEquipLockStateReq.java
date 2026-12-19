@@ -11,8 +11,7 @@ public class HandlerSetEquipLockStateReq extends PacketHandler {
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
         SetEquipLockStateReq req = SetEquipLockStateReq.parseFrom(payload);
 
-        session
-                .getServer()
+        session.getServer()
                 .getInventorySystem()
                 .lockEquip(session.getPlayer(), req.getTargetEquipGuid(), req.getIsLocked());
     }

@@ -35,18 +35,19 @@ public interface CommandHandler {
     }
 
     /**
-     * Build this command's picocli tree for one invocation or for completion when both players are null.
+     * Build this command's picocli tree for one invocation or for completion when both players are
+     * null.
      *
-     * <p>The default wraps {@link #execute}, so commands from plugins built before the picocli migration
-     * still register and run. Built-in commands override this.
+     * <p>The default wraps {@link #execute}, so commands from plugins built before the picocli
+     * migration still register and run. Built-in commands override this.
      */
     default CommandLine createCommandLine(Player sender, Player targetPlayer) {
         return LegacyCommandLine.create(this, sender, targetPlayer);
     }
 
     /**
-     * The pre-picocli entry point, kept for plugins. Called with every argument after the command label
-     * and target selector when the command does not override {@link #createCommandLine}.
+     * The pre-picocli entry point, kept for plugins. Called with every argument after the command
+     * label and target selector when the command does not override {@link #createCommandLine}.
      */
     default void execute(Player sender, Player targetPlayer, List<String> args) {
         sendUsageMessage(sender);

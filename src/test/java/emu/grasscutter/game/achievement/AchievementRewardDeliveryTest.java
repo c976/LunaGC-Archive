@@ -36,8 +36,10 @@ class AchievementRewardDeliveryTest {
             var player = new RecordingPlayer();
             var claims = new ArrayList<Integer>();
             var record = new RecordingAchievements(player, claims);
-            record.getAchievementList().put(ACHIEVEMENT_ID,
-                    new Achievement(Status_FINISHED, ACHIEVEMENT_ID, 1, 1, 42));
+            record.getAchievementList()
+                    .put(
+                            ACHIEVEMENT_ID,
+                            new Achievement(Status_FINISHED, ACHIEVEMENT_ID, 1, 1, 42));
 
             record.takeGoalReward(List.of(GOAL_ID));
             assertEquals(Retcode.RET_ITEM_EXCEED_LIMIT_VALUE, goalResponse(player).getRetcode());
@@ -77,20 +79,37 @@ class AchievementRewardDeliveryTest {
         });
     }
 
-    private static TakeAchievementGoalRewardRsp goalResponse(RecordingPlayer player) throws Exception {
+    private static TakeAchievementGoalRewardRsp goalResponse(RecordingPlayer player)
+            throws Exception {
         return TakeAchievementGoalRewardRsp.parseFrom(player.packets.getLast().getData());
     }
 
-    private static TakeAchievementRewardRsp rewardResponse(RecordingPlayer player) throws Exception {
+    private static TakeAchievementRewardRsp rewardResponse(RecordingPlayer player)
+            throws Exception {
         return TakeAchievementRewardRsp.parseFrom(player.packets.getLast().getData());
     }
 
     private static void withRewardData(ThrowingRunnable test) throws Exception {
-        var goal = GSON.fromJson("{\"id\":" + GOAL_ID + ",\"finishRewardId\":" + REWARD_ID + "}", AchievementGoalData.class);
-        var achievement = GSON.fromJson("{\"id\":" + ACHIEVEMENT_ID + ",\"goalId\":" + GOAL_ID
-                + ",\"finishRewardId\":" + REWARD_ID + "}", AchievementData.class);
-        var reward = GSON.fromJson("{\"rewardId\":" + REWARD_ID
-                + ",\"rewardItemList\":[{\"id\":201,\"count\":5}]}", RewardData.class);
+        var goal =
+                GSON.fromJson(
+                        "{\"id\":" + GOAL_ID + ",\"finishRewardId\":" + REWARD_ID + "}",
+                        AchievementGoalData.class);
+        var achievement =
+                GSON.fromJson(
+                        "{\"id\":"
+                                + ACHIEVEMENT_ID
+                                + ",\"goalId\":"
+                                + GOAL_ID
+                                + ",\"finishRewardId\":"
+                                + REWARD_ID
+                                + "}",
+                        AchievementData.class);
+        var reward =
+                GSON.fromJson(
+                        "{\"rewardId\":"
+                                + REWARD_ID
+                                + ",\"rewardItemList\":[{\"id\":201,\"count\":5}]}",
+                        RewardData.class);
         var item = GSON.fromJson("{\"id\":201,\"itemType\":\"ITEM_VIRTUAL\"}", ItemData.class);
         var oldGoal = GameData.getAchievementGoalDataMap().put(GOAL_ID, goal);
         var oldAchievement = GameData.getAchievementDataMap().put(ACHIEVEMENT_ID, achievement);
@@ -106,39 +125,65 @@ class AchievementRewardDeliveryTest {
         }
     }
 
-    private static <T> void restore(it.unimi.dsi.fastutil.ints.Int2ObjectMap<T> map, int id, T old) {
+    private static <T> void restore(
+            it.unimi.dsi.fastutil.ints.Int2ObjectMap<T> map, int id, T old) {
         if (old == null) map.remove(id);
         else map.put(id, old);
     }
 
-    private interface ThrowingRunnable { void run() throws Exception; }
+    private interface ThrowingRunnable {
+        void run() throws Exception;
+    }
 
     private static final class RecordingAchievements extends Achievements {
         int saves;
+
         RecordingAchievements(Player player, List<Integer> claims) {
             super(null, 1, player, new HashMap<>(), 0, claims);
         }
-        @Override public void save() { saves++; }
+
+        @Override
+        public void save() {
+            saves++;
+        }
     }
 
     private static final class RecordingPlayer extends Player {
         final List<BasePacket> packets = new ArrayList<>();
         final RecordingInventory inventory = new RecordingInventory(this);
-        @Override public Inventory getInventory() { return inventory; }
-        @Override public void sendPacket(BasePacket packet) { packets.add(packet); }
+
+        @Override
+        public Inventory getInventory() {
+            return inventory;
+        }
+
+        @Override
+        public void sendPacket(BasePacket packet) {
+            packets.add(packet);
+        }
     }
 
     private static final class RecordingInventory extends Inventory {
         boolean accept;
         int calls;
-        RecordingInventory(Player player) { super(player); }
-        @Override public InventoryAddResult addItems(Collection<GameItem> items, ActionReason reason) {
+
+        RecordingInventory(Player player) {
+            super(player);
+        }
+
+        @Override
+        public InventoryAddResult addItems(Collection<GameItem> items, ActionReason reason) {
             calls++;
             var entries = new ArrayList<InventoryAddResult.Entry>();
             for (var item : items) {
-                entries.add(new InventoryAddResult.Entry(item.getItemId(), item.getCount(),
-                        accept ? item.getCount() : 0,
-                        accept ? InventoryAddResult.Status.ADDED : InventoryAddResult.Status.CAPACITY_FULL));
+                entries.add(
+                        new InventoryAddResult.Entry(
+                                item.getItemId(),
+                                item.getCount(),
+                                accept ? item.getCount() : 0,
+                                accept
+                                        ? InventoryAddResult.Status.ADDED
+                                        : InventoryAddResult.Status.CAPACITY_FULL));
             }
             return new InventoryAddResult(entries);
         }

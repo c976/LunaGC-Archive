@@ -10,8 +10,7 @@ final class DungeonRestartParticipantsTest {
     @Test
     void singlePlayerDetachesWithoutConcurrentModification() {
         var live = new ArrayList<>(List.of(70632));
-        var removed = DungeonRestartParticipants.detachAll(
-                live, p -> live.remove((Object) p));
+        var removed = DungeonRestartParticipants.detachAll(live, p -> live.remove((Object) p));
         assertEquals(List.of(70632), removed);
         assertTrue(live.isEmpty());
     }
@@ -19,8 +18,7 @@ final class DungeonRestartParticipantsTest {
     @Test
     void fullPartySnapshotSurvivesLiveListMutation() {
         var live = new ArrayList<>(List.of(1, 2, 3));
-        var removed = DungeonRestartParticipants.detachAll(
-                live, p -> live.remove((Object) p));
+        var removed = DungeonRestartParticipants.detachAll(live, p -> live.remove((Object) p));
         assertEquals(List.of(1, 2, 3), removed);
         assertTrue(live.isEmpty());
     }

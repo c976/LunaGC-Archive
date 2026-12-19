@@ -7,7 +7,6 @@ import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.excels.quest.QuestData;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.quest.GameQuest;
-import emu.grasscutter.game.quest.QuestManager;
 import emu.grasscutter.game.quest.enums.*;
 import emu.grasscutter.utils.Utils;
 import emu.grasscutter.utils.lang.Language;
@@ -45,7 +44,8 @@ public final class QuestCommand implements CommandHandler {
         commandLine.addSubcommand("triggers", new Triggers(sender, targetPlayer));
         commandLine.addSubcommand("grouptriggers", new GroupTriggers(sender, targetPlayer));
         commandLine.addSubcommand("list", new ListQuests(sender, targetPlayer));
-        CommandHandler.registerConverterTree(commandLine,
+        CommandHandler.registerConverterTree(
+                commandLine,
                 QuestId.class,
                 value -> {
                     try {
@@ -55,7 +55,8 @@ public final class QuestCommand implements CommandHandler {
                                 translate(sender, "commands.quest.invalid_id"));
                     }
                 });
-        CommandHandler.registerConverterTree(commandLine,
+        CommandHandler.registerConverterTree(
+                commandLine,
                 ForceFinishTarget.class,
                 value -> {
                     if ("all".equalsIgnoreCase(value)) return new ForceFinishTarget(null);
@@ -119,7 +120,11 @@ public final class QuestCommand implements CommandHandler {
             int added = emu.grasscutter.game.quest.ForcedQuests.apply(targetPlayer, ids);
             CommandOutput.sendMessage(
                     sender,
-                    "Force-finished " + ids.size() + " main quest(s), " + added + " newly."
+                    "Force-finished "
+                            + ids.size()
+                            + " main quest(s), "
+                            + added
+                            + " newly."
                             + " This is saved and re-sent on every login.");
         }
     }
@@ -192,7 +197,8 @@ public final class QuestCommand implements CommandHandler {
                                                 "commands.quest.state.unfinished";
                                         case QUEST_STATE_FINISHED, FINISHED ->
                                                 "commands.quest.state.finished";
-                                        case QUEST_STATE_FAILED, FAILED -> "commands.quest.state.failed";
+                                        case QUEST_STATE_FAILED, FAILED ->
+                                                "commands.quest.state.failed";
                                     }),
                             quest.getState().getValue()));
         }
@@ -243,7 +249,8 @@ public final class QuestCommand implements CommandHandler {
             CommandOutput.sendMessage(
                     sender,
                     "Dungeons completed: "
-                            + String.join(", ", dungeons.intStream().mapToObj(String::valueOf).toList()));
+                            + String.join(
+                                    ", ", dungeons.intStream().mapToObj(String::valueOf).toList()));
         }
     }
 
@@ -305,8 +312,8 @@ public final class QuestCommand implements CommandHandler {
             }
             var scriptManager = targetPlayer.getScene().getScriptManager();
             var group = scriptManager.getGroupById(questId.value());
-            if (group == null) {
-                CommandOutput.sendMessage(sender, "The group does not exist.");
+            if (group == null || group.triggers == null) {
+                CommandOutput.sendMessage(sender, "The group does not exist or has no triggers.");
                 return;
             }
 
@@ -357,13 +364,20 @@ public final class QuestCommand implements CommandHandler {
         private final Player sender;
         private final Player targetPlayer;
 
-        @picocli.CommandLine.Option(names = {"-a", "--all"}, description = "Include hidden internal quests")
+        @picocli.CommandLine.Option(
+                names = {"-a", "--all"},
+                description = "Include hidden internal quests")
         private boolean includeHidden;
 
-        @picocli.CommandLine.Option(names = {"-p", "--page"}, defaultValue = "1", description = "Page number")
+        @picocli.CommandLine.Option(
+                names = {"-p", "--page"},
+                defaultValue = "1",
+                description = "Page number")
         private int page;
 
-        @picocli.CommandLine.Option(names = {"--lang"}, description = "Quest text language, e.g. zh-CN")
+        @picocli.CommandLine.Option(
+                names = {"--lang"},
+                description = "Quest text language, e.g. zh-CN")
         private String requestedLanguage;
 
         private ListQuests(Player sender, Player targetPlayer) {
@@ -381,30 +395,51 @@ public final class QuestCommand implements CommandHandler {
 
             int pages = Math.max(1, (selected.size() + PAGE_SIZE - 1) / PAGE_SIZE);
             if (page < 1 || page > pages) {
-                CommandOutput.sendMessage(sender, "Quest list page must be between 1 and " + pages + ".");
+                CommandOutput.sendMessage(
+                        sender, "Quest list page must be between 1 and " + pages + ".");
                 return;
             }
 
-            String language = requestedLanguage != null
-                    ? requestedLanguage
-                    : Utils.getLanguageCode(targetPlayer.getAccount().getLocale());
+            String language =
+                    requestedLanguage != null
+                            ? requestedLanguage
+                            : Utils.getLanguageCode(targetPlayer.getAccount().getLocale());
             if (!Language.TextStrings.MAP_GC_LANGUAGES.containsKey(language)) {
                 CommandOutput.sendMessage(sender, "Unsupported quest text language: " + language);
                 return;
             }
             String header =
-                    "Quests: " + selected.size() + " active"
-                            + (includeHidden ? " (including hidden)" : ", " + hiddenCount + " hidden")
-                            + " - page " + page + "/" + pages;
+                    "Quests: "
+                            + selected.size()
+                            + " active"
+                            + (includeHidden
+                                    ? " (including hidden)"
+                                    : ", " + hiddenCount + " hidden")
+                            + " - page "
+                            + page
+                            + "/"
+                            + pages;
 
             var entries =
-                    selected.subList((page - 1) * PAGE_SIZE, Math.min(page * PAGE_SIZE, selected.size()))
+                    selected
+                            .subList(
+                                    (page - 1) * PAGE_SIZE,
+                                    Math.min(page * PAGE_SIZE, selected.size()))
                             .stream()
                             .map(quest -> {
                                 QuestData data = quest.getQuestData();
-                                var mainData = GameData.getMainQuestDataMap().get(quest.getMainQuestId());
-                                String name = questName(data == null ? 0 : data.getDescTextMapHash(), language);
-                                String mainName = questName(mainData == null ? 0 : mainData.getTitleTextMapHash(), language);
+                                var mainData =
+                                        GameData.getMainQuestDataMap().get(quest.getMainQuestId());
+                                String name =
+                                        questName(
+                                                data == null ? 0 : data.getDescTextMapHash(),
+                                                language);
+                                String mainName =
+                                        questName(
+                                                mainData == null
+                                                        ? 0
+                                                        : mainData.getTitleTextMapHash(),
+                                                language);
                                 return "%d: %s (main %d: %s)%s"
                                         .formatted(
                                                 quest.getSubQuestId(),
@@ -417,7 +452,9 @@ public final class QuestCommand implements CommandHandler {
             CommandOutput.sendMessage(
                     sender,
                     header
-                            + (entries.isEmpty() ? "\n(no active quests)" : "\n" + String.join("\n", entries))
+                            + (entries.isEmpty()
+                                    ? "\n(no active quests)"
+                                    : "\n" + String.join("\n", entries))
                             + (!includeHidden && hiddenCount > 0
                                     ? "\nUse quest list --all to inspect hidden quests."
                                     : ""));

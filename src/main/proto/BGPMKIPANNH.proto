@@ -1,0 +1,10 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+import "CLPHPNPDJAM.proto";
+import "PKELGCNBKFJ.proto";
+// Pinned 7.2 reference; unresolved field names retained.
+message BGPMKIPANNH {
+  PKELGCNBKFJ basic_info = 6;
+  uint32 CECLOBJMFNG = 13;
+  CLPHPNPDJAM HFCPDPKJFIM = 15;
+}

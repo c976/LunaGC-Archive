@@ -1,0 +1,8 @@
+// 7.2 CmdId 705
+syntax = "proto3";
+
+option java_package = "emu.grasscutter.net.proto";
+
+message TowerBuffSelectReq {
+  uint32 tower_buff_id = 2;
+}

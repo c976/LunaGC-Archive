@@ -13,6 +13,7 @@ public class HandlerNpcTalkReq extends PacketHandler {
 
         int npcEntityId = req.getNpcEntityId() != 0 ? req.getNpcEntityId() : req.getEntityId();
         session.getPlayer().getTalkManager().triggerTalkAction(req.getTalkId(), npcEntityId);
-        session.send(new PacketNpcTalkRsp(req.getNpcEntityId(), req.getTalkId(), req.getEntityId()));
+        session.send(
+                new PacketNpcTalkRsp(req.getNpcEntityId(), req.getTalkId(), req.getEntityId()));
     }
 }

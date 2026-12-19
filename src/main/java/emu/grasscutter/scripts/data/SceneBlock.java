@@ -20,11 +20,13 @@ public class SceneBlock {
     public Position min;
 
     public int sceneId;
+
     /**
-     * Never null. A block whose script is missing or fails to parse keeps an empty map, because
-     * the tick dereferences this every frame and a null here froze the entire scene.
+     * Never null. A block whose script is missing or fails to parse keeps an empty map, because the
+     * tick dereferences this every frame and a null here froze the entire scene.
      */
     public Map<Integer, SceneGroup> groups = new HashMap<>();
+
     public RTree<SceneGroup, Geometry> sceneGroupIndex;
 
     private transient boolean loaded; // Not an actual variable in the scripts either
@@ -73,7 +75,9 @@ public class SceneBlock {
 
             // Set groups
             this.groups =
-                    ScriptLoader.getSerializer().toList(SceneGroup.class, bindings.get("groups")).stream()
+                    ScriptLoader.getSerializer()
+                            .toList(SceneGroup.class, bindings.get("groups"))
+                            .stream()
                             .collect(Collectors.toMap(x -> x.id, y -> y, (a, b) -> a));
 
             this.groups.values().forEach(g -> g.block_id = this.id);
@@ -89,10 +93,14 @@ public class SceneBlock {
             this.groups = new HashMap<>();
             Grasscutter.getLogger()
                     .error(
-                            "An error occurred while loading block " + this.id + " in scene " + sceneId,
+                            "An error occurred while loading block "
+                                    + this.id
+                                    + " in scene "
+                                    + sceneId,
                             exception);
         }
-        Grasscutter.getLogger().trace("Successfully loaded block {} in scene {}.", this.id, sceneId);
+        Grasscutter.getLogger()
+                .trace("Successfully loaded block {} in scene {}.", this.id, sceneId);
         return this;
     }
 

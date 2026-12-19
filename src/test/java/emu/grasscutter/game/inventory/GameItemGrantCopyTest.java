@@ -13,9 +13,10 @@ final class GameItemGrantCopyTest {
 
     @Test
     void grantCopiesHaveIndependentIdentityAndAffixLists() {
-        var definition = GSON.fromJson(
-                "{\"id\":11501,\"itemType\":\"ITEM_WEAPON\",\"skillAffix\":[1001],\"stackLimit\":1}",
-                ItemData.class);
+        var definition =
+                GSON.fromJson(
+                        "{\"id\":11501,\"itemType\":\"ITEM_WEAPON\",\"skillAffix\":[1001],\"stackLimit\":1}",
+                        ItemData.class);
         var source = new GameItem(definition);
         source.setLevel(42);
         source.setRefinement(3);

@@ -5,7 +5,10 @@ import emu.grasscutter.game.player.BeyondProfilePictureWire;
 import emu.grasscutter.net.packet.BasePacket;
 import java.io.ByteArrayOutputStream;
 
-/** 7.1 IOGBLFLPKIA (CmdId 9779) { repeated NADAPKEGMFJ = 2; uint32 ECKDAAHALPA = 3; int32 retcode = 15; } */
+/**
+ * 7.1 IOGBLFLPKIA (CmdId 9779) { repeated NADAPKEGMFJ = 2; uint32 ECKDAAHALPA = 3; int32 retcode =
+ * 15; }
+ */
 public class PacketGetBeyondPlayerInfoRsp extends BasePacket {
     public static final int OPCODE = 9779;
 
@@ -21,6 +24,11 @@ public class PacketGetBeyondPlayerInfoRsp extends BasePacket {
             data = new byte[0];
         }
         this.setData(data);
-        Grasscutter.getLogger().debug("GetBeyondPlayerInfoRsp opcode=9779 type={} seq={} bytes={}", queryType, clientSequence, data.length);
+        Grasscutter.getLogger()
+                .debug(
+                        "GetBeyondPlayerInfoRsp opcode=9779 type={} seq={} bytes={}",
+                        queryType,
+                        clientSequence,
+                        data.length);
     }
 }

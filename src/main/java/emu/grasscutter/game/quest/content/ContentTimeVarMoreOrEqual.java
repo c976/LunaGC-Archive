@@ -9,7 +9,10 @@ import lombok.val;
 public class ContentTimeVarMoreOrEqual extends BaseContent {
     @Override
     public boolean execute(
-            GameQuest quest, QuestData.QuestContentCondition condition, String paramStr, int... params) {
+            GameQuest quest,
+            QuestData.QuestContentCondition condition,
+            String paramStr,
+            int... params) {
         val mainQuestId = condition.getParam()[0];
         val timeVarIndex = condition.getParam()[1];
         val minTime = Integer.parseInt(condition.getParamStr());

@@ -37,9 +37,9 @@ public enum QuestCond implements QuestTrigger {
     QUEST_COND_DAILY_TASK_FINISHED(29), // missing, currently unused
     QUEST_COND_ACTIVITY_COND(30),
     QUEST_COND_ACTIVITY_OPEN(31),
-    QUEST_COND_DAILY_TASK_VAR_GT(32), // missing
-    QUEST_COND_DAILY_TASK_VAR_EQ(33), // missing
-    QUEST_COND_DAILY_TASK_VAR_LT(34), // missing
+    QUEST_COND_DAILY_TASK_VAR_GT(32),
+    QUEST_COND_DAILY_TASK_VAR_EQ(33),
+    QUEST_COND_DAILY_TASK_VAR_LT(34),
     QUEST_COND_BARGAIN_ITEM_GT(35), // missing, currently unused
     QUEST_COND_BARGAIN_ITEM_EQ(36), // missing, currently unused
     QUEST_COND_BARGAIN_ITEM_LT(37), // missing, currently unused
@@ -101,11 +101,10 @@ public enum QuestCond implements QuestTrigger {
 
     static {
         Stream.of(values())
-                .forEach(
-                        e -> {
-                            contentMap.put(e.getValue(), e);
-                            contentStringMap.put(e.name(), e);
-                        });
+                .forEach(e -> {
+                    contentMap.put(e.getValue(), e);
+                    contentStringMap.put(e.name(), e);
+                });
     }
 
     public static QuestCond getContentTriggerByValue(int value) {

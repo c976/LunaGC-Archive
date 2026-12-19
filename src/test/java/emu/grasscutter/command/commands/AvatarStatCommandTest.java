@@ -33,37 +33,41 @@ public final class AvatarStatCommandTest {
 
     @Test
     void acceptsStatSetLockUnlockAndOwnedCharacterSelection() {
-        for (String[] args : new String[][] {
-                {"stat", "set", "atk", "3000"},
-                {"stat", "set", "cr", "100%", "--avatar", "10000002"},
-                {"stat", "set", "cd", "0.5"},
-                {"stat", "lock", "atk"},
-                {"stat", "lock", "atk", "3000"},
-                {"stat", "lock", "er", "250%", "--avatar", "10000002"},
-                {"stat", "unlock", "atk"},
-                {"stat", "unlock", "atk", "--avatar", "10000002"}
-        }) {
+        for (String[] args :
+                new String[][] {
+                    {"stat", "set", "atk", "3000"},
+                    {"stat", "set", "cr", "100%", "--avatar", "10000002"},
+                    {"stat", "set", "cd", "0.5"},
+                    {"stat", "lock", "atk"},
+                    {"stat", "lock", "atk", "3000"},
+                    {"stat", "lock", "er", "250%", "--avatar", "10000002"},
+                    {"stat", "unlock", "atk"},
+                    {"stat", "unlock", "atk", "--avatar", "10000002"}
+                }) {
             assertDoesNotThrow(() -> command().parseArgs(args), String.join(" ", args));
         }
     }
 
     @Test
     void rejectsUnrecognizedStatsOrLegacySyntaxAndBulkOptions() {
-        for (String[] args : new String[][] {
-                {"stat", "atk", "3000"},
-                {"stat", "set", "atk"},
-                {"stat", "set", "invalid_stat", "3000"},
-                {"stat", "set", "atk", "3000", "--all"},
-                {"stat", "set", "atk", "3000", "--avatar"},
-                {"stat", "set", "atk", "3000", "--avatar", "not-an-id"},
-                {"stat", "lock"},
-                {"stat", "unlock"},
-                {"stat", "unlock", "atk", "123"},
-                {"stat", "freeze", "atk"},
-                {"stats", "set", "atk", "3000"}
-        }) {
-            assertThrows(CommandLine.ParameterException.class,
-                    () -> command().parseArgs(args), String.join(" ", args));
+        for (String[] args :
+                new String[][] {
+                    {"stat", "atk", "3000"},
+                    {"stat", "set", "atk"},
+                    {"stat", "set", "invalid_stat", "3000"},
+                    {"stat", "set", "atk", "3000", "--all"},
+                    {"stat", "set", "atk", "3000", "--avatar"},
+                    {"stat", "set", "atk", "3000", "--avatar", "not-an-id"},
+                    {"stat", "lock"},
+                    {"stat", "unlock"},
+                    {"stat", "unlock", "atk", "123"},
+                    {"stat", "freeze", "atk"},
+                    {"stats", "set", "atk", "3000"}
+                }) {
+            assertThrows(
+                    CommandLine.ParameterException.class,
+                    () -> command().parseArgs(args),
+                    String.join(" ", args));
         }
     }
 
@@ -72,9 +76,9 @@ public final class AvatarStatCommandTest {
         assertEquals(1.0f, AvatarStatCommand.parsePercent("100%"));
         assertEquals(2.5f, AvatarStatCommand.parsePercent("250%"));
         assertEquals(3f, AvatarStatCommand.parsePercent("3"));
-        assertThrows(NumberFormatException.class, () -> AvatarStatCommand.parsePercent("not-a-number"));
+        assertThrows(
+                NumberFormatException.class, () -> AvatarStatCommand.parsePercent("not-a-number"));
 
-        assertEquals("player.setstats",
-                AvatarStatCommand.operationPermission());
+        assertEquals("player.setstats", AvatarStatCommand.operationPermission());
     }
 }

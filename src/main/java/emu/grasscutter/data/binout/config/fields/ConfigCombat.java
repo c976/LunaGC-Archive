@@ -10,6 +10,9 @@ public class ConfigCombat {
     ConfigCombatProperty property;
     ConfigCombatSummon summon;
 
-    /** How the model dies. Vehicles need it: it is the only place the length of their death is written. */
+    /**
+     * How the model dies. Vehicles need it: it is the only place the length of their death is
+     * written.
+     */
     ConfigCombatDie die;
 }

@@ -1,0 +1,6 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+// 7.2 PAIHBMMJFJH / 26408.
+message BeyondLeaveHallRsp {
+  int32 retcode = 4;
+}

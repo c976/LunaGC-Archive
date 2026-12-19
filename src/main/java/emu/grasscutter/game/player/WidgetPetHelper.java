@@ -26,13 +26,15 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 
 /**
- * Follower gadgets (Endora, mini seelies and similar) are not world entities. Equipping them attaches a
- * team ability group; the client renders the pet via SendEffectTrigger on that ability.
+ * Follower gadgets (Endora, mini seelies and similar) are not world entities. Equipping them
+ * attaches a team ability group; the client renders the pet via SendEffectTrigger on that ability.
  */
 public final class WidgetPetHelper {
     private static final AtomicBoolean LOADED = new AtomicBoolean(false);
+
     /** materialId -> abilityGroupName */
     private static Map<Integer, String> widgetAbilityGroupMap = Map.of();
+
     /** abilityGroupName -> ability names (e.g. SceneObj_Toys_Endora) */
     private static Map<String, List<String>> abilityGroupAbilities = Map.of();
 
@@ -43,7 +45,8 @@ public final class WidgetPetHelper {
         return widgetAbilityGroupMap.containsKey(materialId);
     }
 
-    public static void onWidgetSlotChange(Player player, int previousMaterialId, int currentMaterialId) {
+    public static void onWidgetSlotChange(
+            Player player, int previousMaterialId, int currentMaterialId) {
         ensureLoaded();
         Grasscutter.getLogger()
                 .debug(
@@ -69,7 +72,10 @@ public final class WidgetPetHelper {
             return;
         }
         Grasscutter.getLogger()
-                .debug("WidgetPetHelper sync equipped uid={} material={}", player.getUid(), materialId);
+                .debug(
+                        "WidgetPetHelper sync equipped uid={} material={}",
+                        player.getUid(),
+                        materialId);
         setAttach(player, materialId, true);
     }
 
@@ -94,11 +100,10 @@ public final class WidgetPetHelper {
                 if (data != null) {
                     boolean already =
                             team.getInstancedAbilities().stream()
-                                    .anyMatch(
-                                            a ->
-                                                    a != null
-                                                            && a.getData() != null
-                                                            && ability.equals(a.getData().abilityName));
+                                    .anyMatch(a ->
+                                            a != null
+                                                    && a.getData() != null
+                                                    && ability.equals(a.getData().abilityName));
                     if (!already) {
                         player.getAbilityManager().addAbilityToEntity(team, data);
                     }
@@ -115,7 +120,8 @@ public final class WidgetPetHelper {
 
     private static List<String> resolveAbilities(String groupName) {
         List<String> abilities =
-                new ArrayList<>(abilityGroupAbilities.getOrDefault(groupName, Collections.emptyList()));
+                new ArrayList<>(
+                        abilityGroupAbilities.getOrDefault(groupName, Collections.emptyList()));
         if (abilities.isEmpty() && groupName != null && groupName.startsWith("DynamicAbility_")) {
             String guessed = "SceneObj_" + groupName.substring("DynamicAbility_".length());
             if (GameData.getAbilityData(guessed) != null) {
@@ -128,7 +134,9 @@ public final class WidgetPetHelper {
                 }
             }
         }
-        if (abilities.isEmpty() && groupName != null && GameData.getAbilityData(groupName) != null) {
+        if (abilities.isEmpty()
+                && groupName != null
+                && GameData.getAbilityData(groupName) != null) {
             abilities.add(groupName);
         }
         return abilities;
@@ -161,11 +169,10 @@ public final class WidgetPetHelper {
                     if (data != null) {
                         boolean already =
                                 team.getInstancedAbilities().stream()
-                                        .anyMatch(
-                                                a ->
-                                                        a != null
-                                                                && a.getData() != null
-                                                                && ability.equals(a.getData().abilityName));
+                                        .anyMatch(a ->
+                                                a != null
+                                                        && a.getData() != null
+                                                        && ability.equals(a.getData().abilityName));
                         if (!already) {
                             player.getAbilityManager().addAbilityToEntity(team, data);
                         }
@@ -177,11 +184,10 @@ public final class WidgetPetHelper {
                 embryos.remove(ability);
                 if (team != null) {
                     team.getInstancedAbilities()
-                            .removeIf(
-                                    a ->
-                                            a != null
-                                                    && a.getData() != null
-                                                    && ability.equals(a.getData().abilityName));
+                            .removeIf(a ->
+                                    a != null
+                                            && a.getData() != null
+                                            && ability.equals(a.getData().abilityName));
                 }
             }
         }
@@ -244,21 +250,26 @@ public final class WidgetPetHelper {
             try {
                 Path path = FileUtils.getResourcePath("BinOutput/WidgetNew/ConfigWidgetNew.json");
                 if (Files.isRegularFile(path)) {
-                    ConfigWidgetNewRoot root = JsonUtils.loadToClass(path, ConfigWidgetNewRoot.class);
+                    ConfigWidgetNewRoot root =
+                            JsonUtils.loadToClass(path, ConfigWidgetNewRoot.class);
                     if (root != null && root.widgetConfigMap != null) {
                         for (var entry : root.widgetConfigMap.entrySet()) {
-                            if (entry.getValue() == null || entry.getValue().abilityGroupName == null) {
+                            if (entry.getValue() == null
+                                    || entry.getValue().abilityGroupName == null) {
                                 continue;
                             }
                             try {
-                                map.put(Integer.parseInt(entry.getKey()), entry.getValue().abilityGroupName);
+                                map.put(
+                                        Integer.parseInt(entry.getKey()),
+                                        entry.getValue().abilityGroupName);
                             } catch (NumberFormatException ignored) {
                             }
                         }
                     }
                 }
             } catch (Exception e) {
-                Grasscutter.getLogger().error("Failed to load ConfigWidgetNew for follower pets", e);
+                Grasscutter.getLogger()
+                        .error("Failed to load ConfigWidgetNew for follower pets", e);
             }
 
             // Known follower-pet material -> group (ids from ConfigWidgetNew)
@@ -289,35 +300,39 @@ public final class WidgetPetHelper {
                     try (Stream<Path> paths = Files.list(dir)) {
                         paths.filter(Files::isRegularFile)
                                 .filter(p -> p.toString().endsWith(".json"))
-                                .forEach(
-                                        p -> {
-                                            try {
-                                                Map<String, AvatarConfig> loaded =
-                                                        JsonUtils.loadToMap(p, String.class, AvatarConfig.class);
-                                                if (loaded == null) {
-                                                    return;
-                                                }
-                                                for (var e : loaded.entrySet()) {
-                                                    if (e.getValue() == null || e.getValue().abilities == null) {
-                                                        continue;
-                                                    }
-                                                    List<String> names = new ArrayList<>();
-                                                    for (AvatarConfigAbility a : e.getValue().abilities) {
-                                                        if (a != null
-                                                                && a.abilityName != null
-                                                                && !a.abilityName.isEmpty()) {
-                                                            names.add(a.abilityName);
-                                                        }
-                                                    }
-                                                    if (!names.isEmpty()) {
-                                                        groups.put(e.getKey(), List.copyOf(names));
-                                                    }
-                                                }
-                                            } catch (Exception ex) {
-                                                Grasscutter.getLogger()
-                                                        .debug("Skip ability group {}: {}", p.getFileName(), ex.toString());
+                                .forEach(p -> {
+                                    try {
+                                        Map<String, AvatarConfig> loaded =
+                                                JsonUtils.loadToMap(
+                                                        p, String.class, AvatarConfig.class);
+                                        if (loaded == null) {
+                                            return;
+                                        }
+                                        for (var e : loaded.entrySet()) {
+                                            if (e.getValue() == null
+                                                    || e.getValue().abilities == null) {
+                                                continue;
                                             }
-                                        });
+                                            List<String> names = new ArrayList<>();
+                                            for (AvatarConfigAbility a : e.getValue().abilities) {
+                                                if (a != null
+                                                        && a.abilityName != null
+                                                        && !a.abilityName.isEmpty()) {
+                                                    names.add(a.abilityName);
+                                                }
+                                            }
+                                            if (!names.isEmpty()) {
+                                                groups.put(e.getKey(), List.copyOf(names));
+                                            }
+                                        }
+                                    } catch (Exception ex) {
+                                        Grasscutter.getLogger()
+                                                .debug(
+                                                        "Skip ability group {}: {}",
+                                                        p.getFileName(),
+                                                        ex.toString());
+                                    }
+                                });
                     }
                 }
             } catch (Exception e) {
@@ -338,7 +353,8 @@ public final class WidgetPetHelper {
                     "DynamicAbility_Toys_SeekerSeelieV3",
                     "SceneObj_Toys_SeekerWindCrystal_SeekerSeelieV3");
             putGroup(groups, "DynamicAbility_Toys_WeatherWizard", "SceneObj_Toys_WeatherWizard");
-            putGroup(groups, "DynamicAbility_Toys_PaperCraftCrane", "SceneObj_Toys_PaperCraftCrane");
+            putGroup(
+                    groups, "DynamicAbility_Toys_PaperCraftCrane", "SceneObj_Toys_PaperCraftCrane");
             putGroup(groups, "DynamicAbility_Toys_Sorush", "SceneObj_Toys_Sorush");
             putGroup(groups, "DynamicAbility_Toys_Sorush_Hat", "SceneObj_Toys_Sorush_Hat");
             putGroup(groups, "DynamicAbility_Toys_Octopus", "SceneObj_Toys_Octopus");
@@ -346,7 +362,10 @@ public final class WidgetPetHelper {
                     groups,
                     "DynamicAbility_Toys_TreasureSeekingSeelie_Fontaine",
                     "SceneObj_Toys_SeekerWindCrystal_TreasureSeekingSeelie_Fontaine");
-            putGroup(groups, "DynamicAbility_Toys_MiniSeelie_Fontaine", "SceneObj_Toys_MiniSeelie_Fontaine");
+            putGroup(
+                    groups,
+                    "DynamicAbility_Toys_MiniSeelie_Fontaine",
+                    "SceneObj_Toys_MiniSeelie_Fontaine");
             putGroup(groups, "DynamicAbility_Toys_Salamander", "SceneObj_Toys_Salamander");
             putGroup(groups, "DynamicAbility_Toys_MachinePora", "SceneObj_Toys_MachinePora");
             putGroup(groups, "DynamicAbility_Toys_Felicette", "SceneObj_Toys_Felicette");
@@ -363,7 +382,8 @@ public final class WidgetPetHelper {
         }
     }
 
-    private static void putGroup(Map<String, List<String>> groups, String groupName, String ability) {
+    private static void putGroup(
+            Map<String, List<String>> groups, String groupName, String ability) {
         groups.putIfAbsent(groupName, List.of(ability));
     }
 

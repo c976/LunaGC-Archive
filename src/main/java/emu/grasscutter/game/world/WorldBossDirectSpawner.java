@@ -1,6 +1,6 @@
 /*
  * Decompiled with CFR 0.152.
- * 
+ *
  * Could not load the following classes:
  *  com.google.gson.JsonArray
  *  com.google.gson.JsonElement
@@ -28,9 +28,6 @@ import emu.grasscutter.data.excels.monster.MonsterData;
 import emu.grasscutter.game.entity.EntityMonster;
 import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.game.player.Player;
-import emu.grasscutter.game.world.Position;
-import emu.grasscutter.game.world.Scene;
-import emu.grasscutter.game.world.WorldBossSpawnHelper;
 import emu.grasscutter.scripts.data.SceneMonster;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
@@ -46,11 +43,11 @@ public final class WorldBossDirectSpawner {
     private static final float SPAWN_DISTANCE = 220.0f;
     private static final long RETRY_MS = 5000L;
     private static final List<BossDef> BOSSES = new ArrayList<BossDef>();
-    private static final Map<Integer, Long> LAST_ATTEMPT_MS = new ConcurrentHashMap<Integer, Long>();
+    private static final Map<Integer, Long> LAST_ATTEMPT_MS =
+            new ConcurrentHashMap<Integer, Long>();
     private static volatile boolean loaded;
 
-    private WorldBossDirectSpawner() {
-    }
+    private WorldBossDirectSpawner() {}
 
     public static void ensureNearby(Player player) {
         if (player == null || player.getScene() == null || player.getPosition() == null) {
@@ -72,7 +69,8 @@ public final class WorldBossDirectSpawner {
                 continue;
             }
             try {
-                if (BossFlowerGuard.hasUnclaimedFlower(scene, bossDef.groupId, bossDef.x, bossDef.y, bossDef.z)) {
+                if (BossFlowerGuard.hasUnclaimedFlower(
+                        scene, bossDef.groupId, bossDef.x, bossDef.y, bossDef.z)) {
                     continue;
                 }
             } catch (Throwable ignored) {
@@ -83,7 +81,8 @@ public final class WorldBossDirectSpawner {
                 }
             } catch (Throwable ignored) {
             }
-            if (WorldBossDirectSpawner.hasAliveBoss(scene, bossDef.monsterId, bossDef.x, bossDef.y, bossDef.z)) {
+            if (WorldBossDirectSpawner.hasAliveBoss(
+                    scene, bossDef.monsterId, bossDef.x, bossDef.y, bossDef.z)) {
                 WorldBossDirectSpawner.dedupeNearSpawn(scene, bossDef);
                 continue;
             }
@@ -97,10 +96,9 @@ public final class WorldBossDirectSpawner {
         }
     }
 
-    /**
-     * Last-resort spawn used by WorldBossSpawnHelper when group/script paths fail.
-     */
-    public static void spawnBossAt(Scene scene, int groupId, int monsterId, float x, float y, float z) {
+    /** Last-resort spawn used by WorldBossSpawnHelper when group/script paths fail. */
+    public static void spawnBossAt(
+            Scene scene, int groupId, int monsterId, float x, float y, float z) {
         if (scene == null || groupId <= 0 || monsterId <= 0) {
             return;
         }
@@ -122,7 +120,8 @@ public final class WorldBossDirectSpawner {
             }
         }
         if (bossDef == null) {
-            bossDef = new BossDef(groupId, monsterId, x, y, z, scene.getId(), "fallback-" + groupId);
+            bossDef =
+                    new BossDef(groupId, monsterId, x, y, z, scene.getId(), "fallback-" + groupId);
         }
         Player player = scene.getPlayers().isEmpty() ? null : scene.getPlayers().iterator().next();
         float dist = 0.0f;
@@ -143,9 +142,17 @@ public final class WorldBossDirectSpawner {
             float f3;
             Position position;
             EntityMonster entityMonster3;
-            if (!(gameEntity instanceof EntityMonster) || !(entityMonster3 = (EntityMonster)gameEntity).isAlive() || (position = entityMonster3.getPosition()) == null || (f3 = position.getX() - bossDef.x) * f3 + (f2 = position.getY() - bossDef.y) * f2 + (f = position.getZ() - bossDef.z) * f > 10000.0f) continue;
+            if (!(gameEntity instanceof EntityMonster)
+                    || !(entityMonster3 = (EntityMonster) gameEntity).isAlive()
+                    || (position = entityMonster3.getPosition()) == null
+                    || (f3 = position.getX() - bossDef.x) * f3
+                                    + (f2 = position.getY() - bossDef.y) * f2
+                                    + (f = position.getZ() - bossDef.z) * f
+                            > 10000.0f) continue;
             int n = entityMonster3.getEntityTypeId();
-            if (n == bossDef.monsterId || n == WorldBossDirectSpawner.relatedMonsterId(bossDef.monsterId) || WorldBossDirectSpawner.isSameBossFamily(bossDef.monsterId, n)) {
+            if (n == bossDef.monsterId
+                    || n == WorldBossDirectSpawner.relatedMonsterId(bossDef.monsterId)
+                    || WorldBossDirectSpawner.isSameBossFamily(bossDef.monsterId, n)) {
                 arrayList.add(entityMonster3);
                 continue;
             }
@@ -166,11 +173,17 @@ public final class WorldBossDirectSpawner {
         });
         for (int i = 1; i < arrayList.size(); ++i) {
             try {
-                scene.removeEntity((GameEntity)arrayList.get(i));
-                Grasscutter.getLogger().info("WorldBossDirectSpawner removed duplicate monster {} entityId={} at boss group {}", new Object[]{((EntityMonster)arrayList.get(i)).getEntityTypeId(), ((EntityMonster)arrayList.get(i)).getId(), bossDef.groupId});
+                scene.removeEntity((GameEntity) arrayList.get(i));
+                Grasscutter.getLogger()
+                        .info(
+                                "WorldBossDirectSpawner removed duplicate monster {} entityId={} at boss group {}",
+                                new Object[] {
+                                    ((EntityMonster) arrayList.get(i)).getEntityTypeId(),
+                                    ((EntityMonster) arrayList.get(i)).getId(),
+                                    bossDef.groupId
+                                });
                 continue;
-            }
-            catch (Throwable throwable) {
+            } catch (Throwable throwable) {
                 // empty catch block
             }
         }
@@ -191,12 +204,19 @@ public final class WorldBossDirectSpawner {
     }
 
     private static void spawnOne(Scene scene, Player player, BossDef bossDef, float f) {
-        block21: {
-            block20: {
+        block21:
+        {
+            block20:
+            {
                 try {
-                    MonsterData monsterData = (MonsterData)GameData.getMonsterDataMap().get(bossDef.monsterId);
+                    MonsterData monsterData =
+                            (MonsterData) GameData.getMonsterDataMap().get(bossDef.monsterId);
                     if (monsterData == null) {
-                        Grasscutter.getLogger().warn("WorldBossDirectSpawner missing MonsterData {} group {}", (Object)bossDef.monsterId, (Object)bossDef.groupId);
+                        Grasscutter.getLogger()
+                                .warn(
+                                        "WorldBossDirectSpawner missing MonsterData {} group {}",
+                                        (Object) bossDef.monsterId,
+                                        (Object) bossDef.groupId);
                         break block20;
                     }
                     int n = Math.max(1, WorldBossSpawnHelper.resolveWorldBossLevel(scene));
@@ -205,7 +225,8 @@ public final class WorldBossDirectSpawner {
                     }
                     Position position = new Position(bossDef.x, bossDef.y, bossDef.z);
                     Position position2 = new Position(0.0f, 0.0f, 0.0f);
-                    EntityMonster entityMonster = new EntityMonster(scene, monsterData, position, position2, n);
+                    EntityMonster entityMonster =
+                            new EntityMonster(scene, monsterData, position, position2, n);
                     entityMonster.setPoseId(101);
                     try {
                         SceneMonster sceneMonster = new SceneMonster();
@@ -220,15 +241,29 @@ public final class WorldBossDirectSpawner {
                         sceneMonster.pos = position.clone();
                         sceneMonster.rot = position2.clone();
                         entityMonster.setMetaMonster(sceneMonster);
-                    }
-                    catch (Throwable throwable) {
+                    } catch (Throwable throwable) {
                         // empty catch block
                     }
-                    scene.addEntity((GameEntity)entityMonster);
-                    Grasscutter.getLogger().info("WorldBossDirectSpawner spawned monster {} group {} for uid={} ({}m) at {}, {}, {}", new Object[]{bossDef.monsterId, bossDef.groupId, player.getUid(), String.format("%.1f", Float.valueOf(f)), Float.valueOf(bossDef.x), Float.valueOf(bossDef.y), Float.valueOf(bossDef.z)});
-                }
-                catch (Throwable throwable) {
-                    Grasscutter.getLogger().warn("WorldBossDirectSpawner failed group {} monster {}: {}", new Object[]{bossDef.groupId, bossDef.monsterId, throwable.toString()});
+                    scene.addEntity((GameEntity) entityMonster);
+                    Grasscutter.getLogger()
+                            .info(
+                                    "WorldBossDirectSpawner spawned monster {} group {} for uid={} ({}m) at {}, {}, {}",
+                                    new Object[] {
+                                        bossDef.monsterId,
+                                        bossDef.groupId,
+                                        player.getUid(),
+                                        String.format("%.1f", Float.valueOf(f)),
+                                        Float.valueOf(bossDef.x),
+                                        Float.valueOf(bossDef.y),
+                                        Float.valueOf(bossDef.z)
+                                    });
+                } catch (Throwable throwable) {
+                    Grasscutter.getLogger()
+                            .warn(
+                                    "WorldBossDirectSpawner failed group {} monster {}: {}",
+                                    new Object[] {
+                                        bossDef.groupId, bossDef.monsterId, throwable.toString()
+                                    });
                 }
             }
             Object var11_12 = null;
@@ -236,8 +271,10 @@ public final class WorldBossDirectSpawner {
                 if (scene != null && bossDef != null) {
                     int n = bossDef.monsterId;
                     Object object = GameData.getMonsterDataMap().get(n);
-                    MonsterData monsterData = (MonsterData)object;
-                    if (monsterData != null && monsterData.getDescribeData() != null && monsterData.getSpecialNameId() != 0) {
+                    MonsterData monsterData = (MonsterData) object;
+                    if (monsterData != null
+                            && monsterData.getDescribeData() != null
+                            && monsterData.getSpecialNameId() != 0) {
                         int n2 = monsterData.getDescribeData().getTitleId();
                         int n3 = monsterData.getSpecialNameId();
                         for (Object v : scene.getEntities().values()) {
@@ -245,7 +282,23 @@ public final class WorldBossDirectSpawner {
                             float f3;
                             float f4;
                             EntityMonster entityMonster;
-                            if (!(v instanceof EntityMonster) || (entityMonster = (EntityMonster)v).getMonsterData() == null || entityMonster.getMonsterData().getId() != n || (f4 = entityMonster.getPosition().getX() - bossDef.x) * f4 + (f3 = entityMonster.getPosition().getY() - bossDef.y) * f3 + (f2 = entityMonster.getPosition().getZ() - bossDef.z) * f2 > 64.0f) continue;
+                            if (!(v instanceof EntityMonster)
+                                    || (entityMonster = (EntityMonster) v).getMonsterData() == null
+                                    || entityMonster.getMonsterData().getId() != n
+                                    || (f4 = entityMonster.getPosition().getX() - bossDef.x) * f4
+                                                    + (f3 =
+                                                                    entityMonster
+                                                                                    .getPosition()
+                                                                                    .getY()
+                                                                            - bossDef.y)
+                                                            * f3
+                                                    + (f2 =
+                                                                    entityMonster
+                                                                                    .getPosition()
+                                                                                    .getZ()
+                                                                            - bossDef.z)
+                                                            * f2
+                                            > 64.0f) continue;
                             SceneMonster sceneMonster = entityMonster.getMetaMonster();
                             if (sceneMonster == null) {
                                 sceneMonster = new SceneMonster();
@@ -258,15 +311,14 @@ public final class WorldBossDirectSpawner {
                         }
                     }
                 }
-            }
-            catch (Throwable throwable) {
+            } catch (Throwable throwable) {
                 // empty catch block
             }
             Object var26_26 = null;
             try {
                 if (scene == null || bossDef == null) break block21;
                 int n = bossDef.monsterId;
-                MonsterData monsterData = (MonsterData)GameData.getMonsterDataMap().get(n);
+                MonsterData monsterData = (MonsterData) GameData.getMonsterDataMap().get(n);
                 int n4 = 0;
                 int n5 = 0;
                 if (monsterData != null && monsterData.getDescribeData() != null) {
@@ -283,7 +335,19 @@ public final class WorldBossDirectSpawner {
                         float f6;
                         float f7;
                         EntityMonster entityMonster;
-                        if (!(v instanceof EntityMonster) || (entityMonster = (EntityMonster)v).getMonsterData() == null || entityMonster.getMonsterData().getId() != n || (f7 = entityMonster.getPosition().getX() - bossDef.x) * f7 + (f6 = entityMonster.getPosition().getY() - bossDef.y) * f6 + (f5 = entityMonster.getPosition().getZ() - bossDef.z) * f5 > 64.0f) continue;
+                        if (!(v instanceof EntityMonster)
+                                || (entityMonster = (EntityMonster) v).getMonsterData() == null
+                                || entityMonster.getMonsterData().getId() != n
+                                || (f7 = entityMonster.getPosition().getX() - bossDef.x) * f7
+                                                + (f6 =
+                                                                entityMonster.getPosition().getY()
+                                                                        - bossDef.y)
+                                                        * f6
+                                                + (f5 =
+                                                                entityMonster.getPosition().getZ()
+                                                                        - bossDef.z)
+                                                        * f5
+                                        > 64.0f) continue;
                         SceneMonster sceneMonster = entityMonster.getMetaMonster();
                         if (sceneMonster == null) {
                             sceneMonster = new SceneMonster();
@@ -294,8 +358,8 @@ public final class WorldBossDirectSpawner {
                         entityMonster.setMetaMonster(sceneMonster);
                     }
                 }
+            } catch (Throwable throwable) {
             }
-            catch (Throwable throwable) {}
         }
     }
 
@@ -308,7 +372,16 @@ public final class WorldBossDirectSpawner {
             float f6;
             Position position;
             EntityMonster entityMonster;
-            if (!(gameEntity instanceof EntityMonster) || !(entityMonster = (EntityMonster)gameEntity).isAlive() || (position = entityMonster.getPosition()) == null || (f6 = position.getX() - f) * f6 + (f5 = position.getY() - f2) * f5 + (f4 = position.getZ() - f3) * f4 >= 6400.0f || (n3 = entityMonster.getEntityTypeId()) != n && n3 != n2 && !(f6 * f6 + f5 * f5 + f4 * f4 < 625.0f)) continue;
+            if (!(gameEntity instanceof EntityMonster)
+                    || !(entityMonster = (EntityMonster) gameEntity).isAlive()
+                    || (position = entityMonster.getPosition()) == null
+                    || (f6 = position.getX() - f) * f6
+                                    + (f5 = position.getY() - f2) * f5
+                                    + (f4 = position.getZ() - f3) * f4
+                            >= 6400.0f
+                    || (n3 = entityMonster.getEntityTypeId()) != n
+                            && n3 != n2
+                            && !(f6 * f6 + f5 * f5 + f4 * f4 < 625.0f)) continue;
             return true;
         }
         return false;
@@ -319,10 +392,14 @@ public final class WorldBossDirectSpawner {
             return;
         }
         loaded = true;
-        WorldBossDirectSpawner.loadFile(Path.of("resources", "patch", "world-boss-coords.json"), false);
-        WorldBossDirectSpawner.loadFile(Path.of("resources", "patch", "nod-krai-world-bosses.json"), true);
-        WorldBossDirectSpawner.addIfMissing(133009050, 24111101, 4200.19f, 91.27009f, -258.42786f, 3, "WatcherPrimo-handbook");
-        Grasscutter.getLogger().info("WorldBossDirectSpawner loaded {} boss defs", (Object)BOSSES.size());
+        WorldBossDirectSpawner.loadFile(
+                Path.of("resources", "patch", "world-boss-coords.json"), false);
+        WorldBossDirectSpawner.loadFile(
+                Path.of("resources", "patch", "nod-krai-world-bosses.json"), true);
+        WorldBossDirectSpawner.addIfMissing(
+                133009050, 24111101, 4200.19f, 91.27009f, -258.42786f, 3, "WatcherPrimo-handbook");
+        Grasscutter.getLogger()
+                .info("WorldBossDirectSpawner loaded {} boss defs", (Object) BOSSES.size());
     }
 
     private static void loadFile(Path path, boolean bl) {
@@ -330,10 +407,16 @@ public final class WorldBossDirectSpawner {
             if (!Files.isRegularFile(path, new LinkOption[0])) {
                 return;
             }
-            JsonArray jsonArray = JsonParser.parseReader((Reader)Files.newBufferedReader(path, StandardCharsets.UTF_8)).getAsJsonArray();
+            JsonArray jsonArray =
+                    JsonParser.parseReader(
+                                    (Reader) Files.newBufferedReader(path, StandardCharsets.UTF_8))
+                            .getAsJsonArray();
             for (JsonElement jsonElement : jsonArray) {
                 JsonObject jsonObject;
-                if (!jsonElement.isJsonObject() || !(jsonObject = jsonElement.getAsJsonObject()).has("groupId") || !jsonObject.has("monsterId") || !jsonObject.has("x")) continue;
+                if (!jsonElement.isJsonObject()
+                        || !(jsonObject = jsonElement.getAsJsonObject()).has("groupId")
+                        || !jsonObject.has("monsterId")
+                        || !jsonObject.has("x")) continue;
                 int n = jsonObject.get("groupId").getAsInt();
                 int n2 = jsonObject.get("monsterId").getAsInt();
                 float f = jsonObject.get("x").getAsFloat();
@@ -345,16 +428,23 @@ public final class WorldBossDirectSpawner {
                 } else if (n >= 166000000 && n < 170000000) {
                     n3 = 6;
                 }
-                String string = bl && jsonObject.has("name") ? jsonObject.get("name").getAsString() : "g" + n;
+                String string =
+                        bl && jsonObject.has("name")
+                                ? jsonObject.get("name").getAsString()
+                                : "g" + n;
                 WorldBossDirectSpawner.addIfMissing(n, n2, f, f2, f3, n3, string);
             }
-        }
-        catch (Throwable throwable) {
-            Grasscutter.getLogger().warn("WorldBossDirectSpawner failed to load {}: {}", (Object)path, (Object)throwable.toString());
+        } catch (Throwable throwable) {
+            Grasscutter.getLogger()
+                    .warn(
+                            "WorldBossDirectSpawner failed to load {}: {}",
+                            (Object) path,
+                            (Object) throwable.toString());
         }
     }
 
-    private static void addIfMissing(int n, int n2, float f, float f2, float f3, int n3, String string) {
+    private static void addIfMissing(
+            int n, int n2, float f, float f2, float f3, int n3, String string) {
         for (BossDef bossDef : BOSSES) {
             if (bossDef.groupId != n) continue;
             return;
@@ -382,4 +472,3 @@ public final class WorldBossDirectSpawner {
         }
     }
 }
-

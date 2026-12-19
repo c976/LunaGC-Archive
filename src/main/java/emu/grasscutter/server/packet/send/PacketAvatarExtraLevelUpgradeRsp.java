@@ -9,7 +9,8 @@ public class PacketAvatarExtraLevelUpgradeRsp extends BasePacket {
         this(avatarGuid, oldLevel, curLevel, 0);
     }
 
-    public PacketAvatarExtraLevelUpgradeRsp(long avatarGuid, int oldLevel, int curLevel, int retcode) {
+    public PacketAvatarExtraLevelUpgradeRsp(
+            long avatarGuid, int oldLevel, int curLevel, int retcode) {
         super(AvatarExtraLevelOpcodes.resolveResponseOpcode(0));
         this.setData(
                 _AvatarExtraLevelUpgradeRsp.newBuilder()

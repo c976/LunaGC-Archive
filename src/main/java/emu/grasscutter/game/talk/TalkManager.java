@@ -39,9 +39,9 @@ public final class TalkManager extends BasePlayerManager {
             if (!isTalkNpc(talkData, entity)) return;
 
             // Execute the talk action on associated handlers.
-            talkData
-                    .getFinishExec()
-                    .forEach(e -> player.getServer().getTalkSystem().triggerExec(player, talkData, e));
+            talkData.getFinishExec()
+                    .forEach(e ->
+                            player.getServer().getTalkSystem().triggerExec(player, talkData, e));
 
             // Save the talk value to the quest's data.
             this.saveTalkToQuest(talkId, talkData.getQuestId());
@@ -55,8 +55,10 @@ public final class TalkManager extends BasePlayerManager {
     }
 
     static boolean isTalkNpc(TalkConfigData talkData, GameEntity entity) {
-        if (entity == null || talkData.getNpcId() == null || talkData.getNpcId().isEmpty()) return true;
-        return entity instanceof EntityNPC && talkData.getNpcId().contains(entity.getEntityTypeId());
+        if (entity == null || talkData.getNpcId() == null || talkData.getNpcId().isEmpty())
+            return true;
+        return entity instanceof EntityNPC
+                && talkData.getNpcId().contains(entity.getEntityTypeId());
     }
 
     public void saveTalkToQuest(int talkId, int mainQuestId) {
@@ -67,5 +69,9 @@ public final class TalkManager extends BasePlayerManager {
 
         mainQuest.getTalks().put(talkId, new TalkData(talkId, ""));
         mainQuest.save();
+        if (mainQuestId == 311 && (talkId == 30902 || talkId == 30904)) {
+            // 丽莎对话完成后立即重查锁区门槛。
+            this.getPlayer().getProgressManager().tryUnlockOpenStates();
+        }
     }
 }

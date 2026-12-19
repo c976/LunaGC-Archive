@@ -5,9 +5,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * One-shot callback gate shared by the scene tick and asynchronous script
- * initialization threads. No callback can be lost between registration
- * and the transition to the loaded state.
+ * One-shot callback gate shared by the scene tick and asynchronous script initialization threads.
+ * No callback can be lost between registration and the transition to the loaded state.
  */
 final class SceneLoadCallbackGate {
     private final List<Runnable> waiting = new ArrayList<>();

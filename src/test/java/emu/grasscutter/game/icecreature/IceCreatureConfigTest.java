@@ -11,15 +11,19 @@ import org.junit.jupiter.api.Test;
 class IceCreatureConfigTest {
     private static IceCreatureConfig fixture() {
         var config = new IceCreatureConfig();
-        config.parseTypes(JsonParser.parseString(
-                "[{\"id\": 2, \"EIJNPJAALDL\": 20, \"gadgetIdList\": [73094010, 73190019]},"
-                        + " {\"id\": 20, \"EIJNPJAALDL\": 50, \"gadgetIdList\": [73174002, 73174007]}]"));
-        config.parseSkins(JsonParser.parseString("[{\"AFLDPGPHHJN\": 21, \"gadgetId\": 73174021}]"));
-        config.parseAreas(JsonParser.parseString(
-                "[{\"AFLDPGPHHJN\": 2, \"id\": 1, \"maxNum\": 7, \"HEENPDGJJFI\": 55}]"));
+        config.parseTypes(
+                JsonParser.parseString(
+                        "[{\"id\": 2, \"EIJNPJAALDL\": 20, \"gadgetIdList\": [73094010, 73190019]},"
+                                + " {\"id\": 20, \"EIJNPJAALDL\": 50, \"gadgetIdList\": [73174002, 73174007]}]"));
+        config.parseSkins(
+                JsonParser.parseString("[{\"AFLDPGPHHJN\": 21, \"gadgetId\": 73174021}]"));
+        config.parseAreas(
+                JsonParser.parseString(
+                        "[{\"AFLDPGPHHJN\": 2, \"id\": 1, \"maxNum\": 7, \"HEENPDGJJFI\": 55}]"));
         config.parseMisc(JsonParser.parseString("[{\"sceneIdList\": [3, 51327, 20382]}]"));
-        config.parseConstValues(JsonParser.parseString(
-                "[{\"value\": [\"400\", \"\"], \"name\": \"CONST_VALUE_SNEZHNAYA_ICE_CREATURE_MATERIAL_LIMIT\"}]"));
+        config.parseConstValues(
+                JsonParser.parseString(
+                        "[{\"value\": [\"400\", \"\"], \"name\": \"CONST_VALUE_SNEZHNAYA_ICE_CREATURE_MATERIAL_LIMIT\"}]"));
         return config;
     }
 

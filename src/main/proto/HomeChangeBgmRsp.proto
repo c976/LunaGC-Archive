@@ -1,0 +1,8 @@
+// 7.2 CmdId 25773
+syntax = "proto3";
+
+option java_package = "emu.grasscutter.net.proto";
+
+message HomeChangeBgmRsp {
+  int32 retcode = 13;
+}

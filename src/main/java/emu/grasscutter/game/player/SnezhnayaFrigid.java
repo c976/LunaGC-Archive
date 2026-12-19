@@ -13,42 +13,48 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Snezhnaya's Frigid (严寒) meter: the team abilities that run it, where they apply, and the server side
- * of the two values it shows.
+ * Snezhnaya's Frigid (严寒) meter: the team abilities that run it, where they apply, and the server
+ * side of the two values it shows.
  *
- * <p>The Snezhnaya level-1 areas (80100..80500, areaID1 55..59 in scene 3) grant the
- * {@code DynamicAbility_IceCreature_V7_0_Team} and {@code DynamicAbility_SnezhnayaTrain_V7_0_Team}
- * ability groups to the team and {@code DynamicAbility_IceCreature_V7_0_Avatar} to every character
- * (see {@link emu.grasscutter.game.icecreature.IceCreatureAbilities}). The Frigid team abilities are
+ * <p>The Snezhnaya world areas, including the 7.2 additions, grant the {@code
+ * DynamicAbility_IceCreature_V7_0_Team} and {@code DynamicAbility_SnezhnayaTrain_V7_0_Team} ability
+ * groups to the team and {@code DynamicAbility_IceCreature_V7_0_Avatar} to every character (see
+ * {@link emu.grasscutter.game.icecreature.IceCreatureAbilities}). The Frigid team abilities are
  * part of the first group, so one grant covers both the meter and Icemaking.
  *
- * <p>Two server global values drive it. {@code SGV_SnezhnayaEnergy} is the Kresnik energy - the warmth
- * the team spends in cold areas - and only once it runs out does {@code SGV_SnezhnayaFrigid} build
- * (0..100, the team loses HP from 99.5 up). The client works out where it is and how cold that is, and
- * reports each tick as an ABILITY_MIXIN_CHANGE_SNEZHNAYA_FRIGID_VAR invoke with an empty payload: the
- * local id alone names the change-Frigid mixin (KOANNHKDPII) whose config says what to do. A live
- * capture showed {@code SnezhnayaFrigid_FrigidDoTick_Lv1} (speed 1) once a second in a low-cold area and
- * {@code SnezhnayaFrigid_Basic_Team_Clear} (speed -999). The server applies those and sends the values
- * back.
+ * <p>Two server global values drive it. {@code SGV_SnezhnayaEnergy} is the Kresnik energy - the
+ * warmth the team spends in cold areas - and only once it runs out does {@code SGV_SnezhnayaFrigid}
+ * build (0..100, the team loses HP from 99.5 up). The client works out where it is and how cold
+ * that is, and reports each tick as an ABILITY_MIXIN_CHANGE_SNEZHNAYA_FRIGID_VAR invoke with an
+ * empty payload: the local id alone names the change-Frigid mixin (KOANNHKDPII) whose config says
+ * what to do. A live capture showed {@code SnezhnayaFrigid_FrigidDoTick_Lv1} (speed 1) once a
+ * second in a low-cold area and {@code SnezhnayaFrigid_Basic_Team_Clear} (speed -999). The server
+ * applies those and sends the values back.
  */
 public final class SnezhnayaFrigid {
     public static final String FRIGID_GV = "SGV_SnezhnayaFrigid";
     public static final String ENERGY_GV = "SGV_SnezhnayaEnergy";
 
-    /** Ice Creature build material left: the limit less what the player's standing creatures cost. */
+    /**
+     * Ice Creature build material left: the limit less what the player's standing creatures cost.
+     */
     public static final String BUILD_MATERIAL_GV = "SGV_SnezhnayaBuildResource";
 
-    /** Full Kresnik energy, CONST_VALUE_SNEZHNAYA_ENERGY_LIMIT; the warmth bar draws it out of 500. */
+    /**
+     * Full Kresnik energy, CONST_VALUE_SNEZHNAYA_ENERGY_LIMIT; the warmth bar draws it out of 500.
+     */
     public static final float MAX_ENERGY = 500f;
 
     public static final float MAX_FRIGID = 100f;
 
-    /** How long a tick's priority level holds off lower levels; ticks arrive about once a second. */
+    /**
+     * How long a tick's priority level holds off lower levels; ticks arrive about once a second.
+     */
     private static final long PRIORITY_HOLD_MS = 1500;
 
     /**
-     * DynamicAbility_IceCreature_V7_0_Team plus DynamicAbility_SnezhnayaTrain_V7_0_Team. The first entry
-     * is what {@link #isGranted} checks.
+     * DynamicAbility_IceCreature_V7_0_Team plus DynamicAbility_SnezhnayaTrain_V7_0_Team. The first
+     * entry is what {@link #isGranted} checks.
      */
     static final List<String> TEAM_ABILITIES =
             List.of(
@@ -62,7 +68,10 @@ public final class SnezhnayaFrigid {
                     "Snezhnaya_PlayerGlasses_Eff",
                     "DynamicAbility_SnezhnayaTrain_CheckAvatarOnTrain_Team");
 
-    /** Every ability carrying change-Frigid mixins, for when an invoke's ability id cannot be resolved. */
+    /**
+     * Every ability carrying change-Frigid mixins, for when an invoke's ability id cannot be
+     * resolved.
+     */
     private static final List<String> FRIGID_ABILITIES =
             List.of(
                     "SceneObj_Area_Zd_SnezhnayaFrigid_TeamAbility_Basic",
@@ -74,11 +83,12 @@ public final class SnezhnayaFrigid {
                     "SceneObj_Area_Zd_SnezhnayaFrigid_TeamAbility_WarmArea");
 
     private static final int OVERWORLD_SCENE = 3;
-    private static final int FIRST_AREA = 55;
-    private static final int LAST_AREA = 59;
+    private static final String ICE_CREATURE_GROUP = "DynamicAbility_IceCreature_V7_0_Team";
 
     /** Per-player warmth and Frigid, for this server session. */
     private static final Map<Integer, State> STATES = new ConcurrentHashMap<>();
+
+    private static final Map<Integer, Integer> REPORTED_AREAS = new ConcurrentHashMap<>();
 
     private SnezhnayaFrigid() {}
 
@@ -88,15 +98,49 @@ public final class SnezhnayaFrigid {
         var index = WorldAreaIndex.forScene(sceneId);
         if (index.isEmpty()) {
             // No outline data: fall back to the bounding box of areas 55..59.
-            return position.getX() >= 6174f && position.getX() <= 10982f
-                    && position.getZ() >= 5161f && position.getZ() <= 9367f;
+            return position.getX() >= 6174f
+                    && position.getX() <= 10982f
+                    && position.getZ() >= 5161f
+                    && position.getZ() <= 9367f;
         }
         int area = index.level1AreaAt(position.getX(), position.getZ());
-        return area >= FIRST_AREA && area <= LAST_AREA;
+        return isSnezhnayaArea(sceneId, area);
+    }
+
+    static boolean isSnezhnayaArea(int sceneId, int areaId) {
+        if (sceneId != OVERWORLD_SCENE || areaId <= 0) return false;
+        boolean hasGroups = false;
+        for (var area : GameData.getWorldAreaDataMap().values()) {
+            var groups = area.getTeamAbilityGroupList();
+            if (groups == null || !groups.contains(ICE_CREATURE_GROUP)) continue;
+            hasGroups = true;
+            if (area.getSceneId() == sceneId && area.getParentArea() == areaId) return true;
+        }
+        // Older resource dumps omit the group column. Include both supported Snezhnaya releases.
+        return !hasGroups && areaId >= 55 && areaId <= 61;
     }
 
     public static boolean isIn(Player player) {
-        return player.getScene() != null && contains(player.getScene().getId(), player.getPosition());
+        if (player.getScene() == null || player.getScene().getId() != OVERWORLD_SCENE) return false;
+        var reported = REPORTED_AREAS.get(player.getUid());
+        if (reported != null && !WorldAreaIndex.forScene(OVERWORLD_SCENE).hasArea(reported)) {
+            return isSnezhnayaArea(OVERWORLD_SCENE, reported);
+        }
+        return contains(OVERWORLD_SCENE, player.getPosition());
+    }
+
+    /** Use the client's area report when the resource set lacks that area's position outline. */
+    public static void onAreaEntered(Player player, int areaId) {
+        var area = GameData.getWorldAreaDataMap().get(areaId);
+        int parent = area == null ? areaId & 0xffff : area.getParentArea();
+        if (player.getScene() != null
+                && player.getScene().getId() == OVERWORLD_SCENE
+                && parent > 0) {
+            REPORTED_AREAS.put(player.getUid(), parent);
+        } else {
+            REPORTED_AREAS.remove(player.getUid());
+        }
+        refresh(player);
     }
 
     /** Whether the Frigid team abilities are currently granted. */
@@ -110,11 +154,28 @@ public final class SnezhnayaFrigid {
         return STATES.computeIfAbsent(player.getUid(), uid -> new State());
     }
 
+    /** Sets the authoritative energy balance, so the next cold tick uses the new value too. */
+    public static boolean setEnergy(Player player, float energy) {
+        if (!Float.isFinite(energy) || energy < 0f || energy > MAX_ENERGY) return false;
+        var state = stateOf(player);
+        synchronized (state) {
+            state.energy = energy;
+        }
+        var team = player.getTeamManager() == null ? null : player.getTeamManager().getEntity();
+        if (team != null) {
+            player.sendPacket(
+                    new PacketServerGlobalValueChangeNotify(team.getId(), ENERGY_GV, energy));
+        }
+        return true;
+    }
+
     /**
-     * Grants or withdraws the abilities for the player's current position without notifying the client,
-     * for scene entry: the team control block in the enter-scene packets then already carries them.
+     * Grants or withdraws the abilities for the player's current position without notifying the
+     * client, for scene entry: the team control block in the enter-scene packets then already
+     * carries them.
      */
     public static void syncForSceneEntry(Player player) {
+        REPORTED_AREAS.remove(player.getUid());
         if (player.getTeamManager() == null) return;
         boolean in = isIn(player);
         if (in == isGranted(player)) return;
@@ -123,11 +184,15 @@ public final class SnezhnayaFrigid {
         emu.grasscutter.game.icecreature.IceCreatureAbilities.sync(player, in, false);
     }
 
-    /** Applies a seamless border crossing: updates the team abilities and, on entry, resends both values. */
+    /**
+     * Applies a seamless border crossing: updates the team abilities and, on entry, resends both
+     * values.
+     */
     public static void refresh(Player player) {
         if (player.getTeamManager() == null || player.getSession() == null) return;
         var pos = player.getPosition();
-        // A move can briefly report the origin before the real position arrives; that is not a border
+        // A move can briefly report the origin before the real position arrives; that is not a
+        // border
         // crossing, and treating it as one withdrew and regranted the abilities within a frame.
         if (pos == null || (pos.getX() == 0f && pos.getY() == 0f && pos.getZ() == 0f)) return;
         boolean in = isIn(player);
@@ -142,7 +207,8 @@ public final class SnezhnayaFrigid {
     /** Handles an ABILITY_MIXIN_CHANGE_SNEZHNAYA_FRIGID_VAR invoke: one tick of the meter. */
     public static void onInvoke(Player player, AbilityInvokeEntry invoke) {
         var head = invoke.getHead();
-        AbilityMixinData mixin = resolveMixin(player, head.getInstancedAbilityId(), head.getLocalId());
+        AbilityMixinData mixin =
+                resolveMixin(player, head.getInstancedAbilityId(), head.getLocalId());
         if (mixin == null) {
             Grasscutter.getLogger()
                     .debug(
@@ -166,11 +232,13 @@ public final class SnezhnayaFrigid {
         if (changed) sendValues(player, state);
     }
 
-    private static AbilityMixinData resolveMixin(Player player, int instancedAbilityId, int localId) {
+    private static AbilityMixinData resolveMixin(
+            Player player, int instancedAbilityId, int localId) {
         // The invoke names the ability by its position in the team control block we sent.
         String name = null;
         if (player.getTeamManager() != null) {
-            for (var embryo : player.getTeamManager().getAbilityControlBlock().getAbilityEmbryoListList()) {
+            for (var embryo :
+                    player.getTeamManager().getAbilityControlBlock().getAbilityEmbryoListList()) {
                 if (embryo.getAbilityId() == instancedAbilityId) {
                     name = GameData.getAbilityHashes().get(embryo.getAbilityNameHash());
                     break;
@@ -225,10 +293,12 @@ public final class SnezhnayaFrigid {
         int area =
                 scene == null || pos == null
                         ? 0
-                        : WorldAreaIndex.forScene(scene.getId()).level1AreaAt(pos.getX(), pos.getZ());
+                        : WorldAreaIndex.forScene(scene.getId())
+                                .level1AreaAt(pos.getX(), pos.getZ());
         Grasscutter.getLogger()
                 .debug(
-                        "[SnezhnayaFrigid] {} Frigid abilities on {}: uid={} scene={} pos={} area={}",
+                        "[SnezhnayaFrigid] {} Frigid abilities on {}: uid={} scene={} pos={}"
+                                + " area={}",
                         in ? "grant" : "withdraw",
                         reason,
                         player.getUid(),
@@ -268,16 +338,17 @@ public final class SnezhnayaFrigid {
          * <ul>
          *   <li>A tick below the priority level currently held is dropped, so a warm area's or a
          *       high-priority zone's tick wins over the base cold tick reported alongside it.
-         *   <li>"Set" sets the Frigid meter when the mixin is flagged {@code frigidOnly}, the warmth
-         *       otherwise; "Add" adds to the warmth (the Kresnik-crystal top-up).
-         *   <li>Otherwise a positive speed spends warmth first and builds Frigid with what warmth could not
-         *       cover; a negative speed, or one flagged {@code frigidOnly}, moves the Frigid meter
-         *       directly (warm areas, the -999 clears).
+         *   <li>"Set" sets the Frigid meter when the mixin is flagged {@code frigidOnly}, the
+         *       warmth otherwise; "Add" adds to the warmth (the Kresnik-crystal top-up).
+         *   <li>Otherwise a positive speed spends warmth first and builds Frigid with what warmth
+         *       could not cover; a negative speed, or one flagged {@code frigidOnly}, moves the
+         *       Frigid meter directly (warm areas, the -999 clears).
          * </ul>
          *
          * @return whether either value changed
          */
-        boolean apply(float speed, String costType, String priority, boolean frigidOnly, long nowMs) {
+        boolean apply(
+                float speed, String costType, String priority, boolean frigidOnly, long nowMs) {
             int level = priorityLevel(priority);
             if (nowMs < this.heldUntil && level < this.heldPriority) return false;
             this.heldPriority = level;

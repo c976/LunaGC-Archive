@@ -42,9 +42,12 @@ public final class ArlecchinoBurstBoL {
     /** Late skill-success notifications can arrive after the pending burst has settled. */
     private static final long COMPLETED_CAST_GUARD_MS = 2000L;
 
-    private static final ConcurrentHashMap<Integer, PendingBurst> PENDING = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Integer, PendingBurst> PENDING =
+            new ConcurrentHashMap<>();
+
     /** Burst healing already applied for the pending cast, so a repeated heal adds no more. */
     private static final ConcurrentHashMap<Integer, Float> BURST_HEALED = new ConcurrentHashMap<>();
+
     private static final ConcurrentHashMap<Integer, CompletedBurst> COMPLETED_BURSTS =
             new ConcurrentHashMap<>();
 
@@ -129,8 +132,7 @@ public final class ArlecchinoBurstBoL {
             name = ability.getData().abilityName;
         }
         if (isBurstAbilityName(name)) {
-            Grasscutter.getLogger()
-                    .info("[BoL] Arlecchino pre-arm lock from ability={}", name);
+            Grasscutter.getLogger().info("[BoL] Arlecchino pre-arm lock from ability={}", name);
             onBurstCast(avatar);
         }
     }
@@ -152,9 +154,9 @@ public final class ArlecchinoBurstBoL {
     }
 
     /**
-     * Highest-priority consume lock: while Q is pending, BoL must not decrease via any path
-     * ({@link ArlecchinoBoLSync#pushBoL}, ReduceHPDebts, NA Masque, SetGlobalValue, …). Adds still
-     * allowed. Clear only through {@link #applyClear} after the 1s lock + slash/+100ms rules.
+     * Highest-priority consume lock: while Q is pending, BoL must not decrease via any path ({@link
+     * ArlecchinoBoLSync#pushBoL}, ReduceHPDebts, NA Masque, SetGlobalValue, …). Adds still allowed.
+     * Clear only through {@link #applyClear} after the 1s lock + slash/+100ms rules.
      */
     public static boolean isConsumeBlocked(int entityId) {
         return PENDING.containsKey(entityId);
@@ -206,7 +208,8 @@ public final class ArlecchinoBurstBoL {
         if (attacker == null || result == null) {
             return;
         }
-        if (attacker.getAvatar() == null || attacker.getAvatar().getAvatarId() != ARLECCHINO_AVATAR_ID) {
+        if (attacker.getAvatar() == null
+                || attacker.getAvatar().getAvatarId() != ARLECCHINO_AVATAR_ID) {
             return;
         }
         PendingBurst cur = PENDING.get(attacker.getId());
@@ -234,7 +237,8 @@ public final class ArlecchinoBurstBoL {
                     long slashAt = pending.slashAtMs() > 0L ? pending.slashAtMs() : now;
                     // Keep earliest slash; refresh clear from that slash vs lock end.
                     if (pending.slashAtMs() > 0L && now > pending.slashAtMs()) {
-                        // Later multi-hits: push clear to last hit + 100ms, still not before lock end.
+                        // Later multi-hits: push clear to last hit + 100ms, still not before lock
+                        // end.
                         slashAt = now;
                     }
                     long lockEnd = pending.castAtMs() + LOCK_MS;
@@ -265,12 +269,12 @@ public final class ArlecchinoBurstBoL {
             return;
         }
         long now = System.currentTimeMillis();
-        COMPLETED_BURSTS.entrySet()
-                .removeIf(
-                        entry ->
-                                entry.getValue().avatar().getPlayer() == player
-                                        && now - entry.getValue().completedAtMs()
-                                                >= COMPLETED_CAST_GUARD_MS);
+        COMPLETED_BURSTS
+                .entrySet()
+                .removeIf(entry ->
+                        entry.getValue().avatar().getPlayer() == player
+                                && now - entry.getValue().completedAtMs()
+                                        >= COMPLETED_CAST_GUARD_MS);
         if (PENDING.isEmpty()) {
             return;
         }
@@ -283,7 +287,10 @@ public final class ArlecchinoBurstBoL {
                 long lockEnd = pending.castAtMs() + LOCK_MS;
 
                 // Keep client bar pinned while we still hold BoL (client Q often zeros locally).
-                if (now < (pending.clearAtMs() > 0L ? pending.clearAtMs() : lockEnd + MISS_TIMEOUT_MS)) {
+                if (now
+                        < (pending.clearAtMs() > 0L
+                                ? pending.clearAtMs()
+                                : lockEnd + MISS_TIMEOUT_MS)) {
                     repinClientBoL(avatar);
                 }
 
@@ -326,7 +333,8 @@ public final class ArlecchinoBurstBoL {
                 return false;
             }
             // Apply the heal right away. The Bond itself stays held (PENDING) so the client can
-            // still scale the burst by it - only the CLEAR waits for the slash / lock end. Deferring
+            // still scale the burst by it - only the CLEAR waits for the slash / lock end.
+            // Deferring
             // the heal too made Q heal land ~0.5-1s late. One cast heals once: a repeated heal
             // only adds what exceeds the amount already applied.
             if (amount > 0f) {
@@ -345,7 +353,11 @@ public final class ArlecchinoBurstBoL {
                                     && now - pending.castAtMs() < MISS_TIMEOUT_MS);
             if (!hold) {
                 // Past hold - settle the clear now.
-                applyClear(pending.avatar(), pending.bolSnapshot(), pending.castSnapshot(), "burst-heal");
+                applyClear(
+                        pending.avatar(),
+                        pending.bolSnapshot(),
+                        pending.castSnapshot(),
+                        "burst-heal");
                 COMPLETED_BURSTS.put(
                         avatar.getId(), new CompletedBurst(avatar, System.currentTimeMillis()));
                 PENDING.remove(avatar.getId(), pending);
@@ -510,7 +522,9 @@ public final class ArlecchinoBurstBoL {
                 return false;
             }
             for (Ability ability : abilities) {
-                if (ability == null || ability.getData() == null || ability.getData().abilityName == null) {
+                if (ability == null
+                        || ability.getData() == null
+                        || ability.getData().abilityName == null) {
                     continue;
                 }
                 if (isBurstAbilityName(ability.getData().abilityName)) {

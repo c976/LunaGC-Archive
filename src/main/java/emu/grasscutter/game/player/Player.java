@@ -1,5 +1,7 @@
 package emu.grasscutter.game.player;
 
+import static emu.grasscutter.config.Configuration.GAME_OPTIONS;
+
 import dev.morphia.annotations.*;
 import emu.grasscutter.*;
 import emu.grasscutter.data.GameData;
@@ -16,6 +18,7 @@ import emu.grasscutter.game.battlepass.BattlePassManager;
 import emu.grasscutter.game.city.CityInfoData;
 import emu.grasscutter.game.dailytask.DailyTaskManager;
 import emu.grasscutter.game.entity.GameEntity;
+import emu.grasscutter.game.expedition.ExpeditionHelper;
 import emu.grasscutter.game.expedition.ExpeditionInfo;
 import emu.grasscutter.game.friends.*;
 import emu.grasscutter.game.gacha.PlayerGachaInfo;
@@ -34,18 +37,20 @@ import emu.grasscutter.game.quest.ForcedQuests;
 import emu.grasscutter.game.quest.QuestManager;
 import emu.grasscutter.game.quest.enums.*;
 import emu.grasscutter.game.shop.ShopLimit;
+import emu.grasscutter.game.systems.ArtifactTransmuterSystem;
+import emu.grasscutter.game.systems.ReliquaryState;
+import emu.grasscutter.game.systems.ReliquarySystem;
 import emu.grasscutter.game.talk.TalkManager;
 import emu.grasscutter.game.tower.*;
 import emu.grasscutter.game.world.*;
 import emu.grasscutter.net.packet.BasePacket;
+import emu.grasscutter.net.proto.*;
 import emu.grasscutter.net.proto.AbilityInvokeEntryOuterClass.AbilityInvokeEntry;
 import emu.grasscutter.net.proto.AttackResultOuterClass.AttackResult;
 import emu.grasscutter.net.proto.CombatInvokeEntryOuterClass.CombatInvokeEntry;
-import emu.grasscutter.net.proto.AbilityScalarValueEntryOuterClass.AbilityScalarValueEntry;
 import emu.grasscutter.net.proto.GadgetInteractReqOuterClass.GadgetInteractReq;
 import emu.grasscutter.net.proto.MpSettingTypeOuterClass.MpSettingType;
 import emu.grasscutter.net.proto.OnlinePlayerInfoOuterClass.OnlinePlayerInfo;
-import emu.grasscutter.net.proto.*;
 import emu.grasscutter.net.proto.PlayerLocationInfoOuterClass.PlayerLocationInfo;
 import emu.grasscutter.net.proto.PropChangeReasonOuterClass.PropChangeReason;
 import emu.grasscutter.net.proto.SocialDetailOuterClass.SocialDetail;
@@ -55,26 +60,24 @@ import emu.grasscutter.scripts.data.SceneRegion;
 import emu.grasscutter.server.event.player.*;
 import emu.grasscutter.server.game.*;
 import emu.grasscutter.server.game.GameSession.SessionState;
-import emu.grasscutter.net.proto.AbilityScalarTypeOuterClass.AbilityScalarType;
 import emu.grasscutter.server.packet.send.*;
 import emu.grasscutter.utils.*;
 import emu.grasscutter.utils.helpers.DateHelper;
 import emu.grasscutter.utils.objects.FieldFetch;
 import it.unimi.dsi.fastutil.ints.*;
-
-import lombok.*;
-
 import java.time.*;
 import java.util.*;
 import java.util.concurrent.*;
-
-import static emu.grasscutter.config.Configuration.GAME_OPTIONS;
+import lombok.*;
 
 @Entity(value = "players", useDiscriminator = false)
 public class Player implements PlayerHook, FieldFetch {
     @Id private int id;
+
     @Indexed(options = @IndexOptions(unique = true))
-    @Getter private String accountId;
+    @Getter
+    private String accountId;
+
     @Setter private transient Account account;
     @Getter @Setter private transient GameSession session;
     @Transient private String sessionKey;
@@ -82,6 +85,21 @@ public class Player implements PlayerHook, FieldFetch {
     @Getter private String nickname;
     @Getter private String signature;
     @Getter private int headImage;
+
+    /** Beyond's built-in portrait selection is independent of the Teyvat selection. */
+    @Getter private int beyondProfilePictureId;
+
+    @Getter @Setter private long beyondAvatarGuid;
+    private emu.grasscutter.game.beyond.BeyondInventoryState beyondInventory;
+
+    public synchronized emu.grasscutter.game.beyond.BeyondInventoryState getBeyondInventory() {
+        if (beyondInventory == null)
+            beyondInventory = new emu.grasscutter.game.beyond.BeyondInventoryState();
+        return beyondInventory;
+    }
+
+    @Transient @Getter @Setter private boolean beyondPartyActive;
+    @Transient @Getter @Setter private int beyondPartyPreviousIndex;
     @Getter private int profileFrameId = 100011;
     @Getter private Map<Integer, Set<Integer>> sceneTags;
     @Getter private int nameCardId = 210001;
@@ -92,6 +110,9 @@ public class Player implements PlayerHook, FieldFetch {
     // Written and read only as a pair, unlike prevScene, which entering a home also overwrites.
     @Getter @Setter private Position prevPosForDungeon;
     @Getter @Setter private int prevSceneForDungeon;
+    @Getter @Setter private int prevSceneForBeyond;
+    @Getter @Setter private Position prevPosForBeyond;
+    @Getter @Setter private Position prevRotForBeyond;
     @Getter private Position rotation;
     @Getter private PlayerBirthday birthday;
     @Getter private PlayerCodex codex;
@@ -100,9 +121,18 @@ public class Player implements PlayerHook, FieldFetch {
     @Getter @Setter private List<Integer> showAvatarList;
     @Getter @Setter private List<Integer> showNameCardList;
     @Getter private Map<Integer, Integer> properties;
+    private ReliquaryState reliquaryState;
+    @Getter @Setter private ArtifactTransmuterSystem.PlayerState transmuterState;
+
+    public synchronized ReliquaryState getReliquaryState() {
+        if (reliquaryState == null) reliquaryState = new ReliquaryState();
+        return reliquaryState;
+    }
+
     @Getter @Setter private int currentRealmId;
     @Getter @Setter private transient boolean isInEditMode;
     @Getter @Setter private int widgetId;
+    private Map<Integer, Integer> lunchBoxSlots = new HashMap<>();
     @Getter @Setter private int sceneId;
     @Getter @Setter private int regionId;
     @Getter private int mainCharacterId;
@@ -129,26 +159,56 @@ public class Player implements PlayerHook, FieldFetch {
     @Getter private Map<Integer, ActiveCookCompoundData> activeCookCompounds;
     @Getter private Map<Integer, Integer> questGlobalVariables;
     @Getter private Map<Integer, Integer> openStates;
+
+    /** One durable incarnation for each native ley-line refresh. */
+    private Map<String, BlossomRunState> blossomRuns = new HashMap<>();
+
+    /** Claim retries are scoped to host UID / refresh ID / incarnation. */
+    private Map<String, Integer> blossomClaimAttempts = new HashMap<>();
+
+    @Entity(useDiscriminator = false)
+    public static class BlossomRunState {
+        public int campId;
+        public long incarnation;
+        public boolean rewardReady;
+        public boolean consumed;
+
+        public BlossomRunState() {}
+    }
+
     // TPS ammunition reserve, keyed by TpsAmmunitionExcelConfigData id.
     private Map<Integer, Integer> tpsAmmunition;
     // TPS weapons the TPS traveler wears; it is a trial avatar and is never saved itself.
     private List<Integer> tpsLoadout;
     // Snezhnaya Ice Creatures this player built.
     private List<emu.grasscutter.game.icecreature.IceCreatureRecord> iceCreatures;
+
     /** The look the Ice Creature build wheel uses per creature type, as the client last chose. */
     private Map<Integer, Integer> iceCreatureTypeGadgets;
+
+    /** The build wheel's auto-replace preference per creature type. */
+    private Map<Integer, Integer> iceCreatureAutoReplace;
+
     @Getter @Setter private Map<Integer, Set<Integer>> unlockedSceneAreas;
+
     /** Map area states a quest changed with QUEST_EXEC_CHANGE_MAP_AREA_STATE, by map area id. */
     private Map<Integer, Boolean> mapAreaStates;
+
     @Getter @Setter private Map<Integer, Set<Integer>> unlockedScenePoints;
+
     /** Separate first-entry reward receipts; handbook unlocks do not establish discovery. */
     private Map<Integer, Set<Integer>> rewardedDungeonEntries;
+
     /** First activations whose independent LootCSS reward has not been settled. */
     private Map<Integer, Set<Integer>> pendingTransPointRewards;
+
     /** Frozen first-activation payouts, keyed by scene.point; an empty map is intentional zero. */
     private Map<String, Map<Integer, Integer>> transPointRewardSnapshots;
+
     /** Debug/test: points forced locked even if GetScenePointRsp would otherwise unlock-all. */
     @Getter @Setter private Map<Integer, Set<Integer>> forceLockedScenePoints;
+
+    private Map<Integer, Map<Integer, Boolean>> scenePointVisibility;
     @Getter @Setter private List<Integer> chatEmojiIdList;
     @Getter @Setter private boolean playedFirstLoginCutscene;
 
@@ -164,20 +224,25 @@ public class Player implements PlayerHook, FieldFetch {
      * so once. Null until they have entered at least once.
      */
     @Getter @Setter private String lastSeenBuildHash;
+
     /** Whether EntryNotice has run for this login. */
     @Transient @Getter @Setter private boolean entryNoticeChecked;
+
     @Getter @Setter private int lastBirthdayMailYear;
     private Set<Integer> forcedFinishedQuests;
+
     /** SotS goddess GroupSuiteNotify debounce (groupId) — not persisted. */
     @Transient @Getter
     private final Set<Integer> goddessSuiteNotified = ConcurrentHashMap.newKeySet();
+
     /**
-     * Spawned statue worktop proxy entity ids by pointId (may be several for thick pillars) —
-     * not persisted.
+     * Spawned statue worktop proxy entity ids by pointId (may be several for thick pillars) — not
+     * persisted.
      */
     @Transient @Getter
     private final Map<Integer, java.util.List<Integer>> goddessNpcEntityByPoint =
             new ConcurrentHashMap<>();
+
     @Transient private long nextGuid = 0;
     @Transient @Getter @Setter private int peerId;
     // volatile rather than guarded by the player lock: Scene and World set these while holding
@@ -228,7 +293,7 @@ public class Player implements PlayerHook, FieldFetch {
 
     @Getter private transient GameHome home;
 
-    @Setter private boolean moonCard;
+    @Setter private volatile boolean moonCard;
     @Getter @Setter private Date moonCardStartTime;
     @Getter @Setter private int moonCardDuration;
     @Getter @Setter private Set<Date> moonCardGetTimes;
@@ -239,13 +304,15 @@ public class Player implements PlayerHook, FieldFetch {
     @Transient @Getter @Setter private SceneLoadState sceneLoadState = SceneLoadState.NONE;
     @Transient private boolean hasSentLoginPackets;
     @Transient private long nextSendPlayerLocTime = 0;
-    @Getter private transient final Int2ObjectMap<EnterHomeRequest> enterHomeRequests;
+    @Getter private final transient Int2ObjectMap<EnterHomeRequest> enterHomeRequests;
 
-    private transient final Int2ObjectMap<CoopRequest> coopRequests;
-    @Getter private transient final Queue<AttackResult> attackResults;
-    @Getter private transient final InvokeHandler<CombatInvokeEntry> combatInvokeHandler;
-    @Getter private transient final InvokeHandler<AbilityInvokeEntry> abilityInvokeHandler;
-    @Getter private transient final InvokeHandler<AbilityInvokeEntry> clientAbilityInitFinishHandler;
+    private final transient Int2ObjectMap<CoopRequest> coopRequests;
+    @Getter private final transient Queue<AttackResult> attackResults;
+    @Getter private final transient InvokeHandler<CombatInvokeEntry> combatInvokeHandler;
+    @Getter private final transient InvokeHandler<AbilityInvokeEntry> abilityInvokeHandler;
+
+    @Getter
+    private final transient InvokeHandler<AbilityInvokeEntry> clientAbilityInitFinishHandler;
 
     @Getter @Setter private long springLastUsed;
     private HashMap<String, MapMark> mapMarks;
@@ -259,7 +326,11 @@ public class Player implements PlayerHook, FieldFetch {
     }
 
     @Getter @Setter private int lastDailyReset;
-    @Getter private transient MpSettingType mpSetting = MpSettingType.MpSettingType_MP_SETTING_ENTER_AFTER_APPLY;
+
+    @Getter
+    private transient MpSettingType mpSetting =
+            MpSettingType.MpSettingType_MP_SETTING_ENTER_AFTER_APPLY;
+
     @Getter private long playerGameTime = 540000;
 
     @Getter private PlayerProgress playerProgress;
@@ -284,7 +355,7 @@ public class Player implements PlayerHook, FieldFetch {
         this.buffManager = new PlayerBuffManager(this);
         this.position = new Position(GameConstants.START_POSITION);
         this.prevPos = new Position();
-        this.prevPosForHome = Position.ZERO;
+        this.prevPosForHome = new Position();
         this.rotation = new Position(0, 307, 0);
         this.sceneId = 3;
         this.regionId = 1;
@@ -332,7 +403,8 @@ public class Player implements PlayerHook, FieldFetch {
         this.enterHomeRequests = new Int2ObjectOpenHashMap<>();
         this.combatInvokeHandler = new InvokeHandler(PacketCombatInvocationsNotify.class);
         this.abilityInvokeHandler = new InvokeHandler(PacketAbilityInvocationsNotify.class);
-        this.clientAbilityInitFinishHandler = new InvokeHandler(PacketClientAbilityInitFinishNotify.class);
+        this.clientAbilityInitFinishHandler =
+                new InvokeHandler(PacketClientAbilityInitFinishNotify.class);
 
         this.birthday = new PlayerBirthday();
         this.rewardedLevels = new HashSet<>();
@@ -373,10 +445,12 @@ public class Player implements PlayerHook, FieldFetch {
         this.applyProperties();
         this.applyStartingSceneTags();
         this.getFlyCloakList().add(140001);
-        for (int __nc = 210001; __nc <= 210100; __nc++) { this.getNameCardList().add(__nc); }
+        for (int __nc = 210001; __nc <= 210100; __nc++) {
+            this.getNameCardList().add(__nc);
+        }
         setPhlogistonValue(100);
-        for(int t=0; t < 20; t++){
-            this.getTraceEffectList().add(215001+t);
+        for (int t = 0; t < 20; t++) {
+            this.getTraceEffectList().add(215001 + t);
         }
         this.mapMarksManager = new MapMarksManager(this);
         this.staminaManager = new StaminaManager(this);
@@ -396,19 +470,29 @@ public class Player implements PlayerHook, FieldFetch {
     public Player getPlayer() {
         return this;
     }
+
     public void setPhlogistonValue(float value) {
+        if (!Float.isFinite(value)) return;
         if (value < 0) value = 0;
         else if (value > 100) value = 100;
 
         if (value == this.phlogistonValue) return;
 
         this.phlogistonValue = value;
+        if (this.session != null
+                && this.teamManager != null
+                && this.teamManager.getEntity() != null) {
+            this.sendPacket(
+                    new PacketServerGlobalValueChangeNotify(
+                            this.teamManager.getEntity().getId(),
+                            "SGV_PlayerTeam_Phlogiston",
+                            value));
+        }
     }
 
     public float addPhlogistonValue(float amount) {
         setPhlogistonValue(getPhlogistonValue() + amount);
         return getPhlogistonValue();
-
     }
 
     public void updatePlayerGameTime(long gameTime) {
@@ -438,8 +522,7 @@ public class Player implements PlayerHook, FieldFetch {
     }
 
     public Account getAccount() {
-        if (this.account == null)
-            this.account = DatabaseHelper.getAccountById(this.accountId);
+        if (this.account == null) this.account = DatabaseHelper.getAccountById(this.accountId);
         return this.account;
     }
 
@@ -497,11 +580,15 @@ public class Player implements PlayerHook, FieldFetch {
         }
         var teamEntity = this.teamManager.getEntity();
         if (teamEntity != null) {
-            this.sendPacket(new PacketAbilityChangeNotify(
-                    teamEntity.getId(), this.teamManager.getAbilityControlBlock()));
+            this.sendPacket(
+                    new PacketAbilityChangeNotify(
+                            teamEntity.getId(), this.teamManager.getAbilityControlBlock()));
             if (inNatlan) {
-                this.sendPacket(new PacketServerGlobalValueChangeNotify(
-                        teamEntity.getId(), "SGV_PlayerTeam_Phlogiston", this.getPhlogistonValue()));
+                this.sendPacket(
+                        new PacketServerGlobalValueChangeNotify(
+                                teamEntity.getId(),
+                                "SGV_PlayerTeam_Phlogiston",
+                                this.getPhlogistonValue()));
             }
         }
     }
@@ -510,7 +597,7 @@ public class Player implements PlayerHook, FieldFetch {
         this.scene = scene;
     }
 
-    synchronized public void setClimate(ClimateType climate) {
+    public synchronized void setClimate(ClimateType climate) {
         this.climate = climate;
         this.session.send(new PacketSceneAreaWeatherNotify(this));
     }
@@ -543,6 +630,11 @@ public class Player implements PlayerHook, FieldFetch {
     public void setNickname(String nickName) {
         this.nickname = nickName;
         this.updateProfile();
+    }
+
+    public void setBeyondProfilePictureId(int picture) {
+        this.beyondProfilePictureId = picture;
+        this.save();
     }
 
     public void setHeadImage(int picture) {
@@ -603,8 +695,7 @@ public class Player implements PlayerHook, FieldFetch {
         var levelMap = GameData.getPlayerLevelDataMap();
         for (int i = 1; i <= this.getLevel(); i++) {
             var data = levelMap.get(i);
-            if (data != null)
-                expeditionLimit += data.getExpeditionLimitAdd();
+            if (data != null) expeditionLimit += data.getExpeditionLimitAdd();
         }
         return expeditionLimit;
     }
@@ -630,26 +721,30 @@ public class Player implements PlayerHook, FieldFetch {
     }
 
     public Map<String, Map<Integer, Integer>> getTransPointRewardSnapshots() {
-        if (this.transPointRewardSnapshots == null) this.transPointRewardSnapshots = new HashMap<>();
+        if (this.transPointRewardSnapshots == null)
+            this.transPointRewardSnapshots = new HashMap<>();
         return this.transPointRewardSnapshots;
     }
 
     public Set<Integer> getPendingTransPointRewards(int sceneId) {
-        return getPendingTransPointRewards().computeIfAbsent(sceneId, i -> new CopyOnWriteArraySet<>());
+        return getPendingTransPointRewards()
+                .computeIfAbsent(sceneId, i -> new CopyOnWriteArraySet<>());
     }
 
     public Set<Integer> getRewardedDungeonEntries(int sceneId) {
         if (this.rewardedDungeonEntries == null) {
             this.rewardedDungeonEntries = new HashMap<>();
         }
-        return this.rewardedDungeonEntries.computeIfAbsent(sceneId, i -> new CopyOnWriteArraySet<>());
+        return this.rewardedDungeonEntries.computeIfAbsent(
+                sceneId, i -> new CopyOnWriteArraySet<>());
     }
 
     public Set<Integer> getForceLockedScenePoints(int sceneId) {
         if (this.forceLockedScenePoints == null) {
             this.forceLockedScenePoints = new HashMap<>();
         }
-        return this.forceLockedScenePoints.computeIfAbsent(sceneId, i -> new CopyOnWriteArraySet<>());
+        return this.forceLockedScenePoints.computeIfAbsent(
+                sceneId, i -> new CopyOnWriteArraySet<>());
     }
 
     public boolean isScenePointForceLocked(int sceneId, int pointId) {
@@ -658,6 +753,15 @@ public class Player implements PlayerHook, FieldFetch {
         }
         var locked = this.forceLockedScenePoints.get(sceneId);
         return locked != null && locked.contains(pointId);
+    }
+
+    public synchronized Map<Integer, Boolean> getScenePointVisibility(int sceneId) {
+        if (this.scenePointVisibility == null) this.scenePointVisibility = new HashMap<>();
+        return this.scenePointVisibility.computeIfAbsent(sceneId, id -> new ConcurrentHashMap<>());
+    }
+
+    public synchronized boolean isScenePointHidden(int sceneId, int pointId) {
+        return Boolean.FALSE.equals(getScenePointVisibility(sceneId).get(pointId));
     }
 
     public int getLevel() {
@@ -676,7 +780,8 @@ public class Player implements PlayerHook, FieldFetch {
 
             this.getProgressManager().tryUnlockOpenStates();
             this.getQuestManager().queueEvent(QuestContent.QUEST_CONTENT_PLAYER_LEVEL_UP, level);
-            this.getQuestManager().queueEvent(QuestCond.QUEST_COND_PLAYER_LEVEL_EQUAL_GREATER, level);
+            this.getQuestManager()
+                    .queueEvent(QuestCond.QUEST_COND_PLAYER_LEVEL_EQUAL_GREATER, level);
             // Keep ley-line markers synchronized after any Adventure Rank change,
             // including downward changes and direct jumps across unlock thresholds.
             if (this.scene != null && this.scene.getBlossomManager() != null) {
@@ -702,8 +807,7 @@ public class Player implements PlayerHook, FieldFetch {
 
     public boolean setWorldLevel(int level) {
         if (this.setProperty(PlayerProperty.PROP_PLAYER_WORLD_LEVEL, level)) {
-            if (this.world.getHost() == this)
-                this.world.setWorldLevel(level);
+            if (this.world.getHost() == this) this.world.setWorldLevel(level);
             this.updateProfile();
             return true;
         }
@@ -725,6 +829,7 @@ public class Player implements PlayerHook, FieldFetch {
     private void applyProperties() {
         var withQuesting = GAME_OPTIONS.questing.enabled;
 
+        this.setOrFetch(PlayerProperty.PROP_RELIQUARY_TRANSFER_EXP, 0);
         this.setOrFetch(PlayerProperty.PROP_PLAYER_LEVEL, 1);
         this.setOrFetch(PlayerProperty.PROP_IS_SPRING_AUTO_USE, 1);
         this.setOrFetch(PlayerProperty.PROP_SPRING_AUTO_USE_PERCENT, 50);
@@ -736,30 +841,42 @@ public class Player implements PlayerHook, FieldFetch {
         // display-only. Set it outright rather than with setOrFetch: setOrFetch keeps a previously
         // saved non-zero value, which left a half-drained balance creeping back up over minutes
         // instead of reading full. MAX first, because CUR's sanity check clamps against it.
-        this.setProperty(PlayerProperty.PROP_MAX_SPRING_VOLUME,
-            PlayerProperty.PROP_MAX_SPRING_VOLUME.getMax(), false);
-        this.setProperty(PlayerProperty.PROP_CUR_SPRING_VOLUME,
-            PlayerProperty.PROP_MAX_SPRING_VOLUME.getMax(), false);
-        this.setOrFetch(PlayerProperty.PROP_IS_FLYABLE,
-            withQuesting ? 0 : 1);
-        this.setOrFetch(PlayerProperty.PROP_PLAYER_CAN_DIVE,
-                withQuesting ? 0 : 1);
+        this.setProperty(
+                PlayerProperty.PROP_MAX_SPRING_VOLUME,
+                PlayerProperty.PROP_MAX_SPRING_VOLUME.getMax(),
+                false);
+        this.setProperty(
+                PlayerProperty.PROP_CUR_SPRING_VOLUME,
+                PlayerProperty.PROP_MAX_SPRING_VOLUME.getMax(),
+                false);
+        this.setOrFetch(PlayerProperty.PROP_IS_FLYABLE, withQuesting ? 0 : 1);
+        this.setOrFetch(PlayerProperty.PROP_PLAYER_CAN_DIVE, withQuesting ? 0 : 1);
         this.setOrFetch(PlayerProperty.PROP_IS_TRANSFERABLE, 1);
-        this.setOrFetch(PlayerProperty.PROP_MAX_STAMINA,
-            withQuesting ? 10000 : 24000);
-        this.setOrFetch(PlayerProperty.PROP_DIVE_MAX_STAMINA,
-                withQuesting ? 10000 : 0);
+        this.setOrFetch(PlayerProperty.PROP_MAX_STAMINA, withQuesting ? 10000 : 24000);
+        this.setOrFetch(
+                PlayerProperty.PROP_MAX_TPS_STAMINA,
+                emu.grasscutter.game.tps.TpsAvatarSystem.BASE_STAMINA);
+        this.setOrFetch(
+                PlayerProperty.PROP_DIVE_MAX_STAMINA,
+                PlayerProperty.PROP_DIVE_MAX_STAMINA.getMax());
         this.setOrFetch(PlayerProperty.PROP_PLAYER_RESIN, 200);
         this.setOrFetch(PlayerProperty.PROP_PHLOGISTON_MAX_VALUE, 10000);
         // The active scene enables phlogiston when the player actually enters Natlan.
         this.setProperty(PlayerProperty.PROP_PHLOGISTON_ENABLE, 0, false);
 
-        this.setProperty(PlayerProperty.PROP_CUR_PERSIST_STAMINA,
-            this.getProperty(PlayerProperty.PROP_MAX_STAMINA));
-        this.setProperty(PlayerProperty.PROP_DIVE_CUR_STAMINA,
+        this.setProperty(
+                PlayerProperty.PROP_CUR_PERSIST_STAMINA,
+                this.getProperty(PlayerProperty.PROP_MAX_STAMINA));
+        this.setProperty(
+                PlayerProperty.PROP_CUR_PERSIST_TPS_STAMINA,
+                this.getProperty(PlayerProperty.PROP_MAX_TPS_STAMINA),
+                false);
+        this.setProperty(
+                PlayerProperty.PROP_DIVE_CUR_STAMINA,
                 this.getProperty(PlayerProperty.PROP_DIVE_MAX_STAMINA));
-        this.setProperty(PlayerProperty.PROP_CUR_PHLOGISTON,
-            this.getProperty(PlayerProperty.PROP_PHLOGISTON_MAX_VALUE));
+        this.setProperty(
+                PlayerProperty.PROP_CUR_PHLOGISTON,
+                this.getProperty(PlayerProperty.PROP_PHLOGISTON_MAX_VALUE));
     }
 
     private void applyStartingSceneTags() {
@@ -776,8 +893,7 @@ public class Player implements PlayerHook, FieldFetch {
     private void setOrFetch(PlayerProperty property, int defaultValue) {
         var exists = this.properties.containsKey(property.getId());
         if (exists) exists = this.getProperty(property) != 0;
-        this.setProperty(property, exists ? this.getProperty(property)
-            : defaultValue, false);
+        this.setProperty(property, exists ? this.getProperty(property) : defaultValue, false);
     }
 
     public int getPrimogems() {
@@ -848,16 +964,26 @@ public class Player implements PlayerHook, FieldFetch {
         int currentLevel = this.getLevel();
 
         int newWorldLevel =
-            (currentLevel >= 58) ? 9 :
-                (currentLevel >= 55) ? 8 :
-                    (currentLevel >= 50) ? 7 :
-                        (currentLevel >= 45) ? 6 :
-                            (currentLevel >= 40) ? 5 :
-                                (currentLevel >= 35) ? 4 :
-                                    (currentLevel >= 30) ? 3 :
-                                        (currentLevel >= 25) ? 2 :
-                                            (currentLevel >= 20) ? 1 :
-                                                0;
+                (currentLevel >= 58)
+                        ? 9
+                        : (currentLevel >= 55)
+                                ? 8
+                                : (currentLevel >= 50)
+                                        ? 7
+                                        : (currentLevel >= 45)
+                                                ? 6
+                                                : (currentLevel >= 40)
+                                                        ? 5
+                                                        : (currentLevel >= 35)
+                                                                ? 4
+                                                                : (currentLevel >= 30)
+                                                                        ? 3
+                                                                        : (currentLevel >= 25)
+                                                                                ? 2
+                                                                                : (currentLevel
+                                                                                                >= 20)
+                                                                                        ? 1
+                                                                                        : 0;
 
         if (newWorldLevel != currentWorldLevel) {
             this.setWorldLevel(newWorldLevel);
@@ -882,34 +1008,43 @@ public class Player implements PlayerHook, FieldFetch {
 
     public void onEnterRegion(SceneRegion region) {
         var enterRegionName = "ENTER_REGION_" + region.config_id;
-        this.getQuestManager().forEachActiveQuest(quest -> {
-            if (quest.getTriggerData() != null &&
-                quest.getTriggers().containsKey(enterRegionName) &&
-                region.getGroupId() == quest.getTriggerData().get(enterRegionName).getGroupId()) {
+        this.getQuestManager()
+                .forEachActiveQuest(quest -> {
+                    if (quest.getTriggerData() != null
+                            && quest.getTriggers().containsKey(enterRegionName)
+                            && region.getGroupId()
+                                    == quest.getTriggerData().get(enterRegionName).getGroupId()) {
 
-                if (!Boolean.TRUE.equals(quest.getTriggers().put(enterRegionName, true))) {
-                    this.getSession().send(new PacketServerCondMeetQuestListUpdateNotify());
-                    this.getQuestManager().queueEvent(QuestContent.QUEST_CONTENT_TRIGGER_FIRE,
-                        quest.getTriggerData().get(enterRegionName).getId(), 0);
-                }
-            }
-        });
-
+                        if (!Boolean.TRUE.equals(quest.getTriggers().put(enterRegionName, true))) {
+                            this.getSession().send(new PacketServerCondMeetQuestListUpdateNotify());
+                            this.getQuestManager()
+                                    .queueEvent(
+                                            QuestContent.QUEST_CONTENT_TRIGGER_FIRE,
+                                            quest.getTriggerData().get(enterRegionName).getId(),
+                                            0);
+                        }
+                    }
+                });
     }
 
     public void onLeaveRegion(SceneRegion region) {
         var leaveRegionName = "LEAVE_REGION_" + region.config_id;
-        this.getQuestManager().forEachActiveQuest(quest -> {
-            if (quest.getTriggers().containsKey(leaveRegionName) &&
-                region.getGroupId() == quest.getTriggerData().get(leaveRegionName).getGroupId()) {
+        this.getQuestManager()
+                .forEachActiveQuest(quest -> {
+                    if (quest.getTriggers().containsKey(leaveRegionName)
+                            && region.getGroupId()
+                                    == quest.getTriggerData().get(leaveRegionName).getGroupId()) {
 
-                if (!Boolean.TRUE.equals(quest.getTriggers().put(leaveRegionName, true))) {
-                    this.getSession().send(new PacketServerCondMeetQuestListUpdateNotify());
-                    this.getQuestManager().queueEvent(QuestContent.QUEST_CONTENT_TRIGGER_FIRE,
-                        quest.getTriggerData().get(leaveRegionName).getId(), 0);
-                }
-            }
-        });
+                        if (!Boolean.TRUE.equals(quest.getTriggers().put(leaveRegionName, true))) {
+                            this.getSession().send(new PacketServerCondMeetQuestListUpdateNotify());
+                            this.getQuestManager()
+                                    .queueEvent(
+                                            QuestContent.QUEST_CONTENT_TRIGGER_FIRE,
+                                            quest.getTriggerData().get(leaveRegionName).getId(),
+                                            0);
+                        }
+                    }
+                });
     }
 
     public PlayerProfile getProfile() {
@@ -974,6 +1109,14 @@ public class Player implements PlayerHook, FieldFetch {
         return this.getWorld() != null && this.getWorld().isMultiplayer();
     }
 
+    public synchronized Map<Integer, Integer> getLunchBoxSlots() {
+        return lunchBoxSlots == null ? Map.of() : Map.copyOf(lunchBoxSlots);
+    }
+
+    public synchronized void setLunchBoxSlots(Map<Integer, Integer> slots) {
+        this.lunchBoxSlots = new HashMap<>(slots);
+    }
+
     public boolean inMoonCard() {
         return moonCard;
     }
@@ -983,54 +1126,70 @@ public class Player implements PlayerHook, FieldFetch {
     }
 
     public int getMoonCardRemainDays() {
-        Calendar remainCalendar = Calendar.getInstance();
-        remainCalendar.setTime(moonCardStartTime);
-        remainCalendar.add(Calendar.DATE, moonCardDuration);
-        Date theLastDay = remainCalendar.getTime();
-        Date now = DateHelper.onlyYearMonthDay(new Date());
-        return (int) ((theLastDay.getTime() - now.getTime()) / (24 * 60 * 60 * 1000));
+        return moonCardDaysRemaining(new Date());
+    }
+
+    private int moonCardDaysRemaining(Date now) {
+        if (!moonCard || moonCardStartTime == null || moonCardDuration <= 0) return 0;
+        var zone = ZoneId.systemDefault();
+        var start = moonCardStartTime.toInstant().atZone(zone).toLocalDate();
+        var today = now.toInstant().atZone(zone).toLocalDate();
+        return (int)
+                Math.max(
+                        0,
+                        java.time.temporal.ChronoUnit.DAYS.between(
+                                today, start.plusDays(moonCardDuration)));
     }
 
     public boolean rechargeMoonCard() {
-        if (this.moonCardDuration > 150) return false;
-        inventory.addItem(new GameItem(203, 300));
-        if (!moonCard) {
-            moonCard = true;
+        var bag = this.getInventory();
+        synchronized (bag) {
             Date now = new Date();
-            moonCardStartTime = DateHelper.onlyYearMonthDay(now);
-            moonCardDuration = 30;
-        } else {
-            moonCardDuration += 30;
+            int remaining = moonCardDaysRemaining(now);
+            if (remaining > 150 || !bag.addItem(203, 300, ActionReason.BlessingRedeemReward)) {
+                return false;
+            }
+            if (remaining == 0) {
+                moonCard = true;
+                moonCardStartTime = DateHelper.onlyYearMonthDay(now);
+                moonCardDuration = 30;
+            } else {
+                addMoonCardDays(30);
+            }
+            this.save();
+            this.getTodayMoonCard(now);
+            return true;
         }
-        moonCardGetTimes.add(moonCardStartTime);
-        return true;
     }
 
     public void getTodayMoonCard() {
-        if (!moonCard) {
-            return;
-        }
-        Date now = DateHelper.onlyYearMonthDay(new Date());
-        if (moonCardGetTimes.contains(now)) {
-            return;
-        }
-        Date stopTime = new Date();
-        Calendar stopCalendar = Calendar.getInstance();
-        stopCalendar.setTime(stopTime);
-        stopCalendar.add(Calendar.DATE, moonCardDuration);
-        stopTime = stopCalendar.getTime();
-        if (now.after(stopTime)) {
-            moonCard = false;
-            return;
-        }
-        moonCardGetTimes.add(now);
-        addMoonCardDays(1);
-        GameItem item = new GameItem(201, 90);
-        getInventory().addItem(item, ActionReason.BlessingRedeemReward);
-        session.send(new PacketCardProductRewardNotify(getMoonCardRemainDays()));
+        getTodayMoonCard(new Date());
     }
 
-    public void addExpeditionInfo(long avatarGuid, int expId, int hourTime, int startTime) {
+    void getTodayMoonCard(Date now) {
+        var bag = this.getInventory();
+        synchronized (bag) {
+            if (!moonCard) return;
+            int remaining = moonCardDaysRemaining(now);
+            if (remaining == 0) {
+                moonCard = false;
+                this.save();
+                return;
+            }
+            Date today = DateHelper.onlyYearMonthDay(now);
+            if (moonCardGetTimes == null) moonCardGetTimes = new HashSet<>();
+            if (moonCardGetTimes.contains(today)
+                    || !bag.addItem(201, 90, ActionReason.BlessingRedeemReward)) {
+                return;
+            }
+            moonCardGetTimes.add(today);
+            this.save();
+            this.sendPacket(new PacketCardProductRewardNotify(remaining));
+        }
+    }
+
+    public synchronized void addExpeditionInfo(
+            long avatarGuid, int expId, int hourTime, int startTime) {
         ExpeditionInfo exp = new ExpeditionInfo();
         exp.setExpId(expId);
         exp.setHourTime(hourTime);
@@ -1039,7 +1198,7 @@ public class Player implements PlayerHook, FieldFetch {
         expeditionInfo.put(avatarGuid, exp);
     }
 
-    public void removeExpeditionInfo(long avatarGuid) {
+    public synchronized void removeExpeditionInfo(long avatarGuid) {
         expeditionInfo.remove(avatarGuid);
     }
 
@@ -1048,9 +1207,9 @@ public class Player implements PlayerHook, FieldFetch {
     }
 
     public ShopLimit getGoodsLimit(int goodsId) {
-        Optional<ShopLimit> shopLimit = this.shopLimit.stream().filter(x -> x.getShopGoodId() == goodsId).findFirst();
-        if (shopLimit.isEmpty())
-            return null;
+        Optional<ShopLimit> shopLimit =
+                this.shopLimit.stream().filter(x -> x.getShopGoodId() == goodsId).findFirst();
+        if (shopLimit.isEmpty()) return null;
         return shopLimit.get();
     }
 
@@ -1086,7 +1245,11 @@ public class Player implements PlayerHook, FieldFetch {
 
                 avatar.recalcStats();
 
-                sendPacket(new PacketAvatarAddNotify(avatar, addToCurrentTeam && this.getTeamManager().canAddAvatarToCurrentTeam()));
+                sendPacket(
+                        new PacketAvatarAddNotify(
+                                avatar,
+                                addToCurrentTeam
+                                        && this.getTeamManager().canAddAvatarToCurrentTeam()));
                 if (addToCurrentTeam) {
 
                     this.getTeamManager().addAvatarToCurrentTeam(avatar);
@@ -1121,8 +1284,10 @@ public class Player implements PlayerHook, FieldFetch {
         this.sendPacket(new PacketAvatarGainCostumeNotify(costumeId));
     }
 
-    /** 0 means "no skin" (unequip) and must count as valid, otherwise the client's
-     * unequip/resend request gets a failure retcode and shows "server error". */
+    /**
+     * 0 means "no skin" (unequip) and must count as valid, otherwise the client's unequip/resend
+     * request gets a failure retcode and shows "server error".
+     */
     public boolean hasWeaponSkin(int weaponSkinId) {
         return weaponSkinId <= 0 || this.getWeaponSkinList().contains(weaponSkinId);
     }
@@ -1156,7 +1321,9 @@ public class Player implements PlayerHook, FieldFetch {
 
     public void addPersonalLine(int personalLineId) {
         this.getPersonalLineList().add(personalLineId);
-        session.getPlayer().getQuestManager().queueEvent(QuestCond.QUEST_COND_PERSONAL_LINE_UNLOCK, personalLineId);
+        session.getPlayer()
+                .getQuestManager()
+                .queueEvent(QuestCond.QUEST_COND_PERSONAL_LINE_UNLOCK, personalLineId);
     }
 
     public void addNameCard(int nameCardId) {
@@ -1179,7 +1346,9 @@ public class Player implements PlayerHook, FieldFetch {
     }
 
     public void sendMessage(Player sender, Object message) {
-        this.getServer().getChatSystem().sendPrivateMessage(sender, this.getUid(), message.toString());
+        this.getServer()
+                .getChatSystem()
+                .sendPrivateMessage(sender, this.getUid(), message.toString());
     }
 
     public List<Mail> getAllMail() {
@@ -1214,8 +1383,10 @@ public class Player implements PlayerHook, FieldFetch {
         }
 
         target.onInteract(this, interactReq);
-        // EntityGadget, EntityItem and EntityMonster credit the quest themselves once the interaction
-        // goes through; a client-created gadget has no interaction logic of its own and still counts.
+        // EntityGadget, EntityItem and EntityMonster credit the quest themselves once the
+        // interaction
+        // goes through; a client-created gadget has no interaction logic of its own and still
+        // counts.
         if (target instanceof emu.grasscutter.game.entity.EntityClientGadget clientGadget) {
             onGadgetInteracted(clientGadget.getGadgetId());
         }
@@ -1239,14 +1410,23 @@ public class Player implements PlayerHook, FieldFetch {
     }
 
     public OnlinePlayerInfo getOnlinePlayerInfo() {
-        OnlinePlayerInfo.Builder onlineInfo = OnlinePlayerInfo.newBuilder()
-            .setUid(this.getUid())
-            .setNickname(this.getNickname())
-            .setPlayerLevel(this.getLevel())
-            .setMpSettingType(this.getMpSetting())
-            .setNameCardId(this.getNameCardId() == 0 || this.getNameCardId() == 210001 ? 210003 : this.getNameCardId())
-            .setSignature(this.getSignature())
-            .setProfilePicture(ProfilePictureHelper.toProto(this.getHeadImage()).toBuilder().setProfileFrameId(this.getProfileFrameId()).build());
+        OnlinePlayerInfo.Builder onlineInfo =
+                OnlinePlayerInfo.newBuilder()
+                        .setUid(this.getUid())
+                        .setNickname(this.getNickname())
+                        .setPlayerLevel(this.getLevel())
+                        .setMpSettingType(this.getMpSetting())
+                        .setNameCardId(
+                                this.getNameCardId() == 0 || this.getNameCardId() == 210001
+                                        ? 210003
+                                        : this.getNameCardId())
+                        .setSignature(this.getSignature())
+                        .setBeyondProfilePicture(
+                                emu.grasscutter.game.beyond.BeyondPlayerProfiles.picture(this))
+                        .setProfilePicture(
+                                ProfilePictureHelper.toProto(this.getHeadImage()).toBuilder()
+                                        .setProfileFrameId(this.getProfileFrameId())
+                                        .build());
 
         if (this.getWorld() != null) {
             onlineInfo.setCurPlayerNumInWorld(getWorld().getPlayerCount());
@@ -1267,15 +1447,17 @@ public class Player implements PlayerHook, FieldFetch {
     }
 
     public SocialDetail.Builder getSocialDetail() {
-        List<SocialShowAvatarInfoOuterClass.SocialShowAvatarInfo> socialShowAvatarInfoList = new ArrayList<>();
+        List<SocialShowAvatarInfoOuterClass.SocialShowAvatarInfo> socialShowAvatarInfoList =
+                new ArrayList<>();
         boolean showConstellation = this.isShowConstellationNum();
         if (this.isOnline()) {
             if (this.getShowAvatarList() != null) {
                 for (int avatarId : this.getShowAvatarList()) {
-                    socialShowAvatarInfoList.add(
-                        socialShowAvatarInfoList.size(),
-                        this.toSocialShowAvatarInfo(
-                            avatarId, getAvatars().getAvatarById(avatarId), showConstellation));
+                    var avatar = getAvatars().getAvatarById(avatarId);
+                    if (avatar != null) {
+                        socialShowAvatarInfoList.add(
+                                toSocialShowAvatarInfo(avatarId, avatar, showConstellation));
+                    }
                 }
             }
         } else {
@@ -1286,29 +1468,37 @@ public class Player implements PlayerHook, FieldFetch {
             avatars.loadFromDatabase();
             if (showAvatarList != null) {
                 for (int avatarId : showAvatarList) {
-                    socialShowAvatarInfoList.add(
-                        socialShowAvatarInfoList.size(),
-                        this.toSocialShowAvatarInfo(
-                            avatarId, avatars.getAvatarById(avatarId), showConstellation));
+                    var avatar = avatars.getAvatarById(avatarId);
+                    if (avatar != null) {
+                        socialShowAvatarInfoList.add(
+                                toSocialShowAvatarInfo(avatarId, avatar, showConstellation));
+                    }
                 }
             }
         }
 
         return SocialDetail.newBuilder()
-            .setUid(this.getUid())
-            .setProfilePicture(ProfilePictureHelper.toProto(this.getHeadImage()).toBuilder().setProfileFrameId(this.getProfileFrameId()).build())
-            .setNickname(this.getNickname())
-            .setSignature(this.getSignature())
-            .setLevel(this.getLevel())
-            .setBirthday(this.getBirthday().getFilledProtoWhenNotEmpty())
-            .setWorldLevel(this.getWorldLevel())
-            .setNameCardId(this.getNameCardId() == 0 || this.getNameCardId() == 210001 ? 210003 : this.getNameCardId())
-            .setIsShowAvatar(this.isShowAvatars())
-            .setIsShowConstellationNum(showConstellation)
-            .addAllShowAvatarInfoList(socialShowAvatarInfoList)
-            .addAllShowNameCardIdList(this.getShowNameCardInfoList())
-            .setFinishAchievementNum(this.getFinishedAchievementNum())
-            .setFriendEnterHomeOptionValue(this.getHome() == null ? 0 : this.getHome().getEnterHomeOption());
+                .setUid(this.getUid())
+                .setProfilePicture(
+                        ProfilePictureHelper.toProto(this.getHeadImage()).toBuilder()
+                                .setProfileFrameId(this.getProfileFrameId())
+                                .build())
+                .setNickname(this.getNickname())
+                .setSignature(this.getSignature())
+                .setLevel(this.getLevel())
+                .setBirthday(this.getBirthday().getFilledProtoWhenNotEmpty())
+                .setWorldLevel(this.getWorldLevel())
+                .setNameCardId(
+                        this.getNameCardId() == 0 || this.getNameCardId() == 210001
+                                ? 210003
+                                : this.getNameCardId())
+                .setIsShowAvatar(this.isShowAvatars())
+                .setIsShowConstellationNum(showConstellation)
+                .addAllShowAvatarInfoList(socialShowAvatarInfoList)
+                .addAllShowNameCardIdList(this.getShowNameCardInfoList())
+                .setFinishAchievementNum(this.getFinishedAchievementNum())
+                .setFriendEnterHomeOptionValue(
+                        this.getHome() == null ? 0 : this.getHome().getEnterHomeOption());
     }
 
     private SocialShowAvatarInfoOuterClass.SocialShowAvatarInfo toSocialShowAvatarInfo(
@@ -1348,6 +1538,7 @@ public class Player implements PlayerHook, FieldFetch {
         if (showAvatarList != null) {
             for (int avatarId : showAvatarList) {
                 Avatar avatar = avatars.getAvatarById(avatarId);
+                if (avatar == null) continue;
                 if (shouldRecalc) {
                     avatar.recalcStats();
                 }
@@ -1364,23 +1555,28 @@ public class Player implements PlayerHook, FieldFetch {
 
     public PlayerWorldLocationInfoOuterClass.PlayerWorldLocationInfo getWorldPlayerLocationInfo() {
         return PlayerWorldLocationInfoOuterClass.PlayerWorldLocationInfo.newBuilder()
-            .setSceneId(emu.grasscutter.game.dungeons.DomainDungeonHelper.notifySceneId(this.getSceneId()))
-            .setPlayerLoc(this.getPlayerLocationInfo())
-            .build();
+                .setSceneId(
+                        emu.grasscutter.game.dungeons.DomainDungeonHelper.notifySceneId(
+                                this.getSceneId()))
+                .setPlayerLoc(this.getPlayerLocationInfo())
+                .build();
     }
 
     public PlayerLocationInfo getPlayerLocationInfo() {
         return PlayerLocationInfo.newBuilder()
-            .setUid(this.getUid())
-            .setPos(this.getPosition().toProto())
-            .setRot(this.getRotation().toProto())
-            .build();
+                .setUid(this.getUid())
+                .setPos(this.getPosition().toProto())
+                .setRot(this.getRotation().toProto())
+                .build();
     }
 
     public void loadBattlePassManager() {
         if (this.battlePassManager != null) return;
         this.battlePassManager = DatabaseHelper.loadBattlePass(this);
-        this.battlePassManager.getMissions().values().removeIf(mission -> mission.getData() == null);
+        this.battlePassManager
+                .getMissions()
+                .values()
+                .removeIf(mission -> mission.getData() == null);
     }
 
     public void loadDailyTaskManager() {
@@ -1412,10 +1608,10 @@ public class Player implements PlayerHook, FieldFetch {
 
     private boolean expireCoopRequest(CoopRequest req) {
         if (!req.isExpired()) return false;
-        req.getRequester().sendPacket(new PacketPlayerApplyEnterMpResultNotify(
-            this,
-            false,
-            ReasonOuterClass.Reason.Reason_SYSTEM_JUDGE));
+        req.getRequester()
+                .sendPacket(
+                        new PacketPlayerApplyEnterMpResultNotify(
+                                this, false, ReasonOuterClass.Reason.Reason_SYSTEM_JUDGE));
         return true;
     }
 
@@ -1425,11 +1621,15 @@ public class Player implements PlayerHook, FieldFetch {
 
     private boolean expireEnterHomeRequest(EnterHomeRequest req, boolean force) {
         if (!req.isExpired() && !force) return false;
-        req.getRequester().sendPacket(new PacketPlayerApplyEnterHomeResultNotify(
-            this.getUid(),
-            this.getNickname(),
-            false,
-            PlayerApplyEnterHomeResultNotifyOuterClass.PlayerApplyEnterHomeResultNotify.Reason.Reason_SYSTEM_JUDGE));
+        req.getRequester()
+                .sendPacket(
+                        new PacketPlayerApplyEnterHomeResultNotify(
+                                this.getUid(),
+                                this.getNickname(),
+                                false,
+                                PlayerApplyEnterHomeResultNotifyOuterClass
+                                        .PlayerApplyEnterHomeResultNotify.Reason
+                                        .Reason_SYSTEM_JUDGE));
         req.getRequester().sendPacket(new PacketTryEnterHomeRsp());
         return true;
     }
@@ -1452,7 +1652,8 @@ public class Player implements PlayerHook, FieldFetch {
         // nothing sends no AttackResult, so nothing else would ever clear the debt.
         ArlecchinoBurstBoL.onTick(this);
 
-        // Drop SkillSucc burst energy pending if ability never confirmed (e.g. dash-recovery false Q).
+        // Drop SkillSucc burst energy pending if ability never confirmed (e.g. dash-recovery false
+        // Q).
         try {
             this.getEnergyManager().onTick();
         } catch (Throwable ignored) {
@@ -1475,19 +1676,11 @@ public class Player implements PlayerHook, FieldFetch {
 
         this.doDailyReset();
 
-        var timeNow = Utils.getCurrentSeconds();
-        var needNotify = false;
-        for (ExpeditionInfo e : expeditionInfo.values()) {
-            if (e.getState() == 1) {
-                if (timeNow - e.getStartTime() >= e.getHourTime() * 60 * 60) {
-                    e.setState(2);
-                    needNotify = true;
-                }
+        synchronized (this) {
+            if (ExpeditionHelper.refreshFinishedStates(this)) {
+                this.save();
+                this.sendPacket(new PacketAvatarExpeditionDataNotify(this.getExpeditionInfo()));
             }
-        }
-        if (needNotify) {
-            this.save();
-            this.sendPacket(new PacketAvatarExpeditionDataNotify(this.getExpeditionInfo()));
         }
 
         this.getForgingManager().sendPlayerForgingUpdate();
@@ -1526,10 +1719,16 @@ public class Player implements PlayerHook, FieldFetch {
         }
 
         this.setResinBuyCount(0);
+        // Expired, already-claimed ley lines must become eligible again.
+        // Earned, unclaimed flowers retain their claim identity across reset.
+        this.resetConsumedBlossomsForNewDay();
 
         BirthdayMailSystem.checkAndSend(this, currentDate);
 
         this.setLastDailyReset(currentTime);
+        if (this.scene != null && this.scene.getBlossomManager() != null) {
+            this.scene.getBlossomManager().notifyIcon();
+        }
     }
 
     public void resetSendPlayerLocTime() {
@@ -1564,11 +1763,112 @@ public class Player implements PlayerHook, FieldFetch {
         return this.iceCreatureTypeGadgets;
     }
 
+    public Map<Integer, Integer> getIceCreatureAutoReplace() {
+        if (this.iceCreatureAutoReplace == null) {
+            this.iceCreatureAutoReplace = new HashMap<>();
+        }
+        return this.iceCreatureAutoReplace;
+    }
+
     public Map<Integer, Integer> getTpsAmmunition() {
         if (this.tpsAmmunition == null) {
             this.tpsAmmunition = new HashMap<>();
         }
         return this.tpsAmmunition;
+    }
+
+    private static String blossomSlot(int refreshId, int slot) {
+        return refreshId + ":" + slot;
+    }
+
+    public synchronized int getBlossomCampId(int refreshId, int slot) {
+        var run = blossomRuns == null ? null : blossomRuns.get(blossomSlot(refreshId, slot));
+        return run == null ? 0 : run.campId;
+    }
+
+    public synchronized long getBlossomIncarnation(int refreshId, int slot) {
+        var run = blossomRuns == null ? null : blossomRuns.get(blossomSlot(refreshId, slot));
+        return run == null ? 0 : run.incarnation;
+    }
+
+    public synchronized boolean isBlossomRewardReady(int refreshId, int slot) {
+        var run = blossomRuns == null ? null : blossomRuns.get(blossomSlot(refreshId, slot));
+        return run != null && run.rewardReady;
+    }
+
+    public synchronized boolean isBlossomConsumed(int refreshId, int slot) {
+        var run = blossomRuns == null ? null : blossomRuns.get(blossomSlot(refreshId, slot));
+        return run != null && run.consumed;
+    }
+
+    /** Initial selection reuses an unchanged run; a claimed rotation starts a new epoch. */
+    public synchronized void setBlossomCampId(int refreshId, int slot, int campId) {
+        enterBlossomCamp(refreshId, slot, campId, false);
+    }
+
+    public synchronized void advanceBlossomCampId(int refreshId, int slot, int campId) {
+        enterBlossomCamp(refreshId, slot, campId, true);
+    }
+
+    private void enterBlossomCamp(int refreshId, int slot, int campId, boolean advance) {
+        if (blossomRuns == null) blossomRuns = new HashMap<>();
+        String key = blossomSlot(refreshId, slot);
+        var previous = blossomRuns.get(key);
+        if (!advance && previous != null && previous.campId == campId) return;
+        var run = new BlossomRunState();
+        run.campId = campId;
+        run.incarnation =
+                previous == null
+                        ? 1
+                        : previous.incarnation + (previous.campId == 0 && !advance ? 0 : 1);
+        blossomRuns.put(key, run);
+        save();
+    }
+
+    /**
+     * Only completed and exhausted flowers reset with the daily boundary. In-progress or earned
+     * unclaimed rewards keep their existing receipt identity. Exhausted runs clear their previous
+     * camp for a new section-head selection. The daily boundary starts exactly one new claim epoch.
+     */
+    public synchronized boolean resetConsumedBlossomsForNewDay() {
+        if (blossomRuns == null || blossomRuns.isEmpty()) return false;
+        boolean changed = false;
+        for (var run : blossomRuns.values()) {
+            if (run == null || !run.consumed) continue;
+            run.incarnation++;
+            run.campId = 0;
+            run.rewardReady = false;
+            run.consumed = false;
+            changed = true;
+        }
+        if (changed) save();
+        return changed;
+    }
+
+    /** Persist the reward phase before presenting its claimable entity. */
+    public synchronized void setBlossomRewardReady(int refreshId, int slot) {
+        var run = blossomRuns.get(blossomSlot(refreshId, slot));
+        if (run == null || run.rewardReady) return;
+        run.rewardReady = true;
+        save();
+    }
+
+    public synchronized void setBlossomConsumed(int refreshId, int slot) {
+        var run = blossomRuns.get(blossomSlot(refreshId, slot));
+        if (run == null || run.consumed) return;
+        run.consumed = true;
+        save();
+    }
+
+    public synchronized int getBlossomClaimAttempt(String runId) {
+        return blossomClaimAttempts == null ? 0 : blossomClaimAttempts.getOrDefault(runId, 0);
+    }
+
+    /** A definitely unpaid journal attempt can be retried with a fresh operation identity. */
+    public synchronized void advanceBlossomClaimAttempt(String runId) {
+        if (blossomClaimAttempts == null) blossomClaimAttempts = new HashMap<>();
+        blossomClaimAttempts.merge(runId, 1, Integer::sum);
+        save();
     }
 
     public void save() {
@@ -1588,7 +1888,8 @@ public class Player implements PlayerHook, FieldFetch {
         }
 
         var runner = Grasscutter.getThreadPool();
-        var achievementsLoad = runner.submit(() -> this.achievements = Achievements.getByPlayer(this));
+        var achievementsLoad =
+                runner.submit(() -> this.achievements = Achievements.getByPlayer(this));
 
         var avatarsLoad = runner.submit(this.getAvatars()::loadFromDatabase);
         var inventoryLoad = runner.submit(this.getInventory()::loadFromDatabase);
@@ -1604,15 +1905,26 @@ public class Player implements PlayerHook, FieldFetch {
         // Waiting on the loaded flags forever meant a loader that threw - its exception swallowed
         // by the pool - or a pool full of stuck tasks froze the whole server. Fail this one login
         // instead.
-        awaitLoginLoads(avatarsLoad, inventoryLoad, achievementsLoad, questsLoad, battlePassLoad, dailyTasksLoad);
+        awaitLoginLoads(
+                avatarsLoad,
+                inventoryLoad,
+                achievementsLoad,
+                questsLoad,
+                battlePassLoad,
+                dailyTasksLoad);
 
         this.getPlayerProgress().setPlayer(this);
     }
 
     private static final long LOAD_TIMEOUT_SECONDS = 30;
 
-    void awaitLoginLoads(Future<?> avatarsLoad, Future<?> inventoryLoad, Future<?> achievementsLoad,
-            Future<?> questsLoad, Future<?> battlePassLoad, Future<?> dailyTasksLoad) {
+    void awaitLoginLoads(
+            Future<?> avatarsLoad,
+            Future<?> inventoryLoad,
+            Future<?> achievementsLoad,
+            Future<?> questsLoad,
+            Future<?> battlePassLoad,
+            Future<?> dailyTasksLoad) {
         awaitLoad("avatars", avatarsLoad);
         awaitLoad("inventory", inventoryLoad);
         awaitLoad("achievements", achievementsLoad);
@@ -1630,11 +1942,17 @@ public class Player implements PlayerHook, FieldFetch {
         } catch (java.util.concurrent.TimeoutException e) {
             load.cancel(true);
             throw new IllegalStateException(
-                    "Loading " + what + " for uid " + this.getUid() + " took over "
-                            + LOAD_TIMEOUT_SECONDS + "s; the load pool may be stuck.");
+                    "Loading "
+                            + what
+                            + " for uid "
+                            + this.getUid()
+                            + " took over "
+                            + LOAD_TIMEOUT_SECONDS
+                            + "s; the load pool may be stuck.");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted loading " + what + " for uid " + this.getUid());
+            throw new IllegalStateException(
+                    "Interrupted loading " + what + " for uid " + this.getUid());
         }
     }
 
@@ -1682,23 +2000,31 @@ public class Player implements PlayerHook, FieldFetch {
         World world = new World(this);
         world.addPlayer(this);
 
-        this.setProperty(PlayerProperty.PROP_PLAYER_MP_SETTING_TYPE, this.getMpSetting().getNumber(), false);
+        this.setProperty(
+                PlayerProperty.PROP_PLAYER_MP_SETTING_TYPE, this.getMpSetting().getNumber(), false);
         this.setProperty(PlayerProperty.PROP_IS_MP_MODE_AVAILABLE, 1, false);
 
         this.doDailyReset();
 
         getQuestManager().onLogin();
 
+        getStaminaManager().onPlayerLogin();
         session.send(new PacketPlayerDataNotify(this));
         session.send(new PacketStoreWeightLimitNotify());
         session.send(new PacketPlayerStoreNotify(this));
+        new ReliquarySystem(this, 0).sendFilter();
         session.send(new PacketAvatarDataNotify(this));
         session.send(new PacketCraftingAvatarDataNotify());
         session.send(new PacketAvatarWeaponSkinDataNotify(this));
+        session.send(new PacketBeyondAvatarCostumeDataNotify(this));
+        session.send(new PacketBeyondInventoryDataNotify(this));
+        session.send(new PacketBeyondGachaBriefInfoNotify());
         // 登录时下发头像/头像框数据：否则重登后个人主页的头像框会显示成"?"，要重新应用一次才恢复。
         // (HandlerMiao21517 修复头像框时发的也是这一组：25989+6326+4162。)
         session.send(new PacketBeyondProfilePictureDataNotify(this));
-        session.send(new PacketBeyondPlayerDetailRsp(this));
+        session.send(new PacketBeyondHallTemplatesNotify());
+        session.send(new PacketBeyondHallUnlockNotify());
+        session.send(new PacketBeyondHandbookDataNotify());
         session.send(new PacketGetPlayerSocialDetailRsp(this.getSocialDetail(), 0));
 
         this.getProgressManager().onPlayerLogin();
@@ -1717,9 +2043,11 @@ public class Player implements PlayerHook, FieldFetch {
                     .backfill(
                             subQuestId -> {
                                 var quest = this.getQuestManager().getQuestById(subQuestId);
-                                return quest != null && quest.getState() == QuestState.QUEST_STATE_FINISHED;
+                                return quest != null
+                                        && quest.getState() == QuestState.QUEST_STATE_FINISHED;
                             },
-                            monsterId -> this.getCodex().getUnlockedAnimal().containsKey(monsterId));
+                            monsterId ->
+                                    this.getCodex().getUnlockedAnimal().containsKey(monsterId));
         } catch (RuntimeException e) {
             Grasscutter.getLogger().warn("[PushTips] uid={} backfill failed", this.getUid(), e);
         }
@@ -1786,8 +2114,14 @@ public class Player implements PlayerHook, FieldFetch {
 
     public void onLogout() {
         try {
+            // Tests and tooling can tear a player down without ever attaching a session. There is
+            // no server-side state to clean up then, but the saves below must still run.
+            var session = this.getSession();
+            var server = session == null ? null : session.getServer();
 
-            this.getServer().getChatSystem().clearHistoryOnLogout(this);
+            if (server != null) {
+                server.getChatSystem().clearHistoryOnLogout(this);
+            }
 
             getStaminaManager().stopSustainedStaminaHandler();
 
@@ -1797,20 +2131,32 @@ public class Player implements PlayerHook, FieldFetch {
 
             // Leaving the dungeon (trial team, TPS traveler) must not keep the player in the world:
             // a world left behind keeps ticking and sending to the closed session forever.
-            try {
-                this.getServer().getDungeonSystem().exitDungeon(this);
-            } catch (Throwable e) {
-                Grasscutter.getLogger().warn("Player (UID {}) could not leave the dungeon on logout", getUid(), e);
+            if (server != null) {
+                try {
+                    server.getDungeonSystem().exitDungeon(this);
+                } catch (Throwable e) {
+                    Grasscutter.getLogger()
+                            .warn(
+                                    "Player (UID {}) could not leave the dungeon on logout",
+                                    getUid(),
+                                    e);
+                }
             }
 
             if (this.getWorld() != null) {
                 this.getWorld().removePlayer(this);
             }
 
-            this.getProfile().syncWithCharacter(this);
+            // The friend-facing profile only matters for a player who was actually online; the
+            // lookup behind tryGetHome expects an initialized database.
+            if (session != null) {
+                this.getProfile().syncWithCharacter(this);
+            }
 
             this.getCoopRequests().clear();
-            this.getEnterHomeRequests().values().forEach(req -> this.expireEnterHomeRequest(req, true));
+            this.getEnterHomeRequests()
+                    .values()
+                    .forEach(req -> this.expireEnterHomeRequest(req, true));
             this.getEnterHomeRequests().clear();
 
             PlayerQuitEvent event = new PlayerQuitEvent(this);
@@ -1821,7 +2167,11 @@ public class Player implements PlayerHook, FieldFetch {
             Utils.runAll(
                     "Player (UID " + getUid() + ") logout save",
                     this::save,
-                    () -> this.getTeamManager().saveAvatars(),
+                    () -> {
+                        // The deprecated session-less constructor leaves teamManager null.
+                        var teamManager = this.getTeamManager();
+                        if (teamManager != null) teamManager.saveAvatars();
+                    },
                     () -> this.getFriendsList().save());
             removeFromServer();
         }
@@ -1836,16 +2186,13 @@ public class Player implements PlayerHook, FieldFetch {
 
         GameData.getScenePointEntryMap().values().stream()
                 .filter(scenePointEntry ->
-
                         "DungeonEntry".equals(scenePointEntry.getPointData().getType())
-
-                        && scenePointEntry.getPointData().isGroupLimit())
+                                && scenePointEntry.getPointData().isGroupLimit())
                 .forEach(scenePointEntry -> {
-
-                        val pointId = scenePointEntry.getPointData().getId();
-                        if (unlockedScenePoints.get(sceneId).contains(pointId)) {
-                            this.sendPacket(new PacketUnfreezeGroupLimitNotify(pointId, sceneId));
-                        }
+                    val pointId = scenePointEntry.getPointData().getId();
+                    if (unlockedScenePoints.get(sceneId).contains(pointId)) {
+                        this.sendPacket(new PacketUnfreezeGroupLimitNotify(pointId, sceneId));
+                    }
                 });
     }
 
@@ -1878,6 +2225,9 @@ public class Player implements PlayerHook, FieldFetch {
             return switch (prop) {
                 case PROP_CUR_SPRING_VOLUME -> getProperty(PlayerProperty.PROP_MAX_SPRING_VOLUME);
                 case PROP_CUR_PERSIST_STAMINA -> getProperty(PlayerProperty.PROP_MAX_STAMINA);
+                case PROP_CUR_PERSIST_TPS_STAMINA ->
+                        getProperty(PlayerProperty.PROP_MAX_TPS_STAMINA);
+                case PROP_DIVE_CUR_STAMINA -> getProperty(PlayerProperty.PROP_DIVE_MAX_STAMINA);
                 default -> 0;
             };
         } else {
@@ -1901,13 +2251,32 @@ public class Player implements PlayerHook, FieldFetch {
             if (sendPacket) {
 
                 switch (prop) {
-                    case PROP_PLAYER_EXP -> this.sendPacket(new PacketPlayerPropChangeReasonNotify(this, prop, currentValue, value,
-                        PropChangeReason.PropChangeReason_PROP_CHANGE_PLAYER_ADD_EXP));
-                    case PROP_PLAYER_LEVEL -> this.sendPacket(new PacketPlayerPropChangeReasonNotify(this, prop, currentValue, value,
-                        PropChangeReason.PropChangeReason_PROP_CHANGE_LEVELUP));
-                    case PROP_MAX_STAMINA -> this.sendPacket(new PacketPlayerPropChangeReasonNotify(this, prop, currentValue, value,
-                        PropChangeReason.PropChangeReason_PROP_CHANGE_CITY_LEVELUP));
-
+                    case PROP_PLAYER_EXP ->
+                            this.sendPacket(
+                                    new PacketPlayerPropChangeReasonNotify(
+                                            this,
+                                            prop,
+                                            currentValue,
+                                            value,
+                                            PropChangeReason
+                                                    .PropChangeReason_PROP_CHANGE_PLAYER_ADD_EXP));
+                    case PROP_PLAYER_LEVEL ->
+                            this.sendPacket(
+                                    new PacketPlayerPropChangeReasonNotify(
+                                            this,
+                                            prop,
+                                            currentValue,
+                                            value,
+                                            PropChangeReason.PropChangeReason_PROP_CHANGE_LEVELUP));
+                    case PROP_MAX_STAMINA ->
+                            this.sendPacket(
+                                    new PacketPlayerPropChangeReasonNotify(
+                                            this,
+                                            prop,
+                                            currentValue,
+                                            value,
+                                            PropChangeReason
+                                                    .PropChangeReason_PROP_CHANGE_CITY_LEVELUP));
                 }
 
                 this.sendPacket(new PacketPlayerPropNotify(this, prop));
@@ -1921,8 +2290,7 @@ public class Player implements PlayerHook, FieldFetch {
 
     @Override
     public boolean equals(Object obj) {
-        return obj instanceof Player otherPlayer &&
-            this.id == otherPlayer.getUid();
+        return obj instanceof Player otherPlayer && this.id == otherPlayer.getUid();
     }
 
     @Override
@@ -1932,10 +2300,12 @@ public class Player implements PlayerHook, FieldFetch {
     }
 
     public enum SceneLoadState {
-        NONE(0), LOADING(1), INIT(2), LOADED(3);
+        NONE(0),
+        LOADING(1),
+        INIT(2),
+        LOADED(3);
 
-        @Getter
-        private final int value;
+        @Getter private final int value;
 
         SceneLoadState(int value) {
             this.value = value;

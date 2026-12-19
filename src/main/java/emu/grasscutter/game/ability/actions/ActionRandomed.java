@@ -20,7 +20,10 @@ public final class ActionRandomed extends AbilityActionHandler {
 
     @Override
     public boolean execute(
-            Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+            Ability ability,
+            AbilityModifierAction action,
+            ByteString abilityData,
+            GameEntity target) {
         var manager = ability != null ? ability.getManager() : null;
         if (manager == null) return true;
 

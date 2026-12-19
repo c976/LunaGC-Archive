@@ -9,7 +9,8 @@ import lombok.val;
 @QuestValueExec(QuestExec.QUEST_EXEC_SET_GAME_TIME)
 public class ExecSetGameTime extends QuestExecHandler {
     @Override
-    public boolean execute(GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
+    public boolean execute(
+            GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
         if (paramStr.length < 1) return false;
         val timeArgs = paramStr[0].split("\\.");
         try {

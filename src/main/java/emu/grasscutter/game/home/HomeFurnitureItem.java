@@ -6,8 +6,6 @@ import emu.grasscutter.data.binout.HomeworldDefaultSaveData;
 import emu.grasscutter.data.excels.ItemData;
 import emu.grasscutter.game.world.Position;
 import emu.grasscutter.net.proto.*;
-import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import org.jetbrains.annotations.Nullable;
@@ -19,11 +17,6 @@ import org.jetbrains.annotations.Nullable;
 public class HomeFurnitureItem implements HomeMarkPointProtoFactory {
     public static final int PAIMON_FURNITURE_ID = 368134;
     public static final int TELEPORT_FURNITURE_ID = 373501;
-    public static final Set<Integer> APARTMENT_FURNITURE_ID_SET =
-            GameData.getItemDataMap().values().stream()
-                    .filter(itemData -> itemData.getSpecialFurnitureType() == SpecialFurnitureType.Apartment)
-                    .map(ItemData::getId)
-                    .collect(Collectors.toUnmodifiableSet());
 
     int furnitureId;
     int guid;
@@ -44,7 +37,8 @@ public class HomeFurnitureItem implements HomeMarkPointProtoFactory {
                 .build();
     }
 
-    public static HomeFurnitureItem parseFrom(HomeworldDefaultSaveData.HomeFurniture homeFurniture) {
+    public static HomeFurnitureItem parseFrom(
+            HomeworldDefaultSaveData.HomeFurniture homeFurniture) {
         return HomeFurnitureItem.of()
                 .furnitureId(homeFurniture.getId())
                 .parentFurnitureIndex(1)
@@ -97,9 +91,12 @@ public class HomeFurnitureItem implements HomeMarkPointProtoFactory {
         return switch (this.furnitureId) {
             case PAIMON_FURNITURE_ID -> SpecialFurnitureType.Paimon;
             case TELEPORT_FURNITURE_ID -> SpecialFurnitureType.TeleportPoint;
-            default -> APARTMENT_FURNITURE_ID_SET.contains(this.furnitureId)
-                    ? SpecialFurnitureType.Apartment
-                    : SpecialFurnitureType.NOT_SPECIAL;
+            default ->
+                    getAsItem() != null
+                                    && getAsItem().getSpecialFurnitureType()
+                                            == SpecialFurnitureType.Apartment
+                            ? SpecialFurnitureType.Apartment
+                            : SpecialFurnitureType.NOT_SPECIAL;
         };
     }
 }

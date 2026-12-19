@@ -64,17 +64,16 @@ public final class ThreadPoolManager {
 
     public void resize(String name, int corePoolSize, int maximumPoolSize) {
         this.get(name)
-                .ifPresent(
-                        pool -> {
-                            if (maximumPoolSize < corePoolSize)
-                                throw new IllegalArgumentException(
-                                        "maximumPoolSize must be >= corePoolSize");
-                            ThreadPoolExecutor executor = pool.asThreadPoolExecutor();
-                            // Maximum first: setCorePoolSize rejects a core above the current
-                            // maximum, so raising both in the other order would throw.
-                            executor.setMaximumPoolSize(maximumPoolSize);
-                            executor.setCorePoolSize(corePoolSize);
-                        });
+                .ifPresent(pool -> {
+                    if (maximumPoolSize < corePoolSize)
+                        throw new IllegalArgumentException(
+                                "maximumPoolSize must be >= corePoolSize");
+                    ThreadPoolExecutor executor = pool.asThreadPoolExecutor();
+                    // Maximum first: setCorePoolSize rejects a core above the current
+                    // maximum, so raising both in the other order would throw.
+                    executor.setMaximumPoolSize(maximumPoolSize);
+                    executor.setCorePoolSize(corePoolSize);
+                });
     }
 
     public ThreadPoolSnapshot snapshot(ManagedThreadPool pool) {
@@ -126,7 +125,8 @@ public final class ThreadPoolManager {
                         && executor.getActiveCount() >= executor.getMaximumPoolSize();
         if (stats.rejectedTasks() > 0
                 || ratio >= 0.9D
-                || stats.averageExecutionMillis() >= SLOW_TASK_MILLIS) return ThreadPoolHealth.DANGER;
+                || stats.averageExecutionMillis() >= SLOW_TASK_MILLIS)
+            return ThreadPoolHealth.DANGER;
         if (stats.failedTasks() > 0 || ratio >= 0.7D || saturated) return ThreadPoolHealth.WARNING;
         if (ratio >= 0.4D || executor.getActiveCount() >= executor.getCorePoolSize())
             return ThreadPoolHealth.BUSY;
@@ -137,7 +137,8 @@ public final class ThreadPoolManager {
             ThreadPoolExecutor executor, int capacity, int size, ThreadPoolStats stats) {
         double ratio = queueRatio(capacity, size);
         if (stats.rejectedTasks() > 0) return ThreadPoolDiagnosis.REJECTED_TASKS;
-        if (stats.averageExecutionMillis() >= SLOW_TASK_MILLIS) return ThreadPoolDiagnosis.SLOW_TASKS;
+        if (stats.averageExecutionMillis() >= SLOW_TASK_MILLIS)
+            return ThreadPoolDiagnosis.SLOW_TASKS;
         if (ratio >= 0.7D) return ThreadPoolDiagnosis.QUEUE_BACKLOG;
         if (executor.getActiveCount() >= executor.getMaximumPoolSize())
             return ThreadPoolDiagnosis.THREADS_SATURATED;

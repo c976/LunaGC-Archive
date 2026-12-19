@@ -11,9 +11,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Weekly / domain bosses often leave a stuck corpse when removed with {@code VISION_DIE}
- * (client waits on a death timeline that never finishes). Force {@code VISION_REMOVE} and
- * drop ability-owned client gadgets so models like Dvalin do not linger after settle.
+ * Weekly / domain bosses often leave a stuck corpse when removed with {@code VISION_DIE} (client
+ * waits on a death timeline that never finishes). Force {@code VISION_REMOVE} and drop
+ * ability-owned client gadgets so models like Dvalin do not linger after settle.
  */
 public final class WeeklyBossModelCleanup {
     private WeeklyBossModelCleanup() {}

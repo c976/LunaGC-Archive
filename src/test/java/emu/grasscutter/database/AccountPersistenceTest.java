@@ -23,23 +23,21 @@ public class AccountPersistenceTest {
         var persisted = new AtomicReference<String>();
 
         Datastore datastore =
-                fakeDatastore(
-                        account -> {
-                            entered.countDown();
-                            if (!complete.await(5, TimeUnit.SECONDS)) {
-                                throw new IllegalStateException("Timed out waiting for test release");
-                            }
-                            persisted.set(account.getToken());
-                        });
+                fakeDatastore(account -> {
+                    entered.countDown();
+                    if (!complete.await(5, TimeUnit.SECONDS)) {
+                        throw new IllegalStateException("Timed out waiting for test release");
+                    }
+                    persisted.set(account.getToken());
+                });
 
         try (var ignored = installDatastore(datastore)) {
             var issued =
-                    CompletableFuture.supplyAsync(
-                            () -> {
-                                var account = new Account();
-                                account.setId("account-1");
-                                return account.generateLoginToken();
-                            });
+                    CompletableFuture.supplyAsync(() -> {
+                        var account = new Account();
+                        account.setId("account-1");
+                        return account.generateLoginToken();
+                    });
 
             try {
                 assertTrue(entered.await(5, TimeUnit.SECONDS));
@@ -57,10 +55,9 @@ public class AccountPersistenceTest {
     @Test
     public void aFailedTokenWriteFailsTheLogin() throws Exception {
         Datastore datastore =
-                fakeDatastore(
-                        account -> {
-                            throw new IllegalStateException("MongoDB write failed");
-                        });
+                fakeDatastore(account -> {
+                    throw new IllegalStateException("MongoDB write failed");
+                });
 
         try (var ignored = installDatastore(datastore)) {
             var account = new Account();

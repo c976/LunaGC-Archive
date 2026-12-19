@@ -35,12 +35,15 @@ public final class OpenStateCommand implements CommandHandler {
         cli.registerConverter(StateArg.class, text -> new StateArg(OpenStateNames.parse(text)));
         cli.registerConverter(
                 StateValue.class,
-                text -> new StateValue(switch (text.toLowerCase(Locale.ROOT)) {
-                    case "true", "1" -> 1;
-                    case "false", "0" -> 0;
-                    default -> throw new CommandLine.TypeConversionException(
-                            "Open state value must be true or false (also accepts 1 or 0).");
-                }));
+                text ->
+                        new StateValue(
+                                switch (text.toLowerCase(Locale.ROOT)) {
+                                    case "true", "1" -> 1;
+                                    case "false", "0" -> 0;
+                                    default ->
+                                            throw new CommandLine.TypeConversionException(
+                                                    "Open state value must be true or false (also accepts 1 or 0).");
+                                }));
         cli.addSubcommand("list", new ListStates(sender));
         return cli;
     }
@@ -59,7 +62,10 @@ public final class OpenStateCommand implements CommandHandler {
                 completionCandidates = OpenStateNames.Candidates.class)
         private StateArg state;
 
-        @Parameters(index = "1", arity = "0..1", paramLabel = "[true|false]",
+        @Parameters(
+                index = "1",
+                arity = "0..1",
+                paramLabel = "[true|false]",
                 completionCandidates = BooleanCandidates.class)
         private StateValue value;
 
@@ -77,24 +83,25 @@ public final class OpenStateCommand implements CommandHandler {
             int id = state.id();
             String display = OpenStateNames.display(id);
             if (!GameData.getOpenStateDataMap().containsKey(id)) {
-                CommandOutput.sendMessage(sender, "Open state " + display
-                        + " is not available in the loaded resources.");
+                CommandOutput.sendMessage(
+                        sender,
+                        "Open state " + display + " is not available in the loaded resources.");
                 return;
             }
             if (value == null) {
                 // Same saved-value/default precedence as the login snapshot.
-                int current = targetPlayer.getOpenStates().containsKey(id)
-                        ? targetPlayer.getProgressManager().getOpenState(id)
-                        : PlayerProgressManager.DEFAULT_OPEN_STATES.contains(id) ? 1 : 0;
-                CommandOutput.sendMessage(sender, "Open state " + display
-                        + " = " + (current != 0));
+                int current =
+                        targetPlayer.getOpenStates().containsKey(id)
+                                ? targetPlayer.getProgressManager().getOpenState(id)
+                                : PlayerProgressManager.DEFAULT_OPEN_STATES.contains(id) ? 1 : 0;
+                CommandOutput.sendMessage(sender, "Open state " + display + " = " + (current != 0));
                 return;
             }
 
             targetPlayer.getProgressManager().forceSetOpenState(id, value.value());
             targetPlayer.save();
-            CommandOutput.sendMessage(sender, "Open state " + display
-                    + " = " + (value.value() != 0));
+            CommandOutput.sendMessage(
+                    sender, "Open state " + display + " = " + (value.value() != 0));
         }
     }
 
@@ -122,8 +129,8 @@ public final class OpenStateCommand implements CommandHandler {
             }
             var matches = OpenStateNames.entries(GameData.getOpenStateDataMap().keySet(), filter);
             if (matches.isEmpty()) {
-                CommandOutput.sendMessage(sender, "No open states matched"
-                        + (filter == null ? "." : ": " + filter));
+                CommandOutput.sendMessage(
+                        sender, "No open states matched" + (filter == null ? "." : ": " + filter));
                 return;
             }
             int pages = 1 + (matches.size() - 1) / PAGE_SIZE;
@@ -131,8 +138,15 @@ public final class OpenStateCommand implements CommandHandler {
                 CommandOutput.sendMessage(sender, "Page out of range (1-" + pages + ").");
                 return;
             }
-            StringBuilder message = new StringBuilder(
-                    "Open states (" + page + "/" + pages + ", " + matches.size() + " matches):");
+            StringBuilder message =
+                    new StringBuilder(
+                            "Open states ("
+                                    + page
+                                    + "/"
+                                    + pages
+                                    + ", "
+                                    + matches.size()
+                                    + " matches):");
             int start = (page - 1) * PAGE_SIZE;
             for (var entry : matches.subList(start, Math.min(start + PAGE_SIZE, matches.size()))) {
                 message.append("\n  ").append(OpenStateNames.display(entry.id()));

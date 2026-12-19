@@ -1,24 +1,28 @@
 package emu.grasscutter.game.ability.actions;
 
 import com.google.protobuf.ByteString;
+import emu.grasscutter.*;
 import emu.grasscutter.data.binout.AbilityModifier.AbilityModifierAction;
 import emu.grasscutter.game.ability.Ability;
-import emu.grasscutter.game.ability.ArlecchinoBurstBoL;
 import emu.grasscutter.game.ability.ArlecchinoBoLUtil;
+import emu.grasscutter.game.ability.ArlecchinoBurstBoL;
 import emu.grasscutter.game.ability.ClorindeBoLUtil;
 import emu.grasscutter.game.entity.*;
-import emu.grasscutter.*;
-import emu.grasscutter.net.proto.PropChangeReasonOuterClass;
-import emu.grasscutter.server.packet.send.PacketEvtBeingHealedNotify;
 import emu.grasscutter.game.props.FightProperty;
+import emu.grasscutter.server.packet.send.PacketEvtBeingHealedNotify;
 import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
 
 @AbilityAction(AbilityModifierAction.Type.HealHP)
 public final class ActionHealHP extends AbilityActionHandler {
     @Override
     public boolean execute(
-            Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
-        if (ClorindeBoLUtil.handleHealHp(ability, action, target)) return true;
+            Ability ability,
+            AbilityModifierAction action,
+            ByteString abilityData,
+            GameEntity target) {
+        GameEntity healTarget = resolveHealTarget(ability, action, target);
+        if (healTarget == null) return false;
+        if (ClorindeBoLUtil.handleHealHp(ability, action, healTarget)) return true;
         var owner = resolveHealCaster(ability);
 
         if (owner == null) return false;
@@ -28,8 +32,8 @@ public final class ActionHealHP extends AbilityActionHandler {
         // Globals first: HealHP formulas often MUL ability specials with keys written by
         // GetFightProperty / SetGlobalValue (e.g. Lauma C1 _ABILITY_Lauma_Constellation_1_Mastery).
         owner.getGlobalAbilityValues().forEach(properties::put);
-        if (target != null && target != owner) {
-            target.getGlobalAbilityValues().forEach(properties::put);
+        if (healTarget != owner) {
+            healTarget.getGlobalAbilityValues().forEach(properties::put);
         }
 
         for (var property : FightProperty.values()) {
@@ -53,15 +57,14 @@ public final class ActionHealHP extends AbilityActionHandler {
         amountToRegenerate +=
                 amountByCasterMaxHPRatio * owner.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP);
         amountToRegenerate +=
-                amountByCasterAttackRatio * owner.getFightProperty(FightProperty.FIGHT_PROP_CUR_ATTACK);
+                amountByCasterAttackRatio
+                        * owner.getFightProperty(FightProperty.FIGHT_PROP_CUR_ATTACK);
         amountToRegenerate +=
-                amountByCasterCurrentHPRatio * owner.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP);
+                amountByCasterCurrentHPRatio
+                        * owner.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP);
         amountToRegenerate +=
-                amountByCasterDefRatio * owner.getFightProperty(FightProperty.FIGHT_PROP_CUR_DEFENSE);
-
-        // otherTargets may retarget (e.g. Lauma C1 SelectTargetsByShape + CurLocalAvatar).
-        GameEntity healTarget = resolveHealTarget(ability, action, target);
-        if (healTarget == null) return false;
+                amountByCasterDefRatio
+                        * owner.getFightProperty(FightProperty.FIGHT_PROP_CUR_DEFENSE);
 
         var abilityRatio = 1.0f;
         if (!action.ignoreAbilityProperty)
@@ -70,30 +73,37 @@ public final class ActionHealHP extends AbilityActionHandler {
                             + healTarget.getFightProperty(FightProperty.FIGHT_PROP_HEALED_ADD);
 
         amountToRegenerate +=
-                amountByTargetCurrentHPRatio * healTarget.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP);
+                amountByTargetCurrentHPRatio
+                        * healTarget.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP);
         amountToRegenerate +=
-                amountByTargetMaxHPRatio * healTarget.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP);
+                amountByTargetMaxHPRatio
+                        * healTarget.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP);
 
         String healTag = action.healTag;
-        // Do NOT set Dodge_HealFlag=1 here: the enhanced full-BoL Impale requires HealFlag==0 at the start.
-        // Setting it to 1 makes High fail without falling back to Medium, which shows up as full BoL
+        // Do NOT set Dodge_HealFlag=1 here: the enhanced full-BoL Impale requires HealFlag==0 at
+        // the start.
+        // Setting it to 1 makes High fail without falling back to Medium, which shows up as full
+        // BoL
         // sometimes not enhancing.
-        // Officially it is set to 1 only at the end of the successful High branch, and cleared back to 0 by
+        // Officially it is set to 1 only at the end of the successful High branch, and cleared back
+        // to 0 by
         // onBeingHealed.
 
         String abilityName =
                 ability.getData() != null && ability.getData().abilityName != null
                         ? ability.getData().abilityName
                         : "";
-        // Clorinde: ForbidFoodHeal makes isConvertToHpDebt() always true. The old x0.8 path that paid down
+        // Clorinde: ForbidFoodHeal makes isConvertToHpDebt() always true. The old x0.8 path that
+        // paid down
         // BoL without restoring HP has been removed.
-        // Impale and Night Vigil conversion are handled by handleHealHp at the top of the file; this is a
+        // Impale and Night Vigil conversion are handled by handleHealHp at the top of the file;
+        // this is a
         // second attempt for anything that slipped through.
-        if (target.isConvertToHpDebt()
-                && target instanceof EntityAvatar debtAvatar
+        if (healTarget.isConvertToHpDebt()
+                && healTarget instanceof EntityAvatar debtAvatar
                 && debtAvatar.getAvatar() != null
                 && debtAvatar.getAvatar().getAvatarId() == 10000098
-                && ClorindeBoLUtil.handleHealHp(ability, action, target)) {
+                && ClorindeBoLUtil.handleHealHp(ability, action, healTarget)) {
             return true;
         }
 
@@ -105,8 +115,13 @@ public final class ActionHealHP extends AbilityActionHandler {
         float finalAmount = amountToRegenerate * abilityRatio * action.healRatio.get(ability, 1f);
 
         if (!Float.isFinite(finalAmount)) {
-            Grasscutter.getLogger().warn("Rejected non-finite HealHP formula: ability={} caster={} target={} amount={}",
-                    abilityName, owner.getId(), healTarget.getId(), finalAmount);
+            Grasscutter.getLogger()
+                    .warn(
+                            "Rejected non-finite HealHP formula: ability={} caster={} target={} amount={}",
+                            abilityName,
+                            owner.getId(),
+                            healTarget.getId(),
+                            finalAmount);
             return false;
         }
 
@@ -127,7 +142,11 @@ public final class ActionHealHP extends AbilityActionHandler {
         } else {
             float realHeal = healTarget.heal(finalAmount, action.muteHealEffect);
             if (realHeal > 0 && !action.muteHealEffect) {
-                healTarget.getWorld().broadcastPacket(new PacketEvtBeingHealedNotify(owner, healTarget, finalAmount, realHeal));
+                healTarget
+                        .getScene()
+                        .broadcastPacket(
+                                new PacketEvtBeingHealedNotify(
+                                        owner, healTarget, finalAmount, realHeal, healTag));
             }
         }
 
@@ -138,14 +157,15 @@ public final class ActionHealHP extends AbilityActionHandler {
                 var modAbility = mod.getAbility();
                 if (modData != null && modData.onHeal != null && modAbility != null) {
                     for (var healEvt : modData.onHeal) {
-                        ability.getManager().executeAction(modAbility, healEvt, ByteString.EMPTY, healOwner);
+                        ability.getManager()
+                                .executeAction(modAbility, healEvt, ByteString.EMPTY, healOwner);
                     }
                 }
             }
         }
 
         if (finalAmount > 0
-                && "Avatar_Furina_Constellation_2".equals(ability.getData().abilityName)
+                && "Avatar_Furina_Constellation_2".equals(abilityName)
                 && healTarget instanceof EntityAvatar furinaTarget
                 && furinaTarget.getAvatar().getAvatarId() == 10000089) {
             var player = ability.getPlayerOwner();
@@ -158,12 +178,17 @@ public final class ActionHealHP extends AbilityActionHandler {
                     if (member.isConvertToHpDebt()) continue;
                     float memberRatio = 1.0f;
                     if (!action.ignoreAbilityProperty)
-                        memberRatio += owner.getFightProperty(FightProperty.FIGHT_PROP_HEAL_ADD)
-                            + member.getFightProperty(FightProperty.FIGHT_PROP_HEALED_ADD);
+                        memberRatio +=
+                                owner.getFightProperty(FightProperty.FIGHT_PROP_HEAL_ADD)
+                                        + member.getFightProperty(
+                                                FightProperty.FIGHT_PROP_HEALED_ADD);
                     float spreadAmount = baseAmount * memberRatio;
                     float spreadReal = member.heal(spreadAmount, action.muteHealEffect);
                     if (spreadReal > 0 && !action.muteHealEffect) {
-                        member.getWorld().broadcastPacket(new PacketEvtBeingHealedNotify(owner, member, spreadAmount, spreadReal));
+                        member.getScene()
+                                .broadcastPacket(
+                                        new PacketEvtBeingHealedNotify(
+                                                owner, member, spreadAmount, spreadReal, healTag));
                     }
                 }
             }
@@ -182,7 +207,9 @@ public final class ActionHealHP extends AbilityActionHandler {
             owner = scene.getEntityById(gadget.getOwnerEntityId());
             if (owner == null) owner = scene.getEntityById(gadget.getOriginalOwnerEntityId());
             if (owner == null
-                    && (gadget.gadgetId == 41089011 || gadget.gadgetId == 41089012 || gadget.gadgetId == 41089013)
+                    && (gadget.gadgetId == 41089011
+                            || gadget.gadgetId == 41089012
+                            || gadget.gadgetId == 41089013)
                     && ability.getPlayerOwner() != null) {
                 owner = ability.getPlayerOwner().getTeamManager().getCurrentAvatarEntity();
             }
@@ -199,6 +226,9 @@ public final class ActionHealHP extends AbilityActionHandler {
      */
     private static GameEntity resolveHealTarget(
             Ability ability, AbilityModifierAction action, GameEntity fallback) {
+        // HealHP can run inside a Predicated chain whose invocation still names the caster.
+        // Vodyanitsa's E explicitly names CurLocalAvatar even while its caster is off-field.
+        fallback = resolveTarget(ability, fallback, action.target);
         if (action.otherTargets == null || ability.getPlayerOwner() == null) {
             return fallback;
         }

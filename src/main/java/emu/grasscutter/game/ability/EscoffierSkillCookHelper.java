@@ -5,22 +5,22 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.game.avatar.Avatar;
-import emu.grasscutter.game.inventory.GameItem;
-import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.entity.EntityAvatar;
 import emu.grasscutter.game.entity.EntityClientGadget;
 import emu.grasscutter.game.entity.EntityGadget;
 import emu.grasscutter.game.entity.GameEntity;
+import emu.grasscutter.game.inventory.GameItem;
+import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.ActionReason;
-import it.unimi.dsi.fastutil.ints.Int2LongMaps;
-import it.unimi.dsi.fastutil.ints.Int2LongMap;
-import it.unimi.dsi.fastutil.ints.Int2IntMaps;
-import it.unimi.dsi.fastutil.ints.Int2IntMap;
-import it.unimi.dsi.fastutil.ints.Int2BooleanMaps;
 import it.unimi.dsi.fastutil.ints.Int2BooleanMap;
-import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2BooleanMaps;
 import it.unimi.dsi.fastutil.ints.Int2BooleanOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2IntMap;
+import it.unimi.dsi.fastutil.ints.Int2IntMaps;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2LongMap;
+import it.unimi.dsi.fastutil.ints.Int2LongMaps;
+import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
@@ -31,47 +31,63 @@ import java.nio.file.Path;
 import java.time.DayOfWeek;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Server logic for Escoffier's hold-E "Improvised Cooking".
  *
- * <p>The elemental charge ring is drawn by the client. The path known to work is: visible charge bar plus
- * SkillCookReq, and <strong>no</strong>
- * DataNotify. Hand-encoding DataNotify or driving a server-side Progress GV caused CannotCreateFood and
- * made the charge bar disappear.
- * This restores that path: the client owns the bar, the server only hands out dishes.
+ * <p>The elemental charge ring is drawn by the client. The path known to work is: visible charge
+ * bar plus SkillCookReq, and <strong>no</strong> DataNotify. Hand-encoding DataNotify or driving a
+ * server-side Progress GV caused CannotCreateFood and made the charge bar disappear. This restores
+ * that path: the client owns the bar, the server only hands out dishes.
  */
 public final class EscoffierSkillCookHelper {
     public static final int ESCOFFIER_AVATAR_ID = EscoffierHealUtil.ESCOFFIER_AVATAR_ID;
+
     /** Skill id for the hold-to-cook elemental skill. */
     public static final int HOLD_COOK_SKILL_ID = 11122;
+
     /** The improvised cooking pot gadget. */
     public static final int COOK_GADGET_ID = 42112005;
+
     /** Weekly cap on dishes handed out. */
     public static final int WEEKLY_MAX = 1000;
 
-    /** Wait for SkillCookReq first; only fall back to granting on pot destruction after this timeout. */
+    /**
+     * Wait for SkillCookReq first; only fall back to granting on pot destruction after this
+     * timeout.
+     */
     private static final int GADGET_DESTROY_GRANT_DELAY_SEC = 3;
-    /** Guards against duplicate SkillCookReq; must stay short enough to allow recharging the same pot. */
+
+    /**
+     * Guards against duplicate SkillCookReq; must stay short enough to allow recharging the same
+     * pot.
+     */
     private static final long GRANT_ICD_MS = 2500L;
+
     private static final long UNLOCK_NOTIFY_THROTTLE_MS = 60_000L;
     private static final ZoneId RESET_ZONE = ZoneId.of("Asia/Shanghai");
 
     /** Sangonomiya-style 5-star dish. */
     private static final int DISH_GOLD = 108824;
+
     /** The two 4-star dishes. */
     private static final int[] DISH_PURPLE = {108822, 108825};
+
     /** The three 3-star dishes. */
     private static final int[] DISH_BLUE = {108823, 108606, 108558};
 
-    /** Mutually exclusive weights summing to 100; CHANCE_DOUBLE then decides whether the dish comes doubled. */
+    /**
+     * Mutually exclusive weights summing to 100; CHANCE_DOUBLE then decides whether the dish comes
+     * doubled.
+     */
     private static final int CHANCE_GOLD = 65;
+
     private static final int CHANCE_EACH_PURPLE = 10;
     private static final int CHANCE_EACH_BLUE = 5;
     private static final int CHANCE_DOUBLE = 65;
@@ -83,13 +99,24 @@ public final class EscoffierSkillCookHelper {
             new ConcurrentHashMap<>();
     private static volatile Path storePath;
     private static volatile boolean storeLoaded;
-    private static final Int2LongMap LAST_GRANT_MS = Int2LongMaps.synchronize(new Int2LongOpenHashMap());
-    private static final Int2LongMap LAST_UNLOCK_NOTIFY_MS = Int2LongMaps.synchronize(new Int2LongOpenHashMap());
-    /** One cooking session per uid, so SkillCookReq and the destruction fallback cannot both pay out. */
-    private static final Int2LongMap COOK_SESSION = Int2LongMaps.synchronize(new Int2LongOpenHashMap());
-    private static final Int2LongMap GRANTED_SESSION = Int2LongMaps.synchronize(new Int2LongOpenHashMap());
-    private static final Int2BooleanMap COOK_PENDING = Int2BooleanMaps.synchronize(new Int2BooleanOpenHashMap());
-    private static final Int2IntMap ACTIVE_COOK_GADGET = Int2IntMaps.synchronize(new Int2IntOpenHashMap());
+    private static final Int2LongMap LAST_GRANT_MS =
+            Int2LongMaps.synchronize(new Int2LongOpenHashMap());
+    private static final Int2LongMap LAST_UNLOCK_NOTIFY_MS =
+            Int2LongMaps.synchronize(new Int2LongOpenHashMap());
+
+    /**
+     * One cooking session per uid, so SkillCookReq and the destruction fallback cannot both pay
+     * out.
+     */
+    private static final Int2LongMap COOK_SESSION =
+            Int2LongMaps.synchronize(new Int2LongOpenHashMap());
+
+    private static final Int2LongMap GRANTED_SESSION =
+            Int2LongMaps.synchronize(new Int2LongOpenHashMap());
+    private static final Int2BooleanMap COOK_PENDING =
+            Int2BooleanMaps.synchronize(new Int2BooleanOpenHashMap());
+    private static final Int2IntMap ACTIVE_COOK_GADGET =
+            Int2IntMaps.synchronize(new Int2IntOpenHashMap());
     private static long nextCookSession = 1L;
 
     private EscoffierSkillCookHelper() {}
@@ -102,9 +129,9 @@ public final class EscoffierSkillCookHelper {
     }
 
     /**
-     * Syncs the weekly remainder on scene entry and similar moments: when quota is left, a throttled minimal
-     * DataNotify clears a previously poisoned CannotCreateFood.
-     * Do not spam this - that is exactly what killed the charge bar before.
+     * Syncs the weekly remainder on scene entry and similar moments: when quota is left, a
+     * throttled minimal DataNotify clears a previously poisoned CannotCreateFood. Do not spam this
+     * - that is exactly what killed the charge bar before.
      */
     public static void syncToClient(Player player) {
         if (player == null || !ownsEscoffier(player)) {
@@ -126,17 +153,25 @@ public final class EscoffierSkillCookHelper {
         sendDataNotify(player, state);
         LAST_UNLOCK_NOTIFY_MS.put(uid, now);
         Grasscutter.getLogger()
-                .debug("[EscoffierCook] uid={} unlock DataNotify remain={}/{}", uid, remaining, WEEKLY_MAX);
+                .debug(
+                        "[EscoffierCook] uid={} unlock DataNotify remain={}/{}",
+                        uid,
+                        remaining,
+                        WEEKLY_MAX);
     }
 
-    /** Hold-to-cook skill: drop server-side shell pots, open a new session, wait for the client's SkillCookReq. */
+    /**
+     * Hold-to-cook skill: drop server-side shell pots, open a new session, wait for the client's
+     * SkillCookReq.
+     */
     public static void onHoldCookSkill(Player player) {
         if (player == null || !ownsEscoffier(player)) {
             return;
         }
         purgeServerCookShells(player);
         long session = beginCookSession(player.getUid());
-        // No DataNotify and no server-side Progress, matching the path where the client owns the charge bar.
+        // No DataNotify and no server-side Progress, matching the path where the client owns the
+        // charge bar.
         Grasscutter.getLogger()
                 .debug(
                         "[EscoffierCook] hold skill {} uid={} session={} waiting SkillCookReq (client bar)",
@@ -150,15 +185,14 @@ public final class EscoffierSkillCookHelper {
         if (player == null || configId != COOK_GADGET_ID || !ownsEscoffier(player)) {
             return;
         }
-        // Remove duplicate server-side EntityGadget shells - visible to the caster but with no charge UI.
+        // Remove duplicate server-side EntityGadget shells - visible to the caster but with no
+        // charge UI.
         purgeServerCookShells(player);
         int uid = player.getUid();
         ACTIVE_COOK_GADGET.put(uid, entityId);
         long session = COOK_SESSION.get(uid);
         // A new pot, or recharging after the previous payout, starts a new session.
-        if (!COOK_PENDING.get(uid)
-                || session == 0L
-                || GRANTED_SESSION.get(uid) == session) {
+        if (!COOK_PENDING.get(uid) || session == 0L || GRANTED_SESSION.get(uid) == session) {
             session = beginCookSession(uid);
         } else {
             COOK_PENDING.put(uid, true);
@@ -192,8 +226,7 @@ public final class EscoffierSkillCookHelper {
                 continue;
             }
             GameEntity owner = gadget.getOwner();
-            boolean ownedByPlayer =
-                    owner != null && avatarEntityIds.contains(owner.getId());
+            boolean ownedByPlayer = owner != null && avatarEntityIds.contains(owner.getId());
             if (!ownedByPlayer && owner instanceof EntityAvatar ea && ea.getPlayer() == player) {
                 ownedByPlayer = true;
             }
@@ -219,9 +252,7 @@ public final class EscoffierSkillCookHelper {
             return;
         }
         long session = COOK_SESSION.get(uid);
-        if (!COOK_PENDING.get(uid)
-                || session == 0L
-                || GRANTED_SESSION.get(uid) == session) {
+        if (!COOK_PENDING.get(uid) || session == 0L || GRANTED_SESSION.get(uid) == session) {
             ACTIVE_COOK_GADGET.remove(uid);
             return;
         }
@@ -257,14 +288,21 @@ public final class EscoffierSkillCookHelper {
         // Only open a new session once the previous round paid out, or if none ever started.
         if (session == 0L || GRANTED_SESSION.get(uid) == session) {
             // Ignore stray requests when no pot was ever opened in this process.
-            if (!COOK_PENDING.get(uid) && COOK_SESSION.get(uid) == 0L && LAST_GRANT_MS.get(uid) == 0L) {
+            if (!COOK_PENDING.get(uid)
+                    && COOK_SESSION.get(uid) == 0L
+                    && LAST_GRANT_MS.get(uid) == 0L) {
                 Grasscutter.getLogger()
-                        .debug("[EscoffierCook] uid={} SkillCookReq ignored (no cook started)", uid);
+                        .debug(
+                                "[EscoffierCook] uid={} SkillCookReq ignored (no cook started)",
+                                uid);
                 return;
             }
             session = beginCookSession(uid);
             Grasscutter.getLogger()
-                    .debug("[EscoffierCook] uid={} SkillCookReq new session={} (reuse pot)", uid, session);
+                    .debug(
+                            "[EscoffierCook] uid={} SkillCookReq new session={} (reuse pot)",
+                            uid,
+                            session);
         }
         handleCookRequest(player, "SkillCookReq", session);
     }
@@ -350,7 +388,8 @@ public final class EscoffierSkillCookHelper {
         LAST_GRANT_MS.put(uid, System.currentTimeMillis());
         purgeServerCookShells(player);
 
-        // Prefer keeping the client pot entity id for the next charge; if destruction wins the race, still
+        // Prefer keeping the client pot entity id for the next charge; if destruction wins the
+        // race, still
         // open a session so SkillCookReq can reuse it.
         if (previousGadgetEntity != 0) {
             armReusePotCycle(player, previousGadgetEntity);

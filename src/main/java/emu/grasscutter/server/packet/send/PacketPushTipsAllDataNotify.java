@@ -11,10 +11,9 @@ public class PacketPushTipsAllDataNotify extends BasePacket {
         super(PacketOpcodes.PushTipsAllDataNotify);
 
         var proto = PushTipsAllDataNotify.newBuilder();
-        tipStates.forEach(
-                (tipId, state) ->
-                        proto.addPushTipsList(
-                                PushTipsData.newBuilder().setPushTipsId(tipId).setState(state).build()));
+        tipStates.forEach((tipId, state) ->
+                proto.addPushTipsList(
+                        PushTipsData.newBuilder().setPushTipsId(tipId).setState(state).build()));
         this.setData(proto);
     }
 }

@@ -7,7 +7,6 @@ import emu.grasscutter.net.packet.PacketOpcodes;
 import emu.grasscutter.net.proto.ReadMailNotifyOuterClass.ReadMailNotify;
 import emu.grasscutter.server.game.GameSession;
 import emu.grasscutter.server.packet.send.PacketMailChangeNotify;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,80 +14,26 @@ import java.util.List;
 public class HandlerReadMailNotify extends PacketHandler {
 
     @Override
-    public void handle(
-            GameSession session,
-            byte[] header,
-            byte[] payload)
-            throws Exception {
+    public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
 
-        ReadMailNotify req =
-                ReadMailNotify.parseFrom(payload);
+        ReadMailNotify req = ReadMailNotify.parseFrom(payload);
 
-        var player =
-                session.getPlayer();
+        var player = session.getPlayer();
 
-        var mailHandler =
-                player.getMailHandler();
+        var mailHandler = player.getMailHandler();
 
-        List<Mail> updatedMail =
-                new ArrayList<>();
-
-        for (int clientMailId :
-                req.getMailIdListList()) {
-
-            /*
-             * Convert the ID shown to the client into the index used by
-             * LunaGC's internal List<Mail>.
-             */
-            int internalIndex =
-                    mailHandler.toInternalMailIndex(
-                            clientMailId);
-
-            if (internalIndex < 0) {
-                continue;
+        synchronized (player) {
+            List<Mail> updated = new ArrayList<>();
+            for (int clientId : req.getMailIdListList()) {
+                int index = mailHandler.toInternalMailIndex(clientId);
+                Mail message = mailHandler.getMailById(index);
+                if (message == null || message.isRead) continue;
+                message.isRead = true;
+                mailHandler.replaceMailByIndex(index, message);
+                updated.add(message);
             }
 
-            Mail message =
-                    player.getMail(
-                            internalIndex);
-
-            if (message == null) {
-                continue;
-            }
-
-            /*
-             * There is no need to rewrite and save mail that is already
-             * marked as read.
-             */
-            if (message.isRead) {
-                continue;
-            }
-
-            message.isRead = true;
-
-            /*
-             * replaceMailByIndex expects the internal zero-based index.
-             * It also saves the modified Mail document.
-             */
-            if (player.replaceMailByIndex(
-                    internalIndex,
-                    message)) {
-
-                updatedMail.add(
-                        message);
-            }
-        }
-
-        /*
-         * PacketMailChangeNotify's List<Mail> constructor should place
-         * these entries in change_mail_list, because they already exist
-         * in the client's mailbox.
-         */
-        if (!updatedMail.isEmpty()) {
-            session.send(
-                    new PacketMailChangeNotify(
-                            player,
-                            updatedMail));
+            if (!updated.isEmpty()) session.send(new PacketMailChangeNotify(player, updated));
         }
     }
 }

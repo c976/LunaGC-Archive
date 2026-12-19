@@ -41,8 +41,10 @@ public final class DatabaseWriterManager {
     private final int orderedCapacity;
     private final ThreadLocal<Integer> writeDepth = ThreadLocal.withInitial(() -> 0);
     private final ThreadLocal<ArrayDeque<WriteTask>> callerRunQueue = new ThreadLocal<>();
+
     /** Only queued successors count; heads go straight to their pool, which bounds them. */
     private int orderedOutstanding;
+
     private int synchronousActive;
     private boolean accepting = true;
     private boolean forceStopping;
@@ -58,7 +60,8 @@ public final class DatabaseWriterManager {
 
     DatabaseWriterManager(Map<String, ? extends ExecutorService> pools, int orderedCapacity) {
         if (pools.isEmpty() || orderedCapacity <= 0) {
-            throw new IllegalArgumentException("Database writers and a positive capacity are required");
+            throw new IllegalArgumentException(
+                    "Database writers and a positive capacity are required");
         }
         this.pools = new LinkedHashMap<>(pools);
         this.orderedCapacity = orderedCapacity;
@@ -98,7 +101,10 @@ public final class DatabaseWriterManager {
             if (!pools.containsValue(executor) || executor.isShutdown()) {
                 throw new RejectedExecutionException("Database writer is unavailable");
             }
-            if (capped && entityKey != null && ordered.containsKey(entityKey) && orderedOutstanding >= orderedCapacity) {
+            if (capped
+                    && entityKey != null
+                    && ordered.containsKey(entityKey)
+                    && orderedOutstanding >= orderedCapacity) {
                 throw new RejectedExecutionException("Ordered database write capacity is full");
             }
             task = new WriteTask(executor, entityKey, runnable);
@@ -165,18 +171,18 @@ public final class DatabaseWriterManager {
     }
 
     void runSynchronous(Runnable operation) {
-        callSynchronous(
-                () -> {
-                    operation.run();
-                    return null;
-                });
+        callSynchronous(() -> {
+            operation.run();
+            return null;
+        });
     }
 
     /** Freezes external admission and drains accepted writes against one deadline. */
     Barrier acquireBarrier(Duration timeout) {
         long deadline = deadline(timeout);
         if (writeDepth.get() > 0) {
-            throw new IllegalStateException("An admitted database writer cannot wait for a barrier");
+            throw new IllegalStateException(
+                    "An admitted database writer cannot wait for a barrier");
         }
         boolean pendingHere = false;
         try {
@@ -412,7 +418,8 @@ public final class DatabaseWriterManager {
             }
             try {
                 if (barrierOwner == Thread.currentThread() || writeDepth.get() > 0) {
-                    throw new IllegalStateException("A database writer cannot drain its own operation");
+                    throw new IllegalStateException(
+                            "A database writer cannot drain its own operation");
                 }
                 while (shutdownInProgress && shutdownResult == null) {
                     long remaining = remaining(deadline);
@@ -426,7 +433,8 @@ public final class DatabaseWriterManager {
                 }
                 if (shutdownResult != null) {
                     return interrupted && !shutdownResult.interrupted()
-                            ? new ShutdownResult(shutdownResult.completed(), true, shutdownResult.pools())
+                            ? new ShutdownResult(
+                                    shutdownResult.completed(), true, shutdownResult.pools())
                             : shutdownResult;
                 }
                 shutdownInProgress = true;
@@ -457,7 +465,8 @@ public final class DatabaseWriterManager {
                     for (var executor : pools.values()) {
                         if (executor.isTerminated()) continue;
                         try {
-                            if (!executor.awaitTermination(remaining(deadline), TimeUnit.NANOSECONDS)) {
+                            if (!executor.awaitTermination(
+                                    remaining(deadline), TimeUnit.NANOSECONDS)) {
                                 timedOut = true;
                                 break;
                             }
@@ -508,7 +517,8 @@ public final class DatabaseWriterManager {
                 else queued++;
             }
             statuses.add(
-                    new PoolShutdownStatus(entry.getKey(), entry.getValue().isTerminated(), active, queued));
+                    new PoolShutdownStatus(
+                            entry.getKey(), entry.getValue().isTerminated(), active, queued));
         }
         if (synchronousActive > 0) {
             statuses.add(new PoolShutdownStatus("synchronous", false, synchronousActive, 0));
@@ -527,7 +537,9 @@ public final class DatabaseWriterManager {
             var executor = entry.getValue();
             int active = executor instanceof ThreadPoolExecutor pool ? pool.getActiveCount() : 0;
             int queued = executor instanceof ThreadPoolExecutor pool ? pool.getQueue().size() : 0;
-            statuses.add(new PoolShutdownStatus(entry.getKey(), executor.isTerminated(), active, queued));
+            statuses.add(
+                    new PoolShutdownStatus(
+                            entry.getKey(), executor.isTerminated(), active, queued));
         }
         return new ShutdownResult(false, interrupted, List.copyOf(statuses));
     }
@@ -565,7 +577,8 @@ public final class DatabaseWriterManager {
 
     private static long deadline(Duration timeout) {
         Objects.requireNonNull(timeout, "timeout");
-        if (timeout.isNegative()) throw new IllegalArgumentException("Timeout must not be negative");
+        if (timeout.isNegative())
+            throw new IllegalArgumentException("Timeout must not be negative");
         long nanos = timeout.toNanos();
         long now = System.nanoTime();
         long sum = now + nanos;

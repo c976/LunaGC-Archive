@@ -1,0 +1,24 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+import "BDCGCFADGKB.proto";
+import "BHPINMNMLDI.proto";
+import "BMMLJLLBLFA.proto";
+import "BeyondOwnedCostumeInfo.proto";
+import "FMFGHJOMDCM.proto";
+import "GMHCCPBEBGB.proto";
+import "KPIHCLPPNAP.proto";
+// Pinned 7.2 reference; unresolved field names retained.
+message PLAMDHLIDCC {
+  uint32 FEOKACJEDCE = 1;
+  uint32 GMGGIEDNLPF = 3;
+  repeated BMMLJLLBLFA HFEGJAEDANM = 5;
+  uint32 CEJNLFNIKDB = 8;
+  map<uint32, uint32> NFDNIEOLBOE = 9;
+  repeated BeyondOwnedCostumeInfo GGLPFPHKDLF = 10;
+  bool OBOFHKLPDHL = 11;
+  repeated BDCGCFADGKB DEJPKKGFBIB = 13;
+  repeated FMFGHJOMDCM DAJMFPCDFDO = 14;
+  repeated KPIHCLPPNAP MMBNDNKGEDD = 15;
+  repeated GMHCCPBEBGB LAINGBDDAIG = 442;
+  repeated BHPINMNMLDI AHKINKOGLJN = 1300;
+}

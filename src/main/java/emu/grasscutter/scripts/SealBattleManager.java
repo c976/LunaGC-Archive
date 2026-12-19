@@ -25,8 +25,14 @@ public final class SealBattleManager {
         final Position center;
         final Set<Integer> defeated = new HashSet<>();
 
-        Battle(int groupId, int gadgetConfigId, int monsterGroupId, int goal,
-                int deadline, double radius, Position center) {
+        Battle(
+                int groupId,
+                int gadgetConfigId,
+                int monsterGroupId,
+                int goal,
+                int deadline,
+                double radius,
+                Position center) {
             this.groupId = groupId;
             this.gadgetConfigId = gadgetConfigId;
             this.monsterGroupId = monsterGroupId;
@@ -41,21 +47,40 @@ public final class SealBattleManager {
         this.scripts = scripts;
     }
 
-    public synchronized int start(int groupId, int gadgetConfigId, int monsterGroupId,
-            int goal, int timeLimit, double radius, int battleType) {
+    public synchronized int start(
+            int groupId,
+            int gadgetConfigId,
+            int monsterGroupId,
+            int goal,
+            int timeLimit,
+            double radius,
+            int battleType) {
         var scene = scripts.getScene();
-        if (battleType != SealBattleType.KILL_MONSTER.ordinal() || goal <= 0
-                || timeLimit <= 0 || !Double.isFinite(radius) || radius <= 0) return 1;
+        if (battleType != SealBattleType.KILL_MONSTER.ordinal()
+                || goal <= 0
+                || timeLimit <= 0
+                || !Double.isFinite(radius)
+                || radius <= 0) return 1;
         var gadget = scene.getEntityByConfigId(gadgetConfigId, groupId);
         var monsterGroup = scripts.getGroupById(monsterGroupId);
-        if (!(gadget instanceof EntityGadget) || monsterGroup == null
-                || monsterGroup.monsters == null || monsterGroup.monsters.isEmpty()) return 1;
+        if (!(gadget instanceof EntityGadget)
+                || monsterGroup == null
+                || monsterGroup.monsters == null
+                || monsterGroup.monsters.isEmpty()) return 1;
         long key = ((long) groupId << 32) | (gadgetConfigId & 0xffffffffL);
         if (battles.containsKey(key)) return 0;
-        battles.put(key, new Battle(groupId, gadgetConfigId, monsterGroupId, goal,
-                scene.getSceneTimeSeconds() + timeLimit, radius, gadget.getPosition()));
-        scripts.callEvent(new ScriptArgs(groupId, EventType.EVENT_SEAL_BATTLE_BEGIN,
-                gadgetConfigId, 0));
+        battles.put(
+                key,
+                new Battle(
+                        groupId,
+                        gadgetConfigId,
+                        monsterGroupId,
+                        goal,
+                        scene.getSceneTimeSeconds() + timeLimit,
+                        radius,
+                        gadget.getPosition()));
+        scripts.callEvent(
+                new ScriptArgs(groupId, EventType.EVENT_SEAL_BATTLE_BEGIN, gadgetConfigId, 0));
         return 0;
     }
 
@@ -70,7 +95,8 @@ public final class SealBattleManager {
                 continue;
             }
             var group = scripts.getGroupById(monsterGroupId);
-            if (group == null || !group.monsters.containsKey(configId)) continue;
+            if (group == null || group.monsters == null || !group.monsters.containsKey(configId))
+                continue;
             if (battle.defeated.add(configId) && battle.defeated.size() >= battle.goal) {
                 finish(entry.getKey(), battle, true);
             }
@@ -81,7 +107,8 @@ public final class SealBattleManager {
         var scene = scripts.getScene();
         for (var entry : Map.copyOf(battles).entrySet()) {
             var battle = entry.getValue();
-            if (scene.getSceneTimeSeconds() >= battle.deadline || !hasPlayerInRange(battle)
+            if (scene.getSceneTimeSeconds() >= battle.deadline
+                    || !hasPlayerInRange(battle)
                     || scene.getEntityByConfigId(battle.gadgetConfigId, battle.groupId) == null) {
                 finish(entry.getKey(), battle, false);
             }
@@ -90,18 +117,23 @@ public final class SealBattleManager {
 
     private void finish(long key, Battle battle, boolean success) {
         if (!battles.remove(key, battle)) return;
-        scripts.callEvent(new ScriptArgs(battle.groupId, EventType.EVENT_SEAL_BATTLE_END,
-                battle.gadgetConfigId, success ? 1 : 0));
+        scripts.callEvent(
+                new ScriptArgs(
+                        battle.groupId,
+                        EventType.EVENT_SEAL_BATTLE_END,
+                        battle.gadgetConfigId,
+                        success ? 1 : 0));
     }
 
     private boolean hasPlayerInRange(Battle battle) {
-        return scripts.getScene().getPlayers().stream().anyMatch(player -> {
-            var pos = player.getPosition();
-            double x = pos.getX() - battle.center.getX();
-            double y = pos.getY() - battle.center.getY();
-            double z = pos.getZ() - battle.center.getZ();
-            return x * x + y * y + z * z <= battle.radiusSquared;
-        });
+        return scripts.getScene().getPlayers().stream()
+                .anyMatch(player -> {
+                    var pos = player.getPosition();
+                    double x = pos.getX() - battle.center.getX();
+                    double y = pos.getY() - battle.center.getY();
+                    double z = pos.getZ() - battle.center.getZ();
+                    return x * x + y * y + z * z <= battle.radiusSquared;
+                });
     }
 
     public synchronized void clear() {

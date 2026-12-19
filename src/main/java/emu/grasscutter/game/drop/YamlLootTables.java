@@ -3,22 +3,21 @@ package emu.grasscutter.game.drop;
 import emu.grasscutter.data.ResourceId;
 import emu.grasscutter.data.common.ItemParamData;
 import java.math.BigDecimal;
-import java.util.Set;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.random.RandomGenerator;
 import org.snakeyaml.engine.v2.api.LoadSettings;
 
 /**
- * YAML loot lists: an all-null-weight list executes all entries; an all-numeric-weight
- * list chooses one. Mixed weights are rejected, even if the numeric weight is zero.
- * reward may be a named item, nested YAML list, nested entry mapping,
- * or null (empty reward).
+ * YAML loot lists: an all-null-weight list executes all entries; an all-numeric-weight list chooses
+ * one. Mixed weights are rejected, even if the numeric weight is zero. reward may be a named item,
+ * nested YAML list, nested entry mapping, or null (empty reward).
  */
 public final class YamlLootTables {
     @FunctionalInterface
@@ -26,50 +25,67 @@ public final class YamlLootTables {
         int resolve(String itemName);
     }
 
-    private record TypeTarget(String resource, String table,
-                              ArtifactResolver.Selector artifact,
-                              WeightedChoice<String> grade,
-                              WeightedChoice<String> element) {}
+    private record TypeTarget(
+            String resource,
+            String table,
+            ArtifactResolver.Selector artifact,
+            WeightedChoice<String> grade,
+            WeightedChoice<String> element) {}
 
-    private record Entry(String resource, ArtifactResolver.Selector artifact,
-                         WeightedChoice<String> grade, WeightedChoice<String> element,
-                         WeightedChoice<TypeTarget> typeChoice,
-                         Pool nested, LootCount.Spec count,
-                         LootRecursionSafety.Fraction expectedCount, Object rawCount, BigDecimal weight) {}
+    private record Entry(
+            String resource,
+            ArtifactResolver.Selector artifact,
+            WeightedChoice<String> grade,
+            WeightedChoice<String> element,
+            WeightedChoice<TypeTarget> typeChoice,
+            Pool nested,
+            LootCount.Spec count,
+            LootRecursionSafety.Fraction expectedCount,
+            Object rawCount,
+            BigDecimal weight) {}
 
     /**
-     * An advancement family resolves one native item per rarity. Rarity choices
-     * use relative weights; weights on outer entries are independent.
-     * A chosen grade applies to the entire count of that entry execution.
+     * An advancement family resolves one native item per rarity. Rarity choices use relative
+     * weights; weights on outer entries are independent. A chosen grade applies to the entire count
+     * of that entry execution.
      */
     private static WeightedChoice<String> compileGemRarity(
             String element, Object raritySpec, ItemResolver resolver, String location) {
-        return WeightedChoice.compile(raritySpec, location + ".rarity", raw -> {
-            String name = raw.toString();
-            if (!name.matches("[0-9]+")) {
-                throw new IllegalArgumentException(location + ": invalid gem rarity: " + name);
-            }
-            int rarity = Integer.parseInt(name);
-            if (rarity < 2 || rarity > 5) {
-                throw new IllegalArgumentException(location + ": invalid gem rarity: " + rarity);
-            }
-            String resource = "genshin.avatar_ascension." + element + "." + rarity;
-            int id = resolver.resolve(resource);
-            if (id <= 0) {
-                throw new IllegalArgumentException(location + ": unknown gem: " + resource);
-            }
-            return resource;
-        });
+        return WeightedChoice.compile(
+                raritySpec,
+                location + ".rarity",
+                raw -> {
+                    String name = raw.toString();
+                    if (!name.matches("[0-9]+")) {
+                        throw new IllegalArgumentException(
+                                location + ": invalid gem rarity: " + name);
+                    }
+                    int rarity = Integer.parseInt(name);
+                    if (rarity < 2 || rarity > 5) {
+                        throw new IllegalArgumentException(
+                                location + ": invalid gem rarity: " + rarity);
+                    }
+                    String resource = "genshin.avatar_ascension." + element + "." + rarity;
+                    int id = resolver.resolve(resource);
+                    if (id <= 0) {
+                        throw new IllegalArgumentException(location + ": unknown gem: " + resource);
+                    }
+                    return resource;
+                });
     }
 
     /** Loot-only types select item candidates; a namespaced resource resolves one ID. */
-    private static TypeTarget lootDomainType(String name, Map<?, ?> properties,
-                                             ItemResolver resolver, ArtifactResolver artifacts,
-                                             String location) {
+    private static TypeTarget lootDomainType(
+            String name,
+            Map<?, ?> properties,
+            ItemResolver resolver,
+            ArtifactResolver artifacts,
+            String location) {
         switch (name) {
             case "Artifact" -> {
                 if (artifacts == null) {
-                    throw new IllegalArgumentException(location + ": artifact resolver unavailable");
+                    throw new IllegalArgumentException(
+                            location + ": artifact resolver unavailable");
                 }
                 var selector = artifacts.compileType(properties);
                 // Validate every selectable artifact identity while compiling.
@@ -81,62 +97,93 @@ public final class YamlLootTables {
                         String key = ArtifactResolver.variantKey(variant);
                         int resolved = resolver.resolve(key);
                         if (resolved != variant.id()) {
-                            throw new IllegalArgumentException(location
-                                    + ": artifact key/ID mismatch: " + key
-                                    + " expected " + variant.id() + " got " + resolved);
+                            throw new IllegalArgumentException(
+                                    location
+                                            + ": artifact key/ID mismatch: "
+                                            + key
+                                            + " expected "
+                                            + variant.id()
+                                            + " got "
+                                            + resolved);
                         }
                     }
                 }
                 return new TypeTarget(null, null, selector, null, null);
             }
             case "Gem" -> {
-                if (properties == null || properties.size() != 2
-                        || !properties.containsKey("element") || !properties.containsKey("rarity")) {
-                    throw new IllegalArgumentException(location + ": Gem requires element and rarity");
+                if (properties == null
+                        || properties.size() != 2
+                        || !properties.containsKey("element")
+                        || !properties.containsKey("rarity")) {
+                    throw new IllegalArgumentException(
+                            location + ": Gem requires element and rarity");
                 }
                 Object element = properties.get("element");
                 if (element instanceof String fixed && fixed.matches("[A-Za-z_][A-Za-z0-9_]*")) {
-                    return new TypeTarget(null, null, null,
-                            compileGemRarity(fixed, properties.get("rarity"), resolver, location), null);
+                    return new TypeTarget(
+                            null,
+                            null,
+                            null,
+                            compileGemRarity(fixed, properties.get("rarity"), resolver, location),
+                            null);
                 }
-                return new TypeTarget(null, null, null, null,
-                        compileElements(properties, resolver, location));
+                return new TypeTarget(
+                        null, null, null, null, compileElements(properties, resolver, location));
             }
             case "TalentBook" -> {
                 if (properties == null) {
-                    throw new IllegalArgumentException(location
-                            + ": TalentBook requires series and rarity");
+                    throw new IllegalArgumentException(
+                            location + ": TalentBook requires series and rarity");
                 }
-                return new TypeTarget(null, null, null,
-                        compileTalentSeries(properties, resolver, location), null);
+                return new TypeTarget(
+                        null,
+                        null,
+                        null,
+                        compileTalentSeries(properties, resolver, location),
+                        null);
             }
-            default -> throw new IllegalArgumentException(location + ": unknown loot type: " + name);
+            default ->
+                    throw new IllegalArgumentException(location + ": unknown loot type: " + name);
         }
     }
 
-        /** Each gem copy independently evaluates both the element and rarity fields. */
+    /** Each gem copy independently evaluates both the element and rarity fields. */
     private static WeightedChoice<String> compileElements(
             Object rawProperties, ItemResolver resolver, String location) {
         if (!(rawProperties instanceof Map<?, ?> props)
-                || props.size() != 2 || !props.containsKey("element") || !props.containsKey("rarity")) {
-            throw new IllegalArgumentException(location
-                    + ": elemental ascension gems require element and rarity fields");
+                || props.size() != 2
+                || !props.containsKey("element")
+                || !props.containsKey("rarity")) {
+            throw new IllegalArgumentException(
+                    location + ": elemental ascension gems require element and rarity fields");
         }
-        var elements = WeightedChoice.compile(props.get("element"), location + ".element", raw -> {
-            String name = raw.toString();
-            if (!List.of("anemo", "geo", "electro", "dendro",
-                    "hydro", "pyro", "cryo").contains(name)) {
-                throw new IllegalArgumentException(location + ": invalid element: " + name);
-            }
-            return name;
-        });
-        var rarities = WeightedChoice.compile(props.get("rarity"), location + ".rarity", raw -> {
-            String name = raw.toString();
-            if (!name.matches("[2-5]")) {
-                throw new IllegalArgumentException(location + ": invalid gem rarity: " + name);
-            }
-            return Integer.parseInt(name);
-        });
+        var elements =
+                WeightedChoice.compile(
+                        props.get("element"),
+                        location + ".element",
+                        raw -> {
+                            String name = raw.toString();
+                            if (!List.of(
+                                            "anemo", "geo", "electro", "dendro", "hydro", "pyro",
+                                            "cryo")
+                                    .contains(name)) {
+                                throw new IllegalArgumentException(
+                                        location + ": invalid element: " + name);
+                            }
+                            return name;
+                        });
+        var rarities =
+                WeightedChoice.compile(
+                        props.get("rarity"),
+                        location + ".rarity",
+                        raw -> {
+                            String name = raw.toString();
+                            if (!name.matches("[2-5]")) {
+                                throw new IllegalArgumentException(
+                                        location + ": invalid gem rarity: " + name);
+                            }
+                            return Integer.parseInt(name);
+                        });
         var items = new ArrayList<String>();
         var weights = new ArrayList<BigDecimal>();
         for (int i = 0; i < elements.candidates().size(); i++) {
@@ -145,8 +192,8 @@ public final class YamlLootTables {
                 int rarity = rarities.candidates().get(j);
                 int id = resolver.resolve("genshin.avatar_ascension." + element + "." + rarity);
                 if (id <= 0) {
-                    throw new IllegalArgumentException(location
-                            + ": unknown ascension gem: " + element + "." + rarity);
+                    throw new IllegalArgumentException(
+                            location + ": unknown ascension gem: " + element + "." + rarity);
                 }
                 items.add("genshin.avatar_ascension." + element + "." + rarity);
                 weights.add(elements.weights().get(i).multiply(rarities.weights().get(j)));
@@ -158,27 +205,37 @@ public final class YamlLootTables {
     /** Resolve a talent subject and its grade into a native item once per entry roll. */
     private static WeightedChoice<String> compileTalentSeries(
             Map<?, ?> properties, ItemResolver resolver, String location) {
-        if (properties == null || properties.size() != 2
-                || !properties.containsKey("series") || !properties.containsKey("rarity")) {
-            throw new IllegalArgumentException(location
-                    + ": talent books require series and rarity attributes");
+        if (properties == null
+                || properties.size() != 2
+                || !properties.containsKey("series")
+                || !properties.containsKey("rarity")) {
+            throw new IllegalArgumentException(
+                    location + ": talent books require series and rarity attributes");
         }
-        var series = WeightedChoice.compile(properties.get("series"),
-                location + ".series", raw -> raw.toString());
-        var rarities = WeightedChoice.compile(properties.get("rarity"),
-                location + ".rarity", raw -> {
-                    String value = raw.toString();
-                    if (!value.matches("[234]")) {
-                        throw new IllegalArgumentException(location + ": invalid talent rarity: " + value);
-                    }
-                    return Integer.parseInt(value);
-                });
+        var series =
+                WeightedChoice.compile(
+                        properties.get("series"), location + ".series", raw -> raw.toString());
+        var rarities =
+                WeightedChoice.compile(
+                        properties.get("rarity"),
+                        location + ".rarity",
+                        raw -> {
+                            String value = raw.toString();
+                            if (!value.matches("[234]")) {
+                                throw new IllegalArgumentException(
+                                        location + ": invalid talent rarity: " + value);
+                            }
+                            return Integer.parseInt(value);
+                        });
         var items = new ArrayList<String>();
         var weights = new ArrayList<BigDecimal>();
         for (int i = 0; i < series.candidates().size(); i++) {
             for (int j = 0; j < rarities.candidates().size(); j++) {
-                String name = "genshin.talent_up." + series.candidates().get(i)
-                        + "." + rarities.candidates().get(j);
+                String name =
+                        "genshin.talent_up."
+                                + series.candidates().get(i)
+                                + "."
+                                + rarities.candidates().get(j);
                 int id = resolver.resolve(name);
                 if (id <= 0) {
                     throw new IllegalArgumentException(location + ": unknown talent book: " + name);
@@ -203,7 +260,8 @@ public final class YamlLootTables {
         if (nested instanceof Map<?, ?> props) {
             for (var prop : props.entrySet()) {
                 if (!(prop.getKey() instanceof String name)) {
-                    throw new IllegalArgumentException(location + ": property name must be a string");
+                    throw new IllegalArgumentException(
+                            location + ": property name must be a string");
                 }
                 merged.put(name, prop.getValue());
             }
@@ -222,8 +280,8 @@ public final class YamlLootTables {
     }
 
     /**
-     * A YAML single-key mapping may be a weighted branch whose key is an
-     * entire entry or sequence. Convert it to the same pool entry model.
+     * A YAML single-key mapping may be a weighted branch whose key is an entire entry or sequence.
+     * Convert it to the same pool entry model.
      */
     private static String qualifiedTable(String name, String namespace) {
         return name.startsWith(namespace + ".loot.") ? name : namespace + ".loot." + name;
@@ -233,30 +291,38 @@ public final class YamlLootTables {
         return qualifiedName.substring(0, qualifiedName.indexOf(".loot."));
     }
 
-    private static TypeTarget typeTarget(String name, ItemResolver resolver,
-            Set<String> tableNames, String namespace, String location,
-            Map<?, ?> properties, ArtifactResolver artifacts,
+    private static TypeTarget typeTarget(
+            String name,
+            ItemResolver resolver,
+            Set<String> tableNames,
+            String namespace,
+            String location,
+            Map<?, ?> properties,
+            ArtifactResolver artifacts,
             LootTemplates templates) {
         if ("null".equals(name)) {
             if (properties != null) {
-                throw new IllegalArgumentException(location + ": null reward cannot have attributes");
+                throw new IllegalArgumentException(
+                        location + ": null reward cannot have attributes");
             }
             return new TypeTarget(null, null, null, null, null);
         }
         String qualified = qualifiedTable(name, namespace);
         if (tableNames.contains(qualified)) {
             if (properties != null) {
-                throw new IllegalArgumentException(location
-                        + ": reward table does not accept item attributes: " + name);
+                throw new IllegalArgumentException(
+                        location + ": reward table does not accept item attributes: " + name);
             }
             if (name.startsWith("genshin.")) {
-                throw new IllegalArgumentException(location + ": ambiguous item/table name: " + name);
+                throw new IllegalArgumentException(
+                        location + ": ambiguous item/table name: " + name);
             }
             return new TypeTarget(null, qualified, null, null, null);
         }
         if (templates.isTemplateReference(name)) {
             if (properties != null) {
-                throw new IllegalArgumentException(location + ": template invocation cannot have item attributes");
+                throw new IllegalArgumentException(
+                        location + ": template invocation cannot have item attributes");
             }
             return new TypeTarget(null, templates.qualify(name), null, null, null);
         }
@@ -279,8 +345,8 @@ public final class YamlLootTables {
         for (Pool pool : pools.values()) checkPool(pool, pools, visited);
     }
 
-    private static void checkPool(Pool pool, Map<String, Pool> pools,
-            IdentityHashMap<Pool, Boolean> visited) {
+    private static void checkPool(
+            Pool pool, Map<String, Pool> pools, IdentityHashMap<Pool, Boolean> visited) {
         if (visited.putIfAbsent(pool, true) != null) return;
         for (Entry entry : pool.entries) {
             if (entry.nested != null) checkPool(entry.nested, pools, visited);
@@ -300,8 +366,12 @@ public final class YamlLootTables {
         return pool;
     }
 
-    private void emitType(TypeTarget selected, int count, RandomGenerator random,
-            Map<String, Integer> reward, ArrayDeque<RollFrame> stack) {
+    private void emitType(
+            TypeTarget selected,
+            int count,
+            RandomGenerator random,
+            Map<String, Integer> reward,
+            ArrayDeque<RollFrame> stack) {
         if (selected.table != null) {
             Pool table = pools.get(selected.table);
             if (table == null) table = instances.get(selected.table);
@@ -309,7 +379,8 @@ public final class YamlLootTables {
                 String key = instantiate(selected.table);
                 table = instances.get(key);
             }
-            if (table == null) throw new IllegalStateException("Unknown named loot table: " + selected.table);
+            if (table == null)
+                throw new IllegalStateException("Unknown named loot table: " + selected.table);
             stack.push(new RollFrame(table, count));
         } else if (selected.artifact != null) {
             var artifact = selected.artifact.bindSet(random);
@@ -338,20 +409,26 @@ public final class YamlLootTables {
         }
     }
 
-    public record SafetyReport(String expectedNodes, BigDecimal nodeTailUpperBound,
-                               BigDecimal depthTailUpperBound) {}
+    public record SafetyReport(
+            String expectedNodes, BigDecimal nodeTailUpperBound, BigDecimal depthTailUpperBound) {}
 
     private volatile Map<String, SafetyReport> safetyReports = Map.of();
 
-    public Map<String, SafetyReport> safetyReports() { return safetyReports; }
+    public Map<String, SafetyReport> safetyReports() {
+        return safetyReports;
+    }
 
     private final Map<String, Pool> pools;
     private final Map<String, Pool> instances = new java.util.concurrent.ConcurrentHashMap<>();
     private final LootTemplates templates;
     private final ItemResolver resolver;
     private final ArtifactResolver artifacts;
-    private YamlLootTables(Map<String, Pool> pools,
-            LootTemplates templates, ItemResolver resolver, ArtifactResolver artifacts) {
+
+    private YamlLootTables(
+            Map<String, Pool> pools,
+            LootTemplates templates,
+            ItemResolver resolver,
+            ArtifactResolver artifacts) {
         this.templates = templates;
         this.resolver = resolver;
         this.artifacts = artifacts;
@@ -368,22 +445,23 @@ public final class YamlLootTables {
         return parse(yaml, namespace, resolver, null);
     }
 
-    public static YamlLootTables parse(String yaml, ItemResolver resolver,
-                                        ArtifactResolver artifacts) {
+    public static YamlLootTables parse(
+            String yaml, ItemResolver resolver, ArtifactResolver artifacts) {
         return parse(yaml, "astaps", resolver, artifacts);
     }
 
-    public static YamlLootTables parse(String yaml, String namespace, ItemResolver resolver,
-                                        ArtifactResolver artifacts) {
+    public static YamlLootTables parse(
+            String yaml, String namespace, ItemResolver resolver, ArtifactResolver artifacts) {
         if (resolver == null) throw new IllegalArgumentException("Missing item resolver");
-        var settings = LoadSettings.builder()
-                // Weighted branches allow sequence and mapping keys.
-                .setAllowNonScalarKeys(true)
-                .setAllowDuplicateKeys(false)
-                // API values are integers. Avoid imposing lower application limits.
-                .setMaxAliasesForCollections(Integer.MAX_VALUE)
-                .setCodePointLimit(Integer.MAX_VALUE)
-                .build();
+        var settings =
+                LoadSettings.builder()
+                        // Weighted branches allow sequence and mapping keys.
+                        .setAllowNonScalarKeys(true)
+                        .setAllowDuplicateKeys(false)
+                        // API values are integers. Avoid imposing lower application limits.
+                        .setMaxAliasesForCollections(Integer.MAX_VALUE)
+                        .setCodePointLimit(Integer.MAX_VALUE)
+                        .build();
         Object document = LootYamlSyntax.parse(yaml, settings);
         if (!(document instanceof Map<?, ?> raw)) {
             throw new IllegalArgumentException("Loot YAML root must be a mapping of named lists");
@@ -404,8 +482,17 @@ public final class YamlLootTables {
         for (var e : raw.entrySet()) {
             String name = (String) e.getKey();
             String id = ResourceId.parse(namespace + ".loot." + name).toString();
-            parsed.put(id, parseList(e.getValue(), resolver, artifacts, compiled,
-                    name, names, namespace, prepared.templates()));
+            parsed.put(
+                    id,
+                    parseList(
+                            e.getValue(),
+                            resolver,
+                            artifacts,
+                            compiled,
+                            name,
+                            names,
+                            namespace,
+                            prepared.templates()));
         }
         validateReferences(parsed);
         var result = new YamlLootTables(parsed, prepared.templates(), resolver, artifacts);
@@ -413,9 +500,15 @@ public final class YamlLootTables {
         return result;
     }
 
-    private static Pool parseList(Object raw, ItemResolver resolver, ArtifactResolver artifacts,
-            IdentityHashMap<Object, Pool> compiled, String location,
-            Set<String> tableNames, String namespace, LootTemplates templates) {
+    private static Pool parseList(
+            Object raw,
+            ItemResolver resolver,
+            ArtifactResolver artifacts,
+            IdentityHashMap<Object, Pool> compiled,
+            String location,
+            Set<String> tableNames,
+            String namespace,
+            LootTemplates templates) {
         Pool cached = compiled.get(raw);
         if (cached != null) return cached;
         if (!(raw instanceof Map<?, ?> || raw instanceof List<?>)) {
@@ -432,23 +525,28 @@ public final class YamlLootTables {
             for (int i = 0; i < list.size(); i++) {
                 String at = location + "[" + i + "]";
                 if (!(list.get(i) instanceof Map<?, ?> mapping)) {
-                    throw new IllegalArgumentException(at + ": expected {type, count?} or weighted branch");
+                    throw new IllegalArgumentException(
+                            at + ": expected {type, count?} or weighted branch");
                 }
                 Map<?, ?> fields = YamlWeightedValues.normalize(mapping);
                 // Unknown non-core fields are typed attributes. Their owning
                 // item compiler validates the names and candidate values.
-                int valueFields = (fields.containsKey("value") ? 1 : 0)
-                        + (fields.containsKey("type") ? 1 : 0)
-                        + (fields.containsKey("reward") ? 1 : 0);
+                int valueFields =
+                        (fields.containsKey("value") ? 1 : 0)
+                                + (fields.containsKey("type") ? 1 : 0)
+                                + (fields.containsKey("reward") ? 1 : 0);
                 if (valueFields != 1) {
-                    throw new IllegalArgumentException(at
-                            + ": exactly one of value, type or reward is required");
+                    throw new IllegalArgumentException(
+                            at + ": exactly one of value, type or reward is required");
                 }
                 // 'value' is generic weighted-choice syntax. Domain-specific entries
                 // may still carry an ordinary 'type' property inside that value.
                 boolean useType = fields.containsKey("value") || fields.containsKey("type");
-                Object target = fields.get(fields.containsKey("value") ? "value"
-                        : useType ? "type" : "reward");
+                Object target =
+                        fields.get(
+                                fields.containsKey("value")
+                                        ? "value"
+                                        : useType ? "type" : "reward");
                 Map<?, ?> properties = entryProperties(fields, at);
                 String rewardId = null;
                 ArtifactResolver.Selector artifact = null;
@@ -457,21 +555,49 @@ public final class YamlLootTables {
                 WeightedChoice<TypeTarget> typeChoice = null;
                 Pool nested = null;
                 if (target instanceof List<?>) {
-                    nested = parseList(target, resolver, artifacts, compiled,
-                            at + ".type", tableNames, namespace, templates);
+                    nested =
+                            parseList(
+                                    target,
+                                    resolver,
+                                    artifacts,
+                                    compiled,
+                                    at + ".type",
+                                    tableNames,
+                                    namespace,
+                                    templates);
                 } else if (target instanceof Map<?, ?> single) {
                     // A nested mapping rerolls its reward once for every outer
                     // execution. Its own count controls the quantity per roll.
-                    nested = parseList(single, resolver, artifacts,
-                            compiled, at + ".type", tableNames, namespace, templates);
+                    nested =
+                            parseList(
+                                    single,
+                                    resolver,
+                                    artifacts,
+                                    compiled,
+                                    at + ".type",
+                                    tableNames,
+                                    namespace,
+                                    templates);
                 } else if (target != null) {
                     if (!(target instanceof String reference) || reference.matches("[0-9]+")) {
-                        throw new IllegalArgumentException(at + ": type must be a named item: " + target);
+                        throw new IllegalArgumentException(
+                                at + ": type must be a named item: " + target);
                     }
                     if (useType) {
-                        typeChoice = WeightedChoice.compile(reference, at + ".type",
-                                candidate -> typeTarget(candidate.toString(), resolver,
-                                        tableNames, namespace, at, properties, artifacts, templates));
+                        typeChoice =
+                                WeightedChoice.compile(
+                                        reference,
+                                        at + ".type",
+                                        candidate ->
+                                                typeTarget(
+                                                        candidate.toString(),
+                                                        resolver,
+                                                        tableNames,
+                                                        namespace,
+                                                        at,
+                                                        properties,
+                                                        artifacts,
+                                                        templates));
                     } else {
                         int id = resolver.resolve(reference);
                         if (id <= 0 && id != emu.grasscutter.data.ItemIdRegistry.REGIONAL_SIGIL) {
@@ -480,10 +606,13 @@ public final class YamlLootTables {
                         rewardId = reference;
                     }
                 }
-                if (properties != null && typeChoice == null
-                        && artifact == null && grade == null && element == null) {
-                    throw new IllegalArgumentException(at
-                            + ": properties require a Loot-domain type");
+                if (properties != null
+                        && typeChoice == null
+                        && artifact == null
+                        && grade == null
+                        && element == null) {
+                    throw new IllegalArgumentException(
+                            at + ": properties require a Loot-domain type");
                 }
                 LootCount.Spec count = LootCount.parse(fields.get("count"));
                 BigDecimal weight = null;
@@ -492,15 +621,28 @@ public final class YamlLootTables {
                     weight = WeightedChoice.weight(value, at);
                     hasWeight = true;
                 } else hasNull = true;
-                entries.add(new Entry(rewardId, artifact, grade, element, typeChoice,
-                        nested, count, LootRecursionSafety.expectedCount(fields.get("count")), fields.get("count"), weight));
+                entries.add(
+                        new Entry(
+                                rewardId,
+                                artifact,
+                                grade,
+                                element,
+                                typeChoice,
+                                nested,
+                                count,
+                                LootRecursionSafety.expectedCount(fields.get("count")),
+                                fields.get("count"),
+                                weight));
             }
             if (hasWeight && hasNull) {
-                throw new IllegalArgumentException(location + ": cannot mix null and numeric weights");
+                throw new IllegalArgumentException(
+                        location + ": cannot mix null and numeric weights");
             }
-            WeightedChoice<Entry> choice = hasWeight
-                    ? WeightedChoice.of(entries, entries.stream().map(Entry::weight).toList(), location)
-                    : null;
+            WeightedChoice<Entry> choice =
+                    hasWeight
+                            ? WeightedChoice.of(
+                                    entries, entries.stream().map(Entry::weight).toList(), location)
+                            : null;
             pending.initialize(List.copyOf(entries), choice);
             return pending;
         } catch (RuntimeException | Error failure) {
@@ -510,8 +652,8 @@ public final class YamlLootTables {
     }
 
     /**
-     * Build the full pool-invocation graph, including aliases and instantiated
-     * templates. Item count contributes only when the target is another pool.
+     * Build the full pool-invocation graph, including aliases and instantiated templates. Item
+     * count contributes only when the target is another pool.
      */
     private void validateExpectedNodes() {
         var graph = new LootRecursionSafety.Graph();
@@ -531,8 +673,7 @@ public final class YamlLootTables {
             var from = graph.node(pool, "nested loot pool");
             if (pool.weightedChoice == null) {
                 for (Entry entry : pool.entries) {
-                    includePoolCalls(graph, from, entry,
-                            LootRecursionSafety.Fraction.ONE, pending);
+                    includePoolCalls(graph, from, entry, LootRecursionSafety.Fraction.ONE, pending);
                 }
             } else {
                 var choice = pool.weightedChoice;
@@ -542,22 +683,27 @@ public final class YamlLootTables {
                 }
                 for (int i = 0; i < choice.candidates().size(); i++) {
                     var weight = LootRecursionSafety.Fraction.decimal(choice.weights().get(i));
-                    includePoolCalls(graph, from, choice.candidates().get(i),
-                            weight.divide(total), pending);
+                    includePoolCalls(
+                            graph, from, choice.candidates().get(i), weight.divide(total), pending);
                 }
             }
             var laws = new ArrayList<LootProbability.Law>();
             for (Entry entry : pool.entries) laws.add(poolCallLaw(graph, entry));
-            from.law = pool.weightedChoice == null
-                    ? LootProbability.all(laws)
-                    : LootProbability.choice(laws, pool.entries.stream().map(Entry::weight).toList());
+            from.law =
+                    pool.weightedChoice == null
+                            ? LootProbability.all(laws)
+                            : LootProbability.choice(
+                                    laws, pool.entries.stream().map(Entry::weight).toList());
         }
         safetyReports = graph.verify();
     }
 
-    private void includePoolCalls(LootRecursionSafety.Graph graph,
-            LootRecursionSafety.Graph.Node from, Entry entry,
-            LootRecursionSafety.Fraction probability, ArrayDeque<Pool> pending) {
+    private void includePoolCalls(
+            LootRecursionSafety.Graph graph,
+            LootRecursionSafety.Graph.Node from,
+            Entry entry,
+            LootRecursionSafety.Fraction probability,
+            ArrayDeque<Pool> pending) {
         var count = probability.multiply(entry.expectedCount);
         if (count.isZero()) return;
         if (entry.nested != null) {
@@ -583,26 +729,33 @@ public final class YamlLootTables {
             if (child == null) {
                 throw new IllegalArgumentException("Unknown named loot table: " + tableName);
             }
-            graph.edge(from, graph.node(child, tableName),
-                    count.multiply(LootRecursionSafety.Fraction.decimal(
-                            choice.weights().get(i))).divide(total));
+            graph.edge(
+                    from,
+                    graph.node(child, tableName),
+                    count.multiply(LootRecursionSafety.Fraction.decimal(choice.weights().get(i)))
+                            .divide(total));
             pending.add(child);
         }
     }
 
     /** Preserve the joint offspring law: choose a type once, then repeat that pool. */
     private LootProbability.Law poolCallLaw(LootRecursionSafety.Graph graph, Entry entry) {
-        if (entry.expectedCount.isZero() || (entry.weight != null && entry.weight.signum() == 0)) return LootProbability.empty();
+        if (entry.expectedCount.isZero() || (entry.weight != null && entry.weight.signum() == 0))
+            return LootProbability.empty();
         if (entry.nested != null) {
-            return LootProbability.repeat(graph.node(entry.nested, "nested loot pool"), entry.rawCount);
+            return LootProbability.repeat(
+                    graph.node(entry.nested, "nested loot pool"), entry.rawCount);
         }
         if (entry.typeChoice == null) return LootProbability.empty();
         var laws = new ArrayList<LootProbability.Law>();
         for (TypeTarget target : entry.typeChoice.candidates()) {
             Pool child = target.table == null ? null : pools.get(target.table);
             if (child == null && target.table != null) child = instances.get(target.table);
-            laws.add(child == null ? LootProbability.empty()
-                    : LootProbability.repeat(graph.node(child, target.table), entry.rawCount));
+            laws.add(
+                    child == null
+                            ? LootProbability.empty()
+                            : LootProbability.repeat(
+                                    graph.node(child, target.table), entry.rawCount));
         }
         return LootProbability.choice(laws, entry.typeChoice.weights());
     }
@@ -620,8 +773,9 @@ public final class YamlLootTables {
     /** Explicitly convert resource keys to native IDs at a consumer boundary. */
     public Map<Integer, Integer> rollIds(String name, RandomGenerator random) {
         var result = new TreeMap<Integer, Integer>();
-        roll(name, random).forEach((resource, count) ->
-                result.merge(resolveKey(resource), count, Math::addExact));
+        roll(name, random)
+                .forEach((resource, count) ->
+                        result.merge(resolveKey(resource), count, Math::addExact));
         return Map.copyOf(result);
     }
 
@@ -638,28 +792,43 @@ public final class YamlLootTables {
         int remaining;
         int index;
         List<Entry> selected;
-        RollFrame(Pool pool, int remaining) { this.pool = pool; this.remaining = remaining; }
+
+        RollFrame(Pool pool, int remaining) {
+            this.pool = pool;
+            this.remaining = remaining;
+        }
     }
 
-    private void rollPool(Pool pool, int times, RandomGenerator random,
-            Map<String, Integer> reward) {
+    private void rollPool(
+            Pool pool, int times, RandomGenerator random, Map<String, Integer> reward) {
         var stack = new ArrayDeque<RollFrame>();
         stack.push(new RollFrame(pool, times));
         while (!stack.isEmpty()) {
             RollFrame frame = stack.peek();
             if (frame.selected == null) {
-                if (frame.remaining-- == 0) { stack.pop(); continue; }
-                frame.selected = frame.pool.weightedChoice == null ? frame.pool.entries
-                        : List.of(frame.pool.weightedChoice.sample(random));
+                if (frame.remaining-- == 0) {
+                    stack.pop();
+                    continue;
+                }
+                frame.selected =
+                        frame.pool.weightedChoice == null
+                                ? frame.pool.entries
+                                : List.of(frame.pool.weightedChoice.sample(random));
                 frame.index = 0;
             }
-            if (frame.index == frame.selected.size()) { frame.selected = null; continue; }
+            if (frame.index == frame.selected.size()) {
+                frame.selected = null;
+                continue;
+            }
             rollEntry(frame.selected.get(frame.index++), random, reward, stack);
         }
     }
 
-    private void rollEntry(Entry entry, RandomGenerator random,
-            Map<String, Integer> reward, ArrayDeque<RollFrame> stack) {
+    private void rollEntry(
+            Entry entry,
+            RandomGenerator random,
+            Map<String, Integer> reward,
+            ArrayDeque<RollFrame> stack) {
         int count = entry.count.sample(random);
         if (count == 0) return;
         if (entry.nested != null) {
@@ -717,14 +886,22 @@ public final class YamlLootTables {
     private void instantiateUnchecked(String name) {
         if (instances.containsKey(name)) return;
         var entries = templates.instantiateReference(name);
-        var pool = parseList(entries, resolver, artifacts, new IdentityHashMap<>(),
-                name, pools.keySet(), namespaceOf(name), templates);
+        var pool =
+                parseList(
+                        entries,
+                        resolver,
+                        artifacts,
+                        new IdentityHashMap<>(),
+                        name,
+                        pools.keySet(),
+                        namespaceOf(name),
+                        templates);
         instances.put(name, pool);
     }
 
     /**
-     * Structured reward output for AstaPS settlement. This evaluates a pool
-     * only; it never grants items or modifies chest claim state.
+     * Structured reward output for AstaPS settlement. This evaluates a pool only; it never grants
+     * items or modifies chest claim state.
      */
     public List<ItemParamData> rollItems(String name, RandomGenerator random) {
         var reward = rollIds(name, random);

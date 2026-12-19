@@ -18,9 +18,13 @@ final class DomainDropRollerTest {
     void optionalArtifactRollOfZeroDoesNotEraseGuaranteedRewards() {
         var optional = entry(List.of(0), List.of(20513, 20514));
         var guaranteed = entry(List.of(150), List.of(202));
-        var rewards = DomainDropRoller.roll(
-                4482, DungeonSubType.DUNGEON_SUB_RELIQUARY,
-                List.of(optional, guaranteed), 1, false);
+        var rewards =
+                DomainDropRoller.roll(
+                        4482,
+                        DungeonSubType.DUNGEON_SUB_RELIQUARY,
+                        List.of(optional, guaranteed),
+                        1,
+                        false);
         assertEquals(1, rewards.size());
         assertEquals(202, rewards.get(0).getId());
         assertEquals(150, rewards.get(0).getCount());
@@ -28,9 +32,13 @@ final class DomainDropRollerTest {
 
     @Test
     void zeroOnlyProxyProducesNoPayableItems() {
-        var rewards = DomainDropRoller.roll(
-                4482, DungeonSubType.DUNGEON_SUB_RELIQUARY,
-                List.of(entry(List.of(0), List.of(20513))), 1, false);
+        var rewards =
+                DomainDropRoller.roll(
+                        4482,
+                        DungeonSubType.DUNGEON_SUB_RELIQUARY,
+                        List.of(entry(List.of(0), List.of(20513))),
+                        1,
+                        false);
         assertTrue(rewards.isEmpty());
     }
 
@@ -38,9 +46,13 @@ final class DomainDropRollerTest {
     void optionalOneOrZeroNeverEmitsZeroCountItems() {
         var optional = entry(List.of(0, 1), List.of(20513, 20514));
         for (int i = 0; i < 100; i++) {
-            var rewards = DomainDropRoller.roll(
-                    4482, DungeonSubType.DUNGEON_SUB_RELIQUARY,
-                    List.of(optional), 1, false);
+            var rewards =
+                    DomainDropRoller.roll(
+                            4482,
+                            DungeonSubType.DUNGEON_SUB_RELIQUARY,
+                            List.of(optional),
+                            1,
+                            false);
             assertTrue(rewards.size() <= 1);
             assertTrue(rewards.stream().allMatch(item -> item.getCount() == 1));
         }
@@ -50,9 +62,9 @@ final class DomainDropRollerTest {
     void appliesRollAndMultiplayerMultipliers() {
         var friendship = entry(List.of(12), List.of(105));
         friendship.setMpDouble(true);
-        var rewards = DomainDropRoller.roll(
-                4210, DungeonSubType.DUNGEON_SUB_TALENT,
-                List.of(friendship), 2, true);
+        var rewards =
+                DomainDropRoller.roll(
+                        4210, DungeonSubType.DUNGEON_SUB_TALENT, List.of(friendship), 2, true);
         assertEquals(1, rewards.size());
         assertEquals(105, rewards.get(0).getId());
         assertEquals(48, rewards.get(0).getCount());
@@ -60,13 +72,23 @@ final class DomainDropRollerTest {
 
     @Test
     void rejectsMalformedPoolBeforeChoosingReward() {
-        assertThrows(IllegalArgumentException.class, () ->
-                DomainDropRoller.roll(
-                        5000, DungeonSubType.DUNGEON_SUB_RELIQUARY,
-                        List.of(entry(List.of(1), List.of())), 1, false));
-        assertThrows(IllegalArgumentException.class, () ->
-                DomainDropRoller.roll(
-                        5000, DungeonSubType.DUNGEON_SUB_RELIQUARY,
-                        List.of(entry(List.of(1), List.of(20513))), 4, false));
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        DomainDropRoller.roll(
+                                5000,
+                                DungeonSubType.DUNGEON_SUB_RELIQUARY,
+                                List.of(entry(List.of(1), List.of())),
+                                1,
+                                false));
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        DomainDropRoller.roll(
+                                5000,
+                                DungeonSubType.DUNGEON_SUB_RELIQUARY,
+                                List.of(entry(List.of(1), List.of(20513))),
+                                4,
+                                false));
     }
 }

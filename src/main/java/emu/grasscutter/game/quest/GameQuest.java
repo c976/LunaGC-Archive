@@ -60,30 +60,43 @@ public class GameQuest {
     }
 
     public void start() {
+        if (!this.getMainQuest().prepareRewardIndexActions(this.questData.getBeginExec())) return;
         this.acceptTime = Utils.getCurrentSeconds();
         this.startTime = this.acceptTime;
-        this.startGameDay = getOwner().getWorld().getTotalGameTimeDays();
+        var world = getOwner() == null ? null : getOwner().getWorld();
+        if (world != null) {
+            this.startGameDay = world.getTotalGameTimeDays();
+        }
         this.state = QuestState.QUEST_STATE_UNFINISHED;
 
         val triggerCond =
                 questData.getFinishCond().stream()
                         .filter(p -> p.getType() == QuestContent.QUEST_CONTENT_TRIGGER_FIRE)
                         .toList();
-        if (triggerCond.size() > 0) {
+        if (!triggerCond.isEmpty()) {
             for (val cond : triggerCond) {
-                var newTrigger = GameData.getTriggerExcelConfigDataMap().get(cond.getParam()[0]);
-                if (newTrigger != null) {
+                var param = cond.getParam();
+                if (param == null || param.length == 0) {
+                    continue;
+                }
+                var newTrigger = GameData.getTriggerExcelConfigDataMap().get(param[0]);
+                if (newTrigger != null && newTrigger.getTriggerName() != null) {
                     if (this.triggerData == null) {
                         this.triggerData = new HashMap<>();
+                    }
+                    if (this.triggers == null) {
+                        this.triggers = new HashMap<>();
                     }
 
                     triggerData.put(newTrigger.getTriggerName(), newTrigger);
                     triggers.put(newTrigger.getTriggerName(), false);
-                    var group = SceneGroup.of(newTrigger.getGroupId()).load(newTrigger.getSceneId());
-                    this.getOwner()
-                            .getWorld()
-                            .getSceneById(newTrigger.getSceneId())
-                            .loadTriggerFromGroup(group, newTrigger.getTriggerName());
+                    var scene = world == null ? null : world.getSceneById(newTrigger.getSceneId());
+                    if (scene != null) {
+                        var group =
+                                SceneGroup.of(newTrigger.getGroupId())
+                                        .load(newTrigger.getSceneId());
+                        scene.loadTriggerFromGroup(group, newTrigger.getTriggerName());
+                    }
                 }
             }
         }
@@ -98,13 +111,12 @@ public class GameQuest {
                                     ChapterStateOuterClass.ChapterState.ChapterState_BEGIN));
         }
 
-        // Some subQuests and talks become active when some other subQuests are unfinished (even from
+        // Some subQuests and talks become active when some other subQuests are unfinished (even
+        // from
         // different MainQuests)
         this.triggerStateEvents();
 
-        this.getQuestData()
-                .getBeginExec()
-                .forEach(e -> getOwner().getServer().getQuestSystem().triggerExec(this, e, e.getParam()));
+        this.executeActions(this.questData.getBeginExec());
         this.getOwner().getQuestManager().checkQuestAlreadyFulfilled(this);
         MondstadtStoryQuestSupport.enableDungeonEntry(this);
         AmberFlightExamSupport.ensure(this);
@@ -130,7 +142,8 @@ public class GameQuest {
 
         questManager.queueEvent(QuestCond.QUEST_COND_STATE_EQUAL, questId, state, 0, 0, 0);
         questManager.queueEvent(QuestCond.QUEST_COND_STATE_NOT_EQUAL, questId, state, 0, 0, 0);
-        questManager.queueEvent(QuestContent.QUEST_CONTENT_QUEST_STATE_EQUAL, questId, state, 0, 0, 0);
+        questManager.queueEvent(
+                QuestContent.QUEST_CONTENT_QUEST_STATE_EQUAL, questId, state, 0, 0, 0);
         questManager.queueEvent(
                 QuestContent.QUEST_CONTENT_QUEST_STATE_NOT_EQUAL, questId, state, 0, 0, 0);
     }
@@ -188,24 +201,19 @@ public class GameQuest {
         }
 
         if (questData.getFinishCond() != null && questData.getFinishCond().size() != 0) {
-            for (var condition : questData.getFinishCond()) {
-                if (condition.getType() == QuestContent.QUEST_CONTENT_LUA_NOTIFY) {
-                    this.getOwner().getPlayerProgress().resetCurrentProgress(condition.getParamStr());
-                }
-            }
+            questData.getFinishCond().forEach(this::resetConditionProgress);
             this.finishProgressList = new int[questData.getFinishCond().size()];
         }
 
         if (questData.getFailCond() != null && questData.getFailCond().size() != 0) {
-            for (var condition : questData.getFailCond()) {
-                if (condition.getType() == QuestContent.QUEST_CONTENT_LUA_NOTIFY) {
-                    this.getOwner().getPlayerProgress().resetCurrentProgress(condition.getParamStr());
-                }
-            }
+            questData.getFailCond().forEach(this::resetConditionProgress);
             this.failProgressList = new int[questData.getFailCond().size()];
         }
 
-        this.getMainQuest().getTalks().values().removeIf(talk -> talk.getId() == this.getSubQuestId());
+        this.getMainQuest()
+                .getTalks()
+                .values()
+                .removeIf(talk -> talk.getId() == this.getSubQuestId());
 
         this.getOwner().getPlayerProgress().resetCurrentProgress(String.valueOf(this.subQuestId));
 
@@ -224,6 +232,17 @@ public class GameQuest {
         return true;
     }
 
+    private void resetConditionProgress(QuestData.QuestContentCondition condition) {
+        if (condition.getType() == QuestContent.QUEST_CONTENT_LUA_NOTIFY) {
+            getOwner().getPlayerProgress().resetCurrentProgress(condition.getParamStr());
+        } else if (condition.getType() == QuestContent.QUEST_CONTENT_ADD_QUEST_PROGRESS) {
+            var params = condition.getParam();
+            if (params != null && params.length > 0 && params[0] > 0) {
+                getOwner().getPlayerProgress().resetCurrentProgress(String.valueOf(params[0]));
+            }
+        }
+    }
+
     public void finish() {
         // Call PlayerCompleteQuestEvent.
         var event = new PlayerCompleteQuestEvent(this.getOwner(), this);
@@ -232,9 +251,13 @@ public class GameQuest {
         // Check if the quest has been finished.
         synchronized (this) {
             if (this.state == QuestState.QUEST_STATE_FINISHED) {
-                Grasscutter.getLogger().debug("Quest {} was already finished.", this.getSubQuestId());
+                Grasscutter.getLogger()
+                        .debug("Quest {} was already finished.", this.getSubQuestId());
                 return;
             }
+
+            if (!this.getMainQuest().prepareRewardIndexActions(this.questData.getFinishExec()))
+                return;
 
             this.state = QuestState.QUEST_STATE_FINISHED;
         }
@@ -245,15 +268,15 @@ public class GameQuest {
         this.getOwner().sendPacket(new PacketQuestListUpdateNotify(this));
 
         if (this.getQuestData().isFinishParent()) {
-            // This quest finishes the questline - the main quest will also save the quest to db, so we
+            // This quest finishes the questline - the main quest will also save the quest to db, so
+            // we
             // don't have to call save() here
             this.getMainQuest().finish();
         }
 
-        this.getQuestData()
-                .getFinishExec()
-                .forEach(e -> getOwner().getServer().getQuestSystem().triggerExec(this, e, e.getParam()));
-        // Some subQuests have conditions that subQuests are finished (even from different MainQuests)
+        this.executeActions(this.questData.getFinishExec());
+        // Some subQuests have conditions that subQuests are finished (even from different
+        // MainQuests)
         this.getOwner()
                 .getQuestManager()
                 .queueEvent(
@@ -270,7 +293,8 @@ public class GameQuest {
         this.getOwner()
                 .getActivityManager()
                 .triggerWatcher(
-                        WatcherTriggerType.TRIGGER_FINISH_QUEST_AND, String.valueOf(this.subQuestId));
+                        WatcherTriggerType.TRIGGER_FINISH_QUEST_AND,
+                        String.valueOf(this.subQuestId));
         try {
             PushTipsManager.of(this.getOwner()).onQuestFinished(this.subQuestId);
         } catch (Throwable t) {
@@ -279,7 +303,8 @@ public class GameQuest {
         }
         this.getOwner()
                 .getScene()
-                .triggerDungeonEvent(DungeonPassConditionType.DUNGEON_COND_FINISH_QUEST, getSubQuestId());
+                .triggerDungeonEvent(
+                        DungeonPassConditionType.DUNGEON_COND_FINISH_QUEST, getSubQuestId());
 
         this.getOwner().getProgressManager().tryUnlockOpenStates();
 
@@ -295,14 +320,24 @@ public class GameQuest {
         // Give items for completing the quest.
         this.getQuestData()
                 .getGainItems()
-                .forEach(item -> this.getOwner().getInventory().addItem(item, ActionReason.QuestItem));
+                .forEach(item ->
+                        this.getOwner().getInventory().addItem(item, ActionReason.QuestItem));
 
         this.save();
         Grasscutter.getLogger().debug("Quest {} was completed.", subQuestId);
     }
 
+    private void executeActions(List<QuestData.QuestExecParam> actions) {
+        if (actions == null) return;
+        for (var action : actions) {
+            if (action.getType() == QuestExec.QUEST_EXEC_UPDATE_PARENT_QUEST_REWARD_INDEX) continue;
+            getOwner().getServer().getQuestSystem().triggerExec(this, action, action.getParam());
+        }
+    }
+
     // TODO
     public void fail() {
+        if (!this.getMainQuest().prepareRewardIndexActions(this.questData.getFailExec())) return;
         this.state = QuestState.QUEST_STATE_FAILED;
         this.finishTime = Utils.getCurrentSeconds();
         AmberFlightExamSupport.stopWithQuest(this);
@@ -312,9 +347,7 @@ public class GameQuest {
         // Some subQuests have conditions that subQuests fail (even from different MainQuests)
         this.triggerStateEvents();
 
-        this.getQuestData()
-                .getFailExec()
-                .forEach(e -> getOwner().getServer().getQuestSystem().triggerExec(this, e, e.getParam()));
+        this.executeActions(this.questData.getFailExec());
 
         if (this.getQuestData().getTrialAvatarList() != null) {
             this.getQuestData()
@@ -331,10 +364,9 @@ public class GameQuest {
     public boolean rewind(boolean notifyDelete) {
         getMainQuest().getChildQuests().values().stream()
                 .filter(p -> p.getQuestData().getOrder() > this.getQuestData().getOrder())
-                .forEach(
-                        q -> {
-                            q.clearProgress(notifyDelete);
-                        });
+                .forEach(q -> {
+                    q.clearProgress(notifyDelete);
+                });
         clearProgress(notifyDelete);
         this.start();
         return true;
@@ -351,14 +383,13 @@ public class GameQuest {
 
         return this.getQuestData().getFinishCond().stream()
                 .filter(cond -> cond.getType() == QuestContent.QUEST_CONTENT_ENTER_DUNGEON)
-                .map(
-                        condition -> {
-                            var params = condition.getParam();
-                            // The first parameter is the ID of the dungeon.
-                            // The second parameter is the dungeon entry's scene point.
-                            // ex. [1, 1] = dungeon ID 1, scene point 1 or 'KaeyaDungeon'.
-                            return new IntIntImmutablePair(params[0], params[1]);
-                        })
+                .map(condition -> {
+                    var params = condition.getParam();
+                    // The first parameter is the ID of the dungeon.
+                    // The second parameter is the dungeon entry's scene point.
+                    // ex. [1, 1] = dungeon ID 1, scene point 1 or 'KaeyaDungeon'.
+                    return new IntIntImmutablePair(params[0], params[1]);
+                })
                 .toList();
     }
 

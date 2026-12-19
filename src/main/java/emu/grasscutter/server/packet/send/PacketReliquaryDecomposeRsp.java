@@ -18,7 +18,8 @@ public class PacketReliquaryDecomposeRsp extends BasePacket {
     public PacketReliquaryDecomposeRsp(List<Long> output) {
         super(PacketOpcodes.ReliquaryDecomposeRsp);
 
-        ReliquaryDecomposeRsp proto = ReliquaryDecomposeRsp.newBuilder().addAllGuidList(output).build();
+        ReliquaryDecomposeRsp proto =
+                ReliquaryDecomposeRsp.newBuilder().addAllGuidList(output).build();
 
         this.setData(proto);
     }

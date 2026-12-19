@@ -25,7 +25,6 @@ public class TowerSystem extends BaseGameSystem {
     private static final java.util.Set<Integer> MISSING_SCHEDULES_REPORTED =
             java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-
     /** Daily rotation rolls over at this hour (server local time). */
     private static final int ROTATION_HOUR = 4;
 
@@ -48,7 +47,8 @@ public class TowerSystem extends BaseGameSystem {
 
     public synchronized void load() {
         try {
-            towerScheduleConfig = DataLoader.loadClass("TowerSchedule.json", TowerScheduleConfig.class);
+            towerScheduleConfig =
+                    DataLoader.loadClass("TowerSchedule.json", TowerScheduleConfig.class);
         } catch (Exception e) {
             Grasscutter.getLogger().error("Unable to load tower schedule config.", e);
         }
@@ -246,7 +246,8 @@ public class TowerSystem extends BaseGameSystem {
         if (isRotating()) {
             var pool = getRotationPool();
             if (!pool.isEmpty()) {
-                int index = (int) Math.floorMod(periodOrdinal(periodStart(new Date())), pool.size());
+                int index =
+                        (int) Math.floorMod(periodOrdinal(periodStart(new Date())), pool.size());
                 var data = GameData.getTowerScheduleDataMap().get(pool.get(index).intValue());
                 if (data != null) return data;
             }

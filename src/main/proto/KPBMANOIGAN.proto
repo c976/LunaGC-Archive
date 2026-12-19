@@ -1,0 +1,7 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+import "MKOMLABLNNI.proto";
+// Pinned author 7.2 reference; unresolved field names retained.
+message KPBMANOIGAN {
+  MKOMLABLNNI DMPKBFGCNAJ = 6;
+}

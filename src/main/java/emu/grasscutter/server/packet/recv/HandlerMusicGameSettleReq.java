@@ -19,7 +19,8 @@ public class HandlerMusicGameSettleReq extends PacketHandler {
         val activityManager = session.getPlayer().getActivityManager();
 
         val playerDataOpt =
-                activityManager.getPlayerActivityDataByActivityType(ActivityType.NEW_ACTIVITY_MUSIC_GAME);
+                activityManager.getPlayerActivityDataByActivityType(
+                        ActivityType.NEW_ACTIVITY_MUSIC_GAME);
         if (playerDataOpt.isEmpty()) {
             session.send(
                     new PacketMusicGameSettleRsp(
@@ -33,8 +34,7 @@ public class HandlerMusicGameSettleReq extends PacketHandler {
 
         // check if custom beatmap
         if (req.getUgcGuid() == 0) {
-            session
-                    .getPlayer()
+            session.getPlayer()
                     .getActivityManager()
                     .triggerWatcher(
                             WatcherTriggerType.TRIGGER_FLEUR_FAIR_MUSIC_GAME_REACH_SCORE,

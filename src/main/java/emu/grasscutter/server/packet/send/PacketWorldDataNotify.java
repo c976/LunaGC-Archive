@@ -16,9 +16,19 @@ public class PacketWorldDataNotify extends BasePacket {
         WorldDataNotify proto =
                 WorldDataNotify.newBuilder()
                         .putWorldPropMap(
-                                1, PropValue.newBuilder().setType(1).setIval(worldLevel).setVal(worldLevel).build())
+                                1,
+                                PropValue.newBuilder()
+                                        .setType(1)
+                                        .setIval(worldLevel)
+                                        .setVal(worldLevel)
+                                        .build())
                         .putWorldPropMap(
-                                2, PropValue.newBuilder().setType(2).setIval(isMp).setVal(isMp).build())
+                                2,
+                                PropValue.newBuilder()
+                                        .setType(2)
+                                        .setIval(isMp)
+                                        .setVal(isMp)
+                                        .build())
                         .build();
 
         this.setData(proto);

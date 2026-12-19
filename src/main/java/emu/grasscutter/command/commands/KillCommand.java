@@ -17,9 +17,7 @@ import java.util.List;
 import picocli.CommandLine;
 import picocli.CommandLine.Parameters;
 
-@Command(
-        label = "kill",
-        targetRequirement = Command.TargetRequirement.PLAYER)
+@Command(label = "kill", targetRequirement = Command.TargetRequirement.PLAYER)
 public final class KillCommand implements CommandHandler {
     @Override
     public CommandLine createCommandLine(Player sender, Player targetPlayer) {
@@ -59,14 +57,16 @@ public final class KillCommand implements CommandHandler {
 
         @Override
         public void run() {
-            if (!hasPermission(sender, targetPlayer, "server.killall", "server.killall.others")) return;
+            if (!hasPermission(sender, targetPlayer, "server.killall", "server.killall.others"))
+                return;
             Scene scene =
                     sceneId == null
                             ? targetPlayer.getScene()
                             : targetPlayer.getWorld().getSceneById(sceneId);
             if (scene == null) {
                 CommandOutput.sendMessage(
-                        sender, translate(sender, "commands.killall.scene_not_found_in_player_world"));
+                        sender,
+                        translate(sender, "commands.killall.scene_not_found_in_player_world"));
                 return;
             }
 
@@ -98,10 +98,8 @@ public final class KillCommand implements CommandHandler {
         @Override
         public void run() {
             if (!hasPermission(
-                    sender,
-                    targetPlayer,
-                    "player.killcharacter",
-                    "player.killcharacter.others")) return;
+                    sender, targetPlayer, "player.killcharacter", "player.killcharacter.others"))
+                return;
 
             EntityAvatar entity = targetPlayer.getTeamManager().getCurrentAvatarEntity();
             if (entity == null) {
@@ -122,7 +120,9 @@ public final class KillCommand implements CommandHandler {
             }
 
             CommandOutput.sendMessage(
-                    sender, translate(sender, "commands.killCharacter.success", targetPlayer.getNickname()));
+                    sender,
+                    translate(
+                            sender, "commands.killCharacter.success", targetPlayer.getNickname()));
         }
     }
 
@@ -133,7 +133,8 @@ public final class KillCommand implements CommandHandler {
         boolean diedNow = wasAlive && entity.isDead();
         entity.getWorld()
                 .broadcastPacket(
-                        new PacketEntityFightPropUpdateNotify(entity, FightProperty.FIGHT_PROP_CUR_HP));
+                        new PacketEntityFightPropUpdateNotify(
+                                entity, FightProperty.FIGHT_PROP_CUR_HP));
         if (diedNow) {
             entity.getScene().killEntity(entity, 0);
         }

@@ -1,9 +1,9 @@
 package emu.grasscutter.server.packet.recv;
 
+import com.google.protobuf.UnknownFieldSet;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.net.proto.SetBattlePassViewedReqOuterClass.SetBattlePassViewedReq;
-import com.google.protobuf.UnknownFieldSet;
 import emu.grasscutter.server.game.GameSession;
 import emu.grasscutter.server.packet.send.PacketSetBattlePassViewedRsp;
 

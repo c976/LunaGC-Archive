@@ -1,46 +1,39 @@
 package emu.grasscutter.game.entity;
 
+import static emu.grasscutter.GameConstants.ENTITY_ID_BIT_SHIFT;
+
+import com.google.protobuf.ByteString;
+import com.google.protobuf.CodedOutputStream;
+import com.google.protobuf.UnknownFieldSet;
+import emu.grasscutter.*;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.binout.*;
 import emu.grasscutter.game.ability.*;
-import emu.grasscutter.game.avatar.Avatar;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.*;
 import emu.grasscutter.game.world.*;
-import emu.grasscutter.net.proto.ChangeHpDebtsReason._ChangeHpDebtsReason;
 import emu.grasscutter.net.proto.ChangHpReasonOuterClass.ChangHpReason;
+import emu.grasscutter.net.proto.ChangeHpDebtsReason._ChangeHpDebtsReason;
+import emu.grasscutter.net.proto.DetailAbilityInfo._DetailAbilityInfo;
 import emu.grasscutter.net.proto.FightPropPairOuterClass.FightPropPair;
-import emu.grasscutter.net.proto.AbilityStringOuterClass.AbilityString;
 import emu.grasscutter.net.proto.GadgetInteractReqOuterClass.GadgetInteractReq;
 import emu.grasscutter.net.proto.MotionInfoOuterClass.MotionInfo;
 import emu.grasscutter.net.proto.MotionStateOuterClass.MotionState;
+import emu.grasscutter.net.proto.PropChangeDetailInfoOuterClass.PropChangeDetailInfo;
 import emu.grasscutter.net.proto.PropChangeReasonOuterClass.PropChangeReason;
 import emu.grasscutter.net.proto.SceneEntityInfoOuterClass.SceneEntityInfo;
 import emu.grasscutter.net.proto.VectorOuterClass.Vector;
 import emu.grasscutter.scripts.data.controller.EntityController;
-import emu.grasscutter.net.proto.DetailAbilityInfo._DetailAbilityInfo;
-import emu.grasscutter.net.proto.PropChangeDetailInfoOuterClass.PropChangeDetailInfo;
 import emu.grasscutter.server.event.entity.*;
 import emu.grasscutter.server.packet.send.PacketAvatarFightPropUpdateNotify;
 import emu.grasscutter.server.packet.send.PacketEntityFightPropChangeReasonNotify;
 import emu.grasscutter.server.packet.send.PacketEntityFightPropUpdateNotify;
 import it.unimi.dsi.fastutil.ints.*;
-import emu.grasscutter.*;
-import emu.grasscutter.data.GameData;
-
 import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-
-import com.google.protobuf.ByteString;
-import com.google.protobuf.CodedOutputStream;
-import com.google.protobuf.UnknownFieldSet;
-
 import lombok.*;
-
-import static emu.grasscutter.GameConstants.ENTITY_ID_BIT_SHIFT;
 
 public abstract class GameEntity {
     @Getter private final Scene scene;
@@ -65,17 +58,22 @@ public abstract class GameEntity {
 
     @Setter private boolean lockHP;
     private boolean modifierLockHP;
+
     /** Set when an ability modifier with {@code state: Invincible} is active. */
     @Getter @Setter private boolean modifierInvincible;
+
     /**
      * HP left in the revival-shield stack this entity is holding, or -1 when it has none.
      *
      * <p>Separate from {@link #modifierInvincible} because that flag only says "damage stops here":
-     * a shield stack has to soak the hit and lose a layer, which is the only way the fight opens up.
+     * a shield stack has to soak the hit and lose a layer, which is the only way the fight opens
+     * up.
      */
     @Getter @Setter private float shieldPool = -1f;
+
     private boolean limbo;
     private float limboHpThreshold;
+
     /**
      * Limbo modifiers currently applied, keyed by ability + modifier name, with the HP ratio each
      * one pins.
@@ -105,13 +103,14 @@ public abstract class GameEntity {
     // Abilities run on a thread pool, so a plain HashMap here threw ConcurrentModificationException
     // out of whichever action happened to be reading the values while another wrote them
     @Getter private Map<String, Float> globalAbilityValues = new ConcurrentHashMap<>();
+
     /**
      * Global <em>positions</em>, written by SetGlobalPos and read back by a Summon whose born block
      * is keyed on one. Separate from {@link #globalAbilityValues} because that map holds floats and
      * a position is not one.
      */
-    @Getter
-    private final Map<String, Position> globalAbilityPositions = new ConcurrentHashMap<>();
+    @Getter private final Map<String, Position> globalAbilityPositions = new ConcurrentHashMap<>();
+
     private long convertToHpDebtSetAtMs = 0L;
 
     public GameEntity(Scene scene) {
@@ -124,6 +123,7 @@ public abstract class GameEntity {
     public EntityType getEntityType() {
         return EntityIdType.toEntityType(this.getId() >> ENTITY_ID_BIT_SHIFT);
     }
+
     public boolean isConvertToHpDebt() {
         Float forbidFoodHeal = this.getGlobalAbilityValues().get("_ABILITY_Avatar_ForbidFoodHeal");
         long now = System.currentTimeMillis();
@@ -178,17 +178,19 @@ public abstract class GameEntity {
     public World getWorld() {
         return this.getScene().getWorld();
     }
-        public boolean isRestrictedFromHealing() {
-            return restrictedFromHealing;
-        }
 
-        public void setRestrictedFromHealing(boolean restricted) {
-            this.restrictedFromHealing = restricted;
-        }
+    public boolean isRestrictedFromHealing() {
+        return restrictedFromHealing;
+    }
+
+    public void setRestrictedFromHealing(boolean restricted) {
+        this.restrictedFromHealing = restricted;
+    }
 
     public boolean isAlive() {
         return !this.isDead;
     }
+
     public LifeState getLifeState() {
         return this.isAlive() ? LifeState.LIFE_ALIVE : LifeState.LIFE_DEAD;
     }
@@ -211,9 +213,14 @@ public abstract class GameEntity {
 
         // Infinite HP is used by some invulnerable entities, but NaN must never enter HP state.
         if ((id == FightProperty.FIGHT_PROP_CUR_HP.getId() && Float.isNaN(value))
-                || (id == FightProperty.FIGHT_PROP_CUR_HP_DEBTS.getId() && !Float.isFinite(value))) {
-            Grasscutter.getLogger().warn("Rejected invalid HP property: entity={} prop={} value={}",
-                    getId(), id, value);
+                || (id == FightProperty.FIGHT_PROP_CUR_HP_DEBTS.getId()
+                        && !Float.isFinite(value))) {
+            Grasscutter.getLogger()
+                    .warn(
+                            "Rejected invalid HP property: entity={} prop={} value={}",
+                            getId(),
+                            id,
+                            value);
             return;
         }
         properties.put(id, value);
@@ -237,12 +244,11 @@ public abstract class GameEntity {
         var properties = this.getFightProperties();
         if (properties == null) return;
 
-        properties.forEach(
-                        (key, value) -> {
-                            if (key == 0) return;
-                            entityInfo.addFightPropList(
-                                    FightPropPair.newBuilder().setPropType(key).setPropValue(value).build());
-                        });
+        properties.forEach((key, value) -> {
+            if (key == 0) return;
+            entityInfo.addFightPropList(
+                    FightPropPair.newBuilder().setPropType(key).setPropValue(value).build());
+        });
     }
 
     protected void setLimbo(float hpThreshold) {
@@ -293,7 +299,8 @@ public abstract class GameEntity {
     }
 
     void onLimboModifierRemoved(String abilityName, String modifierName) {
-        // ActionRemoveModifier calls this for every removal, not just limbo ones, and limbo can also
+        // ActionRemoveModifier calls this for every removal, not just limbo ones, and limbo can
+        // also
         // be set without being tracked (the AttachTo* mixins and SkirkCunningHelper go through
         // onAddAbilityModifier(data)). Only a tracked entry going away may release the gate, or an
         // unrelated removal would clear a limbo nothing here put in place.
@@ -316,10 +323,14 @@ public abstract class GameEntity {
     }
 
     /**
-     * Applies fight-prop modifier properties when the owning {@link emu.grasscutter.game.ability.Ability}
-     * is known (needed to resolve DynamicFloat ability specials).
+     * Applies fight-prop modifier properties when the owning {@link
+     * emu.grasscutter.game.ability.Ability} is known (needed to resolve DynamicFloat ability
+     * specials).
      */
-    public void onAddAbilityModifier(AbilityModifier data, emu.grasscutter.game.ability.Ability ability, String modifierName) {
+    public void onAddAbilityModifier(
+            AbilityModifier data,
+            emu.grasscutter.game.ability.Ability ability,
+            String modifierName) {
         onAddAbilityModifier(data);
         if (ability != null && modifierName != null) {
             emu.grasscutter.game.ability.AbilityMaxHpRatioHelper.onModifierAdded(
@@ -331,13 +342,13 @@ public abstract class GameEntity {
     }
 
     public GameEntity getTrueOwner() {
-    if (this instanceof EntityClientGadget gadget) {
-        GameEntity owner = gadget.getScene().getEntityById(gadget.getOwnerEntityId());
+        if (this instanceof EntityClientGadget gadget) {
+            GameEntity owner = gadget.getScene().getEntityById(gadget.getOwnerEntityId());
 
-        return (owner instanceof EntityClientGadget) ? owner.getTrueOwner() : owner;
+            return (owner instanceof EntityClientGadget) ? owner.getTrueOwner() : owner;
+        }
+        return this;
     }
-    return this;
-}
 
     public void onAddAbilityModifier(AbilityModifier data) {
         if (data == null) {
@@ -377,8 +388,8 @@ public abstract class GameEntity {
     }
 
     /**
-     * A gadget whose combat config locks its HP still breaks on a hit that would kill it; Lua groups
-     * wait for those deaths. HP locked by a modifier, or on a monster, holds.
+     * A gadget whose combat config locks its HP still breaks on a hit that would kill it; Lua
+     * groups wait for those deaths. HP locked by a modifier, or on a monster, holds.
      */
     private boolean configLockedGadgetDies(float curHp, float damage) {
         return lockHP && !modifierLockHP && this instanceof EntityBaseGadget && curHp <= damage;
@@ -389,12 +400,31 @@ public abstract class GameEntity {
     }
 
     /** Recompute modifier protection without clearing locks set directly by scene mechanics. */
+    public float getFallingDamageMultiplier() {
+        float ratio = 1f;
+        // 只读当前附着的 modifier，技能结束后的移除会立即恢复摔伤。
+        for (var controller : this.instancedModifiers.values()) {
+            var data = controller.getModifierData();
+            if (data == null || data.properties == null) continue;
+            var value = data.properties.Actor_FallingDamageRatio;
+            if (value == null) continue;
+            var values = new it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap<String>();
+            values.putAll(this.getGlobalAbilityValues());
+            var ability = controller.getAbility();
+            if (ability != null) values.putAll(ability.getAbilitySpecials());
+            float delta = value.get(values, 0f);
+            if (Float.isFinite(delta)) ratio += delta;
+        }
+        return Math.max(0f, ratio);
+    }
+
     public void refreshModifierLockHP() {
-        this.modifierLockHP = this.instancedModifiers.values().stream()
-                .filter(java.util.Objects::nonNull)
-                .map(AbilityModifierController::getModifierData)
-                .filter(java.util.Objects::nonNull)
-                .anyMatch(data -> data.state == AbilityModifier.State.LockHP);
+        this.modifierLockHP =
+                this.instancedModifiers.values().stream()
+                        .filter(java.util.Objects::nonNull)
+                        .map(AbilityModifierController::getModifierData)
+                        .filter(java.util.Objects::nonNull)
+                        .anyMatch(data -> data.state == AbilityModifier.State.LockHP);
     }
 
     /** Recompute Invincible from remaining instanced modifiers after a remove. */
@@ -458,11 +488,14 @@ public abstract class GameEntity {
             msgCos.flush();
 
             entityInfo.mergeUnknownFields(
-                UnknownFieldSet.newBuilder()
-                    .addField(25, UnknownFieldSet.Field.newBuilder()
-                        .addLengthDelimited(ByteString.copyFrom(msgOut.toByteArray()))
-                        .build())
-                    .build());
+                    UnknownFieldSet.newBuilder()
+                            .addField(
+                                    25,
+                                    UnknownFieldSet.Field.newBuilder()
+                                            .addLengthDelimited(
+                                                    ByteString.copyFrom(msgOut.toByteArray()))
+                                            .build())
+                            .build());
         } catch (Exception e) {
             Grasscutter.getLogger().error("Failed to inject EntityIntMotionInfo", e);
         }
@@ -474,63 +507,90 @@ public abstract class GameEntity {
 
     public synchronized float heal(float amount, boolean mute) {
         if (!Float.isFinite(amount)) {
-            Grasscutter.getLogger().warn("Rejected non-finite healing: entity={} scene={} amount={}",
-                    getId(), getScene() == null ? 0 : getScene().getId(), amount);
+            Grasscutter.getLogger()
+                    .warn(
+                            "Rejected non-finite healing: entity={} scene={} amount={}",
+                            getId(),
+                            getScene() == null ? 0 : getScene().getId(),
+                            amount);
             return 0f;
         }
         if (amount <= 0f) return 0f;
         ClorindeBoLUtil.beforeHeal(this);
         try {
-        if (this.getFightProperties() == null) {
-            return 0f;
-        }
-
-        float toHeal = 0f;
-        float toRepay = 0f;
-        float curHp = this.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP);
-        float maxHp = this.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP);
-        float curHpDebt = this.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS);
-        if (!Float.isFinite(curHp) || !Float.isFinite(maxHp) || !Float.isFinite(curHpDebt)) {
-            Grasscutter.getLogger().warn("Rejected healing with invalid HP state: entity={} hp={} max={} debt={}",
-                    getId(), curHp, maxHp, curHpDebt);
-            return 0f;
-        }
-
-        if (curHp >= maxHp && curHpDebt <= 0) {
-            return 0f;
-        }
-
-        toRepay = Math.min(amount, curHpDebt);
-        toHeal = Math.min(maxHp - curHp, amount - toRepay);
-        this.addFightProperty(FightProperty.FIGHT_PROP_CUR_HP, toHeal);
-        this.addFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS, -toRepay);
-
-        if (toHeal > 0) {
-            this.getScene().broadcastPacket(new PacketEntityFightPropUpdateNotify(this, FightProperty.FIGHT_PROP_CUR_HP));
-        }
-        if (toRepay > 0) {
-            this.getScene().broadcastPacket(new PacketEntityFightPropUpdateNotify(this, FightProperty.FIGHT_PROP_CUR_HP_DEBTS));
-
-            if (this.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS) > 0) {
-                this.getScene().broadcastPacket(new PacketEntityFightPropChangeReasonNotify(this, FightProperty.FIGHT_PROP_CUR_HP_DEBTS, toRepay,
-                                                        mute
-                                                                ? PropChangeReason.PropChangeReason_PROP_CHANGE_NONE
-                                                                : PropChangeReason.PropChangeReason_PROP_CHANGE_ABILITY,
-
-                                                        _ChangeHpDebtsReason._ChangeHpDebtsReason_CHANGE_HP_DEBTS_PAY
-                ));
-            } else {
-                this.getScene().broadcastPacket(new PacketEntityFightPropChangeReasonNotify(this, FightProperty.FIGHT_PROP_CUR_HP_DEBTS, toRepay,
-                                                        mute
-                                                                ? PropChangeReason.PropChangeReason_PROP_CHANGE_NONE
-                                                                : PropChangeReason.PropChangeReason_PROP_CHANGE_ABILITY,
-
-                                                        _ChangeHpDebtsReason._ChangeHpDebtsReason_CHANGE_HP_DEBTS_PAY_FINISH
-                                                       ));
+            if (this.getFightProperties() == null) {
+                return 0f;
             }
-        }
 
-        return toHeal;
+            float toHeal = 0f;
+            float toRepay = 0f;
+            float curHp = this.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP);
+            float maxHp = this.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP);
+            float curHpDebt = this.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS);
+            if (!Float.isFinite(curHp) || !Float.isFinite(maxHp) || !Float.isFinite(curHpDebt)) {
+                Grasscutter.getLogger()
+                        .warn(
+                                "Rejected healing with invalid HP state: entity={} hp={} max={} debt={}",
+                                getId(),
+                                curHp,
+                                maxHp,
+                                curHpDebt);
+                return 0f;
+            }
+
+            if (curHp >= maxHp && curHpDebt <= 0) {
+                return 0f;
+            }
+
+            toRepay = Math.min(amount, curHpDebt);
+            toHeal = Math.min(maxHp - curHp, amount - toRepay);
+            this.addFightProperty(FightProperty.FIGHT_PROP_CUR_HP, toHeal);
+            this.addFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS, -toRepay);
+
+            if (toHeal > 0) {
+                this.getScene()
+                        .broadcastPacket(
+                                new PacketEntityFightPropUpdateNotify(
+                                        this, FightProperty.FIGHT_PROP_CUR_HP));
+            }
+            if (toRepay > 0) {
+                this.getScene()
+                        .broadcastPacket(
+                                new PacketEntityFightPropUpdateNotify(
+                                        this, FightProperty.FIGHT_PROP_CUR_HP_DEBTS));
+
+                if (this.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS) > 0) {
+                    this.getScene()
+                            .broadcastPacket(
+                                    new PacketEntityFightPropChangeReasonNotify(
+                                            this,
+                                            FightProperty.FIGHT_PROP_CUR_HP_DEBTS,
+                                            toRepay,
+                                            mute
+                                                    ? PropChangeReason
+                                                            .PropChangeReason_PROP_CHANGE_NONE
+                                                    : PropChangeReason
+                                                            .PropChangeReason_PROP_CHANGE_ABILITY,
+                                            _ChangeHpDebtsReason
+                                                    ._ChangeHpDebtsReason_CHANGE_HP_DEBTS_PAY));
+                } else {
+                    this.getScene()
+                            .broadcastPacket(
+                                    new PacketEntityFightPropChangeReasonNotify(
+                                            this,
+                                            FightProperty.FIGHT_PROP_CUR_HP_DEBTS,
+                                            toRepay,
+                                            mute
+                                                    ? PropChangeReason
+                                                            .PropChangeReason_PROP_CHANGE_NONE
+                                                    : PropChangeReason
+                                                            .PropChangeReason_PROP_CHANGE_ABILITY,
+                                            _ChangeHpDebtsReason
+                                                    ._ChangeHpDebtsReason_CHANGE_HP_DEBTS_PAY_FINISH));
+                }
+            }
+
+            return toHeal;
         } finally {
             ClorindeBoLUtil.afterHeal(this);
         }
@@ -540,26 +600,35 @@ public abstract class GameEntity {
         GameEntity ownerEntity = resolveOwnerEntity(this);
         this.damage(amount, 0, ElementType.None);
     }
+
     private GameEntity resolveOwnerEntity(GameEntity owner) {
         if (owner instanceof EntityClientGadget ownerGadget) {
 
-            GameEntity nextOwner = ownerGadget.getScene().getEntityById(ownerGadget.getOwnerEntityId());
+            GameEntity nextOwner =
+                    ownerGadget.getScene().getEntityById(ownerGadget.getOwnerEntityId());
             return resolveOwnerEntity(nextOwner);
         }
         return owner;
     }
-      public void addSpecialEnergy(float energy){
-       float curSpecialEnergy = getFightProperty(FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY);
-       float maxSpecialEnergy = getFightProperty(FightProperty.FIGHT_PROP_MAX_SPECIAL_ENERGY);
-       // Nightsoul is spent through here too, as a negative, so it needs a floor as well as a cap.
-       curSpecialEnergy = Math.max(0, Math.min(maxSpecialEnergy, curSpecialEnergy + energy));
-       setFightProperty(FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY, curSpecialEnergy);
-       this.getScene().broadcastPacket(new PacketEntityFightPropUpdateNotify(this, FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY));
+
+    public void addSpecialEnergy(float energy) {
+        float curSpecialEnergy = getFightProperty(FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY);
+        float maxSpecialEnergy = getFightProperty(FightProperty.FIGHT_PROP_MAX_SPECIAL_ENERGY);
+        // Nightsoul is spent through here too, as a negative, so it needs a floor as well as a cap.
+        curSpecialEnergy = Math.max(0, Math.min(maxSpecialEnergy, curSpecialEnergy + energy));
+        setFightProperty(FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY, curSpecialEnergy);
+        this.getScene()
+                .broadcastPacket(
+                        new PacketEntityFightPropUpdateNotify(
+                                this, FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY));
     }
 
-    public void clearSpecialEnergy(){
+    public void clearSpecialEnergy() {
         setFightProperty(FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY, 0);
-        this.getScene().broadcastPacket(new PacketEntityFightPropUpdateNotify(this, FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY));
+        this.getScene()
+                .broadcastPacket(
+                        new PacketEntityFightPropUpdateNotify(
+                                this, FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY));
     }
 
     public void damage(float amount, ElementType attackType) {
@@ -567,33 +636,59 @@ public abstract class GameEntity {
     }
 
     public void damage(float amount, int killerId, ElementType attackType) {
-        this.damage(amount, killerId, attackType, PropChangeReason.PropChangeReason_PROP_CHANGE_NONE, ChangHpReason.ChangHpReason_CHANGE_HP_NONE);
+        this.damage(
+                amount,
+                killerId,
+                attackType,
+                PropChangeReason.PropChangeReason_PROP_CHANGE_NONE,
+                ChangHpReason.ChangHpReason_CHANGE_HP_NONE);
     }
 
-    public void damage(float amount, PropChangeReason propChangeReason, ChangHpReason changeHpReason) {
+    public void damage(
+            float amount, PropChangeReason propChangeReason, ChangHpReason changeHpReason) {
         this.damage(amount, 0, ElementType.None, propChangeReason, changeHpReason);
     }
 
-    public void damage(float amount, int killerId, ElementType attackType, PropChangeReason propChangeReason, ChangHpReason changeHpReason) {
+    public void damage(
+            float amount,
+            int killerId,
+            ElementType attackType,
+            PropChangeReason propChangeReason,
+            ChangHpReason changeHpReason) {
         damage(amount, killerId, attackType, propChangeReason, changeHpReason, true);
     }
 
     /** Ability HP costs can ignore LockHP when their resource leaves enableLockHP disabled. */
     public void loseHpByAbility(float amount, boolean respectLockHp) {
-        damage(amount, 0, ElementType.None,
+        damage(
+                amount,
+                0,
+                ElementType.None,
                 PropChangeReason.PropChangeReason_PROP_CHANGE_ABILITY,
-                ChangHpReason.ChangHpReason_CHANGE_HP_SUB_ABILITY, respectLockHp);
+                ChangHpReason.ChangHpReason_CHANGE_HP_SUB_ABILITY,
+                respectLockHp);
     }
 
-    private void damage(float amount, int killerId, ElementType attackType,
-            PropChangeReason propChangeReason, ChangHpReason changeHpReason, boolean respectLockHp) {
+    private void damage(
+            float amount,
+            int killerId,
+            ElementType attackType,
+            PropChangeReason propChangeReason,
+            ChangHpReason changeHpReason,
+            boolean respectLockHp) {
 
         if (!Float.isFinite(amount)) {
-            Grasscutter.getLogger().warn("Rejected non-finite damage: entity={} scene={} attacker={} amount={}",
-                    getId(), getScene() == null ? 0 : getScene().getId(), killerId, amount);
+            Grasscutter.getLogger()
+                    .warn(
+                            "Rejected non-finite damage: entity={} scene={} attacker={} amount={}",
+                            getId(),
+                            getScene() == null ? 0 : getScene().getId(),
+                            killerId,
+                            amount);
             return;
         }
-        if (this.getFightProperties() == null || !hasFightProperty(FightProperty.FIGHT_PROP_CUR_HP)) {
+        if (this.getFightProperties() == null
+                || !hasFightProperty(FightProperty.FIGHT_PROP_CUR_HP)) {
             return;
         }
 
@@ -606,18 +701,21 @@ public abstract class GameEntity {
                             this,
                             shieldSetup,
                             amount,
-                            MultiShieldHelper.effectivenessFor(this, amount, killerId, attackType))) {
+                            MultiShieldHelper.effectivenessFor(
+                                    this, amount, killerId, attackType))) {
                 return;
             }
             if (shieldSetup == null) return;
             // The stack just ran out. Breaking it recomputed the flag from the modifiers left, so a
-            // separate Invincible modifier (the boss's return-to-born one, say) still blocks the hit.
+            // separate Invincible modifier (the boss's return-to-born one, say) still blocks the
+            // hit.
             if (this.modifierInvincible) return;
             // Nothing else protects it - fall through so this hit lands on the HP bar.
         }
 
         EntityDamageEvent event =
-                new EntityDamageEvent(this, amount, attackType, this.getScene().getEntityById(killerId));
+                new EntityDamageEvent(
+                        this, amount, attackType, this.getScene().getEntityById(killerId));
         if (this.getScene() != null) {
             MavuikaSpiritHelper.onAttackHit(this.getScene().getEntityById(killerId));
         }
@@ -626,8 +724,12 @@ public abstract class GameEntity {
             return;
         }
         if (!Float.isFinite(event.getDamage())) {
-            Grasscutter.getLogger().warn("Rejected non-finite damage event: entity={} attacker={} amount={}",
-                    getId(), killerId, event.getDamage());
+            Grasscutter.getLogger()
+                    .warn(
+                            "Rejected non-finite damage event: entity={} attacker={} amount={}",
+                            getId(),
+                            killerId,
+                            event.getDamage());
             return;
         }
 
@@ -662,7 +764,8 @@ public abstract class GameEntity {
             } catch (Throwable t) {
                 Grasscutter.getLogger().warn("[ShinobuC6] filterDamage failed", t);
             }
-            // Barbara C6 does not cheat death here: officially the character goes down first and is then
+            // Barbara C6 does not cheat death here: officially the character goes down first and is
+            // then
             // revived immediately. See Scene.killEntity.
         }
 
@@ -675,7 +778,8 @@ public abstract class GameEntity {
 
         this.getScene()
                 .broadcastPacket(
-                        new PacketEntityFightPropUpdateNotify(this, FightProperty.FIGHT_PROP_CUR_HP));
+                        new PacketEntityFightPropUpdateNotify(
+                                this, FightProperty.FIGHT_PROP_CUR_HP));
 
         if (effectiveDamage > 0) {
             GameEntity attacker = this.getScene().getEntityById(killerId);
@@ -687,15 +791,22 @@ public abstract class GameEntity {
             } else {
                 dmgHpReason = ChangHpReason.ChangHpReason_CHANGE_HP_SUB_ABILITY;
             }
-            this.getScene().broadcastPacket(new PacketEntityFightPropChangeReasonNotify(
-                this, FightProperty.FIGHT_PROP_CUR_HP, -effectiveDamage,
-                PropChangeReason.PropChangeReason_PROP_CHANGE_NONE, dmgHpReason));
+            this.getScene()
+                    .broadcastPacket(
+                            new PacketEntityFightPropChangeReasonNotify(
+                                    this,
+                                    FightProperty.FIGHT_PROP_CUR_HP,
+                                    -effectiveDamage,
+                                    PropChangeReason.PropChangeReason_PROP_CHANGE_NONE,
+                                    dmgHpReason));
         }
 
         if (this instanceof EntityAvatar entityAvatar) {
-            // On damage, update HP with a single-property notify so a full AvatarFightPropNotify cannot
+            // On damage, update HP with a single-property notify so a full AvatarFightPropNotify
+            // cannot
             // wipe the Bond of Life bar;
-            // when BoL is present, onDamaged separately re-pushes HP_DEBTS and the enhancement tier.
+            // when BoL is present, onDamaged separately re-pushes HP_DEBTS and the enhancement
+            // tier.
             entityAvatar
                     .getPlayer()
                     .sendPacket(
@@ -713,7 +824,8 @@ public abstract class GameEntity {
     }
 
     public void checkIfDead() {
-        if (this.getFightProperties() == null || !hasFightProperty(FightProperty.FIGHT_PROP_CUR_HP)) {
+        if (this.getFightProperties() == null
+                || !hasFightProperty(FightProperty.FIGHT_PROP_CUR_HP)) {
             return;
         }
 
@@ -722,8 +834,19 @@ public abstract class GameEntity {
             float debt = this.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS);
             if (debt >= 0) {
                 this.setFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS, 0f);
-                this.getScene().broadcastPacket(new PacketEntityFightPropUpdateNotify(this, FightProperty.FIGHT_PROP_CUR_HP_DEBTS));
-                this.getScene().broadcastPacket(new PacketEntityFightPropChangeReasonNotify(this, FightProperty.FIGHT_PROP_CUR_HP_DEBTS, -debt, PropChangeReason.PropChangeReason_PROP_CHANGE_ABILITY, _ChangeHpDebtsReason._ChangeHpDebtsReason_CHANGE_HP_DEBTS_CLEAR));
+                this.getScene()
+                        .broadcastPacket(
+                                new PacketEntityFightPropUpdateNotify(
+                                        this, FightProperty.FIGHT_PROP_CUR_HP_DEBTS));
+                this.getScene()
+                        .broadcastPacket(
+                                new PacketEntityFightPropChangeReasonNotify(
+                                        this,
+                                        FightProperty.FIGHT_PROP_CUR_HP_DEBTS,
+                                        -debt,
+                                        PropChangeReason.PropChangeReason_PROP_CHANGE_ABILITY,
+                                        _ChangeHpDebtsReason
+                                                ._ChangeHpDebtsReason_CHANGE_HP_DEBTS_CLEAR));
             }
             this.isDead = true;
         }
@@ -771,11 +894,15 @@ public abstract class GameEntity {
 
                     weightCount = 0;
                     for (var entry : dropTableEntry.getDropVec()) {
-                        if (randomValue >= weightCount && randomValue < (weightCount + entry.getWeight())) {
+                        if (randomValue >= weightCount
+                                && randomValue < (weightCount + entry.getWeight())) {
                             var countRange = parseCountRange(entry.getCountRange());
                             itemsToDrop.put(
                                     entry.getItemId(),
-                                    Integer.valueOf((new Random().nextBoolean() ? countRange[0] : countRange[1])));
+                                    Integer.valueOf(
+                                            (new Random().nextBoolean()
+                                                    ? countRange[0]
+                                                    : countRange[1])));
                         }
                     }
                 }
@@ -789,7 +916,10 @@ public abstract class GameEntity {
                             var countRange = parseCountRange(entry.getCountRange());
                             itemsToDrop.put(
                                     entry.getItemId(),
-                                    Integer.valueOf((new Random().nextBoolean() ? countRange[0] : countRange[1])));
+                                    Integer.valueOf(
+                                            (new Random().nextBoolean()
+                                                    ? countRange[0]
+                                                    : countRange[1])));
                         }
                     }
                 }
@@ -850,9 +980,7 @@ public abstract class GameEntity {
         this.isDead = true;
     }
 
-    public void onAbilityValueUpdate() {
-
-    }
+    public void onAbilityValueUpdate() {}
 
     public abstract SceneEntityInfo toProto();
 

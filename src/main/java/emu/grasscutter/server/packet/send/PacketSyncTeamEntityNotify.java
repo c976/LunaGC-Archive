@@ -3,7 +3,6 @@ package emu.grasscutter.server.packet.send;
 import emu.grasscutter.game.dungeons.DomainDungeonHelper;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.net.packet.*;
-import emu.grasscutter.net.proto.AbilityScalarTypeOuterClass;
 import emu.grasscutter.net.proto.AbilityScalarValueEntryOuterClass;
 import emu.grasscutter.net.proto.AbilityStringOuterClass;
 import emu.grasscutter.net.proto.AbilitySyncStateInfoOuterClass.AbilitySyncStateInfo;
@@ -18,18 +17,21 @@ public class PacketSyncTeamEntityNotify extends BasePacket {
 
         AbilitySyncStateInfo.Builder teamAbilityInfo = AbilitySyncStateInfo.newBuilder();
         if (player.isInNatlan()) {
-            teamAbilityInfo.addSgvDynamicValueMap(AbilityScalarValueEntryOuterClass.AbilityScalarValueEntry.newBuilder()
-                    .setKey(AbilityStringOuterClass.AbilityString.newBuilder()
-                            .setHash(Utils.abilityHash("SGV_PlayerTeam_Phlogiston"))
-                            .setStr("SGV_PlayerTeam_Phlogiston")
-                            .build())
-                    .setFloatValue(player.getPhlogistonValue())
-                    .build());
+            teamAbilityInfo.addSgvDynamicValueMap(
+                    AbilityScalarValueEntryOuterClass.AbilityScalarValueEntry.newBuilder()
+                            .setKey(
+                                    AbilityStringOuterClass.AbilityString.newBuilder()
+                                            .setHash(Utils.abilityHash("SGV_PlayerTeam_Phlogiston"))
+                                            .setStr("SGV_PlayerTeam_Phlogiston")
+                                            .build())
+                            .setFloatValue(player.getPhlogistonValue())
+                            .build());
         }
         AbilitySyncStateInfo phlogiston = teamAbilityInfo.build();
 
         SyncTeamEntityNotify.Builder proto =
-                SyncTeamEntityNotify.newBuilder().setSceneId(DomainDungeonHelper.notifySceneId(player));
+                SyncTeamEntityNotify.newBuilder()
+                        .setSceneId(DomainDungeonHelper.notifySceneId(player));
 
         if (player.getWorld().isMultiplayer()) {
             for (var p : player.getWorld()) {

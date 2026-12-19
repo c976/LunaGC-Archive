@@ -1,6 +1,7 @@
 package emu.grasscutter.server.packet.recv;
 
 import emu.grasscutter.game.player.Player;
+import emu.grasscutter.game.quest.enums.QuestContent;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.net.proto.*;
 import emu.grasscutter.server.game.GameSession;
@@ -47,20 +48,33 @@ public class HandlerSetWidgetSlotReq extends PacketHandler {
         // SetWidgetSlotRsp
         session.send(new PacketSetWidgetSlotRsp(req.getMaterialId()));
 
+        if (attach && player.getInventory().hasWidget(req.getMaterialId())) {
+            player.getQuestManager()
+                    .queueEvent(
+                            QuestContent.QUEST_CONTENT_SPECIFIC_WIDGET_ATTACHED,
+                            req.getMaterialId());
+        }
+
         // Follower pets (Endora, mini seelies): optional helper may be absent from some jar builds.
         tryInvokeWidgetPetHelper(player, previousMaterialId, player.getWidgetId());
 
         // Repertoire: equipping also primes MusicGameBook data for quick-use / UI.
-        if (attach && req.getMaterialId() == emu.grasscutter.game.systems.MusicGameBookSystem.GADGET_ITEM_ID) {
+        if (attach
+                && req.getMaterialId()
+                        == emu.grasscutter.game.systems.MusicGameBookSystem.GADGET_ITEM_ID) {
             emu.grasscutter.game.systems.MusicGameBookSystem.sendDataNotify(player);
         }
-        // Artifact Transmuter: equipping primes Offer data (avoids TxtItemName if opened without UseItem).
-        if (attach && req.getMaterialId() == emu.grasscutter.game.systems.ArtifactTransmuterSystem.GADGET_ITEM_ID) {
+        // Artifact Transmuter: equipping primes Offer data (avoids TxtItemName if opened without
+        // UseItem).
+        if (attach
+                && req.getMaterialId()
+                        == emu.grasscutter.game.systems.ArtifactTransmuterSystem.GADGET_ITEM_ID) {
             emu.grasscutter.game.systems.ArtifactTransmuterSystem.sendDataNotify(player);
         }
     }
 
-    private static void tryInvokeWidgetPetHelper(Player player, int previousMaterialId, int widgetId) {
+    private static void tryInvokeWidgetPetHelper(
+            Player player, int previousMaterialId, int widgetId) {
         try {
             Class<?> helper = Class.forName("emu.grasscutter.game.player.WidgetPetHelper");
             helper.getMethod("onWidgetSlotChange", Player.class, int.class, int.class)

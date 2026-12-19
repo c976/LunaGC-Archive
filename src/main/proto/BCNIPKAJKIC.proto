@@ -1,0 +1,11 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+import "KPALKCLKHKN.proto";
+import "LGBAAILOFOG.proto";
+// 7.2 handbook task. Native field tags and collection codecs independently checked.
+message BCNIPKAJKIC {
+  uint32 FNJNNGLACCH = 1;
+  LGBAAILOFOG.Value status = 2;
+  repeated KPALKCLKHKN watcher_info_list = 3;
+  repeated uint32 ODKPNNECLKH = 4;
+}

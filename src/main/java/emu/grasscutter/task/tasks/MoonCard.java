@@ -22,13 +22,12 @@ public final class MoonCard extends TaskHandler {
     public synchronized void execute(JobExecutionContext context) throws JobExecutionException {
         Grasscutter.getGameServer()
                 .getPlayers()
-                .forEach(
-                        (uid, player) -> {
-                            if (player.isOnline()) {
-                                if (player.inMoonCard()) {
-                                    player.getTodayMoonCard();
-                                }
-                            }
-                        });
+                .forEach((uid, player) -> {
+                    if (player.isOnline()) {
+                        if (player.inMoonCard()) {
+                            player.getTodayMoonCard();
+                        }
+                    }
+                });
     }
 }

@@ -67,7 +67,8 @@ public final class Tools {
                         GameData.getMainQuestDataMap().int2ObjectEntrySet().stream()
                                 .collect(
                                         Collectors.toMap(
-                                                e -> e.getIntKey(), e -> (int) e.getValue().getTitleTextMapHash())));
+                                                e -> e.getIntKey(),
+                                                e -> (int) e.getValue().getTitleTextMapHash())));
         // val questDescs = new
         // Int2IntRBTreeMap(GameData.getQuestDataMap().int2ObjectEntrySet().stream().collect(Collectors.toMap(e -> (int) e.getIntKey(), e -> (int) e.getValue().getDescTextMapHash())));
 
@@ -79,11 +80,14 @@ public final class Tools {
         val questDataMap = new Int2ObjectRBTreeMap<>(GameData.getQuestDataMap());
         val achievementDataMap = new Int2ObjectRBTreeMap<>(GameData.getAchievementDataMap());
 
-        Function<SortedMap<?, ?>, String> getPad = m -> "%" + m.lastKey().toString().length() + "s : ";
+        Function<SortedMap<?, ?>, String> getPad =
+                m -> "%" + m.lastKey().toString().length() + "s : ";
 
         // Create builders and helper functions
         val handbookBuilders =
-                IntStream.range(0, TextStrings.NUM_LANGUAGES).mapToObj(i -> new StringBuilder()).toList();
+                IntStream.range(0, TextStrings.NUM_LANGUAGES)
+                        .mapToObj(i -> new StringBuilder())
+                        .toList();
         var h =
                 new Object() {
                     void newLine(String line) {
@@ -99,7 +103,10 @@ public final class Tools {
                             String s = template;
                             for (int j = 0; j < textstrings.length; j++) {
                                 val strings = textstrings[j];
-                                s = s.replace("{" + j + "}", strings == null ? MISSING : strings.strings[i]);
+                                s =
+                                        s.replace(
+                                                "{" + j + "}",
+                                                strings == null ? MISSING : strings.strings[i]);
                             }
                             handbookBuilders.get(i).append(s + "\n");
                         }
@@ -118,7 +125,8 @@ public final class Tools {
         h.newLine("// Grasscutter " + GameConstants.VERSION + " GM Handbook");
         h.newLine(
                 "// Created "
-                        + DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm:ss").format(LocalDateTime.now()));
+                        + DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm:ss")
+                                .format(LocalDateTime.now()));
 
         // Commands
         h.newSection("Commands");
@@ -136,54 +144,58 @@ public final class Tools {
             final String descKey = cmd.getDescriptionKey();
             for (int i = 0; i < TextStrings.NUM_LANGUAGES; i++) {
                 String desc =
-                        languages.get(i).get(descKey).replace("\n", "\n\t\t\t\t").replace("\t", "    ");
+                        languages
+                                .get(i)
+                                .get(descKey)
+                                .replace("\n", "\n\t\t\t\t")
+                                .replace("\t", "    ");
                 handbookBuilders.get(i).append(label + desc + "\n");
             }
         }
         // Avatars
         h.newSection("Avatars");
         val avatarPre = getPad.apply(avatarDataMap);
-        avatarDataMap.forEach(
-                (id, data) ->
-                        h.newTranslatedLine(avatarPre.formatted(id) + "{0}", data.getNameTextMapHash()));
+        avatarDataMap.forEach((id, data) ->
+                h.newTranslatedLine(avatarPre.formatted(id) + "{0}", data.getNameTextMapHash()));
         // Items
         h.newSection("Items");
         val itemPre = getPad.apply(itemDataMap);
-        itemDataMap.forEach(
-                (id, data) -> {
-                    val name = getTextMapKey(data.getNameTextMapHash());
-                    switch (data.getMaterialType()) {
-                        case MATERIAL_BGM:
-                            val bgmName =
-                                    Optional.ofNullable(data.getItemUse())
-                                            .map(u -> u.get(0))
-                                            .map(ItemUseData::getUseParam)
-                                            .filter(u -> u.length > 0)
-                                            .map(u -> Integer.parseInt(u[0]))
-                                            .map(bgmId -> GameData.getHomeWorldBgmDataMap().get((int) bgmId))
-                                            .map(HomeWorldBgmData::getBgmNameTextMapHash)
-                                            .map(Language::getTextMapKey);
-                            if (bgmName.isPresent()) {
-                                h.newTranslatedLine(itemPre.formatted(id) + "{0} - {1}", name, bgmName.get());
-                                return;
-                            } // Fall-through
-                        default:
-                            h.newTranslatedLine(itemPre.formatted(id) + "{0}", name);
-                            return;
-                    }
-                });
+        itemDataMap.forEach((id, data) -> {
+            val name = getTextMapKey(data.getNameTextMapHash());
+            switch (data.getMaterialType()) {
+                case MATERIAL_BGM:
+                    val bgmName =
+                            Optional.ofNullable(data.getItemUse())
+                                    .map(u -> u.get(0))
+                                    .map(ItemUseData::getUseParam)
+                                    .filter(u -> u.length > 0)
+                                    .map(u -> Integer.parseInt(u[0]))
+                                    .map(bgmId ->
+                                            GameData.getHomeWorldBgmDataMap().get((int) bgmId))
+                                    .map(HomeWorldBgmData::getBgmNameTextMapHash)
+                                    .map(Language::getTextMapKey);
+                    if (bgmName.isPresent()) {
+                        h.newTranslatedLine(
+                                itemPre.formatted(id) + "{0} - {1}", name, bgmName.get());
+                        return;
+                    } // Fall-through
+                default:
+                    h.newTranslatedLine(itemPre.formatted(id) + "{0}", name);
+                    return;
+            }
+        });
         // Monsters
         h.newSection("Monsters");
         val monsterPre = getPad.apply(monsterDataMap);
-        monsterDataMap.forEach(
-                (id, data) ->
-                        h.newTranslatedLine(
-                                monsterPre.formatted(id) + data.getMonsterName() + " - {0}",
-                                data.getNameTextMapHash()));
+        monsterDataMap.forEach((id, data) ->
+                h.newTranslatedLine(
+                        monsterPre.formatted(id) + data.getMonsterName() + " - {0}",
+                        data.getNameTextMapHash()));
         // Scenes - no translations
         h.newSection("Scenes");
         val padSceneId = getPad.apply(sceneDataMap);
-        sceneDataMap.forEach((id, data) -> h.newLine(padSceneId.formatted(id) + data.getScriptData()));
+        sceneDataMap.forEach(
+                (id, data) -> h.newLine(padSceneId.formatted(id) + data.getScriptData()));
         // Cutscenes - the asset path is the only name they have
         h.newSection("Cutscenes");
         val padCutsceneId = getPad.apply(cutsceneDataMap);
@@ -192,24 +204,22 @@ public final class Tools {
         // Quests
         h.newSection("Quests");
         val padQuestId = getPad.apply(questDataMap);
-        questDataMap.forEach(
-                (id, data) ->
-                        h.newTranslatedLine(
-                                padQuestId.formatted(id) + "{0} - {1}",
-                                mainQuestTitles.get(data.getMainId()),
-                                data.getDescTextMapHash()));
+        questDataMap.forEach((id, data) ->
+                h.newTranslatedLine(
+                        padQuestId.formatted(id) + "{0} - {1}",
+                        mainQuestTitles.get(data.getMainId()),
+                        data.getDescTextMapHash()));
         // Achievements
         h.newSection("Achievements");
         val padAchievementId = getPad.apply(achievementDataMap);
         achievementDataMap.values().stream()
                 .filter(AchievementData::isUsed)
-                .forEach(
-                        data -> {
-                            h.newTranslatedLine(
-                                    padAchievementId.formatted(data.getId()) + "{0} - {1}",
-                                    data.getTitleTextMapHash(),
-                                    data.getDescTextMapHash());
-                        });
+                .forEach(data -> {
+                    h.newTranslatedLine(
+                            padAchievementId.formatted(data.getId()) + "{0} - {1}",
+                            data.getTitleTextMapHash(),
+                            data.getDescTextMapHash());
+                });
 
         // Write txt files
         for (int i = 0; i < TextStrings.NUM_LANGUAGES; i++) {
@@ -219,7 +229,8 @@ public final class Tools {
                     "./GM Handbook/GM Handbook - %s.txt".formatted(TextStrings.ARR_LANGUAGES[i]);
             try (PrintWriter writer =
                     new PrintWriter(
-                            new OutputStreamWriter(new FileOutputStream(fileName), StandardCharsets.UTF_8),
+                            new OutputStreamWriter(
+                                    new FileOutputStream(fileName), StandardCharsets.UTF_8),
                             false)) {
                 writer.write(handbookBuilders.get(i).toString());
             }
@@ -229,12 +240,12 @@ public final class Tools {
     }
 
     /**
-     * Maps an avatar id onto the id of the MATERIAL_AVATAR "card" item that the gacha actually hands
-     * out, which is what the wish history is keyed on.
+     * Maps an avatar id onto the id of the MATERIAL_AVATAR "card" item that the gacha actually
+     * hands out, which is what the wish history is keyed on.
      *
-     * <p>Avatars 10000002-10000099 use 1002-1099, but the block ran out at Emilie, so everything from
-     * Kachina (10000100) on uses 4100+ instead. Assuming 1000+ for all of them made every character
-     * released since 5.0 show up as "[N/A]" in the wish history.
+     * <p>Avatars 10000002-10000099 use 1002-1099, but the block ran out at Emilie, so everything
+     * from Kachina (10000100) on uses 4100+ instead. Assuming 1000+ for all of them made every
+     * character released since 5.0 show up as "[N/A]" in the wish history.
      */
     private static int avatarCardId(int avatarId) {
         int index = avatarId % 1000;
@@ -243,7 +254,8 @@ public final class Tools {
 
     public static List<String> createGachaMappingJsons() {
         final int NUM_LANGUAGES = Language.TextStrings.NUM_LANGUAGES;
-        final Language.TextStrings CHARACTER = Language.getTextMapKey(4233146695L); // "Character" in EN
+        final Language.TextStrings CHARACTER =
+                Language.getTextMapKey(4233146695L); // "Character" in EN
         final Language.TextStrings WEAPON = Language.getTextMapKey(4231343903L); // "Weapon" in EN
         final Language.TextStrings STANDARD_WISH =
                 Language.getTextMapKey(332935371L); // "Standard Wish" in EN
@@ -255,75 +267,77 @@ public final class Tools {
                 Language.getTextMapKey(2864268523L); // "Weapon Event Wish" in EN
         final List<StringBuilder> sbs = new ArrayList<>(NUM_LANGUAGES);
         for (int langIdx = 0; langIdx < NUM_LANGUAGES; langIdx++)
-            sbs.add(new StringBuilder("{\n")); // Web requests should never need Windows line endings
+            sbs.add(
+                    new StringBuilder(
+                            "{\n")); // Web requests should never need Windows line endings
 
         // Avatars
         GameData.getAvatarDataMap()
                 .keySet()
                 .intStream()
                 .sorted()
-                .forEach(
-                        id -> {
-                            AvatarData data = GameData.getAvatarDataMap().get(id);
-                            int avatarID = data.getId();
-                            if (avatarID >= 11000000) { // skip test avatar
-                                return;
-                            }
-                            String color =
-                                    switch (data.getQualityType()) {
-                                        case "QUALITY_PURPLE" -> "purple";
-                                        case "QUALITY_ORANGE" -> "yellow";
-                                        case "QUALITY_BLUE" -> "blue";
-                                        default -> "";
-                                    };
-                            Language.TextStrings avatarName = Language.getTextMapKey(data.getNameTextMapHash());
-                            for (int langIdx = 0; langIdx < NUM_LANGUAGES; langIdx++) {
-                                sbs.get(langIdx)
-                                        .append("\t\"")
-                                        .append(avatarCardId(avatarID))
-                                        .append("\": [\"")
-                                        .append(avatarName.get(langIdx))
-                                        .append(" (")
-                                        .append(CHARACTER.get(langIdx))
-                                        .append(")\", \"")
-                                        .append(color)
-                                        .append("\"],\n");
-                            }
-                        });
+                .forEach(id -> {
+                    AvatarData data = GameData.getAvatarDataMap().get(id);
+                    int avatarID = data.getId();
+                    if (avatarID >= 11000000) { // skip test avatar
+                        return;
+                    }
+                    String color =
+                            switch (data.getQualityType()) {
+                                case "QUALITY_PURPLE" -> "purple";
+                                case "QUALITY_ORANGE" -> "yellow";
+                                case "QUALITY_BLUE" -> "blue";
+                                default -> "";
+                            };
+                    Language.TextStrings avatarName =
+                            Language.getTextMapKey(data.getNameTextMapHash());
+                    for (int langIdx = 0; langIdx < NUM_LANGUAGES; langIdx++) {
+                        sbs.get(langIdx)
+                                .append("\t\"")
+                                .append(avatarCardId(avatarID))
+                                .append("\": [\"")
+                                .append(avatarName.get(langIdx))
+                                .append(" (")
+                                .append(CHARACTER.get(langIdx))
+                                .append(")\", \"")
+                                .append(color)
+                                .append("\"],\n");
+                    }
+                });
 
         // Weapons
         GameData.getItemDataMap()
                 .keySet()
                 .intStream()
                 .sorted()
-                .forEach(
-                        id -> {
-                            ItemData data = GameData.getItemDataMap().get(id);
-                            if (data.getId() <= 11101 || data.getId() >= 20000) {
-                                return; // skip non weapon items
-                            }
-                            String color =
-                                    switch (data.getRankLevel()) {
-                                        case 3 -> "blue";
-                                        case 4 -> "purple";
-                                        case 5 -> "yellow";
-                                        default -> null;
-                                    };
-                            if (color == null) return; // skip unnecessary entries
-                            Language.TextStrings weaponName = Language.getTextMapKey(data.getNameTextMapHash());
-                            for (int langIdx = 0; langIdx < NUM_LANGUAGES; langIdx++) {
-                                sbs.get(langIdx)
-                                        .append("\t\"")
-                                        .append(data.getId())
-                                        .append("\": [\"")
-                                        .append(weaponName.get(langIdx).replaceAll("\"", "\\\\\""))
-                                        .append(" (")
-                                        .append(WEAPON.get(langIdx))
-                                        .append(")\", \"")
-                                        .append(color)
-                                        .append("\"],\n");
-                            }
-                        });
+                .forEach(id -> {
+                    ItemData data = GameData.getItemDataMap().get(id);
+                    if (data.getId() <= 11101 || data.getId() >= 20000) {
+                        return; // skip non weapon items
+                    }
+                    String color =
+                            switch (data.getRankLevel()) {
+                                case 3 -> "blue";
+                                case 4 -> "purple";
+                                case 5 -> "yellow";
+                                default -> null;
+                            };
+                    if (color == null) return; // skip unnecessary entries
+                    Language.TextStrings weaponName =
+                            Language.getTextMapKey(data.getNameTextMapHash());
+                    for (int langIdx = 0; langIdx < NUM_LANGUAGES; langIdx++) {
+                        sbs.get(langIdx)
+                                .append("\t\"")
+                                .append(data.getId())
+                                .append("\": [\"")
+                                .append(weaponName.get(langIdx).replaceAll("\"", "\\\\\""))
+                                .append(" (")
+                                .append(WEAPON.get(langIdx))
+                                .append(")\", \"")
+                                .append(color)
+                                .append("\"],\n");
+                    }
+                });
 
         for (int langIdx = 0; langIdx < NUM_LANGUAGES; langIdx++) {
             sbs.get(langIdx)
@@ -359,9 +373,11 @@ public final class Tools {
         for (int i = 0; i < Language.TextStrings.NUM_LANGUAGES; i++) {
             String locale =
                     Language.TextStrings.ARR_GC_LANGUAGES[i]
-                            .toLowerCase(); // TODO: change the templates to not use lowercased locale codes
+                            .toLowerCase(); // TODO: change the templates to not use lowercased
+            // locale codes
             if (usedLocales.add(
-                    locale)) { // Some locales fallback to en-us, we don't want to redefine en-us with
+                    locale)) { // Some locales fallback to en-us, we don't want to redefine en-us
+                // with
                 // vietnamese strings
                 sb.append("\t\"%s\": ".formatted(locale));
                 sb.append(jsons.get(i).replace("\n", "\n\t") + ",\n");
@@ -378,15 +394,14 @@ public final class Tools {
     public static List<String> getAvailableLanguage() {
         List<String> availableLangList = new ArrayList<>();
         try (var stream = Files.newDirectoryStream(getResourcePath("TextMap"), "TextMap*.json")) {
-            stream.forEach(
-                            path -> {
-                                availableLangList.add(
-                                        path.getFileName()
-                                                .toString()
-                                                .replace("TextMap", "")
-                                                .replace(".json", "")
-                                                .toLowerCase());
-                            });
+            stream.forEach(path -> {
+                availableLangList.add(
+                        path.getFileName()
+                                .toString()
+                                .replace("TextMap", "")
+                                .replace(".json", "")
+                                .toLowerCase());
+            });
         } catch (IOException e) {
             Grasscutter.getLogger().error("Failed to get available languages:", e);
         }
@@ -444,29 +459,29 @@ public final class Tools {
         var file = FileUtils.getResourcePath("resources.info");
         try (var reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
             var resourceInfo = ResourceInfo.builder();
-            reader
-                    .lines()
-                    .forEach(
-                            line -> {
-                                var split = line.split(":");
-                                if (split.length != 2) return;
+            reader.lines()
+                    .forEach(line -> {
+                        var split = line.split(":");
+                        if (split.length != 2) return;
 
-                                var key = split[0].trim();
-                                var value = split[1].trim();
+                        var key = split[0].trim();
+                        var value = split[1].trim();
 
-                                // Apply the value to the correct field.
-                                switch (key) {
-                                    case "repo" -> resourceInfo.repository(value);
-                                    case "ver" -> resourceInfo.version(value);
-                                    case "patches" -> resourceInfo.patches(value);
-                                    case "scripts" -> resourceInfo.scripts(ScriptsType.valueOf(value.toUpperCase()));
-                                    case "hasnolocals" -> resourceInfo.hasNoLocals(Boolean.parseBoolean(value));
-                                    case "hasserverres" -> resourceInfo.hasServerResources(
-                                            Boolean.parseBoolean(value));
-                                    case "hasscenescriptdata" -> resourceInfo.hasSceneScriptData(
-                                            Boolean.parseBoolean(value));
-                                }
-                            });
+                        // Apply the value to the correct field.
+                        switch (key) {
+                            case "repo" -> resourceInfo.repository(value);
+                            case "ver" -> resourceInfo.version(value);
+                            case "patches" -> resourceInfo.patches(value);
+                            case "scripts" ->
+                                    resourceInfo.scripts(ScriptsType.valueOf(value.toUpperCase()));
+                            case "hasnolocals" ->
+                                    resourceInfo.hasNoLocals(Boolean.parseBoolean(value));
+                            case "hasserverres" ->
+                                    resourceInfo.hasServerResources(Boolean.parseBoolean(value));
+                            case "hasscenescriptdata" ->
+                                    resourceInfo.hasSceneScriptData(Boolean.parseBoolean(value));
+                        }
+                    });
 
             return resourceInfo.build();
         } catch (Exception ignored) {

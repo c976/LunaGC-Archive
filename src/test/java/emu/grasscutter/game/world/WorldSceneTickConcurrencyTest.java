@@ -28,37 +28,41 @@ public final class WorldSceneTickConcurrencyTest {
         var tickStarted = new CountDownLatch(1);
         var mapAccessed = new CountDownLatch(1);
         var releaseScene = new CountDownLatch(1);
-        scene.tick = () -> {
-            tickStarted.countDown();
-            synchronized (scene) {
-                scene.ticks.incrementAndGet();
-            }
-        };
+        scene.tick =
+                () -> {
+                    tickStarted.countDown();
+                    synchronized (scene) {
+                        scene.ticks.incrementAndGet();
+                    }
+                };
         world.registerScene(scene);
 
         // Keep the scene monitor until the map lookup has been observed, so a regression
         // fails deterministically without leaving two permanently deadlocked test threads.
-        var removal = runAsync(() -> {
-            CompletableFuture<Void> lookup;
-            synchronized (scene) {
-                sceneLocked.countDown();
-                await(tickStarted);
-                lookup = runAsync(() -> {
-                    assertSame(scene, world.getScenes().get(scene.getId()));
-                    mapAccessed.countDown();
+        var removal =
+                runAsync(() -> {
+                    CompletableFuture<Void> lookup;
+                    synchronized (scene) {
+                        sceneLocked.countDown();
+                        await(tickStarted);
+                        lookup =
+                                runAsync(() -> {
+                                    assertSame(scene, world.getScenes().get(scene.getId()));
+                                    mapAccessed.countDown();
+                                });
+                        await(releaseScene);
+                    }
+                    lookup.join();
+                    synchronized (scene) {
+                        world.deregisterScene(scene);
+                    }
                 });
-                await(releaseScene);
-            }
-            lookup.join();
-            synchronized (scene) {
-                world.deregisterScene(scene);
-            }
-        });
 
         await(sceneLocked);
         var ticking = runAsync(world::onTick);
         try {
-            assertTrue(mapAccessed.await(3, TimeUnit.SECONDS),
+            assertTrue(
+                    mapAccessed.await(3, TimeUnit.SECONDS),
                     "A scene callback must not retain the world's scenes-map monitor");
         } finally {
             releaseScene.countDown();
@@ -72,10 +76,11 @@ public final class WorldSceneTickConcurrencyTest {
     void sceneCallbacksRunOutsideMapMonitor() throws Exception {
         var world = world();
         var scene = scene(1);
-        scene.tick = () -> {
-            assertFalse(Thread.holdsLock(world.getScenes()));
-            scene.ticks.incrementAndGet();
-        };
+        scene.tick =
+                () -> {
+                    assertFalse(Thread.holdsLock(world.getScenes()));
+                    scene.ticks.incrementAndGet();
+                };
         world.registerScene(scene);
 
         assertFalse(world.onTick());
@@ -164,14 +169,17 @@ public final class WorldSceneTickConcurrencyTest {
 
     private static CompletableFuture<Void> runAsync(Runnable action) {
         var result = new CompletableFuture<Void>();
-        var thread = new Thread(() -> {
-            try {
-                action.run();
-                result.complete(null);
-            } catch (Throwable error) {
-                result.completeExceptionally(error);
-            }
-        }, "world-scene-lock-test");
+        var thread =
+                new Thread(
+                        () -> {
+                            try {
+                                action.run();
+                                result.complete(null);
+                            } catch (Throwable error) {
+                                result.completeExceptionally(error);
+                            }
+                        },
+                        "world-scene-lock-test");
         thread.setDaemon(true);
         thread.start();
         return result;

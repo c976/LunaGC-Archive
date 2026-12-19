@@ -11,7 +11,8 @@ import emu.grasscutter.game.quest.handlers.QuestExecHandler;
 @QuestValueExec(QuestExec.QUEST_EXEC_UNLOCK_POINT)
 public class ExecUnlockPoint extends QuestExecHandler {
     @Override
-    public boolean execute(GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
+    public boolean execute(
+            GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
         int sceneId = Integer.parseInt(paramStr[0]);
         int pointId = Integer.parseInt(paramStr[1]);
 
@@ -25,8 +26,7 @@ public class ExecUnlockPoint extends QuestExecHandler {
             return LiyueCloudDungeonEntryRecovery.enable(quest);
 
         var scenePointEntry = GameData.getScenePointEntryById(sceneId, pointId);
-        boolean isStatue =
-                scenePointEntry != null && isStatuePoint(scenePointEntry.getPointData());
+        boolean isStatue = scenePointEntry != null && isStatuePoint(scenePointEntry.getPointData());
 
         return quest.getOwner().getProgressManager().unlockTransPoint(sceneId, pointId, isStatue);
     }

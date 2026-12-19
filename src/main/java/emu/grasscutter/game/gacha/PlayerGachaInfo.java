@@ -28,7 +28,8 @@ public class PlayerGachaInfo {
     }
 
     public PlayerGachaBannerInfo getEventCharacterBanner() {
-        if (this.eventCharacterBanner == null) this.eventCharacterBanner = new PlayerGachaBannerInfo();
+        if (this.eventCharacterBanner == null)
+            this.eventCharacterBanner = new PlayerGachaBannerInfo();
         return this.eventCharacterBanner;
     }
 
@@ -43,7 +44,8 @@ public class PlayerGachaInfo {
     }
 
     public PlayerGachaBannerInfo getChronicleWeaponBanner() {
-        if (this.chronicleWeaponBanner == null) this.chronicleWeaponBanner = new PlayerGachaBannerInfo();
+        if (this.chronicleWeaponBanner == null)
+            this.chronicleWeaponBanner = new PlayerGachaBannerInfo();
         return this.chronicleWeaponBanner;
     }
 

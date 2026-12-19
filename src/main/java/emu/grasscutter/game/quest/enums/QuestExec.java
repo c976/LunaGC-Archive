@@ -34,14 +34,14 @@ public enum QuestExec implements QuestTrigger {
     QUEST_EXEC_REMOVE_PATTERN_GROUP(26), // missing, used for random quests
     QUEST_EXEC_REFRESH_GROUP_SUITE_RANDOM(27), // missing
     QUEST_EXEC_ACTIVE_ITEM_GIVING(28),
-    QUEST_EXEC_DEL_ALL_SPECIFIC_PACK_ITEM(29), // missing
+    QUEST_EXEC_DEL_ALL_SPECIFIC_PACK_ITEM(29),
     QUEST_EXEC_ROLLBACK_PARENT_QUEST(30),
     QUEST_EXEC_LOCK_AVATAR_TEAM(31), // missing
     QUEST_EXEC_UNLOCK_AVATAR_TEAM(32), // missing
-    QUEST_EXEC_UPDATE_PARENT_QUEST_REWARD_INDEX(33), // missing
-    QUEST_EXEC_SET_DAILY_TASK_VAR(34), // missing
-    QUEST_EXEC_INC_DAILY_TASK_VAR(35), // missing
-    QUEST_EXEC_DEC_DAILY_TASK_VAR(36), // missing, currently unused
+    QUEST_EXEC_UPDATE_PARENT_QUEST_REWARD_INDEX(33),
+    QUEST_EXEC_SET_DAILY_TASK_VAR(34),
+    QUEST_EXEC_INC_DAILY_TASK_VAR(35),
+    QUEST_EXEC_DEC_DAILY_TASK_VAR(36),
     QUEST_EXEC_ACTIVE_ACTIVITY_COND_STATE(37), // missing
     QUEST_EXEC_INACTIVE_ACTIVITY_COND_STATE(38), // missing
     QUEST_EXEC_ADD_CUR_AVATAR_ENERGY(39),
@@ -51,16 +51,19 @@ public enum QuestExec implements QuestTrigger {
     QUEST_EXEC_INC_QUEST_GLOBAL_VAR(44),
     QUEST_EXEC_DEC_QUEST_GLOBAL_VAR(45),
     QUEST_EXEC_REGISTER_DYNAMIC_GROUP(
-            46), // test, maybe the dynamic should be saved on a list and when you enter the view range
+            46), // test, maybe the dynamic should be saved on a list and when you enter the view
+    // range
     // this loads it again
     QUEST_EXEC_UNREGISTER_DYNAMIC_GROUP(47), // test, same for this
     QUEST_EXEC_SET_QUEST_VAR(48),
     QUEST_EXEC_INC_QUEST_VAR(49),
     QUEST_EXEC_DEC_QUEST_VAR(50),
     QUEST_EXEC_RANDOM_QUEST_VAR(51),
+    // Loaded by name from quest resources. The negative key is internal to the handler registry.
+    QUEST_EXEC_RANDOM_CLOSED_QUEST_VAR(-2),
     QUEST_EXEC_ACTIVATE_SCANNING_PIC(52), // missing, currently unused
     QUEST_EXEC_RELOAD_SCENE_TAG(53), // missing
-    QUEST_EXEC_REGISTER_DYNAMIC_GROUP_ONLY(54), // missing
+    QUEST_EXEC_REGISTER_DYNAMIC_GROUP_ONLY(54),
     QUEST_EXEC_CHANGE_SKILL_DEPOT(55), // missing
     QUEST_EXEC_ADD_SCENE_TAG(56), // missing
     QUEST_EXEC_DEL_SCENE_TAG(57), // missing
@@ -74,13 +77,19 @@ public enum QuestExec implements QuestTrigger {
     QUEST_EXEC_UNLOCK_PLAYER_WORLD_SCENE(65), // missing
     QUEST_EXEC_LOCK_PLAYER_WORLD_SCENE(66), // missing
     QUEST_EXEC_FAIL_MAINCOOP(67), // missing
-    QUEST_EXEC_MODIFY_WEATHER_AREA(68), // missing
+    QUEST_EXEC_MODIFY_WEATHER_AREA(68),
     QUEST_EXEC_MODIFY_ARANARA_COLLECTION_STATE(69), // missing
     QUEST_EXEC_GRANT_TRIAL_AVATAR_BATCH_AND_LOCK_TEAM(70), // missing
-    // Names from the 7.1 quest data; the values are internal only.
-    QUEST_EXEC_BATCH_SET_QUEST_VAR(71),
-    QUEST_EXEC_SET_IS_GAME_TIME_LOCKED_V2(72),
-    QUEST_EXEC_SET_OPEN_STATE_V2(73),
+    QUEST_EXEC_HIDE_SCENE_POINT(72),
+    QUEST_EXEC_UNHIDE_SCENE_POINT(73),
+    QUEST_EXEC_SET_IS_GAME_TIME_LOCKED_V2(81),
+    QUEST_EXEC_BATCH_SET_QUEST_VAR(112),
+    QUEST_EXEC_SET_OPEN_STATE_V2(118),
+    QUEST_EXEC_BATCH_SET_OPEN_STATE(123),
+    // Loaded by name from quest resources. Negative keys are internal to the handler registry.
+    QUEST_EXEC_MODIFY_DUNGEON_EXIT_POINT(-1),
+    QUEST_EXEC_EXIT_VEHICLE(-3),
+    QUEST_EXEC_SET_MAP_LAYER_UNLOCK_STATE(-4),
     QUEST_EXEC_UNKNOWN(9999);
 
     private final int value;
@@ -99,11 +108,10 @@ public enum QuestExec implements QuestTrigger {
     static {
         Stream.of(values())
                 .filter(e -> e.name().startsWith("QUEST_EXEC_"))
-                .forEach(
-                        e -> {
-                            contentMap.put(e.getValue(), e);
-                            contentStringMap.put(e.name(), e);
-                        });
+                .forEach(e -> {
+                    if (e.getValue() >= 0) contentMap.put(e.getValue(), e);
+                    contentStringMap.put(e.name(), e);
+                });
     }
 
     public static QuestExec getContentTriggerByValue(int value) {

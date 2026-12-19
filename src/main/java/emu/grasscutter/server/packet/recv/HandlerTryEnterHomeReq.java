@@ -25,35 +25,36 @@ public class HandlerTryEnterHomeReq extends PacketHandler {
         var targetHome = session.getServer().getHomeWorldOrCreate(targetPlayer).getHome();
 
         if (req.getTargetUid() != session.getPlayer().getUid()) {
-            // I hope that tomorrow there will be a hero who can support multiplayer mode and write code
+            // I hope that tomorrow there will be a hero who can support multiplayer mode and write
+            // code
             // like a poem
             // A person who rote this comment, I DID IT!!!!!! by hamusuke.
             switch (targetHome.getEnterHomeOption()) {
                 case FriendEnterHomeOptionOuterClass.FriendEnterHomeOption
-                        .FriendEnterHomeOption_NEED_CONFIRM_VALUE -> {
+                                .FriendEnterHomeOption_NEED_CONFIRM_VALUE -> {
                     if (!targetPlayer.isOnline()) {
                         session.send(
                                 new PacketTryEnterHomeRsp(
-                                        RetcodeOuterClass.Retcode.RET_HOME_OWNER_OFFLINE_VALUE, req.getTargetUid()));
+                                        RetcodeOuterClass.Retcode.RET_HOME_OWNER_OFFLINE_VALUE,
+                                        req.getTargetUid()));
                     } else {
-                        session
-                                .getServer()
+                        session.getServer()
                                 .getHomeWorldMPSystem()
                                 .sendEnterHomeRequest(session.getPlayer(), req.getTargetUid());
                     }
                 }
                 case FriendEnterHomeOptionOuterClass.FriendEnterHomeOption
-                        .FriendEnterHomeOption_REFUSE_VALUE -> {
+                                .FriendEnterHomeOption_REFUSE_VALUE -> {
                     session.send(
                             new PacketTryEnterHomeRsp(
-                                    RetcodeOuterClass.Retcode.RET_HOME_HOME_REFUSE_GUEST_ENTER_VALUE,
+                                    RetcodeOuterClass.Retcode
+                                            .RET_HOME_HOME_REFUSE_GUEST_ENTER_VALUE,
                                     req.getTargetUid()));
                 }
 
                 case FriendEnterHomeOptionOuterClass.FriendEnterHomeOption
-                        .FriendEnterHomeOption_DIRECT_VALUE -> {
-                    session
-                            .getServer()
+                                .FriendEnterHomeOption_DIRECT_VALUE -> {
+                    session.getServer()
                             .getHomeWorldMPSystem()
                             .enterHome(
                                     session.getPlayer(),
@@ -66,8 +67,7 @@ public class HandlerTryEnterHomeReq extends PacketHandler {
             return;
         }
 
-        session
-                .getServer()
+        session.getServer()
                 .getHomeWorldMPSystem()
                 .enterHome(
                         session.getPlayer(),

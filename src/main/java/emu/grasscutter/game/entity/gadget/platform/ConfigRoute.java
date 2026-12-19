@@ -32,6 +32,7 @@ public class ConfigRoute extends BaseRoute {
                 .setRouteId(this.routeId)
                 .setStartIndex(this.startIndex)
                 .setMovingPlatformType(
-                        MovingPlatformTypeOuterClass.MovingPlatformType.MovingPlatformType_MOVING_PLATFORM_USE_CONFIG);
+                        MovingPlatformTypeOuterClass.MovingPlatformType
+                                .MovingPlatformType_MOVING_PLATFORM_USE_CONFIG);
     }
 }

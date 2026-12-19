@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+option java_package = "emu.grasscutter.net.proto";
+
+import "FAAOMPMEBKI.proto";
+import "HDHLLCCCLJM.proto";
+import "JJKBEPPIFIE.proto";
+import "MKADIBABGKH.proto";
+
+message _LeyLineChallengeDetailInfo {
+  HDHLLCCCLJM IDIHOMKNMHE = 2;
+  repeated MKADIBABGKH difficulty_info_list = 3;
+  bool OFBDHIJICPL = 4;
+  uint32 PIJLAHENJEP = 5;
+  uint32 GCONANDBHMP = 6;
+  uint64 LEEHFFLICIK = 7;
+  bool LBCGNOOJDIC = 9;
+  HDHLLCCCLJM FKGDIAPACDB = 10;
+  repeated HDHLLCCCLJM HDAKHICDPPN = 12;
+  JJKBEPPIFIE ALJFGLAPKKM = 13;
+  repeated FAAOMPMEBKI AKLPNJCALKO = 14;
+}

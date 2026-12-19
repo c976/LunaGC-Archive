@@ -65,10 +65,10 @@ public class AbilityLocalIdGenerator {
     /**
      * Numbers these mixins, continuing whatever {@code mixinIndex} the generator already holds.
      *
-     * <p>The client keeps one running counter across every modifier of an ability, so the caller owns
-     * where the count starts: an ability-level list begins at zero, and a per-modifier list picks up
-     * where the previous modifier left off. Resetting here instead would restart the count on every
-     * modifier and shift every id after the first one off the client's.
+     * <p>The client keeps one running counter across every modifier of an ability, so the caller
+     * owns where the count starts: an ability-level list begins at zero, and a per-modifier list
+     * picks up where the previous modifier left off. Resetting here instead would restart the count
+     * on every modifier and shift every id after the first one off the client's.
      */
     public void initializeMixinsLocalIds(
             AbilityMixinData[] mixins, Map<Integer, AbilityMixinData> localIdToAction) {
@@ -87,10 +87,16 @@ public class AbilityLocalIdGenerator {
                 return (long) type.value + (configIndex << 3) + (actionIndex << 9);
             }
             case MIXIN -> {
-                return (long) type.value + (mixinIndex << 3) + (configIndex << 9) + (actionIndex << 15);
+                return (long) type.value
+                        + (mixinIndex << 3)
+                        + (configIndex << 9)
+                        + (actionIndex << 15);
             }
             case MODIFIER_ACTION -> {
-                return (long) type.value + (modifierIndex << 3) + (configIndex << 9) + (actionIndex << 15);
+                return (long) type.value
+                        + (modifierIndex << 3)
+                        + (configIndex << 9)
+                        + (actionIndex << 15);
             }
             case MODIFIER_MIXIN -> {
                 return (long) type.value
@@ -99,7 +105,8 @@ public class AbilityLocalIdGenerator {
                         + (configIndex << 15)
                         + (actionIndex << 21);
             }
-            case NONE -> Grasscutter.getLogger().error("Ability local id generator using NONE type.");
+            case NONE ->
+                    Grasscutter.getLogger().error("Ability local id generator using NONE type.");
         }
 
         return -1;

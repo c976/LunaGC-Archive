@@ -74,8 +74,8 @@ public final class SceneGroupInstance {
      *
      * <p>Documents written before the field existed come back from Morphia with it unset - the
      * no-arg constructor Morphia uses does initialise it, but a field absent from the document then
-     * overwrites that with null. Scripts write group variables through this map, so a null one turns
-     * every {@code SetGroupVariableValue} on an old group into an NPE.
+     * overwrites that with null. Scripts write group variables through this map, so a null one
+     * turns every {@code SetGroupVariableValue} on an old group into an NPE.
      */
     public void ensureCachedVariables() {
         if (this.cachedVariables == null) {

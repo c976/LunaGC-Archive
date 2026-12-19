@@ -95,8 +95,9 @@ public class QuestData extends GameResource {
 
         // Reviewed BinOutput prerequisites govern 35101 and the 36301 chapter gate.
         // A flattened quest-0 placeholder must not start the chapter before hilltop 35202.
-        var corrected = selectNativePrologueAcceptConditions(
-                this.mainId, this.acceptCond, additionalData.getAcceptCond());
+        var corrected =
+                selectNativePrologueAcceptConditions(
+                        this.mainId, this.acceptCond, additionalData.getAcceptCond());
         if (!sameAcceptConditions(this.acceptCond, corrected)) {
             removeFromAcceptCache();
             this.acceptCond = corrected;
@@ -111,17 +112,18 @@ public class QuestData extends GameResource {
         // resource-level diagnostics are emitted by ResourceLoader after loading.
     }
 
-
     /**
-     * When a flattened QuestExcel row omits an explicit multi-objective combinator,
-     * recover it from BinOutput. Preserve any meaningful Excel rule and do not
-     * apply an absent source or a multi-condition rule to a single predicate.
+     * When a flattened QuestExcel row omits an explicit multi-objective combinator, recover it from
+     * BinOutput. Preserve any meaningful Excel rule and do not apply an absent source or a
+     * multi-condition rule to a single predicate.
      */
     static LogicType effectiveConditionCombinator(
             LogicType excel, LogicType bin, List<QuestContentCondition> conditions) {
-        if (conditions == null || conditions.size() <= 1
+        if (conditions == null
+                || conditions.size() <= 1
                 || (excel != null && excel != LogicType.LOGIC_NONE)
-                || bin == null || bin == LogicType.LOGIC_NONE) {
+                || bin == null
+                || bin == LogicType.LOGIC_NONE) {
             return excel;
         }
         return bin;
@@ -134,9 +136,9 @@ public class QuestData extends GameResource {
     }
 
     /**
-     * Preserve explicit QuestExcel rewards; recover converter-dropped rewards from
-     * materialized BinOutput when the flattened row contains none.
-     * E.g. native 35402 grants item 1021 on completing Amber's introductory talk.
+     * Preserve explicit QuestExcel rewards; recover converter-dropped rewards from materialized
+     * BinOutput when the flattened row contains none. E.g. native 35402 grants item 1021 on
+     * completing Amber's introductory talk.
      */
     static List<ItemParamData> effectiveGainItems(
             List<ItemParamData> excel, List<ItemParamData> bin) {
@@ -163,11 +165,16 @@ public class QuestData extends GameResource {
     /** Use reviewed 351/363 BinOutput prerequisites for the hilltop 35202 -> 36301 gate. */
     static List<QuestAcceptCondition> selectNativePrologueAcceptConditions(
             int mainId, List<QuestAcceptCondition> excel, List<QuestAcceptCondition> nativeValues) {
-        if ((mainId != 351 && mainId != 363) || nativeValues == null || nativeValues.isEmpty()) return excel;
-        var validNative = nativeValues.stream()
-                .filter(Objects::nonNull)
-                .filter(c -> c.getType() != null && c.getParam() != null && c.getParam().length > 0)
-                .toList();
+        if ((mainId != 351 && mainId != 363) || nativeValues == null || nativeValues.isEmpty())
+            return excel;
+        var validNative =
+                nativeValues.stream()
+                        .filter(Objects::nonNull)
+                        .filter(c ->
+                                c.getType() != null
+                                        && c.getParam() != null
+                                        && c.getParam().length > 0)
+                        .toList();
         return validNative.isEmpty() ? excel : validNative;
     }
 
@@ -194,8 +201,10 @@ public class QuestData extends GameResource {
             keys.add(questConditionKey(QuestCond.QUEST_COND_NONE, 0, null));
         } else {
             for (var cond : this.acceptCond) {
-                if (cond != null && cond.getType() != null
-                        && cond.getParam() != null && cond.getParam().length > 0) {
+                if (cond != null
+                        && cond.getType() != null
+                        && cond.getParam() != null
+                        && cond.getParam().length > 0) {
                     keys.add(cond.asKey());
                 }
             }
@@ -224,17 +233,17 @@ public class QuestData extends GameResource {
             list.add(this);
         } else {
             this.getAcceptCond()
-                    .forEach(
-                            questCondition -> {
-                                if (questCondition.getType() == null) {
-                                    Grasscutter.getLogger().warn("null accept type for quest {}", getSubId());
-                                    return;
-                                }
+                    .forEach(questCondition -> {
+                        if (questCondition.getType() == null) {
+                            Grasscutter.getLogger()
+                                    .warn("null accept type for quest {}", getSubId());
+                            return;
+                        }
 
-                                var key = questCondition.asKey();
-                                var list = cacheMap.computeIfAbsent(key, e -> new ArrayList<>());
-                                list.add(this);
-                            });
+                        var key = questCondition.asKey();
+                        var list = cacheMap.computeIfAbsent(key, e -> new ArrayList<>());
+                        list.add(this);
+                    });
         }
     }
 

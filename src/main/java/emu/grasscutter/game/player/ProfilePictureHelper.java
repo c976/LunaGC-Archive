@@ -1,6 +1,6 @@
 /*
  * Decompiled with CFR 0.152.
- * 
+ *
  * Could not load the following classes:
  *  emu.grasscutter.Grasscutter
  *  emu.grasscutter.net.proto.ProfilePictureOuterClass$ProfilePicture
@@ -30,8 +30,7 @@ public final class ProfilePictureHelper {
     private static Map<Integer, Integer> avatarToPic;
     private static Map<Integer, Integer> picToAvatar;
 
-    private ProfilePictureHelper() {
-    }
+    private ProfilePictureHelper() {}
 
     /*
      * WARNING - Removed try catching itself - possible behaviour change.
@@ -46,9 +45,11 @@ public final class ProfilePictureHelper {
                 return;
             }
             try {
-                Path path = FileUtils.getExcelPath((String)"ProfilePictureExcelConfigData.json");
+                Path path = FileUtils.getExcelPath((String) "ProfilePictureExcelConfigData.json");
                 if (path == null || !Files.exists(path, new LinkOption[0])) {
-                    path = FileUtils.getResourcePath((String)"ExcelBinOutput/ProfilePictureExcelConfigData.json");
+                    path =
+                            FileUtils.getResourcePath(
+                                    (String) "ExcelBinOutput/ProfilePictureExcelConfigData.json");
                 }
                 List<Map> rawList = JsonUtils.loadToList((Path) path, Map.class);
                 ArrayList<Integer> arrayList = new ArrayList<Integer>();
@@ -63,7 +64,8 @@ public final class ProfilePictureHelper {
                         int n2 = ((Number) map.get("id")).intValue();
                         arrayList.add(n2);
                         Object v = map.get("unlockParam");
-                        if (!(v instanceof Number) || (n = ((Number) v).intValue()) < 10000000) continue;
+                        if (!(v instanceof Number) || (n = ((Number) v).intValue()) < 10000000)
+                            continue;
                         hashMap.putIfAbsent(n, n2);
                         hashMap2.put(n2, n);
                     }
@@ -72,10 +74,16 @@ public final class ProfilePictureHelper {
                 allIds = List.copyOf(arrayList);
                 avatarToPic = Map.copyOf(hashMap);
                 picToAvatar = Map.copyOf(hashMap2);
-                Grasscutter.getLogger().info("ProfilePictureHelper loaded {} pictures (avatar maps {})", (Object)allIds.size(), (Object)avatarToPic.size());
-            }
-            catch (Throwable throwable) {
-                Grasscutter.getLogger().warn("ProfilePictureHelper load failed: {}", (Object)throwable.toString());
+                Grasscutter.getLogger()
+                        .info(
+                                "ProfilePictureHelper loaded {} pictures (avatar maps {})",
+                                (Object) allIds.size(),
+                                (Object) avatarToPic.size());
+            } catch (Throwable throwable) {
+                Grasscutter.getLogger()
+                        .warn(
+                                "ProfilePictureHelper load failed: {}",
+                                (Object) throwable.toString());
                 allIds = List.of(Integer.valueOf(1), Integer.valueOf(2));
                 avatarToPic = Map.of(10000005, 1, 10000007, 2);
                 picToAvatar = Map.of(1, 10000005, 2, 10000007);
@@ -89,7 +97,8 @@ public final class ProfilePictureHelper {
         return allIds;
     }
 
-    public static ProfilePictureOuterClass.ProfilePicture.Builder fillFromHeadImage(ProfilePictureOuterClass.ProfilePicture.Builder builder, int n) {
+    public static ProfilePictureOuterClass.ProfilePicture.Builder fillFromHeadImage(
+            ProfilePictureOuterClass.ProfilePicture.Builder builder, int n) {
         ProfilePictureHelper.ensureLoaded();
         if (builder == null) {
             builder = ProfilePictureOuterClass.ProfilePicture.newBuilder();
@@ -113,7 +122,9 @@ public final class ProfilePictureHelper {
     }
 
     public static ProfilePictureOuterClass.ProfilePicture toProto(int n) {
-        return ProfilePictureHelper.fillFromHeadImage(ProfilePictureOuterClass.ProfilePicture.newBuilder(), n).build();
+        return ProfilePictureHelper.fillFromHeadImage(
+                        ProfilePictureOuterClass.ProfilePicture.newBuilder(), n)
+                .build();
     }
 
     static {
@@ -122,4 +133,3 @@ public final class ProfilePictureHelper {
         picToAvatar = Map.of();
     }
 }
-

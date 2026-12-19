@@ -31,10 +31,11 @@ final class RootRequestHandler implements DocumentationHandler {
         }
 
         String content =
-                template
-                        .replace("{{TITLE}}", translate("documentation.index.title"))
+                template.replace("{{TITLE}}", translate("documentation.index.title"))
                         .replace("{{ITEM_HANDBOOK}}", translate("documentation.index.handbook"))
-                        .replace("{{ITEM_GACHA_MAPPING}}", translate("documentation.index.gacha_mapping"));
+                        .replace(
+                                "{{ITEM_GACHA_MAPPING}}",
+                                translate("documentation.index.gacha_mapping"));
         ctx.contentType(ContentType.TEXT_HTML);
         ctx.result(content);
     }

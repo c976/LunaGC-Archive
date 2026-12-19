@@ -1,17 +1,18 @@
 package emu.grasscutter.game.quest.exec;
 
+import static emu.grasscutter.utils.Utils.random;
+
 import emu.grasscutter.data.excels.quest.QuestData;
 import emu.grasscutter.game.quest.*;
 import emu.grasscutter.game.quest.enums.QuestExec;
 import emu.grasscutter.game.quest.handlers.QuestExecHandler;
 import lombok.val;
 
-import static emu.grasscutter.utils.Utils.random;
-
 @QuestValueExec(QuestExec.QUEST_EXEC_REFRESH_GROUP_SUITE_RANDOM)
 public class ExecRefreshGroupSuiteRandom extends QuestExecHandler {
     @Override
-    public boolean execute(GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
+    public boolean execute(
+            GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
         if (paramStr == null || paramStr.length < 2) {
             return false;
         }

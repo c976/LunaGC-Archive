@@ -5,13 +5,8 @@ import emu.grasscutter.game.player.Player;
 /**
  * LeyLineChallenge entry flow.
  *
- * <p>Placeholder that pairs with {@link LeyLineChallengeGroupLoader}. The only caller is the
- * worktop-option fallback in {@code SelectWorktopOptionReq}, which is itself gated on
- * {@link LeyLineChallengeGroupLoader#isEntranceGadget} - unreachable while that answers
- * {@code false}, so this never runs today.
- *
- * <p>A real implementation has to pick the dungeon for the difficulty and hand the player to
- * {@code DungeonManager}, which needs the activity's dungeon table first.
+ * <p>Delegates to {@link StygianNativeEntry} so both the native activity-page {@code EnterReq}
+ * (CmdId 20391) and any worktop fallback share the same validated 7.2 entry pipeline.
  */
 public final class LeyLineChallengeEnterFlow {
 
@@ -22,10 +17,11 @@ public final class LeyLineChallengeEnterFlow {
      *
      * @param player the entering player
      * @param difficulty 1-based difficulty tier chosen on the activity page
-     * @param fromWorktop {@code true} when this is the private-server worktop fallback rather than
-     *     the official activity-page {@code EnterReq}
+     * @param fromWorktop {@code true} when invoked from the worktop fallback
      */
     public static void enter(Player player, int difficulty, boolean fromWorktop) {
-        // no-op
+        if (player == null) return;
+        int tier = difficulty > 0 ? difficulty : 1;
+        StygianNativeEntry.enter(player, tier);
     }
 }

@@ -18,11 +18,7 @@ public class DailyTask {
     public DailyTask() {}
 
     private DailyTask(
-            int rewardId,
-            int taskId,
-            int finishProgress,
-            int progress,
-            boolean finished) {
+            int rewardId, int taskId, int finishProgress, int progress, boolean finished) {
         this.rewardId = rewardId;
         this.taskId = taskId;
         this.finishProgress = finishProgress;
@@ -30,24 +26,16 @@ public class DailyTask {
         this.finished = finished;
     }
 
-    @Nullable
-    public static DailyTask create(Player owner, int dailyTaskId) {
+    @Nullable public static DailyTask create(Player owner, int dailyTaskId) {
         var data = GameData.getDailyTaskDataMap().get(dailyTaskId);
 
         if (data == null || owner.getDailyTaskManager() == null) {
             return null;
         }
 
-        int rewardId =
-                owner.getDailyTaskManager()
-                        .getRewardId(data.getTaskRewardId());
+        int rewardId = owner.getDailyTaskManager().getRewardId(data.getTaskRewardId());
 
-        return new DailyTask(
-                rewardId,
-                dailyTaskId,
-                data.getFinishProgress(),
-                0,
-                false);
+        return new DailyTask(rewardId, dailyTaskId, data.getFinishProgress(), 0, false);
     }
 
     public boolean addProgress(int amount) {
@@ -57,10 +45,7 @@ public class DailyTask {
 
         int oldProgress = this.progress;
 
-        this.progress =
-                Math.min(
-                        this.finishProgress,
-                        this.progress + amount);
+        this.progress = Math.min(this.finishProgress, this.progress + amount);
 
         if (this.progress >= this.finishProgress) {
             this.finished = true;

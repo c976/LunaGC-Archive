@@ -33,8 +33,7 @@ public class NormalChestInteractHandler implements ChestInteractHandler {
         player.getInventory().addItem(202, (int) mora, ActionReason.OpenChest);
 
         for (int i = 0; i < chestReward.getContent().size(); i++) {
-            chest
-                    .getGadget()
+            chest.getGadget()
                     .getScene()
                     .addItemEntity(
                             chestReward.getContent().get(i).getItemId(),
@@ -46,8 +45,7 @@ public class NormalChestInteractHandler implements ChestInteractHandler {
         for (int i = 0; i < chestReward.getRandomCount(); i++) {
             var index = random.nextInt(chestReward.getRandomContent().size());
             var item = chestReward.getRandomContent().get(index);
-            chest
-                    .getGadget()
+            chest.getGadget()
                     .getScene()
                     .addItemEntity(item.getItemId(), item.getCount(), chest.getGadget());
         }

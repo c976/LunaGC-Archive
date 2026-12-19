@@ -54,10 +54,12 @@ public final class GadgetWorktopConcurrencyTest {
         worktop.addWorktopOptions(new int[] {175, 176});
         var iterator = worktop.getWorktopOptions().iterator();
 
-        runAsync(() -> {
-            worktop.getWorktopOptions().clear();
-            worktop.addWorktopOptions(new int[] {177});
-        }).get(5, TimeUnit.SECONDS);
+        runAsync(
+                        () -> {
+                            worktop.getWorktopOptions().clear();
+                            worktop.addWorktopOptions(new int[] {177});
+                        })
+                .get(5, TimeUnit.SECONDS);
 
         var originalOptions = new HashSet<Integer>();
         iterator.forEachRemaining(originalOptions::add);
@@ -73,11 +75,12 @@ public final class GadgetWorktopConcurrencyTest {
         var writers = new ArrayList<CompletableFuture<Void>>();
         for (int writer = 0; writer < 8; writer++) {
             int first = writer * 250;
-            writers.add(runAsync(() -> {
-                ready.countDown();
-                await(start);
-                worktop.addWorktopOptions(IntStream.range(first, first + 250).toArray());
-            }));
+            writers.add(
+                    runAsync(() -> {
+                        ready.countDown();
+                        await(start);
+                        worktop.addWorktopOptions(IntStream.range(first, first + 250).toArray());
+                    }));
         }
         try {
             assertTrue(ready.await(5, TimeUnit.SECONDS));
@@ -97,22 +100,25 @@ public final class GadgetWorktopConcurrencyTest {
         var worktop = new GadgetWorktop(null);
         var start = new CountDownLatch(1);
         int[] batch = IntStream.range(1, 65).toArray();
-        var writer = runAsync(() -> {
-            await(start);
-            for (int index = 0; index < 3000; index++) {
-                worktop.getWorktopOptions().clear();
-                worktop.addWorktopOptions(batch);
-            }
-        });
-        var reader = runAsync(() -> {
-            await(start);
-            for (int index = 0; index < 10000; index++) {
-                var snapshot = notifyOptions(worktop);
-                assertTrue(snapshot.isEmpty() || snapshot.size() == batch.length,
-                        "One addWorktopOptions batch must become visible as a whole");
-                assertEquals(snapshot.size(), new HashSet<>(snapshot).size());
-            }
-        });
+        var writer =
+                runAsync(() -> {
+                    await(start);
+                    for (int index = 0; index < 3000; index++) {
+                        worktop.getWorktopOptions().clear();
+                        worktop.addWorktopOptions(batch);
+                    }
+                });
+        var reader =
+                runAsync(() -> {
+                    await(start);
+                    for (int index = 0; index < 10000; index++) {
+                        var snapshot = notifyOptions(worktop);
+                        assertTrue(
+                                snapshot.isEmpty() || snapshot.size() == batch.length,
+                                "One addWorktopOptions batch must become visible as a whole");
+                        assertEquals(snapshot.size(), new HashSet<>(snapshot).size());
+                    }
+                });
         start.countDown();
         writer.get(10, TimeUnit.SECONDS);
         reader.get(10, TimeUnit.SECONDS);
@@ -127,27 +133,29 @@ public final class GadgetWorktopConcurrencyTest {
         var tasks = new ArrayList<CompletableFuture<Void>>();
         for (int writer = 0; writer < 2; writer++) {
             int[] options = writer == 0 ? new int[] {7, 175, 176} : new int[] {9, 10, 177};
-            tasks.add(runAsync(() -> {
-                await(start);
-                for (int index = 0; index < 5000; index++) {
-                    worktop.addWorktopOptions(options);
-                    worktop.removeWorktopOption(options[0]);
-                    worktop.getWorktopOptions().clear();
-                }
-            }));
+            tasks.add(
+                    runAsync(() -> {
+                        await(start);
+                        for (int index = 0; index < 5000; index++) {
+                            worktop.addWorktopOptions(options);
+                            worktop.removeWorktopOption(options[0]);
+                            worktop.getWorktopOptions().clear();
+                        }
+                    }));
         }
         for (int reader = 0; reader < 2; reader++) {
-            tasks.add(runAsync(() -> {
-                await(start);
-                for (int index = 0; index < 10000; index++) {
-                    var gadgetInfo = SceneGadgetInfo.newBuilder();
-                    worktop.onBuildProto(gadgetInfo);
-                    assertTrue(gadgetInfo.hasWorktop());
-                    assertValidOptions(gadgetInfo.getWorktop().getOptionListList());
-                    assertValidOptions(notifyOptions(worktop));
-                    snapshots.incrementAndGet();
-                }
-            }));
+            tasks.add(
+                    runAsync(() -> {
+                        await(start);
+                        for (int index = 0; index < 10000; index++) {
+                            var gadgetInfo = SceneGadgetInfo.newBuilder();
+                            worktop.onBuildProto(gadgetInfo);
+                            assertTrue(gadgetInfo.hasWorktop());
+                            assertValidOptions(gadgetInfo.getWorktop().getOptionListList());
+                            assertValidOptions(notifyOptions(worktop));
+                            snapshots.incrementAndGet();
+                        }
+                    }));
         }
         start.countDown();
         for (var task : tasks) task.get(15, TimeUnit.SECONDS);
@@ -175,14 +183,17 @@ public final class GadgetWorktopConcurrencyTest {
 
     private static CompletableFuture<Void> runAsync(Runnable action) {
         var result = new CompletableFuture<Void>();
-        var thread = new Thread(() -> {
-            try {
-                action.run();
-                result.complete(null);
-            } catch (Throwable error) {
-                result.completeExceptionally(error);
-            }
-        }, "worktop-option-concurrency-test");
+        var thread =
+                new Thread(
+                        () -> {
+                            try {
+                                action.run();
+                                result.complete(null);
+                            } catch (Throwable error) {
+                                result.completeExceptionally(error);
+                            }
+                        },
+                        "worktop-option-concurrency-test");
         thread.setDaemon(true);
         thread.start();
         return result;

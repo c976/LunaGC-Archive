@@ -14,7 +14,9 @@ public final class BornIntroGate {
     private enum Mode {
         /** Wait for the 7.1 client-side post-born intro before entering the world. */
         NATIVE_INTRO,
-        /** Character selection/native intro was skipped; only wait for scene-ready quest bootstrap. */
+        /**
+         * Character selection/native intro was skipped; only wait for scene-ready quest bootstrap.
+         */
         SCENE_READY_ONLY
     }
 

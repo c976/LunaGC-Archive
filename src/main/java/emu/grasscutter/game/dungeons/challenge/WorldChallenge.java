@@ -28,7 +28,7 @@ public class WorldChallenge {
     private final List<ChallengeTrigger> challengeTriggers;
     private final int goal;
     private final AtomicInteger score;
-    private boolean progress;
+    private volatile boolean progress;
     private boolean success;
     private int startedAt;
     private int finishedTime;
@@ -104,23 +104,20 @@ public class WorldChallenge {
     }
 
     public void done() {
-        if (!this.inProgress()) return;
-        this.finish(true);
+        if (!this.finish(true)) return;
 
         var scene = this.getScene();
         var scriptManager = scene.getScriptManager();
         var dungeonManager = scene.getDungeonManager();
         if (dungeonManager != null && dungeonManager.getDungeonData() != null) {
-            scene
-                    .getPlayers()
-                    .forEach(
-                            p ->
-                                    p.getActivityManager()
-                                            .triggerWatcher(
-                                                    WatcherTriggerType.TRIGGER_FINISH_CHALLENGE,
-                                                    String.valueOf(dungeonManager.getDungeonData().getId()),
-                                                    String.valueOf(this.getGroup().id),
-                                                    String.valueOf(this.getChallengeId())));
+            scene.getPlayers()
+                    .forEach(p ->
+                            p.getActivityManager()
+                                    .triggerWatcher(
+                                            WatcherTriggerType.TRIGGER_FINISH_CHALLENGE,
+                                            String.valueOf(dungeonManager.getDungeonData().getId()),
+                                            String.valueOf(this.getGroup().id),
+                                            String.valueOf(this.getChallengeId())));
         }
 
         // Tower lua (TPL_TIME) expects REMAINING seconds in param2 (it records the remaining time).
@@ -135,7 +132,8 @@ public class WorldChallenge {
                             param2,
                             finishedTime,
                             this.timeLimit);
-            // Pin remaining on TowerManager — lower-half ActiveChallenge reads this if TPL_TIME races.
+            // Pin remaining on TowerManager — lower-half ActiveChallenge reads this if TPL_TIME
+            // races.
             if (!scene.getPlayers().isEmpty()) {
                 var tm = scene.getPlayers().get(0).getTowerManager();
                 if (tm != null) {
@@ -156,9 +154,7 @@ public class WorldChallenge {
                 challengeSuccess.get(5, java.util.concurrent.TimeUnit.SECONDS);
             } catch (Throwable t) {
                 Grasscutter.getLogger()
-                        .warn(
-                                "Tower wait EVENT_CHALLENGE_SUCCESS failed: {}",
-                                t.toString());
+                        .warn("Tower wait EVENT_CHALLENGE_SUCCESS failed: {}", t.toString());
             }
         }
 
@@ -172,8 +168,7 @@ public class WorldChallenge {
     }
 
     public void fail() {
-        if (!this.inProgress()) return;
-        this.finish(false);
+        if (!this.finish(false)) return;
 
         // TODO: Set 'eventSource' in script arguments.
         var scriptManager = this.getScene().getScriptManager();
@@ -190,8 +185,7 @@ public class WorldChallenge {
     public void abortQuiet() {
         this.progress = false;
         this.success = false;
-        this.finishedTime =
-                Math.max(0, (int) (this.scene.getSceneTimeSeconds() - this.startedAt));
+        this.finishedTime = Math.max(0, (int) (this.scene.getSceneTimeSeconds() - this.startedAt));
         getScene().broadcastPacket(new PacketDungeonChallengeFinishNotify(this));
     }
 
@@ -202,15 +196,18 @@ public class WorldChallenge {
     public void finishSuccessQuiet() {
         this.progress = false;
         this.success = true;
-        this.finishedTime =
-                Math.max(0, (int) (this.scene.getSceneTimeSeconds() - this.startedAt));
+        this.finishedTime = Math.max(0, (int) (this.scene.getSceneTimeSeconds() - this.startedAt));
         getScene().broadcastPacket(new PacketDungeonChallengeFinishNotify(this));
     }
 
-    private void finish(boolean success) {
-        this.progress = false;
-        this.success = success;
-        this.finishedTime = (int) ((this.scene.getSceneTimeSeconds() - this.startedAt));
+    private boolean finish(boolean success) {
+        int stoppedAt = this.scene.getSceneTimeSeconds();
+        synchronized (this) {
+            if (!this.progress) return false;
+            this.success = success;
+            this.finishedTime = stoppedAt - this.startedAt;
+            this.progress = false;
+        }
 
         // Despawn all leftover mobs in this challenge's SceneGroup
         getScene().getScriptManager().removeMonstersInGroup(group);
@@ -219,6 +216,7 @@ public class WorldChallenge {
         if (success) {
             DomainRewardStatueHelper.onChallengeSuccess(getScene());
         }
+        return true;
     }
 
     public int increaseScore() {
@@ -229,7 +227,8 @@ public class WorldChallenge {
         if (guardEntity == null) {
             Grasscutter.getLogger()
                     .warn(
-                            "getGuardEntityHpPercent: Could not find guardEntity for this challenge = {}", this);
+                            "getGuardEntityHpPercent: Could not find guardEntity for this challenge = {}",
+                            this);
             return 100;
         }
 
@@ -240,7 +239,9 @@ public class WorldChallenge {
             // reporting 0% and instantly failing the challenge.
             return 100;
         }
-        return (int) (curHp * 100 / maxHp);
+        if (curHp <= 0f) return 0;
+        // The guard trigger treats 0% as destroyed. Keep any living target above zero.
+        return Math.max(1, Math.min(100, (int) (curHp / maxHp * 100)));
     }
 
     public void onMonsterDeath(EntityMonster monster) {

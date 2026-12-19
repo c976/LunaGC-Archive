@@ -13,13 +13,26 @@ import org.junit.jupiter.api.*;
 public final class TpsWeaponAffixTest {
     @BeforeEach
     public void load() {
-        // Rows of TpsWeaponExcelConfigData / TpsWeaponAccessoryExcelConfigData, obfuscated keys kept.
+        // Rows of TpsWeaponExcelConfigData / TpsWeaponAccessoryExcelConfigData, obfuscated keys
+        // kept.
         GameData.getTpsWeaponDataMap()
-                .put(224001, JsonUtils.decode("{\"id\": 224001, \"gadgetId\": 50016001, \"ammoSlotIds\": [101, 102], \"tpsWeaponBaseAffix\": [224001], \"PIHHHIMPCAM\": 2240010, \"NNJGEAPMJFL\": 1}", TpsWeaponData.class));
+                .put(
+                        224001,
+                        JsonUtils.decode(
+                                "{\"id\": 224001, \"gadgetId\": 50016001, \"ammoSlotIds\": [101, 102], \"tpsWeaponBaseAffix\": [224001], \"PIHHHIMPCAM\": 2240010, \"NNJGEAPMJFL\": 1}",
+                                TpsWeaponData.class));
         GameData.getTpsWeaponAccessoryDataMap()
-                .put(224506, JsonUtils.decode("{\"id\": 224506, \"tpsWeaponId\": 224001, \"tpsWeaponBaseAffix\": [224012], \"PIHHHIMPCAM\": 2240121, \"KOHCBGDKMPG\": 223112}", TpsWeaponAccessoryData.class));
+                .put(
+                        224506,
+                        JsonUtils.decode(
+                                "{\"id\": 224506, \"tpsWeaponId\": 224001, \"tpsWeaponBaseAffix\": [224012], \"PIHHHIMPCAM\": 2240121, \"KOHCBGDKMPG\": 223112}",
+                                TpsWeaponAccessoryData.class));
         GameData.getTpsWeaponAccessoryDataMap()
-                .put(224521, JsonUtils.decode("{\"id\": 224521, \"tpsWeaponId\": 224002, \"tpsWeaponBaseAffix\": [224021], \"PIHHHIMPCAM\": 2240211}", TpsWeaponAccessoryData.class));
+                .put(
+                        224521,
+                        JsonUtils.decode(
+                                "{\"id\": 224521, \"tpsWeaponId\": 224002, \"tpsWeaponBaseAffix\": [224021], \"PIHHHIMPCAM\": 2240211}",
+                                TpsWeaponAccessoryData.class));
     }
 
     @AfterEach
@@ -34,7 +47,8 @@ public final class TpsWeaponAffixTest {
         var weapon = GameData.getTpsWeaponDataMap().get(224001);
         assertEquals(2240010, weapon.getEquipAffixId());
         assertEquals(1, weapon.getWearSlotType());
-        assertEquals(223112, GameData.getTpsWeaponAccessoryDataMap().get(224506).getUnlockMaterialId());
+        assertEquals(
+                223112, GameData.getTpsWeaponAccessoryDataMap().get(224506).getUnlockMaterialId());
     }
 
     @Test
@@ -48,6 +62,7 @@ public final class TpsWeaponAffixTest {
 
         assertEquals(Map.of(224001, 0, 224012, 1), new HashMap<>(affixes));
         assertEquals(
-                List.of(224506, 224521), TpsWeaponSystem.toTpsWeaponProto(item).getAccessoryIdListList());
+                List.of(224506, 224521),
+                TpsWeaponSystem.toTpsWeaponProto(item).getAccessoryIdListList());
     }
 }

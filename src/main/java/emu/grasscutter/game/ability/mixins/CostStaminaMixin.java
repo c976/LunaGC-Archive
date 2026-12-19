@@ -1,22 +1,26 @@
 package emu.grasscutter.game.ability.mixins;
 
 import com.google.protobuf.ByteString;
+import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.binout.AbilityMixinData;
 import emu.grasscutter.game.ability.Ability;
 import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.game.managers.stamina.Consumption;
 import emu.grasscutter.game.managers.stamina.ConsumptionType;
-import emu.grasscutter.server.game.GameSession;
 import emu.grasscutter.game.managers.stamina.StaminaManager;
 import emu.grasscutter.game.player.Player;
-import emu.grasscutter.Grasscutter;
+import emu.grasscutter.server.game.GameSession;
 
 @AbilityMixin(value = AbilityMixinData.Type.CostStaminaMixin)
 public class CostStaminaMixin extends AbilityMixinHandler {
     private static final long MAX_COST_INTERVAL = 1000;
 
     @Override
-    public boolean execute(Ability ability, AbilityMixinData mixinData, ByteString abilityData, GameEntity target) {
+    public boolean execute(
+            Ability ability,
+            AbilityMixinData mixinData,
+            ByteString abilityData,
+            GameEntity target) {
         float staminaRatio = mixinData.costStaminaDelta.get(ability);
         if (staminaRatio == 0.0f) {
             staminaRatio = 1.0f;
@@ -28,7 +32,8 @@ public class CostStaminaMixin extends AbilityMixinHandler {
         }
 
         // Nightsoul exploration already pays via NyxCost / phlogiston; skip parallel stamina.
-        if (emu.grasscutter.game.ability.NightsoulStaminaExempt.shouldSkipCharacterStamina(player)) {
+        if (emu.grasscutter.game.ability.NightsoulStaminaExempt.shouldSkipCharacterStamina(
+                player)) {
             return true;
         }
 
@@ -50,8 +55,12 @@ public class CostStaminaMixin extends AbilityMixinHandler {
 
         // Not getAbilityName(null): that dereferences its argument, so this threw on every tick of
         // every stamina-costing ability - Mona's sprint above all - and took the mixin with it.
-        Grasscutter.getLogger().debug("MIXIN STAMINA CONSUMPTION: Skill={}, Cost={}, PastTime={}",
-            ability.getData() != null ? ability.getData().abilityName : null, costStamina, pastTime);
+        Grasscutter.getLogger()
+                .debug(
+                        "MIXIN STAMINA CONSUMPTION: Skill={}, Cost={}, PastTime={}",
+                        ability.getData() != null ? ability.getData().abilityName : null,
+                        costStamina,
+                        pastTime);
 
         return true;
     }

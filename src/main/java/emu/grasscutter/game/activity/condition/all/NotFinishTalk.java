@@ -10,10 +10,14 @@ public class NotFinishTalk extends ActivityConditionBaseHandler {
     @Override
     public boolean execute(
             PlayerActivityData activityData, ActivityConfigItem activityConfig, int... params) {
-        return activityData.getPlayer().getQuestManager().getMainQuests().int2ObjectEntrySet().stream()
-                .noneMatch(
-                        q ->
-                                q.getValue().getTalks().get(params[0])
-                                        != null); // FIXME taken from ContentCompleteTalk
+        return activityData
+                .getPlayer()
+                .getQuestManager()
+                .getMainQuests()
+                .int2ObjectEntrySet()
+                .stream()
+                .noneMatch(q ->
+                        q.getValue().getTalks().get(params[0])
+                                != null); // FIXME taken from ContentCompleteTalk
     }
 }

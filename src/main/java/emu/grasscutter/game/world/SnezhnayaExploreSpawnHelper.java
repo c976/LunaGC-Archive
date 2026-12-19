@@ -29,32 +29,34 @@ import java.util.concurrent.ConcurrentHashMap;
  * Spawn Snezhnaya exploration markers (cryo oculi and chests) from
  * data/snezhnaya_explore_points.json near players on scene 3.
  *
- * Chest guards: Fatui skirmisher / agent placeholders until official
- * Snezhnaya spawn tables exist on this build.
+ * <p>Chest guards: Fatui skirmisher / agent placeholders until official Snezhnaya spawn tables
+ * exist on this build.
  */
 public final class SnezhnayaExploreSpawnHelper {
     private static final double NEAR_DIST = 120.0;
     private static final double LEAVE_DIST = 200.0;
     private static final long CHECK_INTERVAL_MS = 2500L;
+
     /** Separate from Nod-Krai (910700000) so claim ids never collide. */
     private static final int SYNTH_GROUP_BASE = 910800000;
+
     private static final Path POINTS_FILE = Path.of("data", "snezhnaya_explore_points.json");
     private static final Path CLAIMED_FILE = Path.of("data", "snezhnaya_explore_claimed.json");
     private static final Path GUARD_KILL_FILE = Path.of("data", "snezhnaya_guard_respawn.json");
+
     /** Same as the bounty system: 12h after a camp wipe before guards respawn. */
     private static final long GUARD_RESPAWN_MS = 12L * 60L * 60L * 1000L;
 
     // Common chests: Fatui skirmishers / agents
     private static final int[] COMMON_GUARD_POOL =
             new int[] {
-                23020101, 23020102, 23021101, 23021102,
-                23030101, 23030102, 23040101, 23040102, 23050101
+                23020101, 23020102, 23021101, 23021102, 23030101, 23030102, 23040101, 23040102,
+                23050101
             };
     // Exquisite / precious / remarkable: Fatui operatives
     private static final int[] ELITE_GUARD_POOL =
             new int[] {
-                23060101, 23060201, 23060301, 23060401, 23060501,
-                25080101, 25080201, 25080301
+                23060101, 23060201, 23060301, 23060401, 23060501, 25080101, 25080201, 25080301
             };
     // Luxurious: stronger Fatui elites
     private static final int[] LUX_GUARD_POOL =
@@ -62,16 +64,19 @@ public final class SnezhnayaExploreSpawnHelper {
 
     /** Approximate open-world band for current Snezhnaya map coords. */
     private static final float REGION_MIN_X = 7000.0f;
+
     private static final float REGION_MAX_X = 11000.0f;
     private static final float REGION_MIN_Z = 5200.0f;
     private static final float REGION_MAX_Z = 8800.0f;
 
     private static volatile List<ExplorePoint> points;
-    private static final ConcurrentHashMap<Integer, Long> lastCheckMs = new ConcurrentHashMap<Integer, Long>();
+    private static final ConcurrentHashMap<Integer, Long> lastCheckMs =
+            new ConcurrentHashMap<Integer, Long>();
     private static final Set<Integer> claimed = ConcurrentHashMap.newKeySet();
     private static final Set<Integer> held = ConcurrentHashMap.newKeySet();
     private static final Set<Integer> guardHeld = ConcurrentHashMap.newKeySet();
-    private static final ConcurrentHashMap<Integer, Long> guardKilledAtMs = new ConcurrentHashMap<Integer, Long>();
+    private static final ConcurrentHashMap<Integer, Long> guardKilledAtMs =
+            new ConcurrentHashMap<Integer, Long>();
     private static volatile boolean claimedLoaded;
     private static volatile boolean guardKillLoaded;
 
@@ -118,10 +123,12 @@ public final class SnezhnayaExploreSpawnHelper {
                     }
                 }
             } catch (Exception e) {
-                Grasscutter.getLogger().warn("SnezhnayaExploreSpawnHelper load points failed: {}", e.toString());
+                Grasscutter.getLogger()
+                        .warn("SnezhnayaExploreSpawnHelper load points failed: {}", e.toString());
             }
             points = List.copyOf(list);
-            Grasscutter.getLogger().info("SnezhnayaExploreSpawnHelper loaded {} explore points", points.size());
+            Grasscutter.getLogger()
+                    .info("SnezhnayaExploreSpawnHelper loaded {} explore points", points.size());
             ensureClaimedLoaded();
         }
     }
@@ -142,7 +149,8 @@ public final class SnezhnayaExploreSpawnHelper {
                     }
                 }
             } catch (Exception e) {
-                Grasscutter.getLogger().warn("SnezhnayaExploreSpawnHelper claimed load failed: {}", e.toString());
+                Grasscutter.getLogger()
+                        .warn("SnezhnayaExploreSpawnHelper claimed load failed: {}", e.toString());
             }
             claimedLoaded = true;
         }
@@ -162,7 +170,8 @@ public final class SnezhnayaExploreSpawnHelper {
             sb.append('}');
             Files.writeString(CLAIMED_FILE, sb.toString(), StandardCharsets.UTF_8);
         } catch (Exception e) {
-            Grasscutter.getLogger().warn("SnezhnayaExploreSpawnHelper claimed save failed: {}", e.toString());
+            Grasscutter.getLogger()
+                    .warn("SnezhnayaExploreSpawnHelper claimed save failed: {}", e.toString());
         }
     }
 
@@ -176,13 +185,17 @@ public final class SnezhnayaExploreSpawnHelper {
                     JsonObject o = JsonParser.parseString(raw).getAsJsonObject();
                     for (Map.Entry<String, JsonElement> e : o.entrySet()) {
                         try {
-                            guardKilledAtMs.put(Integer.parseInt(e.getKey()), e.getValue().getAsLong());
+                            guardKilledAtMs.put(
+                                    Integer.parseInt(e.getKey()), e.getValue().getAsLong());
                         } catch (Exception ignored) {
                         }
                     }
                 }
             } catch (Exception e) {
-                Grasscutter.getLogger().warn("SnezhnayaExploreSpawnHelper guard-kill load failed: {}", e.toString());
+                Grasscutter.getLogger()
+                        .warn(
+                                "SnezhnayaExploreSpawnHelper guard-kill load failed: {}",
+                                e.toString());
             }
             guardKillLoaded = true;
         }
@@ -202,7 +215,8 @@ public final class SnezhnayaExploreSpawnHelper {
             sb.append('}');
             Files.writeString(GUARD_KILL_FILE, sb.toString(), StandardCharsets.UTF_8);
         } catch (Exception e) {
-            Grasscutter.getLogger().warn("SnezhnayaExploreSpawnHelper guard-kill save failed: {}", e.toString());
+            Grasscutter.getLogger()
+                    .warn("SnezhnayaExploreSpawnHelper guard-kill save failed: {}", e.toString());
         }
     }
 
@@ -244,7 +258,10 @@ public final class SnezhnayaExploreSpawnHelper {
             } catch (Throwable ignored) {
             }
             saveClaimed();
-            Grasscutter.getLogger().info("SnezhnayaExploreSpawnHelper claimed id={} (chest only; guards kept)", id);
+            Grasscutter.getLogger()
+                    .info(
+                            "SnezhnayaExploreSpawnHelper claimed id={} (chest only; guards kept)",
+                            id);
         }
     }
 
@@ -300,7 +317,11 @@ public final class SnezhnayaExploreSpawnHelper {
                     }
                     spawnOne(scene, ep, player);
                 } catch (Throwable t) {
-                    Grasscutter.getLogger().debug("SnezhnayaExploreSpawnHelper spawn fail id {}: {}", ep.id, t.toString());
+                    Grasscutter.getLogger()
+                            .debug(
+                                    "SnezhnayaExploreSpawnHelper spawn fail id {}: {}",
+                                    ep.id,
+                                    t.toString());
                 }
             }
         }
@@ -412,7 +433,8 @@ public final class SnezhnayaExploreSpawnHelper {
         int level = 36;
         try {
             if (scene.getWorld() != null) {
-                WorldLevelData wld = GameData.getWorldLevelDataMap().get(scene.getWorld().getWorldLevel());
+                WorldLevelData wld =
+                        GameData.getWorldLevelDataMap().get(scene.getWorld().getWorldLevel());
                 if (wld != null) {
                     level = Math.max(level, wld.getMonsterLevel());
                 }
@@ -502,7 +524,8 @@ public final class SnezhnayaExploreSpawnHelper {
         for (int i = 0; i < mids.length; i++) {
             MonsterData data = GameData.getMonsterDataMap().get(mids[i]);
             if (data == null) {
-                Grasscutter.getLogger().warn("SnezhnayaExploreSpawnHelper missing monster {}", mids[i]);
+                Grasscutter.getLogger()
+                        .warn("SnezhnayaExploreSpawnHelper missing monster {}", mids[i]);
                 continue;
             }
             float[] off = offsets[Math.min(i, offsets.length - 1)];
@@ -527,13 +550,19 @@ public final class SnezhnayaExploreSpawnHelper {
                 em.setMetaMonster(meta);
                 scene.addEntity(em);
                 scene.broadcastPacket(new PacketMonsterForceAlertNotify(em.getId()));
-                if (player != null && em.getPlayerOnBattle() != null && !em.getPlayerOnBattle().contains(player)) {
+                if (player != null
+                        && em.getPlayerOnBattle() != null
+                        && !em.getPlayerOnBattle().contains(player)) {
                     em.getPlayerOnBattle().add(player);
                 }
                 spawned++;
             } catch (Throwable t) {
                 Grasscutter.getLogger()
-                        .warn("SnezhnayaExploreSpawnHelper guard spawn fail id={} mid={}: {}", ep.id, mids[i], t.toString());
+                        .warn(
+                                "SnezhnayaExploreSpawnHelper guard spawn fail id={} mid={}: {}",
+                                ep.id,
+                                mids[i],
+                                t.toString());
             }
         }
         if (spawned > 0) {
@@ -614,13 +643,16 @@ public final class SnezhnayaExploreSpawnHelper {
         }
         // Preserve the source chest type: several types share the same gadget ID.
         if (ep.kind != null && ep.kind.startsWith("chest")) {
-            emu.grasscutter.scripts.data.SceneGadget meta = new emu.grasscutter.scripts.data.SceneGadget();
+            emu.grasscutter.scripts.data.SceneGadget meta =
+                    new emu.grasscutter.scripts.data.SceneGadget();
             meta.gadget_id = gadgetId;
             meta.config_id = ep.id;
-            meta.chestType = emu.grasscutter.game.entity.gadget.chest.ChestTypeResolver
-                    .fromExploreKind(ep.kind);
-            meta.chestGrade = emu.grasscutter.game.entity.gadget.chest.ChestTypeResolver
-                    .gradeFromExploreKind(ep.kind);
+            meta.chestType =
+                    emu.grasscutter.game.entity.gadget.chest.ChestTypeResolver.fromExploreKind(
+                            ep.kind);
+            meta.chestGrade =
+                    emu.grasscutter.game.entity.gadget.chest.ChestTypeResolver.gradeFromExploreKind(
+                            ep.kind);
             meta.drop_tag = dropTagForKind(ep.kind);
             meta.rewardRegion = "snezhnaya"; // The point source is Snezhnaya-specific.
             meta.isOneoff = true;
@@ -631,13 +663,14 @@ public final class SnezhnayaExploreSpawnHelper {
         scene.addEntity(gadget);
         held.add(ep.id);
         ensureGuards(scene, ep, player);
-        Grasscutter.getLogger().info(
-            "SnezhnayaExploreSpawnHelper spawn id={} kind={} gadget={} at {},{},{}",
-            ep.id,
-            ep.kind,
-            gadgetId,
-            (int) pos.getX(),
-            (int) pos.getY(),
-            (int) pos.getZ());
+        Grasscutter.getLogger()
+                .info(
+                        "SnezhnayaExploreSpawnHelper spawn id={} kind={} gadget={} at {},{},{}",
+                        ep.id,
+                        ep.kind,
+                        gadgetId,
+                        (int) pos.getX(),
+                        (int) pos.getY(),
+                        (int) pos.getZ());
     }
 }

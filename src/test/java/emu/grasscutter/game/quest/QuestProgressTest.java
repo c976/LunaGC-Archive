@@ -13,16 +13,16 @@ final class QuestProgressTest {
         assertTrue(QuestProgress.recordMatch(progress, 0, true));
         assertFalse(QuestProgress.recordMatch(progress, 1, false));
         assertFalse(QuestProgress.recordMatch(progress, 2, false));
-        assertArrayEquals(new int[]{1, 0, 0}, progress);
+        assertArrayEquals(new int[] {1, 0, 0}, progress);
         assertFalse(LogicType.calculate(LogicType.LOGIC_AND, progress));
 
         assertFalse(QuestProgress.recordMatch(progress, 0, false));
         assertTrue(QuestProgress.recordMatch(progress, 1, true));
-        assertArrayEquals(new int[]{1, 1, 0}, progress);
+        assertArrayEquals(new int[] {1, 1, 0}, progress);
         assertFalse(LogicType.calculate(LogicType.LOGIC_AND, progress));
 
         assertTrue(QuestProgress.recordMatch(progress, 2, true));
-        assertArrayEquals(new int[]{1, 1, 1}, progress);
+        assertArrayEquals(new int[] {1, 1, 1}, progress);
         assertTrue(LogicType.calculate(LogicType.LOGIC_AND, progress));
     }
 
@@ -33,7 +33,7 @@ final class QuestProgressTest {
         assertFalse(QuestProgress.recordMatch(progress, 0, false));
         assertFalse(QuestProgress.recordMatch(progress, 0, true));
         assertFalse(QuestProgress.recordMatch(progress, 1, false));
-        assertArrayEquals(new int[]{1, 0}, progress);
+        assertArrayEquals(new int[] {1, 0}, progress);
         assertTrue(LogicType.calculate(LogicType.LOGIC_OR, progress));
     }
 
@@ -55,16 +55,16 @@ final class QuestProgressTest {
         QuestProgress.recordCurrent(accepted, 1, true);
         QuestProgress.recordCurrent(accepted, 1, false);
         QuestProgress.recordCurrent(accepted, 0, true);
-        assertArrayEquals(new int[]{1, 0}, accepted);
+        assertArrayEquals(new int[] {1, 0}, accepted);
         assertFalse(LogicType.calculate(LogicType.LOGIC_AND, accepted));
     }
 
     @Test
     void explicitRewindStartsFreshProgress() {
-        var oldProgress = new int[]{1, 1};
+        var oldProgress = new int[] {1, 1};
         var fresh = new int[oldProgress.length];
         assertFalse(LogicType.calculate(LogicType.LOGIC_AND, fresh));
-        assertArrayEquals(new int[]{1, 1}, oldProgress);
-        assertArrayEquals(new int[]{0, 0}, fresh);
+        assertArrayEquals(new int[] {1, 1}, oldProgress);
+        assertArrayEquals(new int[] {0, 0}, fresh);
     }
 }

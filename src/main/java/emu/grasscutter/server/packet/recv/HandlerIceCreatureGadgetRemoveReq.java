@@ -12,6 +12,7 @@ import emu.grasscutter.server.game.GameSession;
 public class HandlerIceCreatureGadgetRemoveReq extends PacketHandler {
     @Override
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
-        IceCreatureSystem.onRemove(session.getPlayer(), IceCreatureGadgetRemoveReq.parseFrom(payload));
+        IceCreatureSystem.onRemove(
+                session.getPlayer(), IceCreatureGadgetRemoveReq.parseFrom(payload));
     }
 }

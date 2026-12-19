@@ -1,8 +1,8 @@
 package emu.grasscutter.game.world;
 
 import emu.grasscutter.data.GameData;
-import emu.grasscutter.data.common.ItemParamData;
 import emu.grasscutter.data.binout.config.ConfigGlobalCombat;
+import emu.grasscutter.data.common.ItemParamData;
 import emu.grasscutter.data.excels.scene.SceneData;
 import emu.grasscutter.game.dailytask.DailyTaskManager;
 import emu.grasscutter.game.entity.GameEntity;
@@ -24,9 +24,12 @@ public class TestWorld extends World {
     private Player testHost;
     private List<Player> testPlayers;
     private int nextEntityId;
+
     /** Transfers seen while {@link #transferResult} is set; null runs the real transfer. */
     public List<TeleportProperties> transfers;
+
     public Boolean transferResult;
+    public java.util.function.BiConsumer<Player, TeleportProperties> transferEffect;
 
     private TestWorld() {
         super((Player) null); // Never runs: World's constructors need a running GameServer.
@@ -72,6 +75,7 @@ public class TestWorld extends World {
     public boolean transferPlayerToScene(Player player, TeleportProperties properties) {
         if (transferResult == null) return super.transferPlayerToScene(player, properties);
         transfers.add(properties);
+        if (transferResult && transferEffect != null) transferEffect.accept(player, properties);
         return transferResult;
     }
 
@@ -119,7 +123,8 @@ public class TestWorld extends World {
         private final DailyTaskManager dailyTasks =
                 new DailyTaskManager() {
                     @Override
-                    public synchronized void onMonsterDeath(Scene scene, int groupId, Position deathPos) {
+                    public synchronized void onMonsterDeath(
+                            Scene scene, int groupId, Position deathPos) {
                         commissionKills++;
                     }
                 };

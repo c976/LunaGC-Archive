@@ -14,7 +14,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Level-1 world area lookup by position, from {@code BinOutput/Scene/WorldArea/scene<N>_worldArea.json}.
+ * Level-1 world area lookup by position, from {@code
+ * BinOutput/Scene/WorldArea/scene<N>_worldArea.json}.
  *
  * <p>The client reports its area only through EnterWorldAreaReq, which arrives after the move that
  * crossed the border. Region-gated server state needs the answer for an arbitrary position, so this
@@ -35,7 +36,9 @@ public final class WorldAreaIndex {
     private static final String OUTLINE = "JLFEAGHGCLP";
     private static final String POINTS = "BFLLDPOAJGD";
 
-    /** Missing or unreadable scenes cache an empty index so the file is not re-read on every move. */
+    /**
+     * Missing or unreadable scenes cache an empty index so the file is not re-read on every move.
+     */
     private static final Map<Integer, WorldAreaIndex> CACHE = new ConcurrentHashMap<>();
 
     private final List<Area> areas;
@@ -53,6 +56,11 @@ public final class WorldAreaIndex {
         return this.areas.isEmpty();
     }
 
+    /** Whether this area has a position outline in the installed resource pack. */
+    public boolean hasArea(int areaId) {
+        return this.areas.stream().anyMatch(area -> area.id == areaId);
+    }
+
     /** The level-1 area containing (x, z), or 0 when the point lies in none of them. */
     public int level1AreaAt(float x, float z) {
         for (Area area : this.areas) {
@@ -62,15 +70,21 @@ public final class WorldAreaIndex {
     }
 
     private static WorldAreaIndex load(int sceneId) {
-        var path = FileUtils.getResourcePath("BinOutput/Scene/WorldArea/scene" + sceneId + "_worldArea.json");
+        var path =
+                FileUtils.getResourcePath(
+                        "BinOutput/Scene/WorldArea/scene" + sceneId + "_worldArea.json");
         if (!Files.isRegularFile(path)) {
-            Grasscutter.getLogger().debug("[WorldArea] no outline data for scene {} at {}", sceneId, path);
+            Grasscutter.getLogger()
+                    .debug("[WorldArea] no outline data for scene {} at {}", sceneId, path);
             return new WorldAreaIndex(List.of());
         }
         try (Reader reader = Files.newBufferedReader(path)) {
             var index = parse(JsonParser.parseReader(reader));
             Grasscutter.getLogger()
-                    .debug("[WorldArea] loaded {} level-1 areas for scene {}", index.areas.size(), sceneId);
+                    .debug(
+                            "[WorldArea] loaded {} level-1 areas for scene {}",
+                            index.areas.size(),
+                            sceneId);
             return index;
         } catch (Exception e) {
             Grasscutter.getLogger().warn("Failed to read world areas for scene {}", sceneId, e);
@@ -128,7 +142,10 @@ public final class WorldAreaIndex {
             this.xs = xs;
             this.zs = zs;
             this.n = n;
-            float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, minZ = Float.MAX_VALUE, maxZ = -Float.MAX_VALUE;
+            float minX = Float.MAX_VALUE,
+                    maxX = -Float.MAX_VALUE,
+                    minZ = Float.MAX_VALUE,
+                    maxZ = -Float.MAX_VALUE;
             for (int i = 0; i < n; i++) {
                 minX = Math.min(minX, xs[i]);
                 maxX = Math.max(maxX, xs[i]);

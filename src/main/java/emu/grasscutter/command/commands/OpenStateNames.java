@@ -12,12 +12,12 @@ import java.util.Set;
 import picocli.CommandLine;
 
 /**
- * Human-readable OpenState names. Only names established by the existing
- * OpenStateData documentation are mapped here; newer resource IDs remain usable
- * numerically until their names have been verified.
+ * Human-readable OpenState names. Only names established by the existing OpenStateData
+ * documentation are mapped here; newer resource IDs remain usable numerically until their names
+ * have been verified.
  *
- * <p>Every list and completion result is intersected with the actually loaded
- * OpenStateConfigData entries, so obsolete names are never advertised.
+ * <p>Every list and completion result is intersected with the actually loaded OpenStateConfigData
+ * entries, so obsolete names are never advertised.
  */
 public final class OpenStateNames {
     private static final Map<String, Integer> BY_NAME = new HashMap<>();
@@ -42,7 +42,8 @@ public final class OpenStateNames {
             try {
                 return Integer.parseInt(normalized);
             } catch (NumberFormatException exception) {
-                throw new CommandLine.TypeConversionException("OpenState ID is out of range: " + input);
+                throw new CommandLine.TypeConversionException(
+                        "OpenState ID is out of range: " + input);
             }
         }
         throw new CommandLine.TypeConversionException(

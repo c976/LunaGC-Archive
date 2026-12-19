@@ -32,46 +32,44 @@ public class ActivityManager extends BasePlayerManager {
         var activityWatcherTypeMap = new HashMap<WatcherTriggerType, ConstructorAccess<?>>();
         Grasscutter.reflector
                 .getSubTypesOf(ActivityHandler.class)
-                .forEach(
-                        item -> {
-                            var typeName = item.getAnnotation(GameActivity.class);
-                            activityHandlerTypeMap.put(typeName.value(), ConstructorAccess.get(item));
-                        });
+                .forEach(item -> {
+                    var typeName = item.getAnnotation(GameActivity.class);
+                    activityHandlerTypeMap.put(typeName.value(), ConstructorAccess.get(item));
+                });
         Grasscutter.reflector
                 .getSubTypesOf(ActivityWatcher.class)
-                .forEach(
-                        item -> {
-                            var typeName = item.getAnnotation(ActivityWatcherType.class);
-                            activityWatcherTypeMap.put(typeName.value(), ConstructorAccess.get(item));
-                        });
+                .forEach(item -> {
+                    var typeName = item.getAnnotation(ActivityWatcherType.class);
+                    activityWatcherTypeMap.put(typeName.value(), ConstructorAccess.get(item));
+                });
 
         try {
             DataLoader.loadBundledList("ActivityConfig.json", ActivityConfigItem.class)
-                    .forEach(
-                            item -> {
-                                item.onLoad();
-                                var activityData = GameData.getActivityDataMap().get(item.getActivityId());
-                                if (activityData == null) {
-                                    Grasscutter.getLogger().warn("activity {} not exist.", item.getActivityId());
-                                    return;
-                                }
-                                var activityHandlerType =
-                                        activityHandlerTypeMap.get(
-                                                ActivityType.getTypeByName(activityData.getActivityType()));
-                                ActivityHandler activityHandler;
+                    .forEach(item -> {
+                        item.onLoad();
+                        var activityData = GameData.getActivityDataMap().get(item.getActivityId());
+                        if (activityData == null) {
+                            Grasscutter.getLogger()
+                                    .warn("activity {} not exist.", item.getActivityId());
+                            return;
+                        }
+                        var activityHandlerType =
+                                activityHandlerTypeMap.get(
+                                        ActivityType.getTypeByName(activityData.getActivityType()));
+                        ActivityHandler activityHandler;
 
-                                if (activityHandlerType != null) {
-                                    activityHandler = (ActivityHandler) activityHandlerType.newInstance();
-                                } else {
-                                    activityHandler = new DefaultActivityHandler();
-                                }
-                                activityHandler.setActivityConfigItem(item);
-                                activityHandler.initWatchers(activityWatcherTypeMap);
-                                item.setActivityHandler(activityHandler);
+                        if (activityHandlerType != null) {
+                            activityHandler = (ActivityHandler) activityHandlerType.newInstance();
+                        } else {
+                            activityHandler = new DefaultActivityHandler();
+                        }
+                        activityHandler.setActivityConfigItem(item);
+                        activityHandler.initWatchers(activityWatcherTypeMap);
+                        item.setActivityHandler(activityHandler);
 
-                                activityConfigItemMap.putIfAbsent(item.getActivityId(), item);
-                                scheduleActivityConfigMap.putIfAbsent(item.getScheduleId(), item);
-                            });
+                        activityConfigItemMap.putIfAbsent(item.getActivityId(), item);
+                        scheduleActivityConfigMap.putIfAbsent(item.getScheduleId(), item);
+                    });
 
             Grasscutter.getLogger().debug("Enable {} activities.", activityConfigItemMap.size());
         } catch (Exception e) {
@@ -86,17 +84,16 @@ public class ActivityManager extends BasePlayerManager {
         // load data for player
         activityConfigItemMap
                 .values()
-                .forEach(
-                        item -> {
-                            var data = PlayerActivityData.getByPlayer(player, item.getActivityId());
-                            if (data == null) {
-                                data = item.getActivityHandler().initPlayerActivityData(player);
-                                data.save();
-                            }
-                            data.setPlayer(player);
-                            data.setActivityHandler(item.getActivityHandler());
-                            playerActivityDataMap.put(item.getActivityId(), data);
-                        });
+                .forEach(item -> {
+                    var data = PlayerActivityData.getByPlayer(player, item.getActivityId());
+                    if (data == null) {
+                        data = item.getActivityHandler().initPlayerActivityData(player);
+                        data.save();
+                    }
+                    data.setPlayer(player);
+                    data.setActivityHandler(item.getActivityHandler());
+                    playerActivityDataMap.put(item.getActivityId(), data);
+                });
 
         conditionExecutor =
                 new BasicActivityConditionExecutor(
@@ -114,16 +111,15 @@ public class ActivityManager extends BasePlayerManager {
         // One broken activity must not take the login down with it.
         activityConfigItemMap.keySet().stream()
                 .filter(this::isActivityActive)
-                .forEach(
-                        activityId -> {
-                            try {
-                                player.sendPacket(
-                                        new PacketActivityInfoNotify(getInfoProtoByActivityId(activityId)));
-                            } catch (RuntimeException e) {
-                                Grasscutter.getLogger()
-                                        .warn("Unable to send activity {} at login.", activityId, e);
-                            }
-                        });
+                .forEach(activityId -> {
+                    try {
+                        player.sendPacket(
+                                new PacketActivityInfoNotify(getInfoProtoByActivityId(activityId)));
+                    } catch (RuntimeException e) {
+                        Grasscutter.getLogger()
+                                .warn("Unable to send activity {} at login.", activityId, e);
+                    }
+                });
     }
 
     /** trigger activity watcher */
@@ -138,12 +134,13 @@ public class ActivityManager extends BasePlayerManager {
                         .flatMap(Collection::stream)
                         .toList();
 
-        watchers.forEach(
-                watcher ->
-                        watcher.trigger(
-                                playerActivityDataMap.get(
-                                        watcher.getActivityHandler().getActivityConfigItem().getActivityId()),
-                                params));
+        watchers.forEach(watcher ->
+                watcher.trigger(
+                        playerActivityDataMap.get(
+                                watcher.getActivityHandler()
+                                        .getActivityConfigItem()
+                                        .getActivityId()),
+                        params));
     }
 
     public boolean isActivityActive(int activityId) {
@@ -184,7 +181,8 @@ public class ActivityManager extends BasePlayerManager {
         var now = new Date();
         return (int)
                         TimeUnit.DAYS.convert(
-                                now.getTime() - activityConfig.getOpenTime().getTime(), TimeUnit.MILLISECONDS)
+                                now.getTime() - activityConfig.getOpenTime().getTime(),
+                                TimeUnit.MILLISECONDS)
                 + 1;
     }
 

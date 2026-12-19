@@ -24,7 +24,8 @@ public class MaPassportJsonTest {
 
     @Test
     void passwordFailureUsesLoginFailureRetcode() {
-        var response = MaPassportAuthenticator.createLoginErrorResponse(MaPassportError.LOGIN_FAILED);
+        var response =
+                MaPassportAuthenticator.createLoginErrorResponse(MaPassportError.LOGIN_FAILED);
         var json = JsonParser.parseString(MaPassportJson.encode(response)).getAsJsonObject();
 
         assertEquals(-3208, json.get("retcode").getAsInt());

@@ -1,8 +1,10 @@
 package emu.grasscutter.server.packet.recv;
 
+import emu.grasscutter.game.expedition.ExpeditionHelper;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.net.proto.AvatarExpeditionCallBackReqOuterClass.AvatarExpeditionCallBackReq;
 import emu.grasscutter.net.proto.PacketHeadOuterClass.PacketHead;
+import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 import emu.grasscutter.server.game.GameSession;
 import emu.grasscutter.server.packet.send.PacketAvatarExpeditionAllDataRsp;
 import emu.grasscutter.server.packet.send.PacketAvatarExpeditionCallBackRsp;
@@ -23,12 +25,30 @@ public class HandlerAvatarExpeditionCallBackReq extends PacketHandler {
         } catch (Exception ignored) {
         }
 
-        for (int i = 0; i < req.getAvatarGuidCount(); i++) {
-            player.removeExpeditionInfo(req.getAvatarGuid(i));
+        synchronized (player) {
+            recall(session, req, clientSeq);
+        }
+    }
+
+    private void recall(GameSession session, AvatarExpeditionCallBackReq req, int clientSeq) {
+        var player = session.getPlayer();
+        boolean refreshed = ExpeditionHelper.refreshFinishedStates(player);
+        boolean recalled = false;
+        for (long guid : req.getAvatarGuidList()) {
+            var expedition = player.getExpeditionInfo(guid);
+            if (expedition != null && expedition.getState() == 1) {
+                player.removeExpeditionInfo(guid);
+                recalled = true;
+            }
         }
 
-        player.save();
-        var rsp = new PacketAvatarExpeditionCallBackRsp(player.getExpeditionInfo());
+        if (refreshed || recalled) {
+            player.save();
+        }
+        var rsp =
+                new PacketAvatarExpeditionCallBackRsp(
+                        player.getExpeditionInfo(),
+                        recalled ? Retcode.RET_SUCC_VALUE : Retcode.RET_FAIL_VALUE);
         if (clientSeq > 0) {
             rsp.buildHeader(clientSeq);
         }

@@ -16,16 +16,15 @@ public class HandlerReceivedTrialAvatarActivityRewardReq extends PacketHandler {
         val req = ReceivedTrialAvatarActivityRewardReq.parseFrom(payload);
         val player = session.getPlayer();
         val handler =
-                player
-                        .getActivityManager()
+                player.getActivityManager()
                         .getActivityHandlerAs(
-                                ActivityType.NEW_ACTIVITY_TRIAL_AVATAR, TrialAvatarActivityHandler.class);
+                                ActivityType.NEW_ACTIVITY_TRIAL_AVATAR,
+                                TrialAvatarActivityHandler.class);
 
         boolean result =
                 handler.isPresent() && handler.get().getReward(player, req.getTrialAvatarIndexId());
 
-        session
-                .getPlayer()
+        session.getPlayer()
                 .sendPacket(
                         new PacketReceivedTrialAvatarActivityRewardRsp(
                                 5002, // trial activity id

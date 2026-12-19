@@ -144,7 +144,8 @@ public final class EffigyCombatHelper {
                     42004017,
                     42004018, // elite reborn big
                     42004019,
-                    42004020 -> true;
+                    42004020 ->
+                    true;
             default -> false;
         };
     }
@@ -175,13 +176,12 @@ public final class EffigyCombatHelper {
             var scene = monster.getScene();
             var stale =
                     scene.getEntities().values().stream()
-                            .filter(
-                                    e ->
-                                            e instanceof emu.grasscutter.game.entity.EntityGadget g
-                                                    && isEffigyClientOwnedGadget(g.getGadgetId())
-                                                    && (g.getOwner() == monster
-                                                            || g.getOwner() == null
-                                                            || distanceSq(monster, g) < 80f * 80f))
+                            .filter(e ->
+                                    e instanceof emu.grasscutter.game.entity.EntityGadget g
+                                            && isEffigyClientOwnedGadget(g.getGadgetId())
+                                            && (g.getOwner() == monster
+                                                    || g.getOwner() == null
+                                                    || distanceSq(monster, g) < 80f * 80f))
                             .toList();
             for (var e : stale) {
                 scene.removeEntity(e);
@@ -198,7 +198,8 @@ public final class EffigyCombatHelper {
         }
     }
 
-    private static float distanceSq(EntityMonster monster, emu.grasscutter.game.entity.EntityGadget g) {
+    private static float distanceSq(
+            EntityMonster monster, emu.grasscutter.game.entity.EntityGadget g) {
         try {
             var a = monster.getPosition();
             var b = g.getPosition();
@@ -213,11 +214,12 @@ public final class EffigyCombatHelper {
 
     private static void resyncHp(EntityMonster monster) {
         try {
-            monster
-                    .getScene()
+            monster.getScene()
                     .broadcastPacket(
-                            new emu.grasscutter.server.packet.send.PacketEntityFightPropUpdateNotify(
-                                    monster, emu.grasscutter.game.props.FightProperty.FIGHT_PROP_CUR_HP));
+                            new emu.grasscutter.server.packet.send
+                                    .PacketEntityFightPropUpdateNotify(
+                                    monster,
+                                    emu.grasscutter.game.props.FightProperty.FIGHT_PROP_CUR_HP));
         } catch (Throwable ignored) {
         }
     }

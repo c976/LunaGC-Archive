@@ -34,8 +34,7 @@ public final class OfferingSpawnHelper {
     private static final long CHECK_INTERVAL_MS = 2000L;
 
     /** Script slot: scene3_group133220200 config 200001. */
-    private static final Position SAKURA_POS =
-            new Position(-2465.643f, 449.196f, -4422.203f);
+    private static final Position SAKURA_POS = new Position(-2465.643f, 449.196f, -4422.203f);
 
     private static final Map<Integer, Long> lastCheckMs = new ConcurrentHashMap<>();
     private static final java.util.Set<Integer> notifiedUids =
@@ -95,7 +94,8 @@ public final class OfferingSpawnHelper {
             }
         }
 
-        // A real scripted or born entity exists: remove only synthesised duplicates, never the real one.
+        // A real scripted or born entity exists: remove only synthesised duplicates, never the real
+        // one.
         if (!realOnes.isEmpty()) {
             for (EntityGadget g : synthOnes) {
                 scene.removeEntity(g, VisionType.VisionType_VISION_REMOVE);
@@ -182,7 +182,10 @@ public final class OfferingSpawnHelper {
         return out;
     }
 
-    /** Attaches GadgetOffering, forces interactability and re-sends Appear to the client when needed. */
+    /**
+     * Attaches GadgetOffering, forces interactability and re-sends Appear to the client when
+     * needed.
+     */
     private static void ensureInteractable(Scene scene, EntityGadget g) {
         try {
             boolean needRefresh = false;
@@ -196,7 +199,8 @@ public final class OfferingSpawnHelper {
             } else {
                 g.setInteractEnabled(true);
             }
-            // Force-refresh each entity only once to avoid spam, while still getting offering_info to the client.
+            // Force-refresh each entity only once to avoid spam, while still getting offering_info
+            // to the client.
             if (needRefresh || refreshedEntityIds.add(g.getId())) {
                 scene.broadcastPacket(new PacketSceneEntityAppearNotify(g));
                 Grasscutter.getLogger()
@@ -208,11 +212,15 @@ public final class OfferingSpawnHelper {
                                 isScriptSakura(g));
             }
         } catch (Throwable t) {
-            Grasscutter.getLogger().debug("OfferingSpawnHelper ensureInteractable: {}", t.toString());
+            Grasscutter.getLogger()
+                    .debug("OfferingSpawnHelper ensureInteractable: {}", t.toString());
         }
     }
 
-    /** Reclaims synthesised entities only; a real scripted entity is never removed for being far away. */
+    /**
+     * Reclaims synthesised entities only; a real scripted entity is never removed for being far
+     * away.
+     */
     private static void maybeDespawnSynthOnly(Scene scene) {
         if (!spawnedSakura) {
             return;

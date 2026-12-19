@@ -58,7 +58,8 @@ public final class PermissionCommand implements CommandHandler {
             }
             Account account = targetPlayer.getAccount();
             if (account == null) {
-                CommandOutput.sendMessage(sender, translate(sender, "commands.permission.account_error"));
+                CommandOutput.sendMessage(
+                        sender, translate(sender, "commands.permission.account_error"));
             }
             return account;
         }
@@ -81,7 +82,8 @@ public final class PermissionCommand implements CommandHandler {
                 DatabaseHelper.saveAccountFields(account, "permissions");
                 CommandOutput.sendMessage(sender, translate(sender, "commands.permission.add"));
             } else {
-                CommandOutput.sendMessage(sender, translate(sender, "commands.permission.has_error"));
+                CommandOutput.sendMessage(
+                        sender, translate(sender, "commands.permission.has_error"));
             }
         }
     }

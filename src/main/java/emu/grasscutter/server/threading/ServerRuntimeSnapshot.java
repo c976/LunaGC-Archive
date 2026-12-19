@@ -11,8 +11,8 @@ import java.time.format.DateTimeFormatter;
 /**
  * CPU, memory and GC at one instant.
  *
- * <p>The CPU and system-memory figures come from a JDK-specific MX bean, so they are reported as
- * -1 where it is not available rather than guessed at.
+ * <p>The CPU and system-memory figures come from a JDK-specific MX bean, so they are reported as -1
+ * where it is not available rather than guessed at.
  */
 public record ServerRuntimeSnapshot(
         long sampledAtMillis,

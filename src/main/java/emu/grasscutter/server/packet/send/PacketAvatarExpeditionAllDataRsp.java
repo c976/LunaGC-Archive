@@ -20,7 +20,8 @@ public class PacketAvatarExpeditionAllDataRsp extends BasePacket {
                                 expeditionInfo.entrySet().stream()
                                         .collect(
                                                 Collectors.toMap(
-                                                        Map.Entry::getKey, e -> e.getValue().toProto())))
+                                                        Map.Entry::getKey,
+                                                        e -> e.getValue().toProto())))
                         .build());
     }
 }

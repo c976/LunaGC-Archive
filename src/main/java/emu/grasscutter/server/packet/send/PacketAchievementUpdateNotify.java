@@ -11,7 +11,8 @@ public class PacketAchievementUpdateNotify extends BasePacket {
 
         var notify =
                 AchievementUpdateNotifyOuterClass.AchievementUpdateNotify.newBuilder()
-                        .addAllAchievementList(achievements.stream().map(Achievement::toProto).toList())
+                        .addAllAchievementList(
+                                achievements.stream().map(Achievement::toProto).toList())
                         .build();
 
         this.setData(notify);

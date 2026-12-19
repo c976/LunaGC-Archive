@@ -8,7 +8,7 @@ import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.server.http.Router;
 import emu.grasscutter.utils.*;
-import io.javalin.Javalin;
+import io.javalin.config.RoutesConfig;
 import io.javalin.http.*;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -25,10 +25,11 @@ public final class GachaHandler implements Router {
     public static final String gachaMappings = gachaMappingsPath.toString();
 
     /**
-     * The client is told these two URLs through GachaInfo.gacha_record_url / gacha_prob_url. Which of
-     * the two 7.0 field numbers is which was only recoverable from one dump, so route on the query
-     * string instead of trusting it: the history page is the one asked for by gachaType, the details
-     * page the one asked for by scheduleId. A swapped pair then still lands on the right page.
+     * The client is told these two URLs through GachaInfo.gacha_record_url / gacha_prob_url. Which
+     * of the two 7.0 field numbers is which was only recoverable from one dump, so route on the
+     * query string instead of trusting it: the history page is the one asked for by gachaType, the
+     * details page the one asked for by scheduleId. A swapped pair then still lands on the right
+     * page.
      */
     private static void gachaRecords(Context ctx) {
         if (ctx.queryParam("gachaType") == null && ctx.queryParam("scheduleId") != null) {
@@ -60,7 +61,8 @@ public final class GachaHandler implements Router {
         var locale = account.getLocale();
         var template =
                 new String(
-                                FileUtils.read(FileUtils.getDataPath("gacha/records.html")), StandardCharsets.UTF_8)
+                                FileUtils.read(FileUtils.getDataPath("gacha/records.html")),
+                                StandardCharsets.UTF_8)
                         .replace("'{{REPLACE_RECORDS}}'", Utils.unescapeJson(records))
                         .replace("'{{REPLACE_MAXPAGE}}'", String.valueOf(maxPage))
                         .replace("{{TITLE}}", translate(locale, "gacha.records.title"))
@@ -97,12 +99,13 @@ public final class GachaHandler implements Router {
         // Add translated title etc. to the page.
         var locale = account.getLocale();
         template =
-                template
-                        .replace("{{TITLE}}", translate(locale, "gacha.details.title"))
+                template.replace("{{TITLE}}", translate(locale, "gacha.details.title"))
                         .replace(
-                                "{{AVAILABLE_FIVE_STARS}}", translate(locale, "gacha.details.available_five_stars"))
+                                "{{AVAILABLE_FIVE_STARS}}",
+                                translate(locale, "gacha.details.available_five_stars"))
                         .replace(
-                                "{{AVAILABLE_FOUR_STARS}}", translate(locale, "gacha.details.available_four_stars"))
+                                "{{AVAILABLE_FOUR_STARS}}",
+                                translate(locale, "gacha.details.available_four_stars"))
                         .replace(
                                 "{{AVAILABLE_THREE_STARS}}",
                                 translate(locale, "gacha.details.available_three_stars"))
@@ -126,7 +129,8 @@ public final class GachaHandler implements Router {
         // Add 5-star items.
         var fiveStarItems = new LinkedHashSet<String>();
 
-        Arrays.stream(banner.getRateUpItems5()).forEach(i -> fiveStarItems.add(Integer.toString(i)));
+        Arrays.stream(banner.getRateUpItems5())
+                .forEach(i -> fiveStarItems.add(Integer.toString(i)));
         Arrays.stream(banner.getFallbackItems5Pool1())
                 .forEach(i -> fiveStarItems.add(Integer.toString(i)));
         Arrays.stream(banner.getFallbackItems5Pool2())
@@ -137,7 +141,8 @@ public final class GachaHandler implements Router {
         // Add 4-star items.
         var fourStarItems = new LinkedHashSet<String>();
 
-        Arrays.stream(banner.getRateUpItems4()).forEach(i -> fourStarItems.add(Integer.toString(i)));
+        Arrays.stream(banner.getRateUpItems4())
+                .forEach(i -> fourStarItems.add(Integer.toString(i)));
         Arrays.stream(banner.getFallbackItems4Pool1())
                 .forEach(i -> fourStarItems.add(Integer.toString(i)));
         Arrays.stream(banner.getFallbackItems4Pool2())
@@ -147,8 +152,10 @@ public final class GachaHandler implements Router {
 
         // Add 3-star items.
         var threeStarItems = new LinkedHashSet<String>();
-        Arrays.stream(banner.getFallbackItems3()).forEach(i -> threeStarItems.add(Integer.toString(i)));
-        template = template.replace("{{THREE_STARS}}", "[" + String.join(",", threeStarItems) + "]");
+        Arrays.stream(banner.getFallbackItems3())
+                .forEach(i -> threeStarItems.add(Integer.toString(i)));
+        template =
+                template.replace("{{THREE_STARS}}", "[" + String.join(",", threeStarItems) + "]");
 
         // Done.
         ctx.contentType(ContentType.TEXT_HTML);
@@ -175,9 +182,10 @@ public final class GachaHandler implements Router {
     }
 
     @Override
-    public void applyRoutes(Javalin javalin) {
-        javalin.get("/gacha", GachaHandler::gachaRecords);
-        javalin.get("/gacha/details", GachaHandler::gachaDetails);
-        javalin.get("/gacha/mappings", ctx -> ctx.result(FileUtils.read(gachaMappingsPath.toString())));
+    public void applyRoutes(RoutesConfig routes) {
+        routes.get("/gacha", GachaHandler::gachaRecords);
+        routes.get("/gacha/details", GachaHandler::gachaDetails);
+        routes.get(
+                "/gacha/mappings", ctx -> ctx.result(FileUtils.read(gachaMappingsPath.toString())));
     }
 }

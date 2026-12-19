@@ -10,6 +10,7 @@ import emu.grasscutter.game.entity.gadget.*;
 import emu.grasscutter.game.entity.gadget.platform.*;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.*;
+import emu.grasscutter.game.quest.enums.QuestContent;
 import emu.grasscutter.game.world.*;
 import emu.grasscutter.net.packet.PacketOpcodes;
 import emu.grasscutter.net.proto.*;
@@ -22,7 +23,6 @@ import emu.grasscutter.net.proto.GadgetInteractReqOuterClass.GadgetInteractReq;
 import emu.grasscutter.net.proto.MotionInfoOuterClass.MotionInfo;
 import emu.grasscutter.net.proto.PropPairOuterClass.PropPair;
 import emu.grasscutter.net.proto.ProtEntityTypeOuterClass.ProtEntityType;
-import emu.grasscutter.net.proto.SceneEntityAiInfoOuterClass.SceneEntityAiInfo;
 import emu.grasscutter.net.proto.SceneEntityInfoOuterClass.SceneEntityInfo;
 import emu.grasscutter.net.proto.SceneGadgetInfoOuterClass.SceneGadgetInfo;
 import emu.grasscutter.net.proto.VectorOuterClass.Vector;
@@ -36,7 +36,9 @@ import java.util.*;
 import javax.annotation.Nullable;
 import lombok.*;
 
-@ToString(callSuper = true, exclude = {"owner", "children", "content", "routeConfig"})
+@ToString(
+        callSuper = true,
+        exclude = {"owner", "children", "content", "routeConfig"})
 public class EntityGadget extends EntityBaseGadget {
     @Getter private final GadgetData gadgetData;
 
@@ -52,8 +54,10 @@ public class EntityGadget extends EntityBaseGadget {
      * Server global values set on top of the config's, such as those an Ice Creature build request
      * asks for. Keyed by ability hash; a later value replaces a config value of the same name.
      */
-    @Getter private final Map<Integer, AbilityScalarValueEntryOuterClass.AbilityScalarValueEntry>
+    @Getter
+    private final Map<Integer, AbilityScalarValueEntryOuterClass.AbilityScalarValueEntry>
             extraGlobalValues = new java.util.LinkedHashMap<>();
+
     @Getter @Setter private List<GameEntity> children = new ArrayList<>();
 
     @Getter private int state;
@@ -66,9 +70,11 @@ public class EntityGadget extends EntityBaseGadget {
     @Getter @Setter private SceneGadget metaGadget;
     @Nullable @Getter ConfigEntityGadget configGadget;
     @Getter @Setter private BaseRoute routeConfig;
+
     /** SceneGadgetInfo field 27: where a curve-move gadget (the Snezhnaya trains) runs. */
     @Getter @Setter
     private emu.grasscutter.net.proto.BMJNJLKCODGOuterClass.BMJNJLKCODG curveMoveInfo;
+
     private volatile ConfigRouteRun configRouteRun;
 
     @Getter @Setter private int stopValue = 0; // Controller related, inited to zero
@@ -135,7 +141,8 @@ public class EntityGadget extends EntityBaseGadget {
         this.fillFightProps(configGadget);
 
         // Check if this gadget is the abyss defense objective's gadget.
-        // That doesn't have a level and defaults to having 5000 hp, so it dies in like 2 hits on 11-1.
+        // That doesn't have a level and defaults to having 5000 hp, so it dies in like 2 hits on
+        // 11-1.
         // I'll forgive player skill issues and scale its hp up here.
         // TODO: find out how its fight props are actually scaled
         // Constant first: 7345 of the 30557 gadget rows omit jsonName, so this is null for 24% of
@@ -150,14 +157,17 @@ public class EntityGadget extends EntityBaseGadget {
                 };
                 for (var prop : hpProps) {
                     setFightProperty(
-                            prop, this.getFightProperty(prop) * curve.getMultByProp("GROW_CURVE_HP_ENVIRONMENT"));
+                            prop,
+                            this.getFightProperty(prop)
+                                    * curve.getMultByProp("GROW_CURVE_HP_ENVIRONMENT"));
                 }
             }
         }
 
         if (GameData.getGadgetMappingMap().containsKey(gadgetId)) {
             var controllerName = GameData.getGadgetMappingMap().get(gadgetId).getServerController();
-            this.setEntityController(EntityControllerScriptManager.getGadgetController(controllerName));
+            this.setEntityController(
+                    EntityControllerScriptManager.getGadgetController(controllerName));
             if (this.getEntityController() == null) {
                 Grasscutter.getLogger().warn("Gadget controller {} not found.", controllerName);
             }
@@ -188,17 +198,20 @@ public class EntityGadget extends EntityBaseGadget {
         this.interactEnabled = enable;
         if (enable) {
             try {
-                emu.grasscutter.game.entity.gadget.GatherInteractHelper.markGatherInteractEnabled(this);
+                emu.grasscutter.game.entity.gadget.GatherInteractHelper.markGatherInteractEnabled(
+                        this);
             } catch (Throwable ignored) {
             }
         } else {
             try {
-                emu.grasscutter.game.entity.gadget.GatherInteractHelper.markGatherInteractDisabled(this);
+                emu.grasscutter.game.entity.gadget.GatherInteractHelper.markGatherInteractDisabled(
+                        this);
             } catch (Throwable ignored) {
             }
         }
         this.getScene()
-                .broadcastPacket(new PacketGadgetStateNotify(this, this.getState())); // Update the interact
+                .broadcastPacket(
+                        new PacketGadgetStateNotify(this, this.getState())); // Update the interact
     }
 
     public void setState(int state) {
@@ -217,14 +230,26 @@ public class EntityGadget extends EntityBaseGadget {
         this.setState(state);
         ticksSinceChange = getScene().getSceneTimeSeconds();
         this.getScene().broadcastPacket(new PacketGadgetStateNotify(this, state));
+        int groupId = this.getGroupId();
+        int configId = this.getConfigId();
+        if (groupId > 0 && configId > 0) {
+            for (var player : this.getScene().getPlayers()) {
+                player.getQuestManager()
+                        .queueEvent(
+                                QuestContent.QUEST_CONTENT_GADGET_STATE_CHANGE,
+                                groupId,
+                                configId,
+                                state);
+            }
+        }
         getScene()
                 .getScriptManager()
                 .callEvent(
                         new ScriptArgs(
-                                        this.getGroupId(),
+                                        groupId,
                                         EventType.EVENT_GADGET_STATE_CHANGE,
                                         state,
-                                        this.getConfigId())
+                                        configId)
                                 .setParam3(oldState));
     }
 
@@ -258,8 +283,10 @@ public class EntityGadget extends EntityBaseGadget {
             return;
         }
         if (emu.grasscutter.game.entity.gadget.GadgetLiyueJadeMaterials.matches(this)) {
-            if (!(this.content instanceof emu.grasscutter.game.entity.gadget.GadgetLiyueJadeMaterials))
-                this.content = new emu.grasscutter.game.entity.gadget.GadgetLiyueJadeMaterials(this);
+            if (!(this.content
+                    instanceof emu.grasscutter.game.entity.gadget.GadgetLiyueJadeMaterials))
+                this.content =
+                        new emu.grasscutter.game.entity.gadget.GadgetLiyueJadeMaterials(this);
             return;
         }
         if (GadgetLiyueFoodOffering.matches(this)) {
@@ -299,10 +326,12 @@ public class EntityGadget extends EntityBaseGadget {
         // Do not auto-enable ElementFlora / break-first gathers — they unlock after element/break.
         try {
             if ((this.content instanceof emu.grasscutter.game.entity.gadget.GadgetGatherObject
-                            || this.content instanceof emu.grasscutter.game.entity.gadget.GadgetGatherPoint)
+                            || this.content
+                                    instanceof emu.grasscutter.game.entity.gadget.GadgetGatherPoint)
                     && !emu.grasscutter.game.entity.gadget.GatherInteractHelper
                             .needsDisabledInteractUntilReady(this)) {
-                emu.grasscutter.game.entity.gadget.GatherInteractHelper.markGatherInteractEnabled(this);
+                emu.grasscutter.game.entity.gadget.GatherInteractHelper.markGatherInteractEnabled(
+                        this);
             }
         } catch (Throwable ignored) {
         }
@@ -313,11 +342,16 @@ public class EntityGadget extends EntityBaseGadget {
         boolean interactOk = this.interactEnabled;
         try {
             interactOk =
-                    emu.grasscutter.game.entity.gadget.GatherInteractHelper.safeClientInteractEnabled(
-                            this);
+                    emu.grasscutter.game.entity.gadget.GatherInteractHelper
+                            .safeClientInteractEnabled(this);
         } catch (Throwable ignored) {
         }
         if (!interactOk) return;
+
+        var data = this.getGadgetData();
+        if (data != null && "UI_Icon_Intee_Cooking".equals(data.getInteeIconName())) {
+            player.getCookingManager().recordStationInteraction(this.getId());
+        }
 
         try {
             if (emu.grasscutter.game.world.AndriusTrialStartHelper.tryStart(player, this, 0)) {
@@ -327,7 +361,8 @@ public class EntityGadget extends EntityBaseGadget {
         } catch (Throwable ignored) {
         }
 
-        // OfferingGadgets such as the Sacred Sakura must still open the offering page even when content is unset.
+        // OfferingGadgets such as the Sacred Sakura must still open the offering page even when
+        // content is unset.
         try {
             if (emu.grasscutter.game.entity.gadget.OfferingHelper.tryInteract(player, this)) {
                 player.onGadgetInteracted(getGadgetId());
@@ -336,8 +371,10 @@ public class EntityGadget extends EntityBaseGadget {
         } catch (Throwable ignored) {
         }
 
-        boolean shouldDelete = this.getContent() != null && this.getContent().onInteract(player, interactReq);
-        if (!(this.getContent() instanceof emu.grasscutter.game.entity.gadget.CreditsOwnInteraction)) {
+        boolean shouldDelete =
+                this.getContent() != null && this.getContent().onInteract(player, interactReq);
+        if (!(this.getContent()
+                instanceof emu.grasscutter.game.entity.gadget.CreditsOwnInteraction)) {
             player.onGadgetInteracted(getGadgetId());
         }
 
@@ -360,21 +397,26 @@ public class EntityGadget extends EntityBaseGadget {
         getScene()
                 .getScriptManager()
                 .callEvent(
-                        new ScriptArgs(this.getGroupId(), EventType.EVENT_GADGET_CREATE, this.getConfigId()));
+                        new ScriptArgs(
+                                this.getGroupId(),
+                                EventType.EVENT_GADGET_CREATE,
+                                this.getConfigId()));
     }
 
     @Override
     public void onRemoved() {
         super.onRemoved();
         if (!children.isEmpty()) {
-            getScene().removeEntities(children, VisionTypeOuterClass.VisionType.VisionType_VISION_REMOVE);
+            getScene()
+                    .removeEntities(
+                            children, VisionTypeOuterClass.VisionType.VisionType_VISION_REMOVE);
             children.clear();
         }
     }
 
     /**
-     * GatherObject loot is handled by {@link GadgetGatherObject#onMined}. Skip lua DropSubfield
-     * for those so Scarlet Quartz / mithril etc. do not double-drop after the weight fix.
+     * GatherObject loot is handled by {@link GadgetGatherObject#onMined}. Skip lua DropSubfield for
+     * those so Scarlet Quartz / mithril etc. do not double-drop after the weight fix.
      */
     @Override
     public boolean dropSubfield(String subfieldName) {
@@ -391,7 +433,8 @@ public class EntityGadget extends EntityBaseGadget {
 
         // Breakable gather ores (incl. Scarlet Quartz): spawn ground drop on death.
         try {
-            if (this.content instanceof emu.grasscutter.game.entity.gadget.GadgetGatherObject gather) {
+            if (this.content
+                    instanceof emu.grasscutter.game.entity.gadget.GadgetGatherObject gather) {
                 gather.onMined(killerId);
             } else if (emu.grasscutter.game.entity.gadget.OreMiningHelper.isScarletQuartz(this)) {
                 emu.grasscutter.game.entity.gadget.OreMiningHelper.dropScarletQuartzPickup(
@@ -417,7 +460,10 @@ public class EntityGadget extends EntityBaseGadget {
         getScene()
                 .getScriptManager()
                 .callEvent(
-                        new ScriptArgs(this.getGroupId(), EventType.EVENT_ANY_GADGET_DIE, this.getConfigId()));
+                        new ScriptArgs(
+                                this.getGroupId(),
+                                EventType.EVENT_ANY_GADGET_DIE,
+                                this.getConfigId()));
 
         SceneGroupInstance groupInstance =
                 getScene().getScriptManager().getGroupInstanceById(this.getGroupId());
@@ -428,9 +474,9 @@ public class EntityGadget extends EntityBaseGadget {
     }
 
     /**
-     * Open-world chests are opened by interact, not destroyed by combat. Without this,
-     * AoE hits kill the gadget and explore spawn helpers respawn a fresh chest.
-     * Ores / breakables use clamped mining damage so character ATK cannot one-shot them.
+     * Open-world chests are opened by interact, not destroyed by combat. Without this, AoE hits
+     * kill the gadget and explore spawn helpers respawn a fresh chest. Ores / breakables use
+     * clamped mining damage so character ATK cannot one-shot them.
      */
     @Override
     public void damage(
@@ -443,7 +489,8 @@ public class EntityGadget extends EntityBaseGadget {
         try {
             boolean isChest =
                     this.content instanceof GadgetChest
-                            || (this.gadgetData != null && this.gadgetData.getType() == EntityType.Chest);
+                            || (this.gadgetData != null
+                                    && this.gadgetData.getType() == EntityType.Chest);
             if (isChest) {
                 EnvironmentalSealHelper.tryProcessAttack(this, amount, attackType);
                 return;
@@ -546,15 +593,20 @@ public class EntityGadget extends EntityBaseGadget {
                 }
 
                 double time = 0;
-                boolean liyuePlatform = emu.grasscutter.game.quest.LiyueCloudDungeonSupport.isPlatform(this);
-                boolean timedPlatform = liyuePlatform
-                        || emu.grasscutter.game.quest.MondstadtStoryQuestSupport.isAmberWaterPlatform(this);
+                boolean liyuePlatform =
+                        emu.grasscutter.game.quest.LiyueCloudDungeonSupport.isPlatform(this);
+                boolean timedPlatform =
+                        liyuePlatform
+                                || emu.grasscutter.game.quest.MondstadtStoryQuestSupport
+                                        .isAmberWaterPlatform(this);
                 int startedRoute = configRoute.getRouteId();
                 for (var i = currIndex; i < points.length; ++i) {
                     double distance = points[i].getPos().computeDistance(prevpos);
-                    time += timedPlatform
-                            ? emu.grasscutter.game.quest.LiyueCloudDungeonSupport.pointSeconds(points[i], distance)
-                            : distance / points[i].getTargetVelocity();
+                    time +=
+                            timedPlatform
+                                    ? emu.grasscutter.game.quest.LiyueCloudDungeonSupport
+                                            .pointSeconds(points[i], distance)
+                                    : distance / points[i].getTargetVelocity();
                     prevpos = points[i].getPos();
                     val I = i;
                     configRoute
@@ -564,31 +616,49 @@ public class EntityGadget extends EntityBaseGadget {
                                             .getScheduler()
                                             .scheduleDelayedTask(
                                                     () -> {
-                                                        if (timedPlatform && (!configRoute.isStarted()
-                                                                || configRoute.getRouteId() != startedRoute)) return;
+                                                        if (timedPlatform
+                                                                && (!configRoute.isStarted()
+                                                                        || configRoute.getRouteId()
+                                                                                != startedRoute))
+                                                            return;
                                                         configRoute.setStartIndex(I);
                                                         this.position.set(points[I].getPos());
-                                                        if (points[I].isHasReachEvent() && I > currIndex) {
+                                                        if (points[I].isHasReachEvent()
+                                                                && I > currIndex) {
                                                             this.getScene()
                                                                     .getScriptManager()
                                                                     .callEvent(
                                                                             new ScriptArgs(
-                                                                                            this.getGroupId(),
-                                                                                            EventType.EVENT_PLATFORM_REACH_POINT,
-                                                                                            this.getConfigId(),
-                                                                                            configRoute.getRouteId())
+                                                                                            this
+                                                                                                    .getGroupId(),
+                                                                                            EventType
+                                                                                                    .EVENT_PLATFORM_REACH_POINT,
+                                                                                            this
+                                                                                                    .getConfigId(),
+                                                                                            configRoute
+                                                                                                    .getRouteId())
                                                                                     .setParam3(I)
-                                                                                    .setEventSource(this.getConfigId()));
-                                                            emitPlatformArrival(configRoute.getRouteId(), I);
+                                                                                    .setEventSource(
+                                                                                            this
+                                                                                                    .getConfigId()));
+                                                            emitPlatformArrival(
+                                                                    configRoute.getRouteId(), I);
                                                         }
-                                                        if (liyuePlatform && points[I].getRotRoundLeaveDir() != null)
-                                                            this.getRotation().set(points[I].getRotRoundLeaveDir());
+                                                        if (liyuePlatform
+                                                                && points[I].getRotRoundLeaveDir()
+                                                                        != null)
+                                                            this.getRotation()
+                                                                    .set(
+                                                                            points[I]
+                                                                                    .getRotRoundLeaveDir());
                                                         if (I == points.length - 1) {
                                                             configRoute.setStarted(false);
                                                         }
                                                     },
                                                     timedPlatform
-                                                            ? emu.grasscutter.game.quest.LiyueCloudDungeonSupport.ticksForSeconds(time + 0.3)
+                                                            ? emu.grasscutter.game.quest
+                                                                    .LiyueCloudDungeonSupport
+                                                                    .ticksForSeconds(time + 0.3)
                                                             : (int) time));
                 }
             }
@@ -675,7 +745,8 @@ public class EntityGadget extends EntityBaseGadget {
             // The client already ran the route to its end; a stop here would refresh the entity
             // (no 7.1 stop opcode) and drop anyone standing on it, so only the state is closed.
             invalidatePlatformRouteRun();
-            for (int id : run.config.getScheduledIndexes()) getScene().getScheduler().cancelTask(id);
+            for (int id : run.config.getScheduledIndexes())
+                getScene().getScheduler().cancelTask(id);
             run.config.getScheduledIndexes().clear();
             run.config.stopRoute(getScene());
         } else if (index == run.endIndex && index > run.startIndex) {
@@ -685,11 +756,16 @@ public class EntityGadget extends EntityBaseGadget {
     }
 
     private void emitPlatformArrival(int routeId, int pointIndex) {
-        getScene().getScriptManager().callEvent(
-                new ScriptArgs(getGroupId(), EventType.EVENT_PLATFORM_ARRIVAL,
-                        getConfigId(), routeId)
-                        .setParam3(pointIndex)
-                        .setEventSource(getConfigId()));
+        getScene()
+                .getScriptManager()
+                .callEvent(
+                        new ScriptArgs(
+                                        getGroupId(),
+                                        EventType.EVENT_PLATFORM_ARRIVAL,
+                                        getConfigId(),
+                                        routeId)
+                                .setParam3(pointIndex)
+                                .setEventSource(getConfigId()));
     }
 
     /**
@@ -716,11 +792,14 @@ public class EntityGadget extends EntityBaseGadget {
             getScene()
                     .broadcastPacket(
                             new PacketSceneEntityDisappearNotify(
-                                    this, VisionTypeOuterClass.VisionType.VisionType_VISION_REFRESH));
+                                    this,
+                                    VisionTypeOuterClass.VisionType.VisionType_VISION_REFRESH));
             getScene()
                     .broadcastPacket(
                             new PacketSceneEntityAppearNotify(
-                                    this, VisionTypeOuterClass.VisionType.VisionType_VISION_REFRESH, 0));
+                                    this,
+                                    VisionTypeOuterClass.VisionType.VisionType_VISION_REFRESH,
+                                    0));
         }
     }
 
@@ -748,22 +827,26 @@ public class EntityGadget extends EntityBaseGadget {
             getScene()
                     .broadcastPacket(
                             new PacketSceneEntityDisappearNotify(
-                                    this, VisionTypeOuterClass.VisionType.VisionType_VISION_REFRESH));
+                                    this,
+                                    VisionTypeOuterClass.VisionType.VisionType_VISION_REFRESH));
             getScene()
                     .broadcastPacket(
                             new PacketSceneEntityAppearNotify(
-                                    this, VisionTypeOuterClass.VisionType.VisionType_VISION_REFRESH, 0));
+                                    this,
+                                    VisionTypeOuterClass.VisionType.VisionType_VISION_REFRESH,
+                                    0));
         }
 
         return true;
     }
 
     /**
-     * The server global values the gadget config declares under {@code globalValue.initServerGlobalValues}.
+     * The server global values the gadget config declares under {@code
+     * globalValue.initServerGlobalValues}.
      *
-     * <p>The gadget's abilities read these from the first frame - Snezhnaya's meltable ice takes its melt
-     * rate from {@code SGV_Meltable_Ratio} and its size from {@code SGV_InitialSize} - and without them
-     * every value reads 0, so Fire hits shrank the ice by nothing.
+     * <p>The gadget's abilities read these from the first frame - Snezhnaya's meltable ice takes
+     * its melt rate from {@code SGV_Meltable_Ratio} and its size from {@code SGV_InitialSize} - and
+     * without them every value reads 0, so Fire hits shrank the ice by nothing.
      */
     private AbilitySyncStateInfo.Builder initialAbilityInfo() {
         var info = AbilitySyncStateInfo.newBuilder();
@@ -771,20 +854,23 @@ public class EntityGadget extends EntityBaseGadget {
         if (globalValue != null && globalValue.getInitServerGlobalValues() != null) {
             globalValue
                     .getInitServerGlobalValues()
-                    .forEach(
-                            (key, value) -> {
-                                if (key == null || value == null) return;
-                                if (this.extraGlobalValues.containsKey(emu.grasscutter.utils.Utils.abilityHash(key))) {
-                                    return;
-                                }
-                                info.addSgvDynamicValueMap(
-                                        AbilityScalarValueEntryOuterClass.AbilityScalarValueEntry.newBuilder()
-                                                .setKey(
-                                                        AbilityStringOuterClass.AbilityString.newBuilder()
-                                                                .setHash(emu.grasscutter.utils.Utils.abilityHash(key))
-                                                                .setStr(key))
-                                                .setFloatValue(value));
-                            });
+                    .forEach((key, value) -> {
+                        if (key == null || value == null) return;
+                        if (this.extraGlobalValues.containsKey(
+                                emu.grasscutter.utils.Utils.abilityHash(key))) {
+                            return;
+                        }
+                        info.addSgvDynamicValueMap(
+                                AbilityScalarValueEntryOuterClass.AbilityScalarValueEntry
+                                        .newBuilder()
+                                        .setKey(
+                                                AbilityStringOuterClass.AbilityString.newBuilder()
+                                                        .setHash(
+                                                                emu.grasscutter.utils.Utils
+                                                                        .abilityHash(key))
+                                                        .setStr(key))
+                                        .setFloatValue(value));
+                    });
         }
         this.extraGlobalValues.values().forEach(info::addSgvDynamicValueMap);
         return info;
@@ -796,8 +882,7 @@ public class EntityGadget extends EntityBaseGadget {
                 EntityAuthorityInfo.newBuilder()
                         .setAbilityInfo(this.initialAbilityInfo())
                         .setRendererChangedInfo(EntityRendererChangedInfo.newBuilder())
-                        .setAiInfo(
-                                gadgetAiInfo())
+                        .setAiInfo(gadgetAiInfo())
                         .setBornPos(bornPos.toProto())
                         .build();
 
@@ -822,7 +907,8 @@ public class EntityGadget extends EntityBaseGadget {
                         .build();
         entityInfo.addPropList(pair);
 
-        // We do not use the getter to null check because the getter will create a fight prop map if it
+        // We do not use the getter to null check because the getter will create a fight prop map if
+        // it
         // is null
         if (this.fightProperties != null) {
             addAllFightPropsToEntityInfo(entityInfo);
@@ -856,7 +942,8 @@ public class EntityGadget extends EntityBaseGadget {
 
         // Script-spawned flowers can acquire their metadata after buildContent().
         // Ensure their network entity advertises the BossChestInfo and eligibility.
-        if (this.metaGadget != null && this.metaGadget.boss_chest != null
+        if (this.metaGadget != null
+                && this.metaGadget.boss_chest != null
                 && !(this.content instanceof GadgetChest)) {
             this.content = new GadgetChest(this);
         }

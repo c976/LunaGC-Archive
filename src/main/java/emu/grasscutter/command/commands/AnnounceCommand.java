@@ -71,7 +71,8 @@ public final class AnnounceCommand implements CommandHandler {
                 return;
             }
             int id = Grasscutter.getGameServer().getAnnouncementSystem().broadcastTemporary(text);
-            CommandOutput.sendMessage(sender, translate(sender, "commands.announce.send_success", id));
+            CommandOutput.sendMessage(
+                    sender, translate(sender, "commands.announce.send_success", id));
         }
     }
 
@@ -101,7 +102,8 @@ public final class AnnounceCommand implements CommandHandler {
             }
             manager.broadcast(Collections.singletonList(template));
             CommandOutput.sendMessage(
-                    sender, translate(sender, "commands.announce.send_success", template.getTemplateId()));
+                    sender,
+                    translate(sender, "commands.announce.send_success", template.getTemplateId()));
         }
     }
 
@@ -139,7 +141,8 @@ public final class AnnounceCommand implements CommandHandler {
                 return;
             }
             if (!Grasscutter.getGameServer().getAnnouncementSystem().revokeKnown(templateId)) {
-                CommandOutput.sendMessage(sender, "Announcement " + templateId + " does not exist or has expired.");
+                CommandOutput.sendMessage(
+                        sender, "Announcement " + templateId + " does not exist or has expired.");
                 return;
             }
             CommandOutput.sendMessage(

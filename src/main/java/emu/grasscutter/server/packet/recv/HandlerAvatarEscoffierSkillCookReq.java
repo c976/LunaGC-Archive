@@ -8,8 +8,10 @@ import emu.grasscutter.net.packet.Opcodes;
 import emu.grasscutter.net.packet.PacketHandler;
 import emu.grasscutter.server.game.GameSession;
 
-/** Escoffier's improvised cooking: the client reports once the pot finishes charging and the server hands
- * out the dish. */
+/**
+ * Escoffier's improvised cooking: the client reports once the pot finishes charging and the server
+ * hands out the dish.
+ */
 @Opcodes(value = EscoffierSkillCookOpcodes.COOK_REQ)
 public class HandlerAvatarEscoffierSkillCookReq extends PacketHandler {
     @Override
@@ -18,8 +20,7 @@ public class HandlerAvatarEscoffierSkillCookReq extends PacketHandler {
         if (player == null) {
             return;
         }
-        Grasscutter.getLogger()
-                .debug("[EscoffierCook] recv SkillCookReq uid={}", player.getUid());
+        Grasscutter.getLogger().debug("[EscoffierCook] recv SkillCookReq uid={}", player.getUid());
         EscoffierSkillCookHelper.handleCookRequest(player);
     }
 }

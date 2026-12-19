@@ -1,0 +1,9 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+
+// Pinned author 7.2 reference; unresolved field names retained.
+message LLIKHFLIDBE {
+  string IEPFOMHBIPL = 8;
+  uint32 bgm_id = 9;
+  repeated uint32 tag_list = 13;
+}

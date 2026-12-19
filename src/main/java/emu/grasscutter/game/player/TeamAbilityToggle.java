@@ -23,10 +23,11 @@ public final class TeamAbilityToggle {
     }
 
     /**
-     * @param notify whether to resend the team control block; pass false while the player is entering a
-     *     scene, whose enter packets carry the updated block anyway
+     * @param notify whether to resend the team control block; pass false while the player is
+     *     entering a scene, whose enter packets carry the updated block anyway
      */
-    public static void set(Player player, Collection<String> abilities, boolean enable, boolean notify) {
+    public static void set(
+            Player player, Collection<String> abilities, boolean enable, boolean notify) {
         var teamManager = player.getTeamManager();
         var embryos = teamManager.getTeamAbilityEmbryos();
         var team = teamManager.getEntity();
@@ -36,28 +37,28 @@ public final class TeamAbilityToggle {
                 embryos.add(ability);
                 if (team != null
                         && team.getInstancedAbilities().stream()
-                                .noneMatch(
-                                        a ->
-                                                a != null
-                                                        && a.getData() != null
-                                                        && ability.equals(a.getData().abilityName))) {
+                                .noneMatch(a ->
+                                        a != null
+                                                && a.getData() != null
+                                                && ability.equals(a.getData().abilityName))) {
                     player.getAbilityManager().addAbilityToEntity(team, ability);
                 }
             } else {
                 embryos.remove(ability);
                 if (team != null) {
                     team.getInstancedAbilities()
-                            .removeIf(
-                                    a ->
-                                            a != null
-                                                    && a.getData() != null
-                                                    && ability.equals(a.getData().abilityName));
+                            .removeIf(a ->
+                                    a != null
+                                            && a.getData() != null
+                                            && ability.equals(a.getData().abilityName));
                 }
             }
         }
 
         if (notify && team != null) {
-            player.sendPacket(new PacketAbilityChangeNotify(team.getId(), teamManager.getAbilityControlBlock()));
+            player.sendPacket(
+                    new PacketAbilityChangeNotify(
+                            team.getId(), teamManager.getAbilityControlBlock()));
         }
     }
 }

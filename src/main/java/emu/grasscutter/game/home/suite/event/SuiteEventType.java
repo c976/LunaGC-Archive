@@ -10,11 +10,10 @@ public enum SuiteEventType {
 
     @Nullable public HomeWorldEventData getEventDataFrom(int avatarId, int suiteId) {
         return GameData.getHomeWorldEventDataMap().values().stream()
-                .filter(
-                        data ->
-                                data.getEventType() == this
-                                        && data.getAvatarID() == avatarId
-                                        && data.getSuiteId() == suiteId)
+                .filter(data ->
+                        data.getEventType() == this
+                                && data.getAvatarID() == avatarId
+                                && data.getSuiteId() == suiteId)
                 .findFirst()
                 .orElse(null);
     }

@@ -16,7 +16,9 @@ public class PacketAllWidgetDataNotify extends BasePacket {
 
         AllWidgetDataNotify.Builder proto =
                 AllWidgetDataNotify.newBuilder()
-                        .setLunchBoxData(LunchBoxDataOuterClass.LunchBoxData.newBuilder().build())
+                        .setLunchBoxData(
+                                LunchBoxDataOuterClass.LunchBoxData.newBuilder()
+                                        .putAllSlotMaterialMap(player.getLunchBoxSlots()))
                         .addAllOneoffGatherPointDetectorDataList(List.of())
                         .addAllCoolDownGroupDataList(List.of())
                         .addAllAnchorPointList(List.of())

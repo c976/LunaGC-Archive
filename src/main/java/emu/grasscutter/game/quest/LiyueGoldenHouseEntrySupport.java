@@ -12,8 +12,10 @@ public final class LiyueGoldenHouseEntrySupport {
     private LiyueGoldenHouseEntrySupport() {}
 
     public static boolean isEntryAction(GameQuest quest, int sceneId, int pointId) {
-        return quest.getMainQuestId() == 1023 && quest.getSubQuestId() == 102301
-                && sceneId == 3 && pointId == 183;
+        return quest.getMainQuestId() == 1023
+                && quest.getSubQuestId() == 102301
+                && sceneId == 3
+                && pointId == 183;
     }
 
     public static boolean enable(GameQuest quest) {
@@ -21,23 +23,32 @@ public final class LiyueGoldenHouseEntrySupport {
         var player = main.getOwner();
         var ready = player.getQuestManager().getQuestById(102208);
         var end = main.getChildQuestById(102305);
-        if (!QuestManager.isQuestingActive() || !isEntryAction(quest, 3, 183)
-                || main.isFinished() || main.getState() != ParentQuestState.PARENT_QUEST_STATE_NONE
+        if (!QuestManager.isQuestingActive()
+                || !isEntryAction(quest, 3, 183)
+                || main.isFinished()
+                || main.getState() != ParentQuestState.PARENT_QUEST_STATE_NONE
                 || quest.getState() != QuestState.QUEST_STATE_UNFINISHED
-                || ready == null || ready.getState() != QuestState.QUEST_STATE_FINISHED
-                || end == null || end.getState() == QuestState.QUEST_STATE_FINISHED) return false;
+                || ready == null
+                || ready.getState() != QuestState.QUEST_STATE_FINISHED
+                || end == null
+                || end.getState() == QuestState.QUEST_STATE_FINISHED) return false;
 
         var data = quest.getQuestData();
         var finish = data != null ? data.getFinishCond() : null;
-        if (data == null || data.getMainId() != 1023 || finish == null || finish.size() != 1) return false;
+        if (data == null || data.getMainId() != 1023 || finish == null || finish.size() != 1)
+            return false;
         var condition = finish.get(0);
         if (condition.getType() != QuestContent.QUEST_CONTENT_ENTER_DUNGEON
-                || condition.getParam() == null || condition.getParam().length < 2
-                || condition.getParam()[0] != 101 || condition.getParam()[1] != 183
+                || condition.getParam() == null
+                || condition.getParam().length < 2
+                || condition.getParam()[0] != 101
+                || condition.getParam()[1] != 183
                 || !"3".equals(condition.getParamStr())) return false;
         var entry = GameData.getScenePointEntryById(3, 183);
         var point = entry != null ? entry.getPointData() : null;
-        if (point == null || !"DungeonEntry".equals(point.getType()) || !point.isForbidSimpleUnlock()
+        if (point == null
+                || !"DungeonEntry".equals(point.getType())
+                || !point.isForbidSimpleUnlock()
                 || point.getDungeonIds() == null
                 || Arrays.stream(point.getDungeonIds()).noneMatch(id -> id == 101)) return false;
 

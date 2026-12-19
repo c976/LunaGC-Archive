@@ -9,11 +9,13 @@ import emu.grasscutter.game.props.ActionReason;
 import emu.grasscutter.net.proto.GadgetInteractReqOuterClass.GadgetInteractReq;
 import emu.grasscutter.net.proto.GatherGadgetInfoOuterClass.GatherGadgetInfo;
 import emu.grasscutter.net.proto.SceneGadgetInfoOuterClass.SceneGadgetInfo;
+import emu.grasscutter.server.packet.send.PacketGadgetInteractRsp;
 
 /** Spawner for the gather objects */
-public final class GadgetGatherPoint extends GadgetContent {
+public final class GadgetGatherPoint extends GadgetContent implements CreditsOwnInteraction {
     private final GatherData gatherData;
     private final EntityGadget gatherObjectChild;
+    private boolean harvested;
 
     public GadgetGatherPoint(EntityGadget gadget) {
         super(gadget);
@@ -44,11 +46,22 @@ public final class GadgetGatherPoint extends GadgetContent {
         return this.gatherData.isForbidGuest();
     }
 
-    public boolean onInteract(Player player, GadgetInteractReq req) {
+    @Override
+    public synchronized boolean onInteract(Player player, GadgetInteractReq req) {
+        if (harvested) return false;
+        if (isForbidGuest() && getGadget().getScene().getHost() != player) {
+            player.sendPacket(new PacketGadgetInteractRsp());
+            return false;
+        }
         GameItem item = new GameItem(getItemId(), 1);
 
-        player.getInventory().addItem(item, ActionReason.Gather);
+        if (!player.getInventory().addItem(item, ActionReason.Gather)) {
+            player.sendPacket(new PacketGadgetInteractRsp());
+            return false;
+        }
 
+        harvested = true;
+        player.onGadgetInteracted(getGadget().getGadgetId());
         return true;
     }
 

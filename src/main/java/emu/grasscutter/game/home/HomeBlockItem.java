@@ -1,6 +1,8 @@
 package emu.grasscutter.game.home;
 
+import com.google.protobuf.InvalidProtocolBufferException;
 import dev.morphia.annotations.*;
+import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.binout.HomeworldDefaultSaveData;
 import emu.grasscutter.game.home.suite.HomeSuiteItem;
 import emu.grasscutter.game.player.Player;
@@ -22,6 +24,7 @@ public class HomeBlockItem {
     List<HomeAnimalItem> deployAnimalList;
     List<HomeNPCItem> deployNPCList;
     List<HomeSuiteItem> suiteList;
+    byte[] arrangementData;
 
     public static HomeBlockItem parseFrom(HomeworldDefaultSaveData.HomeBlock homeBlock) {
         // create from default setting
@@ -31,7 +34,9 @@ public class HomeBlockItem {
                 .deployFurnitureList(
                         homeBlock.getFurnitures() == null
                                 ? List.of()
-                                : homeBlock.getFurnitures().stream().map(HomeFurnitureItem::parseFrom).toList())
+                                : homeBlock.getFurnitures().stream()
+                                        .map(HomeFurnitureItem::parseFrom)
+                                        .toList())
                 .persistentFurnitureList(
                         homeBlock.getPersistentFurnitures() == null
                                 ? List.of()
@@ -71,18 +76,32 @@ public class HomeBlockItem {
                 homeBlockArrangementInfo.getFurnitureSuiteListList().stream()
                         .map(HomeSuiteItem::parseFrom)
                         .toList();
+        this.arrangementData = homeBlockArrangementInfo.toByteArray();
     }
 
     public int calComfort() {
+        this.reassignIfNull();
         return this.deployFurnitureList.stream().mapToInt(HomeFurnitureItem::getComfort).sum();
     }
 
     public HomeBlockArrangementInfo toProto() {
-        var proto =
-                HomeBlockArrangementInfo.newBuilder()
-                        .setBlockId(blockId)
-                        .setIsUnlocked(unlocked)
-                        .setComfortValue(calComfort());
+        var proto = HomeBlockArrangementInfo.newBuilder();
+        if (arrangementData != null) {
+            try {
+                proto.mergeFrom(arrangementData);
+            } catch (InvalidProtocolBufferException exception) {
+                Grasscutter.getLogger().warn("Invalid saved home block {}", blockId, exception);
+                proto.clear();
+            }
+        }
+        proto.clearDeployFurniureList()
+                .clearPersistentFurnitureList()
+                .clearDeployAnimalList()
+                .clearDeployNpcList()
+                .clearFurnitureSuiteList()
+                .setBlockId(blockId)
+                .setIsUnlocked(unlocked)
+                .setComfortValue(calComfort());
 
         this.reassignIfNull();
 

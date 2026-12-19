@@ -6,12 +6,12 @@ import emu.grasscutter.*;
 import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.net.packet.*;
-import emu.grasscutter.server.event.game.PlayerCreationEvent;
-import emu.grasscutter.server.game.GameSession;
-import emu.grasscutter.server.game.GameSessionManager;
-import emu.grasscutter.server.game.GameSession.SessionState;
 import emu.grasscutter.net.proto.GetPlayerTokenReqOuterClass.GetPlayerTokenReq;
 import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
+import emu.grasscutter.server.event.game.PlayerCreationEvent;
+import emu.grasscutter.server.game.GameSession;
+import emu.grasscutter.server.game.GameSession.SessionState;
+import emu.grasscutter.server.game.GameSessionManager;
 import emu.grasscutter.server.packet.send.PacketGetPlayerTokenRsp;
 import emu.grasscutter.utils.*;
 import emu.grasscutter.utils.helpers.ByteHelper;
@@ -33,8 +33,8 @@ public class HandlerGetPlayerTokenReq extends PacketHandler {
 
     /**
      * Sessions with a login under way. The client may send GetPlayerTokenReq again while one is,
-     * and the session stays WAITING_FOR_TOKEN until it ends, so without this a resend would start
-     * a second login for the same session alongside the first.
+     * and the session stays WAITING_FOR_TOKEN until it ends, so without this a resend would start a
+     * second login for the same session alongside the first.
      */
     private static final java.util.Set<GameSession> LOGGING_IN =
             java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -57,13 +57,17 @@ public class HandlerGetPlayerTokenReq extends PacketHandler {
             java.util.concurrent.Executors.newFixedThreadPool(
                     4,
                     runnable -> {
-                        var thread = new Thread(runnable, "login-" + LOGIN_THREADS.incrementAndGet());
+                        var thread =
+                                new Thread(runnable, "login-" + LOGIN_THREADS.incrementAndGet());
                         thread.setDaemon(true);
                         return thread;
                     });
 
-    /** The login steps, run either across the login and logic threads or inline (asyncLogin off). */
-    private record Login(GameSession session, boolean async, String accountId, String clientRandKey, int keyId) {
+    /**
+     * The login steps, run either across the login and logic threads or inline (asyncLogin off).
+     */
+    private record Login(
+            GameSession session, boolean async, String accountId, String clientRandKey, int keyId) {
         /** Runs a step that only does database work. */
         void offLogic(Runnable step) {
             if (this.async) LOGIN_EXECUTOR.execute(() -> this.guarded(step));
@@ -86,7 +90,11 @@ public class HandlerGetPlayerTokenReq extends PacketHandler {
                 step.run();
             } catch (Throwable t) {
                 Grasscutter.getLogger()
-                        .error("Login for account '{}' from {} failed.", this.accountId, this.session.getAddress(), t);
+                        .error(
+                                "Login for account '{}' from {} failed.",
+                                this.accountId,
+                                this.session.getAddress(),
+                                t);
                 this.close();
             }
         }
@@ -114,7 +122,11 @@ public class HandlerGetPlayerTokenReq extends PacketHandler {
 
         var login =
                 new Login(
-                        session, Grasscutter.getConfig().server.game.asyncLogin, accountId, clientRandKey, keyId);
+                        session,
+                        Grasscutter.getConfig().server.game.asyncLogin,
+                        accountId,
+                        clientRandKey,
+                        keyId);
         login.offLogic(() -> authenticate(login, accountToken));
     }
 
@@ -156,7 +168,9 @@ public class HandlerGetPlayerTokenReq extends PacketHandler {
                 exists.onLogout();
                 existsSession.close();
                 Grasscutter.getLogger()
-                    .warn("Player {} was kicked due to duplicated login", account.getUsername());
+                        .warn(
+                                "Player {} was kicked due to duplicated login",
+                                account.getUsername());
                 kicked = true;
             }
         }
@@ -164,7 +178,7 @@ public class HandlerGetPlayerTokenReq extends PacketHandler {
         if (!kicked) {
 
             if (ACCOUNT.maxPlayer > -1
-                && Grasscutter.getGameServer().getPlayers().size() >= ACCOUNT.maxPlayer) {
+                    && Grasscutter.getGameServer().getPlayers().size() >= ACCOUNT.maxPlayer) {
                 login.close();
                 return;
             }
@@ -184,7 +198,7 @@ public class HandlerGetPlayerTokenReq extends PacketHandler {
 
         if (player == null) {
             var nextPlayerUid =
-                DatabaseHelper.getNextPlayerId(session.getAccount().getReservedPlayerUid());
+                    DatabaseHelper.getNextPlayerId(session.getAccount().getReservedPlayerUid());
 
             try {
                 player = playerClass.getDeclaredConstructor(GameSession.class).newInstance(session);
@@ -210,8 +224,11 @@ public class HandlerGetPlayerTokenReq extends PacketHandler {
                 bannedAccount.setBanEndTime(ipBan.accountBanEndTime());
                 bannedAccount.save();
                 Grasscutter.getLogger()
-                    .warn("IP {} is banned until {}; account {} was banned with it.",
-                        clientIp, ipBan.getEndTime(), bannedAccount.getUsername());
+                        .warn(
+                                "IP {} is banned until {}; account {} was banned with it.",
+                                clientIp,
+                                ipBan.getEndTime(),
+                                bannedAccount.getUsername());
             }
         }
 
@@ -231,8 +248,8 @@ public class HandlerGetPlayerTokenReq extends PacketHandler {
                 banReason = "FORBID_CHEATING_PLUGINS";
             }
             session.send(
-                new PacketGetPlayerTokenRsp(
-                    session, 21, banReason, session.getAccount().getBanEndTime()));
+                    new PacketGetPlayerTokenRsp(
+                            session, 21, banReason, session.getAccount().getBanEndTime()));
             login.done();
             return;
         }
@@ -243,9 +260,9 @@ public class HandlerGetPlayerTokenReq extends PacketHandler {
                 && Grasscutter.getGameServer().getPlayers().size() >= ACCOUNT.maxPlayer) {
             session.setState(SessionState.SERVER_MAX_PLAYER_OVERFLOW);
             session.send(
-                new PacketGetPlayerTokenRsp(session, Retcode.RET_MP_ALLOW_ENTER_PLAYER_FULL));
+                    new PacketGetPlayerTokenRsp(session, Retcode.RET_MP_ALLOW_ENTER_PLAYER_FULL));
             Grasscutter.getLogger()
-                .info("Refused uid {}: the server is full.", session.getPlayer().getUid());
+                    .info("Refused uid {}: the server is full.", session.getPlayer().getUid());
             login.done();
             return;
         }
@@ -255,20 +272,22 @@ public class HandlerGetPlayerTokenReq extends PacketHandler {
         // joins the same queue. Turning them away is what lets it drain.
         if (isDatabaseOverloaded()) {
             session.setState(SessionState.DB_OVERLOAD);
-            session.send(new PacketGetPlayerTokenRsp(session, "Server is overloaded, try again shortly"));
+            session.send(
+                    new PacketGetPlayerTokenRsp(
+                            session, "Server is overloaded, try again shortly"));
             Grasscutter.getLogger()
-                .warn(
-                    "Refused uid {}: database queues are backed up (default {}/{}, account {}/{},"
-                        + " item {}/{}, group {}/{}).",
-                    session.getPlayer().getUid(),
-                    queueSize(DatabaseHelper.getEventExecutor()),
-                    DatabaseHelper.DEFAULT_QUEUE_CAPACITY,
-                    queueSize(DatabaseHelper.getEventExecutorAccount()),
-                    DatabaseHelper.ACCOUNT_QUEUE_CAPACITY,
-                    queueSize(DatabaseHelper.getEventExecutorItem()),
-                    DatabaseHelper.ITEM_QUEUE_CAPACITY,
-                    queueSize(DatabaseHelper.getEventExecutorGroup()),
-                    DatabaseHelper.GROUP_QUEUE_CAPACITY);
+                    .warn(
+                            "Refused uid {}: database queues are backed up (default {}/{}, account {}/{},"
+                                    + " item {}/{}, group {}/{}).",
+                            session.getPlayer().getUid(),
+                            queueSize(DatabaseHelper.getEventExecutor()),
+                            DatabaseHelper.DEFAULT_QUEUE_CAPACITY,
+                            queueSize(DatabaseHelper.getEventExecutorAccount()),
+                            DatabaseHelper.ACCOUNT_QUEUE_CAPACITY,
+                            queueSize(DatabaseHelper.getEventExecutorItem()),
+                            DatabaseHelper.ITEM_QUEUE_CAPACITY,
+                            queueSize(DatabaseHelper.getEventExecutorGroup()),
+                            DatabaseHelper.GROUP_QUEUE_CAPACITY);
             login.done();
             return;
         }
@@ -282,7 +301,8 @@ public class HandlerGetPlayerTokenReq extends PacketHandler {
             player.loadFromDatabase();
         } catch (IllegalStateException e) {
             // Load failed or timed out: drop this one client rather than leave it hanging.
-            Grasscutter.getLogger().error("Refused uid {}: {}", player.getUid(), e.getMessage(), e.getCause());
+            Grasscutter.getLogger()
+                    .error("Refused uid {}: {}", player.getUid(), e.getMessage(), e.getCause());
             login.close();
             return;
         }
@@ -323,25 +343,34 @@ public class HandlerGetPlayerTokenReq extends PacketHandler {
                     // give up - which would mask the very thing the candidates were testing. The
                     // client reopens this exchange every 30-60 seconds by itself, so one candidate
                     // per request still covers the whole rotation in a few minutes.
-                    var rsp = new PacketGetPlayerTokenRsp(
-                            session,
-                            Utils.base64Encode(seedEncrypted),
-                            Utils.base64Encode(privateSignature.sign()),
-                            keyId);
+                    var rsp =
+                            new PacketGetPlayerTokenRsp(
+                                    session,
+                                    Utils.base64Encode(seedEncrypted),
+                                    Utils.base64Encode(privateSignature.sign()),
+                                    keyId);
                     session.send(rsp);
                     switchWireKey(session);
                 } catch (Exception ignored) {
 
-                    Grasscutter.getLogger().error("GetPlayerTokenReq RSA failed (key_id={}, clientRandKey len={}): {}",
-                        keyId,
-                        clientRandKey.isEmpty() ? 0 : Utils.base64Decode(clientRandKey).length,
-                        ignored.getClass().getSimpleName() + ": " + ignored.getMessage());
+                    Grasscutter.getLogger()
+                            .error(
+                                    "GetPlayerTokenReq RSA failed (key_id={}, clientRandKey len={}): {}",
+                                    keyId,
+                                    clientRandKey.isEmpty()
+                                            ? 0
+                                            : Utils.base64Decode(clientRandKey).length,
+                                    ignored.getClass().getSimpleName()
+                                            + ": "
+                                            + ignored.getMessage());
                     var clientBytes = Utils.base64Decode(clientRandKey);
                     var seed = ByteHelper.longToBytes(encryptSeed);
                     Crypto.xor(clientBytes, seed);
 
                     var base64str = Utils.base64Encode(clientBytes);
-                    session.send(new PacketGetPlayerTokenRsp(session, base64str, "bm90aGluZyBoZXJl", keyId));
+                    session.send(
+                            new PacketGetPlayerTokenRsp(
+                                    session, base64str, "bm90aGluZyBoZXJl", keyId));
                     switchWireKey(session);
                 }
             } else {
@@ -357,12 +386,12 @@ public class HandlerGetPlayerTokenReq extends PacketHandler {
     /**
      * Moves the connection onto the negotiated session key.
      *
-     * <p>This used to be skipped on 7.x, because the client could not read our response and so never
-     * moved with us, and switching alone would have turned its pings - the only signal still coming
-     * back - into noise. That trade is gone: the session now works out which key a frame arrived
-     * under instead of assuming, so it follows the client either way and nothing is lost by
-     * switching. Keeping the skip would be actively harmful now, because the moment the field map is
-     * right the client switches and the server has to be there with it.
+     * <p>This used to be skipped on 7.x, because the client could not read our response and so
+     * never moved with us, and switching alone would have turned its pings - the only signal still
+     * coming back - into noise. That trade is gone: the session now works out which key a frame
+     * arrived under instead of assuming, so it follows the client either way and nothing is lost by
+     * switching. Keeping the skip would be actively harmful now, because the moment the field map
+     * is right the client switches and the server has to be there with it.
      */
     private static void switchWireKey(GameSession session) {
         session.setUseSecretKey(true);
@@ -370,17 +399,17 @@ public class HandlerGetPlayerTokenReq extends PacketHandler {
 
     private static boolean isDatabaseOverloaded() {
         return DatabaseHelper.isThreadPoolOverloaded(
-                    (ThreadPoolExecutor) DatabaseHelper.getEventExecutor(),
-                    DatabaseHelper.DEFAULT_QUEUE_CAPACITY)
+                        (ThreadPoolExecutor) DatabaseHelper.getEventExecutor(),
+                        DatabaseHelper.DEFAULT_QUEUE_CAPACITY)
                 || DatabaseHelper.isThreadPoolOverloaded(
-                    (ThreadPoolExecutor) DatabaseHelper.getEventExecutorAccount(),
-                    DatabaseHelper.ACCOUNT_QUEUE_CAPACITY)
+                        (ThreadPoolExecutor) DatabaseHelper.getEventExecutorAccount(),
+                        DatabaseHelper.ACCOUNT_QUEUE_CAPACITY)
                 || DatabaseHelper.isThreadPoolOverloaded(
-                    (ThreadPoolExecutor) DatabaseHelper.getEventExecutorItem(),
-                    DatabaseHelper.ITEM_QUEUE_CAPACITY)
+                        (ThreadPoolExecutor) DatabaseHelper.getEventExecutorItem(),
+                        DatabaseHelper.ITEM_QUEUE_CAPACITY)
                 || DatabaseHelper.isThreadPoolOverloaded(
-                    (ThreadPoolExecutor) DatabaseHelper.getEventExecutorGroup(),
-                    DatabaseHelper.GROUP_QUEUE_CAPACITY);
+                        (ThreadPoolExecutor) DatabaseHelper.getEventExecutorGroup(),
+                        DatabaseHelper.GROUP_QUEUE_CAPACITY);
     }
 
     private static int queueSize(java.util.concurrent.ExecutorService executor) {

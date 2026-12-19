@@ -8,18 +8,20 @@ import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.excels.avatar.AvatarSkillDepotData;
 import emu.grasscutter.game.avatar.Avatar;
 import emu.grasscutter.game.player.Player;
-import emu.grasscutter.server.born.BornDataConfig;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class BornDataHelper {
-    private BornDataHelper() {
-    }
+    private BornDataHelper() {}
 
     public static void ensureMainCharacter(Player player) {
         if (player.getMainCharacterId() != 0 && player.getAvatars().getAvatarCount() > 0) {
             if (player.getNickname() == null || player.getNickname().isBlank()) {
-                String string = BornDataConfig.getNickname(player.getAccount() != null ? player.getAccount().getUsername() : "Traveler");
+                String string =
+                        BornDataConfig.getNickname(
+                                player.getAccount() != null
+                                        ? player.getAccount().getUsername()
+                                        : "Traveler");
                 player.setNickname(string);
                 player.save();
             }
@@ -48,12 +50,18 @@ public final class BornDataHelper {
         }
         int n3 = n = n2 == 10000005 ? 504 : 704;
         if (!GameData.getAvatarDataMap().containsKey(n2)) {
-            throw new IllegalStateException("No avatar data for id " + n2 + ". Check ExcelBinOutput.");
+            throw new IllegalStateException(
+                    "No avatar data for id " + n2 + ". Check ExcelBinOutput.");
         }
-        String string = BornDataConfig.getNickname(player.getAccount() != null ? player.getAccount().getUsername() : "Traveler");
+        String string =
+                BornDataConfig.getNickname(
+                        player.getAccount() != null
+                                ? player.getAccount().getUsername()
+                                : "Traveler");
         player.setNickname(string);
         Avatar avatar = new Avatar(n2);
-        AvatarSkillDepotData avatarSkillDepotData = (AvatarSkillDepotData)GameData.getAvatarSkillDepotDataMap().get(n);
+        AvatarSkillDepotData avatarSkillDepotData =
+                (AvatarSkillDepotData) GameData.getAvatarSkillDepotDataMap().get(n);
         if (avatarSkillDepotData != null) {
             avatar.setSkillDepotData(avatarSkillDepotData);
         }
@@ -66,13 +74,21 @@ public final class BornDataHelper {
             list.add(n2);
         }
         player.save();
-        Grasscutter.getLogger().info("Auto-born created traveler uid={} avatarId={} nickname={}", player.getUid(), n2, player.getNickname());
+        Grasscutter.getLogger()
+                .info(
+                        "Auto-born created traveler uid={} avatarId={} nickname={}",
+                        player.getUid(),
+                        n2,
+                        player.getNickname());
     }
 
     private static void repairMainCharacterFromExistingAvatars(Player player) {
         int n = BornDataHelper.resolveMainAvatarId(player);
         if (n == 0) {
-            Grasscutter.getLogger().warn("Broken player uid={} has avatars but no main character; recreating traveler", (Object)player.getUid());
+            Grasscutter.getLogger()
+                    .warn(
+                            "Broken player uid={} has avatars but no main character; recreating traveler",
+                            (Object) player.getUid());
             for (Avatar avatar : player.getAvatars()) {
                 if (avatar == null) continue;
                 n = avatar.getAvatarId();
@@ -84,7 +100,11 @@ public final class BornDataHelper {
             }
         }
         if (player.getNickname() == null || player.getNickname().isBlank()) {
-            player.setNickname(BornDataConfig.getNickname(player.getAccount() != null ? player.getAccount().getUsername() : "Traveler"));
+            player.setNickname(
+                    BornDataConfig.getNickname(
+                            player.getAccount() != null
+                                    ? player.getAccount().getUsername()
+                                    : "Traveler"));
         }
         player.setMainCharacterId(n);
         player.setHeadImage(n);

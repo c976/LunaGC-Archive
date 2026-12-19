@@ -11,7 +11,10 @@ import emu.grasscutter.net.proto.AbilityActionSetRandomOverrideMapValueOuterClas
 public class ActionSetRandomOverrideMapValue extends AbilityActionHandler {
     @Override
     public boolean execute(
-            Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+            Ability ability,
+            AbilityModifierAction action,
+            ByteString abilityData,
+            GameEntity target) {
         AbilityActionSetRandomOverrideMapValue valueProto;
         try {
             valueProto = AbilityActionSetRandomOverrideMapValue.parseFrom(abilityData);

@@ -71,32 +71,36 @@ public interface Dumpers {
         var dump = new HashMap<String, CommandInfo>();
         commandMap
                 .getAnnotationsAsList()
-                .forEach(
-                        command -> {
-                            var description = Dumpers.commandDescription(locale, command);
-                            var labels =
-                                    new ArrayList<String>() {
-                                        {
-                                            this.add(command.label());
-                                            this.addAll(List.of(command.aliases()));
-                                        }
-                                    };
+                .forEach(command -> {
+                    var description = Dumpers.commandDescription(locale, command);
+                    var labels =
+                            new ArrayList<String>() {
+                                {
+                                    this.add(command.label());
+                                    this.addAll(List.of(command.aliases()));
+                                }
+                            };
 
-                            // Add the command info to the list.
-                            dump.put(
-                                    command.label(),
-                                    new CommandInfo(
-                                            labels,
-                                            description,
-                                            commandMap.getHandler(command.label()).getUsageString(null).lines().toList(),
-                                            List.of(command.permission(), command.permissionTargeted()),
-                                            command.targetRequirement()));
-                        });
+                    // Add the command info to the list.
+                    dump.put(
+                            command.label(),
+                            new CommandInfo(
+                                    labels,
+                                    description,
+                                    commandMap
+                                            .getHandler(command.label())
+                                            .getUsageString(null)
+                                            .lines()
+                                            .toList(),
+                                    List.of(command.permission(), command.permissionTargeted()),
+                                    command.targetRequirement()));
+                });
 
         try {
             // Create a file for the dump.
             var file = new File("commands.json");
-            if (file.exists() && !file.delete()) throw new RuntimeException("Failed to delete file.");
+            if (file.exists() && !file.delete())
+                throw new RuntimeException("Failed to delete file.");
             if (!file.exists() && !file.createNewFile())
                 throw new RuntimeException("Failed to create file.");
 
@@ -120,24 +124,24 @@ public interface Dumpers {
         // Convert all known avatars to an avatar map.
         var dump = new HashMap<Integer, AvatarInfo>();
         GameData.getAvatarDataMap()
-                .forEach(
-                        (id, avatar) -> {
-                            var langHash = avatar.getNameTextMapHash();
-                            dump.put(
-                                    id,
-                                    new AvatarInfo(
-                                            langHash == 0
-                                                    ? avatar.getName()
-                                                    : Language.getTextMapKey(langHash).get(locale),
-                                            avatar.getQualityType().equals("QUALITY_PURPLE")
-                                                    ? Quality.EPIC
-                                                    : Quality.LEGENDARY));
-                        });
+                .forEach((id, avatar) -> {
+                    var langHash = avatar.getNameTextMapHash();
+                    dump.put(
+                            id,
+                            new AvatarInfo(
+                                    langHash == 0
+                                            ? avatar.getName()
+                                            : Language.getTextMapKey(langHash).get(locale),
+                                    avatar.getQualityType().equals("QUALITY_PURPLE")
+                                            ? Quality.EPIC
+                                            : Quality.LEGENDARY));
+                });
 
         try {
             // Create a file for the dump.
             var file = new File("avatars.csv");
-            if (file.exists() && !file.delete()) throw new RuntimeException("Failed to delete file.");
+            if (file.exists() && !file.delete())
+                throw new RuntimeException("Failed to delete file.");
             if (!file.exists() && !file.createNewFile())
                 throw new RuntimeException("Failed to create file.");
 
@@ -161,34 +165,36 @@ public interface Dumpers {
         // Convert all known items to an item map.
         var originalDump = new ArrayList<ItemInfo>();
         GameData.getItemDataMap()
-                .forEach(
-                        (id, item) ->
-                                originalDump.add(
-                                        new ItemInfo(
-                                                id,
-                                                Language.getTextMapKey(item.getNameTextMapHash()).get(locale),
-                                                Quality.from(item.getRankLevel()),
-                                                item.getItemType(),
-                                                item.getIcon().length() > 0 ? item.getIcon().substring(3) : "")));
+                .forEach((id, item) ->
+                        originalDump.add(
+                                new ItemInfo(
+                                        id,
+                                        Language.getTextMapKey(item.getNameTextMapHash())
+                                                .get(locale),
+                                        Quality.from(item.getRankLevel()),
+                                        item.getItemType(),
+                                        item.getIcon().length() > 0
+                                                ? item.getIcon().substring(3)
+                                                : "")));
 
         // Create a new dump with filtered duplicates.
         var names = new ArrayList<String>();
         var dump = new HashMap<Integer, ItemInfo>();
-        originalDump.forEach(
-                item -> {
-                    // Validate the item.
-                    if (item.name.contains("[CHS]")) return;
-                    if (names.contains(item.name)) return;
-                    if (dump.containsKey(item.id)) return;
-                    // Add the item to the dump.
-                    names.add(item.name);
-                    dump.put(item.id, item);
-                });
+        originalDump.forEach(item -> {
+            // Validate the item.
+            if (item.name.contains("[CHS]")) return;
+            if (names.contains(item.name)) return;
+            if (dump.containsKey(item.id)) return;
+            // Add the item to the dump.
+            names.add(item.name);
+            dump.put(item.id, item);
+        });
 
         try {
             // Create a file for the dump.
             var file = new File("items.csv");
-            if (file.exists() && !file.delete()) throw new RuntimeException("Failed to delete file.");
+            if (file.exists() && !file.delete())
+                throw new RuntimeException("Failed to delete file.");
             if (!file.exists() && !file.createNewFile())
                 throw new RuntimeException("Failed to create file.");
 
@@ -208,14 +214,14 @@ public interface Dumpers {
         // Convert all known scenes to a scene map.
         var dump = new HashMap<Integer, SceneInfo>();
         GameData.getSceneDataMap()
-                .forEach(
-                        (id, scene) ->
-                                dump.put(id, new SceneInfo(scene.getScriptData(), scene.getSceneType())));
+                .forEach((id, scene) ->
+                        dump.put(id, new SceneInfo(scene.getScriptData(), scene.getSceneType())));
 
         try {
             // Create a file for the dump.
             var file = new File("scenes.csv");
-            if (file.exists() && !file.delete()) throw new RuntimeException("Failed to delete file.");
+            if (file.exists() && !file.delete())
+                throw new RuntimeException("Failed to delete file.");
             if (!file.exists() && !file.createNewFile())
                 throw new RuntimeException("Failed to create file.");
 
@@ -239,22 +245,22 @@ public interface Dumpers {
         // Convert all known avatars to an avatar map.
         var dump = new HashMap<Integer, EntityInfo>();
         GameData.getMonsterDataMap()
-                .forEach(
-                        (id, monster) -> {
-                            var langHash = monster.getNameTextMapHash();
-                            dump.put(
-                                    id,
-                                    new EntityInfo(
-                                            langHash == 0
-                                                    ? monster.getMonsterName()
-                                                    : Language.getTextMapKey(langHash).get(locale),
-                                            monster.getMonsterName()));
-                        });
+                .forEach((id, monster) -> {
+                    var langHash = monster.getNameTextMapHash();
+                    dump.put(
+                            id,
+                            new EntityInfo(
+                                    langHash == 0
+                                            ? monster.getMonsterName()
+                                            : Language.getTextMapKey(langHash).get(locale),
+                                    monster.getMonsterName()));
+                });
 
         try {
             // Create a file for the dump.
             var file = new File("entities.csv");
-            if (file.exists() && !file.delete()) throw new RuntimeException("Failed to delete file.");
+            if (file.exists() && !file.delete())
+                throw new RuntimeException("Failed to delete file.");
             if (!file.exists() && !file.createNewFile())
                 throw new RuntimeException("Failed to create file.");
 
@@ -278,41 +284,45 @@ public interface Dumpers {
         // Convert all known quests to a quest map.
         var dump = new HashMap<Integer, QuestInfo>();
         GameData.getQuestDataMap()
-                .forEach(
-                        (id, quest) -> {
-                            var langHash = quest.getDescTextMapHash();
-                            dump.put(
-                                    id,
-                                    new QuestInfo(
-                                            langHash == 0
-                                                    ? "Unknown"
-                                                    : Language.getTextMapKey(langHash).get(locale).replaceAll(",", "\\\\"),
-                                            quest.getMainId()));
-                        });
+                .forEach((id, quest) -> {
+                    var langHash = quest.getDescTextMapHash();
+                    dump.put(
+                            id,
+                            new QuestInfo(
+                                    langHash == 0
+                                            ? "Unknown"
+                                            : Language.getTextMapKey(langHash)
+                                                    .get(locale)
+                                                    .replaceAll(",", "\\\\"),
+                                    quest.getMainId()));
+                });
 
         // Convert all known main quests into a quest map.
         var mainDump = new HashMap<Integer, MainQuestInfo>();
         GameData.getMainQuestDataMap()
-                .forEach(
-                        (id, mainQuest) -> {
-                            var langHash = mainQuest.getTitleTextMapHash();
-                            mainDump.put(
-                                    id,
-                                    new MainQuestInfo(
-                                            langHash == 0
-                                                    ? "Unknown"
-                                                    : Language.getTextMapKey(langHash).get(locale).replaceAll(",", "\\\\")));
-                        });
+                .forEach((id, mainQuest) -> {
+                    var langHash = mainQuest.getTitleTextMapHash();
+                    mainDump.put(
+                            id,
+                            new MainQuestInfo(
+                                    langHash == 0
+                                            ? "Unknown"
+                                            : Language.getTextMapKey(langHash)
+                                                    .get(locale)
+                                                    .replaceAll(",", "\\\\")));
+                });
 
         try {
             // Create a file for the dump.
             var file = new File("quests.csv");
-            if (file.exists() && !file.delete()) throw new RuntimeException("Failed to delete file.");
+            if (file.exists() && !file.delete())
+                throw new RuntimeException("Failed to delete file.");
             if (!file.exists() && !file.createNewFile())
                 throw new RuntimeException("Failed to create file.");
 
             // Write the dump to the file.
-            Files.writeString(file.toPath(), Dumpers.miniEncode(dump, "id", "description", "mainId"));
+            Files.writeString(
+                    file.toPath(), Dumpers.miniEncode(dump, "id", "description", "mainId"));
         } catch (IOException ignored) {
             throw new RuntimeException("Failed to write to file.");
         }
@@ -320,7 +330,8 @@ public interface Dumpers {
         try {
             // Create a file for the dump.
             var file = new File("mainquests.csv");
-            if (file.exists() && !file.delete()) throw new RuntimeException("Failed to delete file.");
+            if (file.exists() && !file.delete())
+                throw new RuntimeException("Failed to delete file.");
             if (!file.exists() && !file.createNewFile())
                 throw new RuntimeException("Failed to create file.");
 
@@ -344,20 +355,22 @@ public interface Dumpers {
         // Convert all known areas to an area map.
         var dump = new HashMap<Integer, AreaInfo>();
         GameData.getWorldAreaDataMap()
-                .forEach(
-                        (id, area) -> {
-                            var langHash = area.getTextMapHash();
-                            dump.put(
-                                    area.getChildArea() == 0 ? area.getParentArea() : area.getChildArea(),
-                                    new AreaInfo(
-                                            area.getParentArea(),
-                                            langHash == 0 ? "Unknown" : Language.getTextMapKey(langHash).get(locale)));
-                        });
+                .forEach((id, area) -> {
+                    var langHash = area.getTextMapHash();
+                    dump.put(
+                            area.getChildArea() == 0 ? area.getParentArea() : area.getChildArea(),
+                            new AreaInfo(
+                                    area.getParentArea(),
+                                    langHash == 0
+                                            ? "Unknown"
+                                            : Language.getTextMapKey(langHash).get(locale)));
+                });
 
         try {
             // Create a file for the dump.
             var file = new File("areas.csv");
-            if (file.exists() && !file.delete()) throw new RuntimeException("Failed to delete file.");
+            if (file.exists() && !file.delete())
+                throw new RuntimeException("Failed to delete file.");
             if (!file.exists() && !file.createNewFile())
                 throw new RuntimeException("Failed to create file.");
 

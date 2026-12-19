@@ -12,7 +12,9 @@ public class EntitySolarIsotomaClientGadget extends EntityClientGadget {
     @Getter private EntityGadget platformGadget;
 
     public EntitySolarIsotomaClientGadget(
-            Scene scene, Player player, EvtCreateGadgetNotifyOuterClass.EvtCreateGadgetNotify notify) {
+            Scene scene,
+            Player player,
+            EvtCreateGadgetNotifyOuterClass.EvtCreateGadgetNotify notify) {
         super(scene, player, notify);
     }
 

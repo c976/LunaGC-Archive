@@ -2,163 +2,174 @@ package emu.grasscutter.server.packet.recv;
 
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.common.ItemParamData;
-import emu.grasscutter.data.excels.avatar.AvatarCostumeData;
+import emu.grasscutter.data.excels.ItemData;
 import emu.grasscutter.game.inventory.*;
+import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.ActionReason;
+import emu.grasscutter.game.props.ItemUseOp;
 import emu.grasscutter.game.shop.*;
 import emu.grasscutter.net.packet.*;
-import emu.grasscutter.net.proto.BuyGoodsReqOuterClass;
+import emu.grasscutter.net.proto.BuyGoodsReqOuterClass.BuyGoodsReq;
 import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 import emu.grasscutter.server.game.GameSession;
 import emu.grasscutter.server.packet.send.PacketBuyGoodsRsp;
 import emu.grasscutter.utils.Utils;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 
 @Opcodes(PacketOpcodes.BuyGoodsReq)
 public class HandlerBuyGoodsReq extends PacketHandler {
-
     @Override
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
-        BuyGoodsReqOuterClass.BuyGoodsReq buyGoodsReq =
-                BuyGoodsReqOuterClass.BuyGoodsReq.parseFrom(payload);
-        List<ShopInfo> configShop =
-                session.getServer().getShopSystem().getShopData().get(buyGoodsReq.getShopType());
-        if (configShop == null) {
+        var request = BuyGoodsReq.parseFrom(payload);
+        var shop = session.getServer().getShopSystem();
+        var catalog = shop.getShopData().get(request.getShopType());
+        int buyCount = request.getBuyCount();
+        if (catalog == null || buyCount <= 0) {
+            session.send(new PacketBuyGoodsRsp(Retcode.RET_SVR_ERROR));
+            return;
+        }
+        int goodsId = request.getGoods().getGoodsId();
+        var goods =
+                catalog.stream()
+                        .filter(item -> item.getGoodsId() == goodsId)
+                        .findFirst()
+                        .orElse(null);
+        if (goods == null || goods.getGoodsItem() == null || goods.getGoodsItem().getCount() <= 0) {
             session.send(new PacketBuyGoodsRsp(Retcode.RET_SVR_ERROR));
             return;
         }
 
-        // Don't trust your users' input
         var player = session.getPlayer();
-
-        // A non-positive count buys nothing and cannot be honest. Worse, it inverts the whole
-        // purchase: payItems checks `held < cost * count`, which is never true for a negative
-        // count, and payVirtualItem then subtracts that negative - handing out mora and
-        // primogems instead of taking them.
-        int buyCount = buyGoodsReq.getBuyCount();
-        if (buyCount <= 0) {
-            session.send(new PacketBuyGoodsRsp(Retcode.RET_SVR_ERROR));
-            return;
+        PacketBuyGoodsRsp response;
+        synchronized (player.getInventory()) {
+            response =
+                    purchase(
+                            player, shop.getArtifactShop(), goods, request.getShopType(), buyCount);
         }
+        session.send(response);
+    }
 
-        List<Integer> targetShopGoodsId = List.of(buyGoodsReq.getGoods().getGoodsId());
-        for (int goodsId : targetShopGoodsId) {
-            Optional<ShopInfo> sg2 =
-                    configShop.stream().filter(x -> x.getGoodsId() == goodsId).findFirst();
-            if (sg2.isEmpty()) {
-                session.send(new PacketBuyGoodsRsp(Retcode.RET_SVR_ERROR));
-                continue;
-            }
-            ShopInfo sg = sg2.get();
-            int itemId = sg.getGoodsItem().getId();
-            AvatarCostumeData costumeData =
-                    GameData.getAvatarCostumeDataItemIdMap().get(itemId);
-
-            // Already unlocked costume: refuse repurchase (client may still send BuyGoods).
-            if (costumeData != null
-                    && player.getCostumeList() != null
-                    && player.getCostumeList().contains(costumeData.getId())) {
-                int soldOut = Math.max(1, sg.getBuyLimit());
-                ShopLimit ownedLimit = player.getGoodsLimit(sg.getGoodsId());
-                if (ownedLimit == null) {
-                    player.addShopLimit(sg.getGoodsId(), soldOut, 0);
-                } else {
-                    ownedLimit.setHasBoughtInPeriod(
-                            Math.max(ownedLimit.getHasBoughtInPeriod(), soldOut));
-                    ownedLimit.setHasBought(Math.max(ownedLimit.getHasBought(), soldOut));
-                    ownedLimit.setNextRefreshTime(0);
-                }
-                session.send(new PacketBuyGoodsRsp(Retcode.RET_SHOP_BATCH_BUY_COUNT_LIMIT));
-                continue;
-            }
-
-            int currentTs = Utils.getCurrentSeconds();
-            boolean refreshes = sg.getShopRefreshType() != ShopInfo.ShopRefreshType.NONE;
-            ShopLimit shopLimit = player.getGoodsLimit(sg.getGoodsId());
-            int bought = 0;
-            if (shopLimit != null) {
-                // Period expired: reset monthly/weekly/daily counter before checking limit.
-                if (refreshes
-                        && shopLimit.getNextRefreshTime() > 0
-                        && currentTs >= shopLimit.getNextRefreshTime()) {
-                    shopLimit.setHasBoughtInPeriod(0);
-                    shopLimit.setNextRefreshTime(ShopSystem.getShopNextRefreshTime(sg));
-                }
-                bought = shopLimit.getHasBoughtInPeriod();
+    private static PacketBuyGoodsRsp purchase(
+            Player player, ArtifactShop artifactShop, ShopInfo goods, int shopType, int buyCount) {
+        int goodsId = goods.getGoodsId();
+        int itemId = goods.getGoodsItem().getId();
+        var costume = GameData.getAvatarCostumeDataItemIdMap().get(itemId);
+        var limit = player.getGoodsLimit(goodsId);
+        if (costume != null && player.getCostumeList() == null) {
+            return new PacketBuyGoodsRsp(Retcode.RET_SVR_ERROR);
+        }
+        if (costume != null && player.getCostumeList().contains(costume.getId())) {
+            int soldOut = Math.max(1, goods.getBuyLimit());
+            if (limit == null) {
+                player.addShopLimit(goodsId, soldOut, 0);
+            } else {
+                limit.setHasBoughtInPeriod(Math.max(limit.getHasBoughtInPeriod(), soldOut));
+                limit.setHasBought(Math.max(limit.getHasBought(), soldOut));
+                limit.setNextRefreshTime(0);
                 player.save();
             }
-
-            if ((bought + buyCount > sg.getBuyLimit()) && sg.getBuyLimit() != 0) {
-                session.send(new PacketBuyGoodsRsp(Retcode.RET_SHOP_BATCH_BUY_COUNT_LIMIT));
-                continue;
-            }
-
-            var artifactShop = session.getServer().getShopSystem().getArtifactShop();
-            var piece = artifactShop.getPiece(sg.getGoodsId());
-            if (piece != null) {
-                // Artifacts do not stack, so a batch buy needs that many free slots. Asking before
-                // the payment keeps a full bag from swallowing the mora and handing back nothing.
-                var relics = player.getInventory().getInventoryTab(ItemType.ITEM_RELIQUARY);
-                if (buyCount > relics.getMaxCapacity() - relics.getSize()) {
-                    session.send(new PacketBuyGoodsRsp(Retcode.RET_PACK_EXCEED_MAX_WEIGHT));
-                    continue;
-                }
-            }
-
-            List<ItemParamData> costs =
-                    new ArrayList<>(
-                            sg.getCostItemList() != null
-                                    ? sg.getCostItemList()
-                                    : Collections.emptyList());
-            costs.add(new ItemParamData(202, sg.getScoin()));
-            costs.add(new ItemParamData(201, sg.getHcoin()));
-            costs.add(new ItemParamData(203, sg.getMcoin()));
-            if (!player.getInventory().payItems(costs, buyCount)) {
-                session.send(new PacketBuyGoodsRsp(Retcode.RET_SHOP_CONTENT_NOT_MATCH));
-                continue;
-            }
-
-            int nextRefresh = refreshes ? ShopSystem.getShopNextRefreshTime(sg) : 0;
-            player.addShopLimit(sg.getGoodsId(), buyCount, nextRefresh);
-            int itemCount;
-            try {
-                // A free good passes payItems whatever the count, so this product is the only
-                // thing standing between a crafted request and an overflowed stack.
-                itemCount = Math.multiplyExact(buyCount, sg.getGoodsItem().getCount());
-            } catch (ArithmeticException overflow) {
-                session.send(new PacketBuyGoodsRsp(Retcode.RET_SVR_ERROR));
-                continue;
-            }
-            if (piece != null) {
-                // An artifact never comes out the same twice, so a batch buy is that many
-                // separately rolled pieces rather than one piece counted up.
-                var rolled = new ArrayList<GameItem>(buyCount);
-                for (int i = 0; i < buyCount; i++) {
-                    rolled.add(artifactShop.roll(piece));
-                }
-                player.getInventory().addItems(rolled, ActionReason.Shop);
-            } else {
-                GameItem item = new GameItem(itemId, itemCount);
-                player.getInventory().addItem(item, ActionReason.Shop, true);
-            }
-
-            // Costume materials use useOnGain; also unlock directly if inventory path skipped it.
-            if (costumeData != null
-                    && (player.getCostumeList() == null
-                            || !player.getCostumeList().contains(costumeData.getId()))) {
-                player.addCostume(costumeData.getId());
-            }
-
-            // Return full server-side goods (buy_limit / next_refresh), not the client stub.
-            var limit = player.getGoodsLimit(sg.getGoodsId());
-            session.send(
-                    new PacketBuyGoodsRsp(
-                            buyGoodsReq.getShopType(),
-                            limit.getHasBoughtInPeriod(),
-                            sg,
-                            refreshes ? limit.getNextRefreshTime() : 0));
+            return new PacketBuyGoodsRsp(Retcode.RET_SHOP_BATCH_BUY_COUNT_LIMIT);
         }
 
-        player.save();
+        int now = Utils.getCurrentSeconds();
+        int nextRefresh = ShopSystem.getShopNextRefreshTime(goods);
+        if (nextRefresh > 0 && limit != null && limit.getNextRefreshTime() <= now) {
+            if (limit.getNextRefreshTime() > 0) limit.setHasBoughtInPeriod(0);
+            limit.setNextRefreshTime(nextRefresh);
+            player.save();
+        }
+        int bought = limit == null ? 0 : limit.getHasBoughtInPeriod();
+        int totalBought = limit == null ? 0 : limit.getHasBought();
+        if ((long) bought + buyCount > Integer.MAX_VALUE
+                || (long) totalBought + buyCount > Integer.MAX_VALUE
+                || (goods.getBuyLimit() > 0 && (long) bought + buyCount > goods.getBuyLimit())) {
+            return new PacketBuyGoodsRsp(Retcode.RET_SHOP_BATCH_BUY_COUNT_LIMIT);
+        }
+
+        var costs = new ArrayList<ItemParamData>();
+        if (goods.getCostItemList() != null) costs.addAll(goods.getCostItemList());
+        costs.add(new ItemParamData(202, goods.getScoin()));
+        costs.add(new ItemParamData(201, goods.getHcoin()));
+        costs.add(new ItemParamData(203, goods.getMcoin()));
+
+        var inventory = player.getInventory();
+        var piece = artifactShop.getPiece(goodsId);
+        var item = GameData.getItemDataMap().get(itemId);
+        int itemCount;
+        try {
+            itemCount = Math.multiplyExact(buyCount, goods.getGoodsItem().getCount());
+        } catch (ArithmeticException overflow) {
+            return new PacketBuyGoodsRsp(Retcode.RET_SVR_ERROR);
+        }
+
+        if (costume != null && itemCount != 1) {
+            return new PacketBuyGoodsRsp(Retcode.RET_SHOP_BATCH_BUY_COUNT_LIMIT);
+        }
+        if (costume != null && !hasCostumeUseAction(item)) {
+            // Known costumes can be delivered directly when legacy item data omits the use action.
+            if (!inventory.payItems(costs, buyCount)) {
+                return new PacketBuyGoodsRsp(Retcode.RET_SHOP_CONTENT_NOT_MATCH);
+            }
+            player.addCostume(costume.getId());
+        } else {
+            List<GameItem> output;
+            if (piece != null) {
+                var relics = inventory.getInventoryTab(ItemType.ITEM_RELIQUARY);
+                if (itemCount > relics.getMaxCapacity() - relics.getSize()) {
+                    return new PacketBuyGoodsRsp(Retcode.RET_PACK_EXCEED_MAX_WEIGHT);
+                }
+                output = new ArrayList<>(itemCount);
+                for (int i = 0; i < itemCount; i++) output.add(artifactShop.roll(piece));
+            } else {
+                try {
+                    output = InventoryGrantBuilder.create(item, itemCount, 1);
+                } catch (IllegalArgumentException invalidOutput) {
+                    return new PacketBuyGoodsRsp(Retcode.RET_SVR_ERROR);
+                }
+            }
+            // The inventory checks admission before it authorizes the payment.
+            var receipt =
+                    inventory.addItems(
+                            output,
+                            ActionReason.Shop,
+                            InventoryAddPolicy.ALL_OR_NOTHING,
+                            () -> inventory.payItems(costs, buyCount),
+                            () -> {});
+            if (!receipt.allAccepted()) {
+                if (receipt.entries().isEmpty())
+                    return new PacketBuyGoodsRsp(Retcode.RET_SVR_ERROR);
+                var status = receipt.entries().getFirst().status();
+                if (costume == null || status != InventoryAddResult.Status.EFFECT_FAILED) {
+                    return new PacketBuyGoodsRsp(
+                            switch (status) {
+                                case AUTHORIZATION_FAILED -> Retcode.RET_SHOP_CONTENT_NOT_MATCH;
+                                case CAPACITY_FULL -> Retcode.RET_PACK_EXCEED_MAX_WEIGHT;
+                                case STACK_LIMIT -> Retcode.RET_ITEM_EXCEED_LIMIT;
+                                default -> Retcode.RET_SVR_ERROR;
+                            });
+                }
+            }
+            if (costume != null && !player.getCostumeList().contains(costume.getId())) {
+                player.addCostume(costume.getId());
+            }
+        }
+
+        player.addShopLimit(goodsId, buyCount, nextRefresh);
+        // Return the server's full goods and updated stock.
+        return new PacketBuyGoodsRsp(shopType, buyCount, bought + buyCount, goods, nextRefresh);
+    }
+
+    private static boolean hasCostumeUseAction(ItemData item) {
+        return item != null
+                && item.isUseOnGain()
+                && item.getItemType() == ItemType.ITEM_MATERIAL
+                && item.getMaterialType() == MaterialType.MATERIAL_COSTUME
+                && item.getItemUseActions() != null
+                && item.getItemUseActions().stream()
+                        .anyMatch(action ->
+                                action != null
+                                        && action.getItemUseOp()
+                                                == ItemUseOp.ITEM_USE_GAIN_COSTUME);
     }
 }

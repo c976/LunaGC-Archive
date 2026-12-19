@@ -43,11 +43,10 @@ public enum EnterReason {
 
     static {
         Stream.of(values())
-                .forEach(
-                        e -> {
-                            map.put(e.getValue(), e);
-                            stringMap.put(e.name(), e);
-                        });
+                .forEach(e -> {
+                    map.put(e.getValue(), e);
+                    stringMap.put(e.name(), e);
+                });
     }
 
     private final int value;

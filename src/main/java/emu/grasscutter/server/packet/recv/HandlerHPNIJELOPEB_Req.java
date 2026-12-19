@@ -11,11 +11,14 @@ import emu.grasscutter.net.packet.PacketOpcodes;
 import emu.grasscutter.server.game.GameSession;
 
 @Opcodes(PacketOpcodes.HPNIJELOPEB_Req)
-public class HandlerHPNIJELOPEB_Req
-extends PacketHandler {
+public class HandlerHPNIJELOPEB_Req extends PacketHandler {
     @Override
     public void handle(GameSession gameSession, byte[] byArray, byte[] byArray2) {
         gameSession.send(new BasePacket(PacketOpcodes.HPNIJELOPEB_Rsp));
-        Grasscutter.getLogger().debug("Handled HPNIJELOPEB ({}) for uid {}", PacketOpcodes.HPNIJELOPEB_Req, gameSession.getPlayer().getUid());
+        Grasscutter.getLogger()
+                .debug(
+                        "Handled HPNIJELOPEB ({}) for uid {}",
+                        PacketOpcodes.HPNIJELOPEB_Req,
+                        gameSession.getPlayer().getUid());
     }
 }

@@ -5,6 +5,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import emu.grasscutter.Grasscutter;
+import emu.grasscutter.config.ConfigContainer.GameOptions.IceCreatureOptions;
+import emu.grasscutter.config.Configuration;
 import emu.grasscutter.utils.FileUtils;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -17,12 +19,12 @@ import java.util.Set;
 /**
  * The Ice Creature (Icemaking) tables, read on first use.
  *
- * <p>Field names are still obfuscated in 7.1:
+ * <p>Some field names differ between the 7.1 baseline and the full 7.2 resource dump:
  *
  * <pre>
- * IceCreatureExcelConfigData      id = creature type, EIJNPJAALDL = build material cost, gadgetIdList
- * IceCreatureSkinExcelConfigData  gadgetId, AFLDPGPHHJN = the creature type it is a skin of
- * IceCreatureAreaExcelConfigData  HEENPDGJJFI = level-1 area, AFLDPGPHHJN = type, maxNum
+ * IceCreatureExcelConfigData      id = type, EIJNPJAALDL / INIAMHDFIDE = cost, gadgetIdList
+ * IceCreatureSkinExcelConfigData  gadgetId, AFLDPGPHHJN / JLLJNEOBNGP = type
+ * IceCreatureAreaExcelConfigData  HEENPDGJJFI / areaId = area, AFLDPGPHHJN / JLLJNEOBNGP = type, maxNum
  * IceCreatureMiscExcelConfigData  sceneIdList = scenes that allow building
  * ConstValueExcelConfigData       CONST_VALUE_SNEZHNAYA_ICE_CREATURE_MATERIAL_LIMIT
  * </pre>
@@ -41,12 +43,21 @@ public final class IceCreatureConfig {
     private final Int2IntOpenHashMap costByType = new Int2IntOpenHashMap();
     private final Map<Long, Integer> maxByAreaAndType = new HashMap<>();
     private final Set<Integer> buildScenes = new IntOpenHashSet();
+
     /** Player-buildable types (rows with an {@code order}) and their gadgets, by type id. */
     private final java.util.SortedMap<Integer, java.util.List<Integer>> buildableGadgetsByType =
             new java.util.TreeMap<>();
-    private float materialLimit = DEFAULT_MATERIAL_LIMIT;
 
-    IceCreatureConfig() {}
+    private float materialLimit = DEFAULT_MATERIAL_LIMIT;
+    private final IceCreatureOptions options;
+
+    IceCreatureConfig() {
+        this(new IceCreatureOptions());
+    }
+
+    IceCreatureConfig(IceCreatureOptions options) {
+        this.options = options == null ? new IceCreatureOptions() : options;
+    }
 
     public static IceCreatureConfig get() {
         var config = instance;
@@ -71,10 +82,17 @@ public final class IceCreatureConfig {
 
     /** How many of a type one player may keep in a level-1 area; 0 when the area allows none. */
     public int maxInArea(int areaId, int type) {
+        if (this.options.areaLimitOverride > 0
+                && this.costByType.containsKey(type)
+                && isBuildArea(areaId)) {
+            return this.options.areaLimitOverride;
+        }
         return this.maxByAreaAndType.getOrDefault(key(areaId, type), 0);
     }
 
-    /** Whether any limit row exists for this area, i.e. whether building is allowed there at all. */
+    /**
+     * Whether any limit row exists for this area, i.e. whether building is allowed there at all.
+     */
     public boolean isBuildArea(int areaId) {
         return this.maxByAreaAndType.keySet().stream().anyMatch(k -> (int) (k >> 32) == areaId);
     }
@@ -92,12 +110,16 @@ public final class IceCreatureConfig {
         return this.materialLimit;
     }
 
+    public boolean hasUnlimitedMaterial() {
+        return this.options.unlimitedMaterial;
+    }
+
     private static long key(int areaId, int type) {
         return ((long) areaId << 32) | (type & 0xFFFFFFFFL);
     }
 
     private static IceCreatureConfig load() {
-        var config = new IceCreatureConfig();
+        var config = new IceCreatureConfig(Configuration.GAME_OPTIONS.iceCreature);
         try {
             config.parseTypes(read("IceCreatureExcelConfigData.json"));
             config.parseSkins(read("IceCreatureSkinExcelConfigData.json"));
@@ -107,9 +129,11 @@ public final class IceCreatureConfig {
         } catch (Exception e) {
             Grasscutter.getLogger().warn("Failed to read the Ice Creature tables", e);
         }
+        IceCreatureResources.supplementConfig(config);
         Grasscutter.getLogger()
                 .debug(
-                        "[IceCreature] loaded {} gadgets, {} types, {} area limits, material limit {}",
+                        "[IceCreature] loaded {} gadgets, {} types, {} area limits, material limit"
+                                + " {}",
                         config.typeByGadget.size(),
                         config.costByType.size(),
                         config.maxByAreaAndType.size(),
@@ -132,7 +156,7 @@ public final class IceCreatureConfig {
         for (JsonObject row : rows(root)) {
             int type = intOf(row, "id");
             if (type == 0) continue;
-            this.costByType.put(type, intOf(row, COST));
+            this.costByType.put(type, intOf(row, "INIAMHDFIDE", COST));
             var gadgets = row.get("gadgetIdList");
             var list = new java.util.ArrayList<Integer>();
             if (gadgets != null && gadgets.isJsonArray()) {
@@ -149,16 +173,33 @@ public final class IceCreatureConfig {
     void parseSkins(JsonElement root) {
         for (JsonObject row : rows(root)) {
             int gadget = intOf(row, "gadgetId");
-            int type = intOf(row, TYPE);
+            int type = intOf(row, "JLLJNEOBNGP", TYPE);
             if (gadget != 0 && type != 0) this.typeByGadget.put(gadget, type);
         }
     }
 
     void parseAreas(JsonElement root) {
         for (JsonObject row : rows(root)) {
-            int area = intOf(row, AREA);
-            int type = intOf(row, TYPE);
-            if (area != 0 && type != 0) this.maxByAreaAndType.put(key(area, type), intOf(row, "maxNum"));
+            int area = intOf(row, "areaId", AREA);
+            int type = intOf(row, "JLLJNEOBNGP", TYPE);
+            if (area != 0 && type != 0)
+                this.maxByAreaAndType.put(key(area, type), intOf(row, "maxNum"));
+        }
+    }
+
+    /** Fill only absent 7.2 rows; resource-pack costs, selections and limits take precedence. */
+    void addMissingTypesAndAreas(JsonElement types, JsonElement areas) {
+        var missing = new JsonArray();
+        for (JsonObject row : rows(types)) {
+            if (!this.costByType.containsKey(intOf(row, "id"))) missing.add(row);
+        }
+        parseTypes(missing);
+        for (JsonObject row : rows(areas)) {
+            int area = intOf(row, "areaId", AREA);
+            int type = intOf(row, "JLLJNEOBNGP", TYPE);
+            if (area != 0 && type != 0) {
+                this.maxByAreaAndType.putIfAbsent(key(area, type), intOf(row, "maxNum"));
+            }
         }
     }
 
@@ -166,20 +207,23 @@ public final class IceCreatureConfig {
         for (JsonObject row : rows(root)) {
             var scenes = row.get("sceneIdList");
             if (scenes == null || !scenes.isJsonArray()) continue;
-            for (JsonElement scene : scenes.getAsJsonArray()) this.buildScenes.add(scene.getAsInt());
+            for (JsonElement scene : scenes.getAsJsonArray())
+                this.buildScenes.add(scene.getAsInt());
         }
     }
 
     void parseConstValues(JsonElement root) {
         for (JsonObject row : rows(root)) {
             if (!row.has("name")
-                    || !"CONST_VALUE_SNEZHNAYA_ICE_CREATURE_MATERIAL_LIMIT".equals(row.get("name").getAsString())) {
+                    || !"CONST_VALUE_SNEZHNAYA_ICE_CREATURE_MATERIAL_LIMIT"
+                            .equals(row.get("name").getAsString())) {
                 continue;
             }
             var values = row.get("value");
             if (values != null && values.isJsonArray() && !values.getAsJsonArray().isEmpty()) {
                 try {
-                    this.materialLimit = Float.parseFloat(values.getAsJsonArray().get(0).getAsString());
+                    this.materialLimit =
+                            Float.parseFloat(values.getAsJsonArray().get(0).getAsString());
                 } catch (NumberFormatException ignored) {
                     // keep the default
                 }
@@ -190,12 +234,16 @@ public final class IceCreatureConfig {
     private static Iterable<JsonObject> rows(JsonElement root) {
         var out = new java.util.ArrayList<JsonObject>();
         if (root == null || !root.isJsonArray()) return out;
-        for (JsonElement row : (JsonArray) root) if (row.isJsonObject()) out.add(row.getAsJsonObject());
+        for (JsonElement row : (JsonArray) root)
+            if (row.isJsonObject()) out.add(row.getAsJsonObject());
         return out;
     }
 
-    private static int intOf(JsonObject row, String key) {
-        var value = row.get(key);
-        return value == null || !value.isJsonPrimitive() ? 0 : value.getAsInt();
+    private static int intOf(JsonObject row, String... keys) {
+        for (String key : keys) {
+            var value = row.get(key);
+            if (value != null && value.isJsonPrimitive()) return value.getAsInt();
+        }
+        return 0;
     }
 }

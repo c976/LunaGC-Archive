@@ -17,16 +17,16 @@ import java.lang.reflect.Field;
 import java.net.InetSocketAddress;
 import java.util.HexFormat;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.objectweb.asm.ClassReader;
-import org.objectweb.asm.ClassVisitor;
-import org.objectweb.asm.ClassWriter;
-import org.objectweb.asm.MethodVisitor;
-import org.objectweb.asm.Opcodes;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
 import sun.misc.Unsafe;
 
 @ExtendWith(ServerResourceFixture.class)
@@ -69,10 +69,13 @@ public final class GameServerPacketHandlerLoggingTest {
         logger.setLevel(Level.INFO);
         var handler = instrumentedHandler();
         var session = session();
-        var handle = handler.getClass().getMethod(
-                "handle", GameSession.class, int.class, byte[].class, byte[].class);
+        var handle =
+                handler.getClass()
+                        .getMethod(
+                                "handle", GameSession.class, int.class, byte[].class, byte[].class);
 
-        for (byte[] payload : new byte[][] {null, new byte[0], new byte[1], new byte[128], new byte[129]}) {
+        for (byte[] payload :
+                new byte[][] {null, new byte[0], new byte[1], new byte[128], new byte[129]}) {
             handle.invoke(handler, session, UNKNOWN_OPCODE, null, payload);
         }
 
@@ -102,8 +105,10 @@ public final class GameServerPacketHandlerLoggingTest {
         logger.setLevel(Level.DEBUG);
         var handler = instrumentedHandler();
         var session = session();
-        var handle = handler.getClass().getMethod(
-                "handle", GameSession.class, int.class, byte[].class, byte[].class);
+        var handle =
+                handler.getClass()
+                        .getMethod(
+                                "handle", GameSession.class, int.class, byte[].class, byte[].class);
         byte[] payload = new byte[128];
 
         handle.invoke(handler, session, UNKNOWN_OPCODE, null, payload);
@@ -173,14 +178,19 @@ public final class GameServerPacketHandlerLoggingTest {
         var receivedHeader = new java.util.concurrent.atomic.AtomicReference<byte[]>();
         var receivedPayload = new java.util.concurrent.atomic.AtomicReference<byte[]>();
         var handlers = new Int2ObjectOpenHashMap<PacketHandler>();
-        handlers.put(UNKNOWN_OPCODE, new PacketHandler() {
-            @Override
-            public void handle(GameSession receivedSession, byte[] incomingHeader, byte[] incomingPayload) {
-                assertSame(session, receivedSession);
-                receivedHeader.set(incomingHeader);
-                receivedPayload.set(incomingPayload);
-            }
-        });
+        handlers.put(
+                UNKNOWN_OPCODE,
+                new PacketHandler() {
+                    @Override
+                    public void handle(
+                            GameSession receivedSession,
+                            byte[] incomingHeader,
+                            byte[] incomingPayload) {
+                        assertSame(session, receivedSession);
+                        receivedHeader.set(incomingHeader);
+                        receivedPayload.set(incomingPayload);
+                    }
+                });
         setHandlers(handler, handlers);
 
         handler.handle(session, UNKNOWN_OPCODE, header, payload);
@@ -196,13 +206,25 @@ public final class GameServerPacketHandlerLoggingTest {
         var event = events.list.get(0);
         assertEquals(Level.DEBUG, event.getLevel());
         assertEquals("Unhandled packet opcode {} ({}) len={} from {}{}", event.getMessage());
-        assertArrayEquals(new Object[] {
-                UNKNOWN_OPCODE, PacketOpcodesUtils.getOpcodeName(UNKNOWN_OPCODE), length, ADDRESS, hex
-        }, event.getArgumentArray());
+        assertArrayEquals(
+                new Object[] {
+                    UNKNOWN_OPCODE,
+                    PacketOpcodesUtils.getOpcodeName(UNKNOWN_OPCODE),
+                    length,
+                    ADDRESS,
+                    hex
+                },
+                event.getArgumentArray());
         assertEquals(
-                "Unhandled packet opcode " + UNKNOWN_OPCODE + " ("
-                        + PacketOpcodesUtils.getOpcodeName(UNKNOWN_OPCODE) + ") len=" + length
-                        + " from " + ADDRESS + hex,
+                "Unhandled packet opcode "
+                        + UNKNOWN_OPCODE
+                        + " ("
+                        + PacketOpcodesUtils.getOpcodeName(UNKNOWN_OPCODE)
+                        + ") len="
+                        + length
+                        + " from "
+                        + ADDRESS
+                        + hex,
                 event.getFormattedMessage());
     }
 
@@ -239,45 +261,80 @@ public final class GameServerPacketHandlerLoggingTest {
     private static Object instrumentedHandler() throws Exception {
         String name = GameServerPacketHandler.class.getName();
         var writer = new ClassWriter(0);
-        try (var source = GameServerPacketHandler.class.getResourceAsStream(
-                "/" + name.replace('.', '/') + ".class")) {
+        try (var source =
+                GameServerPacketHandler.class.getResourceAsStream(
+                        "/" + name.replace('.', '/') + ".class")) {
             assertNotNull(source);
-            new ClassReader(source).accept(new ClassVisitor(Opcodes.ASM9, writer) {
-                @Override
-                public MethodVisitor visitMethod(
-                        int access, String methodName, String descriptor, String signature,
-                        String[] exceptions) {
-                    return new MethodVisitor(Opcodes.ASM9,
-                            super.visitMethod(access, methodName, descriptor, signature, exceptions)) {
-                        @Override
-                        public void visitMethodInsn(
-                                int opcode, String owner, String invokedName, String descriptor,
-                                boolean isInterface) {
-                            String hookOwner = GameServerPacketHandlerLoggingTest.class.getName()
-                                    .replace('.', '/');
-                            if (owner.equals("java/util/HexFormat") && invokedName.equals("formatHex")
-                                    && descriptor.equals("([B)Ljava/lang/String;")) {
-                                super.visitMethodInsn(Opcodes.INVOKESTATIC, hookOwner, "countHexFormat",
-                                        "(Ljava/util/HexFormat;[B)Ljava/lang/String;", false);
-                            } else if (owner.equals("java/lang/String") && invokedName.equals("format")
-                                    && descriptor.equals(
-                                            "(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;")) {
-                                super.visitMethodInsn(Opcodes.INVOKESTATIC, hookOwner, "countLegacyFormat",
-                                        descriptor, false);
-                            } else {
-                                super.visitMethodInsn(opcode, owner, invokedName, descriptor, isInterface);
-                            }
-                        }
-                    };
-                }
-            }, 0);
+            new ClassReader(source)
+                    .accept(
+                            new ClassVisitor(Opcodes.ASM9, writer) {
+                                @Override
+                                public MethodVisitor visitMethod(
+                                        int access,
+                                        String methodName,
+                                        String descriptor,
+                                        String signature,
+                                        String[] exceptions) {
+                                    return new MethodVisitor(
+                                            Opcodes.ASM9,
+                                            super.visitMethod(
+                                                    access,
+                                                    methodName,
+                                                    descriptor,
+                                                    signature,
+                                                    exceptions)) {
+                                        @Override
+                                        public void visitMethodInsn(
+                                                int opcode,
+                                                String owner,
+                                                String invokedName,
+                                                String descriptor,
+                                                boolean isInterface) {
+                                            String hookOwner =
+                                                    GameServerPacketHandlerLoggingTest.class
+                                                            .getName()
+                                                            .replace('.', '/');
+                                            if (owner.equals("java/util/HexFormat")
+                                                    && invokedName.equals("formatHex")
+                                                    && descriptor.equals(
+                                                            "([B)Ljava/lang/String;")) {
+                                                super.visitMethodInsn(
+                                                        Opcodes.INVOKESTATIC,
+                                                        hookOwner,
+                                                        "countHexFormat",
+                                                        "(Ljava/util/HexFormat;[B)Ljava/lang/String;",
+                                                        false);
+                                            } else if (owner.equals("java/lang/String")
+                                                    && invokedName.equals("format")
+                                                    && descriptor.equals(
+                                                            "(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;")) {
+                                                super.visitMethodInsn(
+                                                        Opcodes.INVOKESTATIC,
+                                                        hookOwner,
+                                                        "countLegacyFormat",
+                                                        descriptor,
+                                                        false);
+                                            } else {
+                                                super.visitMethodInsn(
+                                                        opcode,
+                                                        owner,
+                                                        invokedName,
+                                                        descriptor,
+                                                        isInterface);
+                                            }
+                                        }
+                                    };
+                                }
+                            },
+                            0);
         }
-        var loader = new ClassLoader(GameServerPacketHandlerLoggingTest.class.getClassLoader()) {
-            Class<?> handlerClass() {
-                byte[] bytes = writer.toByteArray();
-                return defineClass(name, bytes, 0, bytes.length);
-            }
-        };
+        var loader =
+                new ClassLoader(GameServerPacketHandlerLoggingTest.class.getClassLoader()) {
+                    Class<?> handlerClass() {
+                        byte[] bytes = writer.toByteArray();
+                        return defineClass(name, bytes, 0, bytes.length);
+                    }
+                };
         var handler = allocate(loader.handlerClass());
         setHandlers(handler, new Int2ObjectOpenHashMap<PacketHandler>());
         return handler;

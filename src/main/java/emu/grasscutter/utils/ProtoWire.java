@@ -70,7 +70,8 @@ public final class ProtoWire {
         out.write(payload, 0, payload.length);
     }
 
-    public static void writePackedUint32(ByteArrayOutputStream out, int fieldNumber, List<Integer> values) {
+    public static void writePackedUint32(
+            ByteArrayOutputStream out, int fieldNumber, List<Integer> values) {
         if (values == null || values.isEmpty()) {
             return;
         }
@@ -82,7 +83,8 @@ public final class ProtoWire {
     }
 
     /** Unpacked repeated uint32 (wire type 0 per element). */
-    public static void writeRepeatedUint32(ByteArrayOutputStream out, int fieldNumber, List<Integer> values) {
+    public static void writeRepeatedUint32(
+            ByteArrayOutputStream out, int fieldNumber, List<Integer> values) {
         if (values == null || values.isEmpty()) {
             return;
         }
@@ -135,10 +137,11 @@ public final class ProtoWire {
             if (pos + 4 > data.length) {
                 throw new IllegalArgumentException("truncated fixed32");
             }
-            int v = (data[pos] & 0xFF)
-                    | ((data[pos + 1] & 0xFF) << 8)
-                    | ((data[pos + 2] & 0xFF) << 16)
-                    | ((data[pos + 3] & 0xFF) << 24);
+            int v =
+                    (data[pos] & 0xFF)
+                            | ((data[pos + 1] & 0xFF) << 8)
+                            | ((data[pos + 2] & 0xFF) << 16)
+                            | ((data[pos + 3] & 0xFF) << 24);
             pos += 4;
             return v;
         }

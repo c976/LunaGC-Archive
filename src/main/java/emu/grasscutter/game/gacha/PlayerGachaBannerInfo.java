@@ -67,14 +67,16 @@ public class PlayerGachaBannerInfo {
 
     public int getPityPool(int rarity, int pool) {
         return switch (rarity) {
-            case 4 -> switch (pool) {
-                case 1 -> pity4Pool1;
-                default -> pity4Pool2;
-            };
-            default -> switch (pool) {
-                case 1 -> pity5Pool1;
-                default -> pity5Pool2;
-            };
+            case 4 ->
+                    switch (pool) {
+                        case 1 -> pity4Pool1;
+                        default -> pity4Pool2;
+                    };
+            default ->
+                    switch (pool) {
+                        case 1 -> pity5Pool1;
+                        default -> pity5Pool2;
+                    };
         };
     }
 

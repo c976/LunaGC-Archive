@@ -15,9 +15,8 @@ public class ItemUseGainCostume extends ItemUseInt {
 
     @Override
     public boolean useItem(UseItemParams params) {
-        if (GameData.getAvatarCostumeDataMap().containsKey(this.i)) {
-            params.player.addCostume(this.i);
-        }
+        if (this.i <= 0 || !GameData.getAvatarCostumeDataMap().containsKey(this.i)) return false;
+        params.player.addCostume(this.i);
         return true;
     }
 }

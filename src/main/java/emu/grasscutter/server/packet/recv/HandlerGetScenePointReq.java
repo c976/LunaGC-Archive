@@ -13,7 +13,10 @@ public class HandlerGetScenePointReq extends PacketHandler {
         GetScenePointReq req = GetScenePointReq.parseFrom(payload);
         int reqSceneId = req.getSceneId();
 
-        int sceneId = (reqSceneId > 0 && reqSceneId < 1000) ? reqSceneId : session.getPlayer().getSceneId();
+        int sceneId =
+                (reqSceneId > 0 && reqSceneId < 1000)
+                        ? reqSceneId
+                        : session.getPlayer().getSceneId();
         session.send(new PacketGetScenePointRsp(session.getPlayer(), sceneId));
     }
 }

@@ -1,0 +1,8 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+// 7.2 NLGGDGMFBIF / 9131.
+message _BeyondCreateHallRsp {
+  bool JGMLLFKLPDI = 7;
+  int32 retcode = 8;
+  uint64 created_hall_guid = 13;
+}

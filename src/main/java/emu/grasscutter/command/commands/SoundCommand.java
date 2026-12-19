@@ -10,10 +10,10 @@ import emu.grasscutter.server.packet.send.PacketScenePlayerSoundNotify;
 import java.util.List;
 import java.util.Stack;
 import picocli.CommandLine;
-import picocli.CommandLine.Option;
-import picocli.CommandLine.Parameters;
 import picocli.CommandLine.Model.ArgSpec;
 import picocli.CommandLine.Model.CommandSpec;
+import picocli.CommandLine.Option;
+import picocli.CommandLine.Parameters;
 
 @Command(
         label = "sound",
@@ -31,14 +31,15 @@ public final class SoundCommand implements CommandHandler {
     }
 
     /**
-     * Picocli treats the optional coordinates as one logical three-value argument.
-     * Incomplete coordinates fail during parsing, not after command execution.
+     * Picocli treats the optional coordinates as one logical three-value argument. Incomplete
+     * coordinates fail during parsing, not after command execution.
      */
     public static final class CoordinatesConsumer implements CommandLine.IParameterConsumer {
         @Override
         public void consumeParameters(Stack<String> arguments, ArgSpec spec, CommandSpec command) {
             if (arguments.size() < 3) {
-                throw new CommandLine.ParameterException(command.commandLine(),
+                throw new CommandLine.ParameterException(
+                        command.commandLine(),
                         "Provide all three coordinates x y z, or omit all of them.");
             }
             float[] values = new float[3];
@@ -47,12 +48,12 @@ public final class SoundCommand implements CommandHandler {
                 try {
                     values[i] = Float.parseFloat(next);
                 } catch (NumberFormatException exception) {
-                    throw new CommandLine.ParameterException(command.commandLine(),
-                            "Invalid coordinate: " + next, exception);
+                    throw new CommandLine.ParameterException(
+                            command.commandLine(), "Invalid coordinate: " + next, exception);
                 }
                 if (!Float.isFinite(values[i])) {
-                    throw new CommandLine.ParameterException(command.commandLine(),
-                            "Coordinates must be finite numbers.");
+                    throw new CommandLine.ParameterException(
+                            command.commandLine(), "Coordinates must be finite numbers.");
                 }
             }
             spec.setValue(values);
@@ -64,11 +65,17 @@ public final class SoundCommand implements CommandHandler {
         private final Player sender;
         private final Player targetPlayer;
 
-        @Parameters(index = "0", arity = "0..1", paramLabel = "<sound>",
+        @Parameters(
+                index = "0",
+                arity = "0..1",
+                paramLabel = "<sound>",
                 completionCandidates = SoundRegistry.Candidates.class)
         private String name;
 
-        @Parameters(index = "1..3", arity = "0..3", paramLabel = "[x y z]",
+        @Parameters(
+                index = "1..3",
+                arity = "0..3",
+                paramLabel = "[x y z]",
                 parameterConsumer = CoordinatesConsumer.class)
         private float[] coordinates = new float[0];
 
@@ -80,19 +87,24 @@ public final class SoundCommand implements CommandHandler {
         @Override
         public void run() {
             if (name == null) {
-                CommandOutput.sendMessage(sender, "Usage: sound <sound> [x y z] or sound list [filter] [--page N]");
+                CommandOutput.sendMessage(
+                        sender, "Usage: sound <sound> [x y z] or sound list [filter] [--page N]");
                 return;
             }
-            Position playPosition = coordinates.length == 3
-                    ? new Position(coordinates[0], coordinates[1], coordinates[2])
-                    : targetPlayer.getPosition();
-            targetPlayer.getScene().broadcastPacket(
-                    new PacketScenePlayerSoundNotify(playPosition, name, 1));
+            Position playPosition =
+                    coordinates.length == 3
+                            ? new Position(coordinates[0], coordinates[1], coordinates[2])
+                            : targetPlayer.getPosition();
+            targetPlayer
+                    .getScene()
+                    .broadcastPacket(new PacketScenePlayerSoundNotify(playPosition, name, 1));
             CommandOutput.sendMessage(sender, "Sent sound: " + name);
         }
     }
 
-    @CommandLine.Command(name = "list", description = "List observed 7.1 sound event names (not exhaustive).")
+    @CommandLine.Command(
+            name = "list",
+            description = "List observed 7.1 sound event names (not exhaustive).")
     private static final class ListSounds implements Runnable {
         private final Player sender;
 
@@ -115,8 +127,10 @@ public final class SoundCommand implements CommandHandler {
 
             List<String> matches = SoundRegistry.names(filter);
             if (matches.isEmpty()) {
-                CommandOutput.sendMessage(sender, "No observed sound names match this search. "
-                        + "Names are learned when scene scripts or sound commands play them.");
+                CommandOutput.sendMessage(
+                        sender,
+                        "No observed sound names match this search. "
+                                + "Names are learned when scene scripts or sound commands play them.");
                 return;
             }
             int pages = 1 + (matches.size() - 1) / PAGE_SIZE;
@@ -125,17 +139,27 @@ public final class SoundCommand implements CommandHandler {
                 return;
             }
 
-            CommandOutput.sendMessage(sender, "Observed sounds ("
-                    + page + "/" + pages + ", " + matches.size()
-                    + " matches; not a complete catalog):");
+            CommandOutput.sendMessage(
+                    sender,
+                    "Observed sounds ("
+                            + page
+                            + "/"
+                            + pages
+                            + ", "
+                            + matches.size()
+                            + " matches; not a complete catalog):");
             int start = (page - 1) * PAGE_SIZE;
-            for (String name : matches.subList(start, Math.min(start + PAGE_SIZE, matches.size()))) {
+            for (String name :
+                    matches.subList(start, Math.min(start + PAGE_SIZE, matches.size()))) {
                 CommandOutput.sendMessage(sender, "  " + name);
             }
             if (page < pages) {
-                CommandOutput.sendMessage(sender, "Next: sound list "
-                        + (filter == null ? "" : filter + " ")
-                        + "--page " + (page + 1));
+                CommandOutput.sendMessage(
+                        sender,
+                        "Next: sound list "
+                                + (filter == null ? "" : filter + " ")
+                                + "--page "
+                                + (page + 1));
             }
         }
     }

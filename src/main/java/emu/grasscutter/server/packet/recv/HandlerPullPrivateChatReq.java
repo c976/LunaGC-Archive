@@ -11,8 +11,7 @@ public class HandlerPullPrivateChatReq extends PacketHandler {
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
         PullPrivateChatReq req = PullPrivateChatReq.parseFrom(payload);
 
-        session
-                .getServer()
+        session.getServer()
                 .getChatSystem()
                 .handlePullPrivateChatReq(session.getPlayer(), req.getTargetUid());
 

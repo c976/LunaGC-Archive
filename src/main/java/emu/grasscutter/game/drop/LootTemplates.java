@@ -17,14 +17,14 @@ final class LootTemplates {
     private static final Pattern DEFINITION =
             Pattern.compile("([a-z][a-z0-9_-]*)\\s*<\\s*([^<>]*)\\s*>");
     private static final Pattern INVOCATION =
-            Pattern.compile("([a-z][a-z0-9_-]*)\\s*<\\s*((?:[A-Za-z_][A-Za-z0-9_]*|[0-9]+)(?:\\s*,\\s*(?:[A-Za-z_][A-Za-z0-9_]*|[0-9]+))*)?\\s*>");
-    private static final Pattern EXPRESSION =
-            Pattern.compile("\\$([A-Za-z_][A-Za-z0-9_]*)");
+            Pattern.compile(
+                    "([a-z][a-z0-9_-]*)\\s*<\\s*((?:[A-Za-z_][A-Za-z0-9_]*|[0-9]+)(?:\\s*,\\s*(?:[A-Za-z_][A-Za-z0-9_]*|[0-9]+))*)?\\s*>");
+    private static final Pattern EXPRESSION = Pattern.compile("\\$([A-Za-z_][A-Za-z0-9_]*)");
     private static final Pattern PARAMETER = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
-    private static final Pattern SPREAD =
-            Pattern.compile("\\.\\.\\.\\$([A-Za-z_][A-Za-z0-9_]*)");
+    private static final Pattern SPREAD = Pattern.compile("\\.\\.\\.\\$([A-Za-z_][A-Za-z0-9_]*)");
 
     private record Definition(List<String> parameters, String varargs, List<?> entries) {}
+
     record Prepared(LootTemplates templates, Map<?, ?> tables) {}
 
     private final String namespace;
@@ -44,7 +44,8 @@ final class LootTemplates {
                 Matcher definition = DEFINITION.matcher(key);
                 if (definition.matches()) {
                     if (!(entry.getValue() instanceof List<?> entries)) {
-                        throw new IllegalArgumentException("Loot template must be a YAML list: " + key);
+                        throw new IllegalArgumentException(
+                                "Loot template must be a YAML list: " + key);
                     }
                     String[] declared = definition.group(2).split("\\s*,\\s*", -1);
                     var parameters = new ArrayList<String>();
@@ -55,22 +56,27 @@ final class LootTemplates {
                         boolean pack = parameter.startsWith("...");
                         String name = pack ? parameter.substring(3) : parameter;
                         if (!PARAMETER.matcher(name).matches()) {
-                            throw new IllegalArgumentException("Invalid loot template parameter: " + parameter);
+                            throw new IllegalArgumentException(
+                                    "Invalid loot template parameter: " + parameter);
                         }
                         if (!seen.add(name)) {
-                            throw new IllegalArgumentException("Duplicate loot template parameter: " + key);
+                            throw new IllegalArgumentException(
+                                    "Duplicate loot template parameter: " + key);
                         }
                         if (pack) {
                             if (i != declared.length - 1) {
-                                throw new IllegalArgumentException("Parameter pack must be last: " + key);
+                                throw new IllegalArgumentException(
+                                        "Parameter pack must be last: " + key);
                             }
                             varargs = name;
                         } else {
                             parameters.add(name);
                         }
                     }
-                    if (templates.definitions.putIfAbsent(definition.group(1),
-                            new Definition(List.copyOf(parameters), varargs, entries)) != null) {
+                    if (templates.definitions.putIfAbsent(
+                                    definition.group(1),
+                                    new Definition(List.copyOf(parameters), varargs, entries))
+                            != null) {
                         throw new IllegalArgumentException("Duplicate loot template: " + key);
                     }
                     continue;
@@ -88,8 +94,11 @@ final class LootTemplates {
         return new Prepared(templates, result);
     }
 
-    private Object substitute(Object raw, Map<String, Object> parameters, int depth,
-                              IdentityHashMap<Object, Object> shared) {
+    private Object substitute(
+            Object raw,
+            Map<String, Object> parameters,
+            int depth,
+            IdentityHashMap<Object, Object> shared) {
         if (raw instanceof List<?> list) {
             Object existing = shared.get(raw);
             if (existing != null) return existing;
@@ -130,8 +139,8 @@ final class LootTemplates {
                 String name = matcher.group(1);
                 // Literal arguments are not implicitly resolved as parameters.
                 if (!parameters.containsKey(name)) continue;
-                matcher.appendReplacement(expanded,
-                        Matcher.quoteReplacement(parameters.get(name).toString()));
+                matcher.appendReplacement(
+                        expanded, Matcher.quoteReplacement(parameters.get(name).toString()));
             }
             matcher.appendTail(expanded);
             String result = expanded.toString();
@@ -144,9 +153,9 @@ final class LootTemplates {
     }
 
     /**
-     * Spread an argument pack in any scalar field. At expression level, the
-     * surrounding candidate text is repeated for each argument. Inside a
-     * template call, arguments are spliced into that call instead.
+     * Spread an argument pack in any scalar field. At expression level, the surrounding candidate
+     * text is repeated for each argument. Inside a template call, arguments are spliced into that
+     * call instead.
      */
     private static String expandPacks(String value, Map<String, Object> parameters) {
         if (!SPREAD.matcher(value).find()) return value;
@@ -183,8 +192,11 @@ final class LootTemplates {
             else if (c == '>') depth--;
         }
         if (depth > 0) {
-            return expandPackSegment(before + String.join(", ",
-                    pack.stream().map(Object::toString).toList()) + after, parameters);
+            return expandPackSegment(
+                    before
+                            + String.join(", ", pack.stream().map(Object::toString).toList())
+                            + after,
+                    parameters);
         }
         var results = new ArrayList<String>();
         for (Object argument : pack) {
@@ -203,8 +215,7 @@ final class LootTemplates {
             throw new IllegalArgumentException("Unknown loot template: " + reward);
         }
         String arguments = invocation.group(2) == null ? "" : invocation.group(2);
-        String invocationKey = invocation.group(1) + "<"
-                + arguments.replaceAll("\\s+", "") + ">";
+        String invocationKey = invocation.group(1) + "<" + arguments.replaceAll("\\s+", "") + ">";
         // Resolve recursive calls lazily after the current instance is compiled.
         if (expanding.contains(invocationKey)) return prefix + invocationKey;
         return instantiate(invocation.group(1), arguments, definition, depth);
@@ -213,8 +224,8 @@ final class LootTemplates {
     /** True if a qualified or local invocation names a declared template. */
     boolean isTemplateReference(String reference) {
         String prefix = namespace + ".loot.";
-        String local = reference.startsWith(prefix)
-                ? reference.substring(prefix.length()) : reference;
+        String local =
+                reference.startsWith(prefix) ? reference.substring(prefix.length()) : reference;
         Matcher match = INVOCATION.matcher(local);
         return match.matches() && definitions.containsKey(match.group(1));
     }
@@ -226,7 +237,8 @@ final class LootTemplates {
         }
         reference = reference.trim();
         String prefix = namespace + ".loot.";
-        String local = reference.startsWith(prefix) ? reference.substring(prefix.length()) : reference;
+        String local =
+                reference.startsWith(prefix) ? reference.substring(prefix.length()) : reference;
         Matcher invocation = INVOCATION.matcher(local);
         if (invocation.matches()) {
             ResourceId.parse(prefix + invocation.group(1));
@@ -255,7 +267,8 @@ final class LootTemplates {
         List<?> cached = instances.get(key);
         if (cached != null) return cached;
         if (!expanding.add(key)) {
-            throw new IllegalStateException("Template recursion must be represented as a lazy reference: " + key);
+            throw new IllegalStateException(
+                    "Template recursion must be represented as a lazy reference: " + key);
         }
         try {
             var parameters = new LinkedHashMap<String, Object>();
@@ -264,22 +277,27 @@ final class LootTemplates {
                 try {
                     value = values[i].matches("[0-9]+") ? Integer.valueOf(values[i]) : values[i];
                 } catch (NumberFormatException ex) {
-                    throw new IllegalArgumentException("Invalid loot template argument: " + key, ex);
+                    throw new IllegalArgumentException(
+                            "Invalid loot template argument: " + key, ex);
                 }
                 parameters.put(definition.parameters.get(i), value);
             }
             if (definition.varargs != null) {
-                parameters.put(definition.varargs,
-                        List.of(values).subList(fixed, values.length));
+                parameters.put(definition.varargs, List.of(values).subList(fixed, values.length));
             }
-            if (definition.entries.isEmpty()) throw new IllegalArgumentException("Empty loot template: " + name);
-            List<?> expanded = (List<?>) substitute(definition.entries, parameters, depth + 1,
-                    new IdentityHashMap<>());
+            if (definition.entries.isEmpty())
+                throw new IllegalArgumentException("Empty loot template: " + name);
+            List<?> expanded =
+                    (List<?>)
+                            substitute(
+                                    definition.entries,
+                                    parameters,
+                                    depth + 1,
+                                    new IdentityHashMap<>());
             instances.put(key, expanded);
             return expanded;
         } finally {
             expanding.remove(key);
         }
     }
-
 }

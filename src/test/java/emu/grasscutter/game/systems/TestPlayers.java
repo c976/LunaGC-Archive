@@ -60,8 +60,11 @@ public final class TestPlayers {
         try {
             var unsafeField = Unsafe.class.getDeclaredField("theUnsafe");
             unsafeField.setAccessible(true);
-            var server = (GameServer) ((Unsafe) unsafeField.get(null)).allocateInstance(GameServer.class);
-            for (var entry : Map.of("players", new HashMap<>(), "worlds", new HashSet<>()).entrySet()) {
+            var server =
+                    (GameServer)
+                            ((Unsafe) unsafeField.get(null)).allocateInstance(GameServer.class);
+            for (var entry :
+                    Map.of("players", new HashMap<>(), "worlds", new HashSet<>()).entrySet()) {
                 Field field = GameServer.class.getDeclaredField(entry.getKey());
                 field.setAccessible(true);
                 field.set(server, entry.getValue());

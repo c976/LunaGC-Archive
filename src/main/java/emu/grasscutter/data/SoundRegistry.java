@@ -8,9 +8,9 @@ import java.util.concurrent.ConcurrentSkipListSet;
 /**
  * Names of sound events the server has actually sent in this process.
  *
- * <p>The 7.1 resource pack does not supply a complete sound event catalog. Never
- * claim this is a comprehensive list; accumulate names as Lua scenes play sounds
- * and as administrators issue sound commands.
+ * <p>The 7.1 resource pack does not supply a complete sound event catalog. Never claim this is a
+ * comprehensive list; accumulate names as Lua scenes play sounds and as administrators issue sound
+ * commands.
  */
 public final class SoundRegistry {
     private static final ConcurrentSkipListSet<String> NAMES =

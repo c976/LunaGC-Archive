@@ -11,8 +11,10 @@ import emu.grasscutter.utils.Utils;
 
 public class ResinManager extends BasePlayerManager {
     public static final int MAX_RESIN_BUYING_COUNT = 15;
+
     /** Official client UI hardcodes a daily max of 6; clamp notify so the button stays usable. */
     public static final int CLIENT_RESIN_BUY_CAP = 6;
+
     public static final int AMOUNT_TO_ADD = 60;
     public static final int[] HCOIN_NUM_TO_BUY_RESIN =
             new int[] {50, 100, 100, 150, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200};
@@ -39,7 +41,8 @@ public class ResinManager extends BasePlayerManager {
 
         // Deduct the resin from the player.
         int newResin = currentResin - amount;
-        this.player.setProperty(PlayerProperty.PROP_PLAYER_RESIN, newResin);
+        if (!this.player.setProperty(PlayerProperty.PROP_PLAYER_RESIN, newResin)) return false;
+        newResin = this.player.getProperty(PlayerProperty.PROP_PLAYER_RESIN);
 
         // Check if this has taken the player under the recharge cap,
         // starting the recharging process.
@@ -55,13 +58,16 @@ public class ResinManager extends BasePlayerManager {
         // An optional battle-pass failure must not make an already-paid claim retryable.
         try {
             var battlePass = this.player.getBattlePassManager();
-            if (battlePass != null) {
-                battlePass.triggerMission(WatcherTriggerType.TRIGGER_COST_MATERIAL, 106, amount);
+            int spent = currentResin - newResin;
+            if (battlePass != null && spent > 0) {
+                battlePass.triggerMission(WatcherTriggerType.TRIGGER_COST_MATERIAL, 106, spent);
             }
         } catch (RuntimeException e) {
-            emu.grasscutter.Grasscutter.getLogger().warn(
-                    "Resin payment succeeded but battle-pass bookkeeping failed uid={}",
-                    player.getUid(), e);
+            emu.grasscutter.Grasscutter.getLogger()
+                    .warn(
+                            "Resin payment succeeded but battle-pass bookkeeping failed uid={}",
+                            player.getUid(),
+                            e);
         }
 
         return true;
@@ -111,6 +117,13 @@ public class ResinManager extends BasePlayerManager {
             return;
         }
 
+        // A saved timer can outlive a cap change or a direct adjustment to the balance.
+        if (currentResin >= GAME_OPTIONS.resinOptions.cap) {
+            this.player.setNextResinRefresh(0);
+            this.player.sendPacket(new PacketResinChangeNotify(this.player));
+            return;
+        }
+
         // Determine if we actually need to recharge yet.
         if (currentTime < this.player.getNextResinRefresh()) {
             return;
@@ -135,7 +148,8 @@ public class ResinManager extends BasePlayerManager {
             this.player.setNextResinRefresh(0);
         } else {
             int nextRecharge =
-                    this.player.getNextResinRefresh() + resinChange * GAME_OPTIONS.resinOptions.rechargeTime;
+                    this.player.getNextResinRefresh()
+                            + resinChange * GAME_OPTIONS.resinOptions.rechargeTime;
             this.player.setNextResinRefresh(nextRecharge);
         }
 
@@ -149,7 +163,8 @@ public class ResinManager extends BasePlayerManager {
     public synchronized void onPlayerLogin() {
         // If resin usage is disabled, set resin to cap.
         if (!GAME_OPTIONS.resinOptions.resinUsage) {
-            this.player.setProperty(PlayerProperty.PROP_PLAYER_RESIN, GAME_OPTIONS.resinOptions.cap);
+            this.player.setProperty(
+                    PlayerProperty.PROP_PLAYER_RESIN, GAME_OPTIONS.resinOptions.cap);
             this.player.setNextResinRefresh(0);
         }
 
@@ -158,8 +173,11 @@ public class ResinManager extends BasePlayerManager {
         int currentResin = this.player.getProperty(PlayerProperty.PROP_PLAYER_RESIN);
         int currentTime = Utils.getCurrentSeconds();
 
-        if (currentResin < GAME_OPTIONS.resinOptions.cap && this.player.getNextResinRefresh() == 0) {
+        if (currentResin < GAME_OPTIONS.resinOptions.cap
+                && this.player.getNextResinRefresh() == 0) {
             this.player.setNextResinRefresh(currentTime + GAME_OPTIONS.resinOptions.rechargeTime);
+        } else if (currentResin >= GAME_OPTIONS.resinOptions.cap) {
+            this.player.setNextResinRefresh(0);
         }
 
         // Keep map/HUD resin visible (stacks with abyss floor banner).
@@ -177,7 +195,11 @@ public class ResinManager extends BasePlayerManager {
                 new PacketPlayerPropNotify(this.player, PlayerProperty.PROP_PLAYER_RESIN));
     }
 
-    public int buy() {
+    public synchronized int buy() {
+        if (!GAME_OPTIONS.resinOptions.resinUsage) {
+            return RetcodeOuterClass.Retcode.RET_RESIN_OPENSTATE_OFF_VALUE;
+        }
+
         if (this.player.getResinBuyCount() >= MAX_RESIN_BUYING_COUNT) {
             return RetcodeOuterClass.Retcode.RET_RESIN_BOUGHT_COUNT_EXCEEDED_VALUE;
         }
@@ -194,14 +216,15 @@ public class ResinManager extends BasePlayerManager {
         this.player.setProperty(PlayerProperty.PROP_PLAYER_WAIT_SUB_HCOIN, 0);
         this.addResin(AMOUNT_TO_ADD);
         this.player.sendPacket(
-                new PacketItemAddHintNotify(new GameItem(106, AMOUNT_TO_ADD), ActionReason.BuyResin));
+                new PacketItemAddHintNotify(
+                        new GameItem(106, AMOUNT_TO_ADD), ActionReason.BuyResin));
 
         return 0;
     }
 
     /**
-     * Domain / ley-line primogem claim — same price ladder and daily count as BuyResin.
-     * Does not grant +60 resin; only pays primogems and increments {@code resinBuyCount}.
+     * Domain / ley-line primogem claim — same price ladder and daily count as BuyResin. Does not
+     * grant +60 resin; only pays primogems and increments {@code resinBuyCount}.
      */
     public synchronized boolean payHcoinRewardClaim() {
         if (!GAME_OPTIONS.resinOptions.resinUsage) {

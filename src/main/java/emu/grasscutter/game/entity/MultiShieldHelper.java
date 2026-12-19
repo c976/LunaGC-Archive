@@ -15,16 +15,16 @@ import java.util.Set;
  * The revival-shield stack a boss raises over its HP bar.
  *
  * <p>Officially (the Zharptitsa / 不灭衍生造物 fight) the boss spends its own HP to enter the shielded
- * state, and from then on the player is hitting shields rather than the boss: the stack is sized by the
- * ability specials {@code ShieldMaxCount} layers of {@code Init_ShieldValue} of max HP each, and the
- * fight only opens up once every layer is gone.
+ * state, and from then on the player is hitting shields rather than the boss: the stack is sized by
+ * the ability specials {@code ShieldMaxCount} layers of {@code Init_ShieldValue} of max HP each,
+ * and the fight only opens up once every layer is gone.
  *
- * <p>The data drives it through {@code Init_ShieldValue} - its presence on the ability is what marks a
- * stack - so nothing here is boss-specific beyond that marker. The official self-heal while shielded
- * is not simulated: its rate ({@code HealHPRatio}) is written by the scene at runtime and no resource
- * carries it. Instead ordinary hits are damped (see {@link #ORDINARY_EFFICIENCY} and
- * {@link #ORDINARY_NET_SHARE}) while a star reaction, as classified by {@link DPSReactionHelper}, hits
- * the stack at the {@code StarMode_Shield_Break} multiple.
+ * <p>The data drives it through {@code Init_ShieldValue} - its presence on the ability is what
+ * marks a stack - so nothing here is boss-specific beyond that marker. The official self-heal while
+ * shielded is not simulated: its rate ({@code HealHPRatio}) is written by the scene at runtime and
+ * no resource carries it. Instead ordinary hits are damped (see {@link #ORDINARY_EFFICIENCY} and
+ * {@link #ORDINARY_NET_SHARE}) while a star reaction, as classified by {@link DPSReactionHelper},
+ * hits the stack at the {@code StarMode_Shield_Break} multiple.
  *
  * <p>Layers are only removed from the server's own modifier records; the client is not sent a
  * modifier change, so its shield display can lag behind until the phase ends.
@@ -40,13 +40,14 @@ public final class MultiShieldHelper {
     /**
      * Share of the damped damage that survives the top-up.
      *
-     * <p>Officially the boss tops the stack back up while shielded and only a star reaction cuts that
-     * off, so ordinary hits barely move it. The official knob is the {@code HealHPRatio} global value,
-     * which no resource file in this build assigns - the scene writes it at runtime - so the top-up is
-     * applied per hit instead, at a rate that scales with the player's own damage and therefore needs no
-     * number from the data. 20% of the damped damage puts a single 34k open-world layer at roughly half
-     * a minute of ordinary DPS while a star reaction still clears it in a couple of hits; at 1% the same
-     * layer needed 34 million raw damage and the boss was unkillable without a reaction.
+     * <p>Officially the boss tops the stack back up while shielded and only a star reaction cuts
+     * that off, so ordinary hits barely move it. The official knob is the {@code HealHPRatio}
+     * global value, which no resource file in this build assigns - the scene writes it at runtime -
+     * so the top-up is applied per hit instead, at a rate that scales with the player's own damage
+     * and therefore needs no number from the data. 20% of the damped damage puts a single 34k
+     * open-world layer at roughly half a minute of ordinary DPS while a star reaction still clears
+     * it in a couple of hits; at 1% the same layer needed 34 million raw damage and the boss was
+     * unkillable without a reaction.
      */
     private static final float ORDINARY_NET_SHARE = 0.2f;
 
@@ -78,7 +79,10 @@ public final class MultiShieldHelper {
             if (ctrl.getModifierData().state != AbilityModifier.State.Invincible) continue;
 
             AbilityData ability = ctrl.getAbilityData();
-            Float ratio = ability.abilitySpecials == null ? null : ability.abilitySpecials.get(PER_LAYER_RATIO);
+            Float ratio =
+                    ability.abilitySpecials == null
+                            ? null
+                            : ability.abilitySpecials.get(PER_LAYER_RATIO);
             if (ratio == null || ratio <= 0f) continue;
 
             return new Setup(ability, ratio);
@@ -128,13 +132,14 @@ public final class MultiShieldHelper {
     /**
      * Drains {@code amount} out of the shield stack.
      *
-     * <p>{@code effectiveness} is the star-reaction multiple for a reaction hit and
-     * {@link #ORDINARY_EFFICIENCY} for anything else; the ordinary kind is then topped back up, so what
+     * <p>{@code effectiveness} is the star-reaction multiple for a reaction hit and {@link
+     * #ORDINARY_EFFICIENCY} for anything else; the ordinary kind is then topped back up, so what
      * actually lands on the stack is {@link #ORDINARY_NET_SHARE} of it.
      *
      * @return true while a layer is still standing, meaning the hit never reached the HP bar.
      */
-    public static boolean absorb(GameEntity entity, Setup setup, float amount, float effectiveness) {
+    public static boolean absorb(
+            GameEntity entity, Setup setup, float amount, float effectiveness) {
         float maxHp = entity.getFightProperty(FightProperty.FIGHT_PROP_MAX_HP);
         float perLayer = setup.perLayerHp(maxHp);
         if (perLayer <= 0f) return false;
@@ -149,14 +154,19 @@ public final class MultiShieldHelper {
         }
         if (!broken) return true;
 
-        // Stack is empty: the fight opens up. Clear the phase marker the stack modifier's onAdded set.
+        // Stack is empty: the fight opens up. Clear the phase marker the stack modifier's onAdded
+        // set.
         if (clearPhaseMarkers(entity, setup)) entity.onAbilityValueUpdate();
         Grasscutter.getLogger()
-                .debug("[MultiShield] entity={} stack broken, boss is now damageable", entity.getId());
+                .debug(
+                        "[MultiShield] entity={} stack broken, boss is now damageable",
+                        entity.getId());
         return false;
     }
 
-    /** @return true when the last layer fell. */
+    /**
+     * @return true when the last layer fell.
+     */
     private static boolean drain(
             GameEntity entity,
             Setup setup,
@@ -180,7 +190,8 @@ public final class MultiShieldHelper {
 
         float drained = amount * effectiveness;
         if (effectiveness < 1f) {
-            // The boss tops the stack back up. A star reaction (effectiveness >= 1) has cut the top-up
+            // The boss tops the stack back up. A star reaction (effectiveness >= 1) has cut the
+            // top-up
             // off, so its damage sticks in full.
             drained *= ORDINARY_NET_SHARE;
         }
@@ -194,7 +205,8 @@ public final class MultiShieldHelper {
                     .debug("[MultiShield] entity={} layer broken, {} left", entity.getId(), layers);
         }
 
-        // Drop the pool once the stack is empty, so the next stack starts sized from its own layers.
+        // Drop the pool once the stack is empty, so the next stack starts sized from its own
+        // layers.
         entity.setShieldPool(layers <= 0 ? -1f : pool);
         return layers <= 0;
     }
@@ -202,10 +214,10 @@ public final class MultiShieldHelper {
     /**
      * Resets the global values a stack modifier raises for its phase.
      *
-     * <p>The stack modifier (named {@code ...MultiShield...}) sets its phase marker in {@code onAdded}
-     * and resets it in {@code onRemoved} - for the Zharptitsa {@code _MONSTER_Zharptitsa_HasMultiShield}.
-     * Breaking the stack here is what ends the phase, so every key such a modifier both sets and
-     * resets is cleared, instead of naming one boss's key.
+     * <p>The stack modifier (named {@code ...MultiShield...}) sets its phase marker in {@code
+     * onAdded} and resets it in {@code onRemoved} - for the Zharptitsa {@code
+     * _MONSTER_Zharptitsa_HasMultiShield}. Breaking the stack here is what ends the phase, so every
+     * key such a modifier both sets and resets is cleared, instead of naming one boss's key.
      *
      * @return true if any value changed
      */
@@ -243,10 +255,11 @@ public final class MultiShieldHelper {
     }
 
     /**
-     * How much of a hit lands on the stack: a star reaction hits at the {@code StarMode_Shield_Break}
-     * multiple from the ability specials, anything else is damped hard.
+     * How much of a hit lands on the stack: a star reaction hits at the {@code
+     * StarMode_Shield_Break} multiple from the ability specials, anything else is damped hard.
      */
-    public static float effectivenessFor(GameEntity entity, float amount, int killerId, ElementType element) {
+    public static float effectivenessFor(
+            GameEntity entity, float amount, int killerId, ElementType element) {
         String reaction = classifyReaction(entity, killerId, element);
         if (reaction != null && SHIELD_BREAKING_REACTIONS.contains(reaction)) {
             float multiplier = starShieldBreakMultiplier(entity);
@@ -268,12 +281,13 @@ public final class MultiShieldHelper {
      *
      * <p>This deliberately uses the helper's full matcher, including its {@code attackTag} path. An
      * earlier revision narrowed it to the reaction's own ability name and measured the result: a
-     * Cryo+Electro team produced zero hits, so genuine star-reaction damage arrives on the character's
-     * own abilities and only the attackTag path sees it.
+     * Cryo+Electro team produced zero hits, so genuine star-reaction damage arrives on the
+     * character's own abilities and only the attackTag path sees it.
      */
     private static String classifyReaction(GameEntity entity, int killerId, ElementType element) {
         try {
-            var attacker = entity.getScene() == null ? null : entity.getScene().getEntityById(killerId);
+            var attacker =
+                    entity.getScene() == null ? null : entity.getScene().getEntityById(killerId);
             return DPSReactionHelper.detect(DPSAttackContext.get(), attacker, element);
         } catch (Throwable t) {
             return null;

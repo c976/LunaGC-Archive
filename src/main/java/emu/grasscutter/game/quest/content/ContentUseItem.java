@@ -9,7 +9,15 @@ import emu.grasscutter.game.quest.*;
 public class ContentUseItem extends BaseContent {
     @Override
     public boolean execute(
-            GameQuest quest, QuestData.QuestContentCondition condition, String paramStr, int... params) {
-        return condition.getParam()[0] == params[0];
+            GameQuest quest,
+            QuestData.QuestContentCondition condition,
+            String paramStr,
+            int... params) {
+        int[] expected = condition.getParam();
+        return expected != null
+                && expected.length > 0
+                && expected[0] > 0
+                && params.length > 0
+                && expected[0] == params[0];
     }
 }

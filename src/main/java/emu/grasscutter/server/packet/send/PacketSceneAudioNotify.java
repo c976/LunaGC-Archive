@@ -7,7 +7,11 @@ import java.util.List;
 public class PacketSceneAudioNotify extends BasePacket {
 
     public PacketSceneAudioNotify(
-            int sourceUid, List<Float> param2, List<String> param3, int type, List<Integer> param1) {
+            int sourceUid,
+            List<Float> param2,
+            List<String> param3,
+            int type,
+            List<Integer> param1) {
         super(PacketOpcodes.SceneAudioNotify);
 
         SceneAudioNotifyOuterClass.SceneAudioNotify proto =

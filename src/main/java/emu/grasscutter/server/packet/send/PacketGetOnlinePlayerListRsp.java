@@ -12,9 +12,8 @@ import java.util.List;
 /**
  * 自写版在线玩家列表。
  *
- * <p>官方那版是"一把梭"：任何一个人的昵称/签名/名片/头像有一项为空或抛异常，整份列表就发不出去，
- * 客户端表现为"有时候谁都不显示"。这里改成：每个玩家单独 try/catch（坏人就跳过），
- * 每个字段单独兜底（空就填默认值），保证列表一定能发出去。
+ * <p>官方那版是"一把梭"：任何一个人的昵称/签名/名片/头像有一项为空或抛异常，整份列表就发不出去， 客户端表现为"有时候谁都不显示"。这里改成：每个玩家单独
+ * try/catch（坏人就跳过）， 每个字段单独兜底（空就填默认值），保证列表一定能发出去。
  */
 public class PacketGetOnlinePlayerListRsp extends BasePacket {
     public PacketGetOnlinePlayerListRsp(Player session) {
@@ -39,8 +38,7 @@ public class PacketGetOnlinePlayerListRsp extends BasePacket {
         } catch (Throwable t) {
         }
 
-        if (session != null) {
-        }
+        if (session != null) {}
         this.setData(proto);
     }
 
@@ -87,8 +85,7 @@ public class PacketGetOnlinePlayerListRsp extends BasePacket {
         } catch (Throwable ignored) {
         }
         try {
-            b.setCurPlayerNumInWorld(
-                    p.getWorld() != null ? p.getWorld().getPlayerCount() : 1);
+            b.setCurPlayerNumInWorld(p.getWorld() != null ? p.getWorld().getPlayerCount() : 1);
         } catch (Throwable ignored) {
             b.setCurPlayerNumInWorld(1);
         }

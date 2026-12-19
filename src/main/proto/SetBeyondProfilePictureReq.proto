@@ -1,0 +1,8 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+// 7.2 OABOBENNMGC / 23195; captured from the Beyond portrait editor.
+message SetBeyondProfilePictureReq {
+  uint32 profile_picture_id = 3;
+  bool JEKNGDGAGGK = 4;
+  uint32 GOLIGBNCFBH = 5;
+}

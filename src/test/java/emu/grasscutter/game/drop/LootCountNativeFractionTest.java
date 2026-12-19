@@ -27,16 +27,22 @@ class LootCountNativeFractionTest {
         }
         assertEquals(2, LootCount.parse("2:7").sample(random));
         assertEquals(2, LootCount.parse("2:1, 2:2").sample(random));
-        for (String invalid : new String[] {
-                "2, 3:41.4", "2:58.6, 3", "2:0, 3:0"
-        }) {
+        for (String invalid : new String[] {"2, 3:41.4", "2:58.6, 3", "2:0, 3:0"}) {
             assertThrows(IllegalArgumentException.class, () -> LootCount.parse(invalid), invalid);
         }
-        for (String value : new String[]{"-1.25", "1.2.3",
-                "2+1:100.01", "2+1:-1", "2+1:abc", "2+1:55.56:5",
-                "2+0:50", "100000+1:1", "1+1:10.5.5"}) {
-            assertThrows(IllegalArgumentException.class,
-                    () -> LootCount.parse(value), value);
+        for (String value :
+                new String[] {
+                    "-1.25",
+                    "1.2.3",
+                    "2+1:100.01",
+                    "2+1:-1",
+                    "2+1:abc",
+                    "2+1:55.56:5",
+                    "2+0:50",
+                    "100000+1:1",
+                    "1+1:10.5.5"
+                }) {
+            assertThrows(IllegalArgumentException.class, () -> LootCount.parse(value), value);
         }
         for (String invalid : new String[] {"3.0", "1.122", "2147483647.0001"}) {
             assertThrows(IllegalArgumentException.class, () -> LootCount.parse(invalid), invalid);

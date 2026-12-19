@@ -179,12 +179,13 @@ public final class Style {
 
         // Set the color.
         if (this.color != null) {
-            builder
-                    .append("<color=")
+            builder.append("<color=")
                     .append(
                             String.format(
                                     "#%02x%02x%02x",
-                                    this.color.getRed(), this.color.getGreen(), this.color.getBlue()))
+                                    this.color.getRed(),
+                                    this.color.getGreen(),
+                                    this.color.getBlue()))
                     .append(">");
         }
 

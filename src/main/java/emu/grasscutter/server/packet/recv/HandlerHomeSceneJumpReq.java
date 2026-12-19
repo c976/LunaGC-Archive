@@ -22,7 +22,8 @@ public class HandlerHomeSceneJumpReq extends PacketHandler {
         home.save();
 
         var scene =
-                world.getSceneById(req.getIsEnterRoomScene() ? homeScene.getRoomSceneId() : realmId);
+                world.getSceneById(
+                        req.getIsEnterRoomScene() ? homeScene.getRoomSceneId() : realmId);
         var pos = scene.getScriptManager().getConfig().born_pos;
         var rot = home.getHomeSceneItem(scene.getId()).getBornRot();
 

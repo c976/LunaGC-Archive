@@ -17,13 +17,16 @@ public class PacketPlayerDataNotify extends BasePacket {
                         .setIsFirstLoginToday(true)
                         .setRegionId(player.getRegionId());
 
-        player
-                .getProperties()
-                .forEach(
-                        (key, value) -> {
-                            p.putPropMap(
-                                    key, PropValue.newBuilder().setType(key).setIval(value).setVal(value).build());
-                        });
+        player.getProperties()
+                .forEach((key, value) -> {
+                    p.putPropMap(
+                            key,
+                            PropValue.newBuilder()
+                                    .setType(key)
+                                    .setIval(value)
+                                    .setVal(value)
+                                    .build());
+                });
 
         this.setData(p.build());
     }

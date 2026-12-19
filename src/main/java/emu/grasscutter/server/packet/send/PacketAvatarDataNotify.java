@@ -20,16 +20,14 @@ public class PacketAvatarDataNotify extends BasePacket {
 
         player.getAvatars().forEach(avatar -> proto.addAvatarList(avatar.toProto()));
 
-        player
-                .getTeamManager()
+        player.getTeamManager()
                 .getTeams()
-                .forEach(
-                        (id, teamInfo) -> {
-                            proto.putAvatarTeamMap(id, teamInfo.toProto(player));
-                            if (id > 4) {
-                                proto.addBackupAvatarTeamOrderList(id);
-                            }
-                        });
+                .forEach((id, teamInfo) -> {
+                    proto.putAvatarTeamMap(id, teamInfo.toProto(player));
+                    if (id > 4) {
+                        proto.addBackupAvatarTeamOrderList(id);
+                    }
+                });
 
         Avatar mainCharacter = player.getAvatars().getAvatarById(player.getMainCharacterId());
         if (mainCharacter != null) {

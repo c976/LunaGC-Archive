@@ -43,8 +43,9 @@ public final class CoopCommand implements CommandHandler {
 
     @CommandLine.Command(
             name = "coop",
-            description = "guestSelector and hostSelector: @UID, username@, or username@UID. "
-                    + "Omitting guestSelector uses the current command target.",
+            description =
+                    "guestSelector and hostSelector: @UID, username@, or username@UID. "
+                            + "Omitting guestSelector uses the current command target.",
             customSynopsis = "coop [guestSelector] <hostSelector>")
     private static final class Args implements Runnable {
         private final Player sender;
@@ -64,9 +65,10 @@ public final class CoopCommand implements CommandHandler {
             final Player guest;
             final Player host;
             try {
-                guest = selected.guest() == null
-                        ? onlinePlayer(defaultGuest)
-                        : onlinePlayer(CommandMap.findPlayer(selected.guest()));
+                guest =
+                        selected.guest() == null
+                                ? onlinePlayer(defaultGuest)
+                                : onlinePlayer(CommandMap.findPlayer(selected.guest()));
                 host = onlinePlayer(CommandMap.findPlayer(selected.host()));
             } catch (IllegalArgumentException mismatch) {
                 CommandOutput.sendMessage(sender, mismatch.getMessage());
@@ -74,11 +76,13 @@ public final class CoopCommand implements CommandHandler {
             }
 
             if (guest == null) {
-                CommandOutput.sendMessage(sender, "Select an online guest player before using coop.");
+                CommandOutput.sendMessage(
+                        sender, "Select an online guest player before using coop.");
                 return;
             }
             if (host == null) {
-                CommandOutput.sendTranslatedMessage(sender, "commands.execution.player_offline_error");
+                CommandOutput.sendTranslatedMessage(
+                        sender, "commands.execution.player_offline_error");
                 return;
             }
             // The dispatcher checks the base permission. Check the actual guest, not the

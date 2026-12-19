@@ -10,7 +10,8 @@ public class PacketUnlockedFurnitureSuiteDataNotify extends BasePacket {
         super(PacketOpcodes.UnlockedFurnitureSuiteDataNotify);
 
         var proto =
-                UnlockedFurnitureSuiteDataNotifyOuterClass.UnlockedFurnitureSuiteDataNotify.newBuilder();
+                UnlockedFurnitureSuiteDataNotifyOuterClass.UnlockedFurnitureSuiteDataNotify
+                        .newBuilder();
 
         proto.addAllFurnitureSuiteIdList(unlockList);
         proto.setIsAll(true);

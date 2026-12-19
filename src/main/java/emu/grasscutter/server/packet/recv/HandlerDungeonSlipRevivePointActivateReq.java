@@ -11,13 +11,17 @@ public class HandlerDungeonSlipRevivePointActivateReq extends PacketHandler {
     @Override
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
         var req = DungeonSlipRevivePointActivateReq.parseFrom(payload);
-        var dungeonManager = session.getPlayer().getScene().getDungeonManager();
+        var scene = session.getPlayer().getScene();
+        var dungeonManager = scene != null ? scene.getDungeonManager() : null;
 
         boolean success = false;
         if (dungeonManager != null) {
-            success = dungeonManager.activateRespawnPoint(req.getSlipRevivePointId());
+            success =
+                    dungeonManager.activateRespawnPoint(
+                            req.getSlipRevivePointId(), "DungeonSlipRevivePoint");
         }
 
-        session.send(new PacketDungeonSlipRevivePointActivateRsp(success, req.getSlipRevivePointId()));
+        session.send(
+                new PacketDungeonSlipRevivePointActivateRsp(success, req.getSlipRevivePointId()));
     }
 }

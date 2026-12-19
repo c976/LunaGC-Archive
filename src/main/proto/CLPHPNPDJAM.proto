@@ -1,0 +1,10 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+import "HFLHAECFNGC.proto";
+import "OPIACMKDFKA.proto";
+// Pinned 7.2 reference; unresolved field names retained.
+message CLPHPNPDJAM {
+  uint32 bgm_id = 3;
+  repeated OPIACMKDFKA MPBCKJPMHAJ = 4;
+  repeated HFLHAECFNGC MNIOABLBNJB = 13;
+}

@@ -9,7 +9,6 @@ import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.FightProperty;
 import emu.grasscutter.server.packet.send.PacketEntityFightPropUpdateNotify;
-
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -22,9 +21,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>These never arrive through {@code ActionAttachModifier}: the client attaches them itself and
  * only reports them as a {@code MODIFIER_CHANGE}, so {@link GameEntity#onAddAbilityModifier} has no
  * chance to fold them into the fight props. Every ratio that is currently live on an entity is
- * tracked here instead, and folded back in whenever stats are recomputed - the same shape as
- * {@link WaterResonanceHelper}, which multiplies MAX_HP after {@code recalcStats} rather than
- * trying to inject an extra HP% term into the stat pass itself.
+ * tracked here instead, and folded back in whenever stats are recomputed - the same shape as {@link
+ * WaterResonanceHelper}, which multiplies MAX_HP after {@code recalcStats} rather than trying to
+ * inject an extra HP% term into the stat pass itself.
  *
  * <p>Ratios stack additively: two live +0.2 modifiers give 1.4x, not 1.44x. Current HP is carried
  * across at a constant fraction of max, so gaining or losing a ratio never heals or kills.
@@ -33,7 +32,8 @@ public final class AbilityMaxHpRatioHelper {
     /** entityId -> (modifier name -> live entry). */
     private static final Map<Integer, Map<String, Entry>> ACTIVE = new ConcurrentHashMap<>();
 
-    private static final ThreadLocal<Boolean> IN_APPLY = ThreadLocal.withInitial(() -> Boolean.FALSE);
+    private static final ThreadLocal<Boolean> IN_APPLY =
+            ThreadLocal.withInitial(() -> Boolean.FALSE);
 
     private AbilityMaxHpRatioHelper() {}
 
@@ -73,7 +73,8 @@ public final class AbilityMaxHpRatioHelper {
         if (entry.ratio() == 0f) {
             return;
         }
-        ACTIVE.computeIfAbsent(entity.getId(), k -> new ConcurrentHashMap<>()).put(modifierName, entry);
+        ACTIVE.computeIfAbsent(entity.getId(), k -> new ConcurrentHashMap<>())
+                .put(modifierName, entry);
         refresh(entity);
     }
 
@@ -93,7 +94,8 @@ public final class AbilityMaxHpRatioHelper {
 
     /**
      * An ability instance is rebuilt whenever its specials change (talent level, constellation).
-     * Re-point tracked entries at the new instance so dynamic ratios resolve against fresh specials.
+     * Re-point tracked entries at the new instance so dynamic ratios resolve against fresh
+     * specials.
      */
     public static void onAbilityCreated(Ability ability) {
         if (ability == null || ability.getOwner() == null || ability.getData() == null) {

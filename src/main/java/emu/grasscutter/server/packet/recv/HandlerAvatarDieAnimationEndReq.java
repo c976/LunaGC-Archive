@@ -11,6 +11,6 @@ public class HandlerAvatarDieAnimationEndReq extends PacketHandler {
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
         AvatarDieAnimationEndReq req = AvatarDieAnimationEndReq.parseFrom(payload);
 
-        session.getPlayer().getTeamManager().onAvatarDie(req.getDieGuid());
+        session.getPlayer().getTeamManager().onAvatarDie(req.getDieGuid(), req.getSkillId());
     }
 }

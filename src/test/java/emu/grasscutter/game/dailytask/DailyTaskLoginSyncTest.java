@@ -32,7 +32,10 @@ final class DailyTaskLoginSyncTest {
     static void productionOrigin() {
         System.out.println(
                 "DailyTaskManager production origin: "
-                        + DailyTaskManager.class.getProtectionDomain().getCodeSource().getLocation());
+                        + DailyTaskManager.class
+                                .getProtectionDomain()
+                                .getCodeSource()
+                                .getLocation());
     }
 
     @BeforeEach
@@ -71,12 +74,13 @@ final class DailyTaskLoginSyncTest {
     void sameDayLoginDeliversExistingBoardWithoutSaveRerollOrNewCompletion() throws Exception {
         var originalTasks = List.copyOf(manager.getDailyTasks());
         manager.onPlayerLogin();
-        assertEquals(List.of(2841, 28004), opcodes());
+        assertEquals(List.of(26315, 27757), opcodes());
         assertBoard(1);
         assertEquals(0, manager.saves);
         assertEquals(today(), manager.getLastGenerationDate());
         assertTrue(manager.isScoreRewardTaken());
-        for (int i = 0; i < 4; i++) assertSame(originalTasks.get(i), manager.getDailyTasks().get(i));
+        for (int i = 0; i < 4; i++)
+            assertSame(originalTasks.get(i), manager.getDailyTasks().get(i));
         assertTrue(manager.getDailyTasks().get(3).isFinished());
         assertEquals(5, manager.getDailyTasks().get(3).getProgress());
     }
@@ -86,7 +90,7 @@ final class DailyTaskLoginSyncTest {
         manager.onPlayerLogin();
         transport.writes.clear();
         manager.onPlayerLogin();
-        assertEquals(List.of(2841, 28004), opcodes());
+        assertEquals(List.of(26315, 27757), opcodes());
         assertBoard(1);
         assertEquals(0, manager.saves);
     }
@@ -100,7 +104,7 @@ final class DailyTaskLoginSyncTest {
         var restored = gson.fromJson(json, RecordingManager.class);
         attach(restored);
         manager.onPlayerLogin();
-        assertEquals(List.of(2841, 28004), opcodes());
+        assertEquals(List.of(26315, 27757), opcodes());
         assertBoard(city);
         assertEquals(city, manager.getCityId());
         assertEquals(0, manager.saves);
@@ -112,7 +116,7 @@ final class DailyTaskLoginSyncTest {
     void underRankPlayerIsNotAdvertisedABoardEvenWithInheritedTasks() {
         player.rank = 11;
         manager.onPlayerLogin();
-        assertEquals(List.of(2841), opcodes());
+        assertEquals(List.of(26315), opcodes());
         assertEquals(0, manager.saves);
         assertEquals(4, manager.getDailyTasks().size());
     }
@@ -121,7 +125,7 @@ final class DailyTaskLoginSyncTest {
     void emptyCurrentQuotaDoesNotAdvertiseAnInventedBoard() {
         manager.getDailyTasks().clear();
         manager.onPlayerLogin();
-        assertEquals(List.of(2841), opcodes());
+        assertEquals(List.of(26315), opcodes());
         assertEquals(0, manager.saves);
         assertTrue(manager.getDailyTasks().isEmpty());
     }
@@ -130,7 +134,7 @@ final class DailyTaskLoginSyncTest {
     void incompleteCurrentQuotaIsPreservedRatherThanRerolledOrAdvertisedAsFour() {
         manager.getDailyTasks().remove(3);
         manager.onPlayerLogin();
-        assertEquals(List.of(2841), opcodes());
+        assertEquals(List.of(26315), opcodes());
         assertEquals(3, manager.getDailyTasks().size());
         assertEquals(0, manager.saves);
     }
@@ -147,7 +151,7 @@ final class DailyTaskLoginSyncTest {
         }
         manager.onPlayerLogin();
         if (manager.getLastGenerationDate() == today()) return; // Resources allowed a fresh set.
-        assertEquals(List.of(2841), opcodes());
+        assertEquals(List.of(26315), opcodes());
         assertEquals(today() - 1, manager.getLastGenerationDate());
     }
 
@@ -175,8 +179,9 @@ final class DailyTaskLoginSyncTest {
     }
 
     private static int today() {
-        var date = java.time.LocalDate.now(java.time.ZoneId.systemDefault());
-        return date.getYear() * 10000 + date.getMonthValue() * 100 + date.getDayOfMonth();
+        // Login must use the stored commission day, which changes at 04:00 rather than midnight.
+        return emu.grasscutter.utils.GameDay.dateKey(
+                emu.grasscutter.utils.Utils.getCurrentSeconds());
     }
 
     private static <T> T allocate(Class<T> type) throws Exception {
@@ -234,7 +239,8 @@ final class DailyTaskLoginSyncTest {
 
         @Override
         public void sendPacket(BasePacket packet) {
-            packet.shouldEncrypt = false; // Test transport only; production framing/send remains real.
+            packet.shouldEncrypt =
+                    false; // Test transport only; production framing/send remains real.
             super.sendPacket(packet);
         }
     }

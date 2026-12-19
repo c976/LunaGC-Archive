@@ -11,8 +11,8 @@ public class HandlerHomeSaveArrangementNoChangeReq extends PacketHandler {
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
         session.send(
                 new PacketHomeSaveArrangementNoChangeRsp(
-                        HomeSaveArrangementNoChangeReqOuterClass.HomeSaveArrangementNoChangeReq.parseFrom(
-                                        payload)
+                        HomeSaveArrangementNoChangeReqOuterClass.HomeSaveArrangementNoChangeReq
+                                .parseFrom(payload)
                                 .getSceneId()));
     }
 }

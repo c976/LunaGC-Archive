@@ -37,14 +37,16 @@ final class DomainDropRoller {
                 continue;
             }
             if (amount < 0 || amount > Integer.MAX_VALUE) {
-                throw new IllegalArgumentException("Invalid rolled quantity in dungeon " + dungeonId);
+                throw new IllegalArgumentException(
+                        "Invalid rolled quantity in dungeon " + dungeonId);
             }
             if (entry.getItems().size() == 1) {
                 rewards.add(new ItemParamData(entry.getItems().get(0), (int) amount));
             } else {
                 for (int i = 0; i < (int) amount; i++) {
-                    int itemId = Utils.drawRandomListElement(
-                            entry.getItems(), entry.getItemProbabilities());
+                    int itemId =
+                            Utils.drawRandomListElement(
+                                    entry.getItems(), entry.getItemProbabilities());
                     rewards.add(new ItemParamData(itemId, 1));
                 }
             }

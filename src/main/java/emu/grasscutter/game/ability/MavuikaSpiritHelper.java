@@ -23,11 +23,11 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Mavuika's Fighting Spirit (special energy) and constellation helper.
  *
- * <p>Fighting Spirit: Nightsoul spent by nearby characters converts 1:1 (+25% at C1), and nearby normal
- * attack hits add 1.5 at most every 0.1s.
+ * <p>Fighting Spirit: Nightsoul spent by nearby characters converts 1:1 (+25% at C1), and nearby
+ * normal attack hits add 1.5 at most every 0.1s.
  *
- * <p>C2: +200 base ATK while Nightsoul Blessing is active, and -20% DEF on nearby enemies in the Ring of
- * Searing Radiance stance.
+ * <p>C2: +200 base ATK while Nightsoul Blessing is active, and -20% DEF on nearby enemies in the
+ * Ring of Searing Radiance stance.
  */
 public final class MavuikaSpiritHelper {
     public static final int MAVUIKA_ID = 10000106;
@@ -88,7 +88,8 @@ public final class MavuikaSpiritHelper {
         gainSpirit(mavuika, NA_GAIN);
     }
 
-    public static void onNyxValueChanged(Player player, GameEntity gameEntity, float oldValue, float newValue) {
+    public static void onNyxValueChanged(
+            Player player, GameEntity gameEntity, float oldValue, float newValue) {
         if (player == null || gameEntity == null) {
             return;
         }
@@ -104,7 +105,8 @@ public final class MavuikaSpiritHelper {
         gainSpirit(mavuika, consumed * ratio);
     }
 
-    public static void onGlobalFloatPut(Player player, GameEntity gameEntity, String key, float newValue) {
+    public static void onGlobalFloatPut(
+            Player player, GameEntity gameEntity, String key, float newValue) {
         if (player == null || gameEntity == null || key == null) {
             return;
         }
@@ -118,14 +120,15 @@ public final class MavuikaSpiritHelper {
         }
     }
 
-    public static void beforeGlobalFloatPut(Player player, GameEntity gameEntity, String key, float newValue) {
+    public static void beforeGlobalFloatPut(
+            Player player, GameEntity gameEntity, String key, float newValue) {
         onGlobalFloatPut(player, gameEntity, key, newValue);
         XilonenC6HealHelper.onGlobalFloat(player, gameEntity, key, newValue);
     }
 
     /**
-     * Optional Avatar.recalcStats hook. After recalc, fight props are rebuilt without our
-     * bonuses - mark them dead and reinject once.
+     * Optional Avatar.recalcStats hook. After recalc, fight props are rebuilt without our bonuses -
+     * mark them dead and reinject once.
      */
     public static void onAfterRecalc(Avatar avatar) {
         if (avatar == null || avatar.getAvatarId() != MAVUIKA_ID) {
@@ -161,7 +164,9 @@ public final class MavuikaSpiritHelper {
                 c2BonusLive.put(guid, Boolean.TRUE);
                 changed = true;
             }
-            c2LastSeenBase.put(guid, Float.valueOf(avatar.getFightProperty(FightProperty.FIGHT_PROP_BASE_ATTACK)));
+            c2LastSeenBase.put(
+                    guid,
+                    Float.valueOf(avatar.getFightProperty(FightProperty.FIGHT_PROP_BASE_ATTACK)));
         }
 
         Float c1 = c1AtkApplied.get(guid);
@@ -178,7 +183,9 @@ public final class MavuikaSpiritHelper {
                 changed = true;
             }
             c1LastSeenAtkPct.put(
-                    guid, Float.valueOf(avatar.getFightProperty(FightProperty.FIGHT_PROP_ATTACK_PERCENT)));
+                    guid,
+                    Float.valueOf(
+                            avatar.getFightProperty(FightProperty.FIGHT_PROP_ATTACK_PERCENT)));
         }
 
         if (changed) {
@@ -219,7 +226,10 @@ public final class MavuikaSpiritHelper {
         }
         float[] params = readTalentParams(TALENT_C1);
         float atkRatio = params != null && params.length > 2 ? params[2] : DEFAULT_C1_ATK_RATIO;
-        int timerSec = params != null && params.length > 3 ? Math.max(1, Math.round(params[3])) : DEFAULT_C1_TIMER_SEC;
+        int timerSec =
+                params != null && params.length > 3
+                        ? Math.max(1, Math.round(params[3]))
+                        : DEFAULT_C1_TIMER_SEC;
         if (atkRatio <= 0.01f) {
             return;
         }
@@ -229,7 +239,9 @@ public final class MavuikaSpiritHelper {
             c1AtkApplied.put(guid, Float.valueOf(atkRatio));
             c1BonusLive.put(guid, Boolean.TRUE);
             c1LastSeenAtkPct.put(
-                    guid, Float.valueOf(avatar.getFightProperty(FightProperty.FIGHT_PROP_ATTACK_PERCENT)));
+                    guid,
+                    Float.valueOf(
+                            avatar.getFightProperty(FightProperty.FIGHT_PROP_ATTACK_PERCENT)));
             recomputeCurAttack(avatar);
             syncAttackProps(mavuika);
         } else {
@@ -250,7 +262,8 @@ public final class MavuikaSpiritHelper {
                                     c1ExpireTask.remove(guid);
                                     try {
                                         Float applied = c1AtkApplied.remove(guid);
-                                        boolean live = Boolean.TRUE.equals(c1BonusLive.remove(guid));
+                                        boolean live =
+                                                Boolean.TRUE.equals(c1BonusLive.remove(guid));
                                         c1LastSeenAtkPct.remove(guid);
                                         if (applied == null || applied < 0.01f || !live) {
                                             return;
@@ -259,7 +272,9 @@ public final class MavuikaSpiritHelper {
                                         if (av == null) {
                                             return;
                                         }
-                                        av.addFightProperty(FightProperty.FIGHT_PROP_ATTACK_PERCENT, -applied.floatValue());
+                                        av.addFightProperty(
+                                                FightProperty.FIGHT_PROP_ATTACK_PERCENT,
+                                                -applied.floatValue());
                                         recomputeCurAttack(av);
                                         syncAttackProps(mavuika);
                                     } catch (Throwable ignored) {
@@ -269,7 +284,8 @@ public final class MavuikaSpiritHelper {
         c1ExpireTask.put(guid, Integer.valueOf(taskId));
     }
 
-    private static void refreshC2State(Player player, GameEntity source, String key, float newValue) {
+    private static void refreshC2State(
+            Player player, GameEntity source, String key, float newValue) {
         EntityAvatar mavuika = findMavuikaEntity(player);
         if (mavuika == null) {
             return;
@@ -343,7 +359,8 @@ public final class MavuikaSpiritHelper {
         avatar.addFightProperty(FightProperty.FIGHT_PROP_BASE_ATTACK, amount);
         c2BaseAtkApplied.put(guid, Float.valueOf(amount));
         c2BonusLive.put(guid, Boolean.TRUE);
-        c2LastSeenBase.put(guid, Float.valueOf(avatar.getFightProperty(FightProperty.FIGHT_PROP_BASE_ATTACK)));
+        c2LastSeenBase.put(
+                guid, Float.valueOf(avatar.getFightProperty(FightProperty.FIGHT_PROP_BASE_ATTACK)));
         recomputeCurAttack(avatar);
         syncAttackProps(mavuika);
         startC2Keepalive(mavuika);
@@ -388,7 +405,9 @@ public final class MavuikaSpiritHelper {
                                             return;
                                         }
                                         EntityAvatar current =
-                                                player != null ? findMavuikaEntity(player) : mavuika;
+                                                player != null
+                                                        ? findMavuikaEntity(player)
+                                                        : mavuika;
                                         if (current == null || current.getAvatar() == null) {
                                             return;
                                         }
@@ -398,7 +417,8 @@ public final class MavuikaSpiritHelper {
                                         }
                                         ensureBonusesLive(current.getAvatar());
                                     } catch (Throwable t) {
-                                        Grasscutter.getLogger().debug("[MavuikaC2] keepalive: {}", t.toString());
+                                        Grasscutter.getLogger()
+                                                .debug("[MavuikaC2] keepalive: {}", t.toString());
                                     }
                                 },
                                 2,
@@ -430,7 +450,8 @@ public final class MavuikaSpiritHelper {
                                 () -> {
                                     try {
                                         EntityAvatar current = findMavuikaEntity(player);
-                                        if (current == null || readGlobal(current, IS_NYX_STATE) < 0.5f
+                                        if (current == null
+                                                || readGlobal(current, IS_NYX_STATE) < 0.5f
                                                 || readGlobal(current, IS_SPECIAL_MOVE) >= 0.5f) {
                                             stopDefAura(uid);
                                             clearAllDefShred(player);
@@ -438,7 +459,8 @@ public final class MavuikaSpiritHelper {
                                         }
                                         applyDefAuraOnce(player, current, shred);
                                     } catch (Throwable t) {
-                                        Grasscutter.getLogger().debug("[MavuikaC2] def aura: {}", t.toString());
+                                        Grasscutter.getLogger()
+                                                .debug("[MavuikaC2] def aura: {}", t.toString());
                                     }
                                 },
                                 DEF_REFRESH_SEC,
@@ -495,7 +517,8 @@ public final class MavuikaSpiritHelper {
             }
             GameEntity entity = player.getScene().getEntityById(id.intValue());
             if (entity != null) {
-                entity.addFightProperty(FightProperty.FIGHT_PROP_DEFENSE_PERCENT, applied.floatValue());
+                entity.addFightProperty(
+                        FightProperty.FIGHT_PROP_DEFENSE_PERCENT, applied.floatValue());
                 try {
                     player.getScene()
                             .broadcastPacket(
@@ -513,7 +536,8 @@ public final class MavuikaSpiritHelper {
                 GameEntity entity = player.getScene().getEntityById(entry.getKey().intValue());
                 if (entity != null && entry.getValue() != null) {
                     entity.addFightProperty(
-                            FightProperty.FIGHT_PROP_DEFENSE_PERCENT, entry.getValue().floatValue());
+                            FightProperty.FIGHT_PROP_DEFENSE_PERCENT,
+                            entry.getValue().floatValue());
                     try {
                         player.getScene()
                                 .broadcastPacket(
@@ -660,7 +684,8 @@ public final class MavuikaSpiritHelper {
                 FightProperty.FIGHT_PROP_ATTACK_PERCENT,
                 avatar.getFightProperty(FightProperty.FIGHT_PROP_ATTACK_PERCENT));
         entity.setFightProperty(
-                FightProperty.FIGHT_PROP_ATTACK, avatar.getFightProperty(FightProperty.FIGHT_PROP_ATTACK));
+                FightProperty.FIGHT_PROP_ATTACK,
+                avatar.getFightProperty(FightProperty.FIGHT_PROP_ATTACK));
         entity.setFightProperty(
                 FightProperty.FIGHT_PROP_CUR_ATTACK,
                 avatar.getFightProperty(FightProperty.FIGHT_PROP_CUR_ATTACK));

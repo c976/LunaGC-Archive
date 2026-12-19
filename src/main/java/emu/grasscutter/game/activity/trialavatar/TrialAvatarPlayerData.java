@@ -39,14 +39,16 @@ public class TrialAvatarPlayerData {
                 .rewardInfoList(
                         IntStream.range(0, avatarIds.size())
                                 .filter(i -> avatarIds.get(i) > 0 && rewardIds.get(i) > 0)
-                                .mapToObj(i -> RewardInfoItem.create(avatarIds.get(i), rewardIds.get(i)))
+                                .mapToObj(i ->
+                                        RewardInfoItem.create(avatarIds.get(i), rewardIds.get(i)))
                                 .collect(Collectors.toList()))
                 .build();
     }
 
     public TrialAvatarActivityDetailInfo toProto() {
         return TrialAvatarActivityDetailInfo.newBuilder()
-                .addAllRewardInfoList(getRewardInfoList().stream().map(RewardInfoItem::toProto).toList())
+                .addAllRewardInfoList(
+                        getRewardInfoList().stream().map(RewardInfoItem::toProto).toList())
                 .build();
     }
 

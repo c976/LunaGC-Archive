@@ -39,12 +39,10 @@ public final class HandlerClientSetGameTimeReq extends PacketHandler {
         world.changeTime(newTime);
         world.getHost().updatePlayerGameTime(newTime);
         world.getPlayers()
-                .forEach(
-                        member -> {
-                            member.sendPacket(new PacketPlayerGameTimeNotify(member));
-                            member.getQuestManager()
-                                    .queueEvent(QuestContent.QUEST_CONTENT_GAME_TIME_TICK);
-                        });
+                .forEach(member -> {
+                    member.sendPacket(new PacketPlayerGameTimeNotify(member));
+                    member.getQuestManager().queueEvent(QuestContent.QUEST_CONTENT_GAME_TIME_TICK);
+                });
 
         session.send(new PacketClientSetGameTimeRsp(player, req.getClientGameTime(), sequence, 0));
         Grasscutter.getLogger()

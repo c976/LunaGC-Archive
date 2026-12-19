@@ -14,9 +14,9 @@ import org.junit.jupiter.api.Test;
  *
  * <p>The same field carries a multiplier for the actions that multiply by it and a value for the
  * ones that write it, so it defaults to one - and every one of these cases was wrong at some point
- * because of that. A bare "clear this mark" set it instead, and a written {@code true} was passed to
- * a constructor that reads unknown words as the name of a property to look up, so it came out as 0
- * and all 429 animator bools in the configs were broadcast false.
+ * because of that. A bare "clear this mark" set it instead, and a written {@code true} was passed
+ * to a constructor that reads unknown words as the name of a property to look up, so it came out as
+ * 0 and all 429 animator bools in the configs were broadcast false.
  */
 public final class AbilityValueTest {
     private static AbilityModifierAction parse(String json) {

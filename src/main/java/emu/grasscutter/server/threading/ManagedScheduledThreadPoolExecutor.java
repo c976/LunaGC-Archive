@@ -19,7 +19,8 @@ public final class ManagedScheduledThreadPoolExecutor extends ScheduledThreadPoo
     private final ThreadPoolStats stats = new ThreadPoolStats();
     private final long createdAtMillis = System.currentTimeMillis();
 
-    public ManagedScheduledThreadPoolExecutor(ThreadPoolConfig config, ThreadFactory threadFactory) {
+    public ManagedScheduledThreadPoolExecutor(
+            ThreadPoolConfig config, ThreadFactory threadFactory) {
         super(config.coreThreads(), threadFactory, new ThreadPoolExecutor.AbortPolicy());
         this.config = config;
         this.setKeepAliveTime(config.keepAliveTime(), config.keepAliveUnit());

@@ -26,7 +26,8 @@ public class HomeWorldMPSystem extends BaseGameSystem {
                             ownerUid,
                             "",
                             false,
-                            PlayerApplyEnterHomeResultNotifyOuterClass.PlayerApplyEnterHomeResultNotify.Reason
+                            PlayerApplyEnterHomeResultNotifyOuterClass
+                                    .PlayerApplyEnterHomeResultNotify.Reason
                                     .Reason_OPEN_STATE_NOT_OPEN));
             requester.sendPacket(new PacketTryEnterHomeRsp());
             return;
@@ -38,7 +39,8 @@ public class HomeWorldMPSystem extends BaseGameSystem {
                             ownerUid,
                             "",
                             false,
-                            PlayerApplyEnterHomeResultNotifyOuterClass.PlayerApplyEnterHomeResultNotify.Reason
+                            PlayerApplyEnterHomeResultNotifyOuterClass
+                                    .PlayerApplyEnterHomeResultNotify.Reason
                                     .Reason_OPEN_STATE_NOT_OPEN));
             requester.sendPacket(new PacketTryEnterHomeRsp());
             return;
@@ -56,7 +58,8 @@ public class HomeWorldMPSystem extends BaseGameSystem {
                             ownerUid,
                             owner.getNickname(),
                             false,
-                            PlayerApplyEnterHomeResultNotifyOuterClass.PlayerApplyEnterHomeResultNotify.Reason
+                            PlayerApplyEnterHomeResultNotifyOuterClass
+                                    .PlayerApplyEnterHomeResultNotify.Reason
                                     .Reason_HOST_IN_EDIT_MODE));
             requester.sendPacket(new PacketTryEnterHomeRsp());
             return;
@@ -83,8 +86,8 @@ public class HomeWorldMPSystem extends BaseGameSystem {
                             owner.getUid(),
                             owner.getNickname(),
                             false,
-                            PlayerApplyEnterHomeResultNotifyOuterClass.PlayerApplyEnterHomeResultNotify.Reason
-                                    .Reason_SYSTEM_JUDGE));
+                            PlayerApplyEnterHomeResultNotifyOuterClass
+                                    .PlayerApplyEnterHomeResultNotify.Reason.Reason_SYSTEM_JUDGE));
             requester.sendPacket(new PacketTryEnterHomeRsp());
             return;
         }
@@ -94,8 +97,8 @@ public class HomeWorldMPSystem extends BaseGameSystem {
                         owner.getUid(),
                         owner.getNickname(),
                         isAgreed,
-                        PlayerApplyEnterHomeResultNotifyOuterClass.PlayerApplyEnterHomeResultNotify.Reason
-                                .Reason_PLAYER_JUDGE));
+                        PlayerApplyEnterHomeResultNotifyOuterClass.PlayerApplyEnterHomeResultNotify
+                                .Reason.Reason_PLAYER_JUDGE));
 
         if (!isAgreed) {
             requester.sendPacket(new PacketTryEnterHomeRsp());
@@ -114,7 +117,8 @@ public class HomeWorldMPSystem extends BaseGameSystem {
 
             requester.sendPacket(
                     new PacketTryEnterHomeRsp(
-                            RetcodeOuterClass.Retcode.RET_HOME_NOT_FOUND_IN_MEM_VALUE, owner.getUid()));
+                            RetcodeOuterClass.Retcode.RET_HOME_NOT_FOUND_IN_MEM_VALUE,
+                            owner.getUid()));
             return;
         }
 
@@ -126,14 +130,16 @@ public class HomeWorldMPSystem extends BaseGameSystem {
         if (event.isCanceled()) {
             requester.sendPacket(
                     new PacketTryEnterHomeRsp(
-                            RetcodeOuterClass.Retcode.RET_HOME_OWNER_REFUSE_TO_ENTER_HOME_VALUE, owner.getUid()));
+                            RetcodeOuterClass.Retcode.RET_HOME_OWNER_REFUSE_TO_ENTER_HOME_VALUE,
+                            owner.getUid()));
             return;
         }
 
         if (owner.isInEditMode()) {
             requester.sendPacket(
                     new PacketTryEnterHomeRsp(
-                            RetcodeOuterClass.Retcode.RET_HOME_CANT_ENTER_BY_IN_EDIT_MODE_VALUE, owner.getUid()));
+                            RetcodeOuterClass.Retcode.RET_HOME_CANT_ENTER_BY_IN_EDIT_MODE_VALUE,
+                            owner.getUid()));
             return;
         }
 
@@ -163,6 +169,7 @@ public class HomeWorldMPSystem extends BaseGameSystem {
         requester.setSceneId(realmId);
         requester.getPosition().set(pos);
 
+        requester.sendPacket(new PacketHomeBasicInfoNotify(requester, owner.isInEditMode()));
         requester.sendPacket(
                 new PacketPlayerEnterSceneNotify(
                         requester,
@@ -203,30 +210,38 @@ public class HomeWorldMPSystem extends BaseGameSystem {
                         PlayerLeaveHomeEvent.Reason.PLAYER_LEAVE);
         event.call();
 
-        player.getPosition().set(pos);
+        int homeSceneId = player.getSceneId();
+        var homePosition = player.getPosition().clone();
+        var destination = pos.clone();
+        player.getPosition().set(destination);
         var world = new World(player);
         world.addPlayer(player, prevScene);
-        player
-                .getCurHomeWorld()
-                .sendPacketToHostIfOnline(
-                        new PacketOtherPlayerEnterOrLeaveHomeNotify(
-                                player,
-                                OtherPlayerEnterHomeNotifyOuterClass.OtherPlayerEnterHomeNotify.Reason.Reason_LEAVE));
+        if (player.getCurHomeWorld().getHost().getUid() != player.getUid()) {
+            player.getCurHomeWorld()
+                    .sendPacketToHostIfOnline(
+                            new PacketOtherPlayerEnterOrLeaveHomeNotify(
+                                    player,
+                                    OtherPlayerEnterHomeNotifyOuterClass.OtherPlayerEnterHomeNotify
+                                            .Reason.Reason_LEAVE));
+        }
         var myHome = this.server.getHomeWorldOrCreate(player);
         player.setCurHomeWorld(myHome);
-        myHome.getHome().onOwnerLogin(player);
 
-        player.sendPacket(
-                new PacketPlayerQuitFromHomeNotify(
-                        PlayerQuitFromHomeNotifyOuterClass.PlayerQuitFromHomeNotify.QuitReason
-                                .QuitReason_BACK_TO_MY_WORLD));
+        // The client has already begun this voluntary transition. A forced-home-quit notify
+        // changes its scene-manager state again while that transition is in progress.
         player.sendPacket(
                 new PacketPlayerEnterSceneNotify(
                         player,
-                        EnterTypeOuterClass.EnterType.EnterType_ENTER_BACK,
-                        EnterReason.TeamBack,
-                        prevScene,
-                        pos));
+                        TeleportProperties.builder()
+                                // A new World needs a full enter handshake, not a cached-scene
+                                // return.
+                                .enterType(EnterTypeOuterClass.EnterType.EnterType_ENTER_OTHER)
+                                .enterReason(EnterReason.ExitHome)
+                                .sceneId(prevScene)
+                                .teleportTo(destination)
+                                .prevSceneId(homeSceneId)
+                                .prevPos(homePosition)
+                                .build()));
         player.sendPacket(new PacketEnterScenePeerNotify(player));
 
         return true;
@@ -242,7 +257,8 @@ public class HomeWorldMPSystem extends BaseGameSystem {
         if (victim == null || owner.equals(victim)) {
             return false;
         }
-        // Only a guest in the owner's own home; otherwise any player could pull anyone out of their world.
+        // Only a guest in the owner's own home; otherwise any player could pull anyone out of their
+        // world.
         if (!owner.getCurHomeWorld().isInHome(victim)) {
             return false;
         }
@@ -253,32 +269,42 @@ public class HomeWorldMPSystem extends BaseGameSystem {
 
         var event =
                 new PlayerLeaveHomeEvent(
-                        victim, owner, victim.getCurHomeWorld().getHome(), PlayerLeaveHomeEvent.Reason.KICKED);
+                        victim,
+                        owner,
+                        victim.getCurHomeWorld().getHome(),
+                        PlayerLeaveHomeEvent.Reason.KICKED);
         event.call();
 
-        victim.getPosition().set(victim.getPrevPosForHome());
+        int homeSceneId = victim.getSceneId();
+        var homePosition = victim.getPosition().clone();
+        var destination = victim.getPrevPosForHome().clone();
+        victim.getPosition().set(destination);
         var world = new World(victim);
         world.addPlayer(victim, 3);
-        victim
-                .getCurHomeWorld()
+        victim.getCurHomeWorld()
                 .sendPacketToHostIfOnline(
                         new PacketOtherPlayerEnterOrLeaveHomeNotify(
                                 victim,
-                                OtherPlayerEnterHomeNotifyOuterClass.OtherPlayerEnterHomeNotify.Reason.Reason_LEAVE));
+                                OtherPlayerEnterHomeNotifyOuterClass.OtherPlayerEnterHomeNotify
+                                        .Reason.Reason_LEAVE));
         var myHome = this.server.getHomeWorldOrCreate(victim);
         victim.setCurHomeWorld(myHome);
-        myHome.getHome().onOwnerLogin(victim);
 
         victim.sendPacket(
                 new PacketPlayerQuitFromHomeNotify(
-                        PlayerQuitFromHomeNotifyOuterClass.PlayerQuitFromHomeNotify.QuitReason.QuitReason_KICK_BY_HOST));
+                        PlayerQuitFromHomeNotifyOuterClass.PlayerQuitFromHomeNotify.QuitReason
+                                .QuitReason_KICK_BY_HOST));
         victim.sendPacket(
                 new PacketPlayerEnterSceneNotify(
                         victim,
-                        EnterTypeOuterClass.EnterType.EnterType_ENTER_BACK,
-                        EnterReason.TeamKick,
-                        victim.getScene().getId(),
-                        victim.getPrevPosForHome()));
+                        TeleportProperties.builder()
+                                .enterType(EnterTypeOuterClass.EnterType.EnterType_ENTER_OTHER)
+                                .enterReason(EnterReason.ExitHome)
+                                .sceneId(victim.getScene().getId())
+                                .teleportTo(destination)
+                                .prevSceneId(homeSceneId)
+                                .prevPos(homePosition)
+                                .build()));
         victim.sendPacket(new PacketEnterScenePeerNotify(victim));
         return true;
     }

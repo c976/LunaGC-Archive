@@ -32,14 +32,13 @@ class DatabaseWriterManagerTest {
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             var finished = new CountDownLatch(1);
             var shutdown =
-                    executor.submit(
-                            () -> {
-                                try {
-                                    return fixture.manager.shutdown(Duration.ofSeconds(2));
-                                } finally {
-                                    finished.countDown();
-                                }
-                            });
+                    executor.submit(() -> {
+                        try {
+                            return fixture.manager.shutdown(Duration.ofSeconds(2));
+                        } finally {
+                            finished.countDown();
+                        }
+                    });
 
             assertFalse(finished.await(100, TimeUnit.MILLISECONDS));
             release.countDown();
@@ -121,23 +120,20 @@ class DatabaseWriterManagerTest {
 
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             var caller =
-                    executor.submit(
-                            () ->
-                                    fixture.manager.submit(
-                                            pool,
-                                            () -> {
-                                                callerStarted.countDown();
-                                                try {
-                                                    releaseCaller.await();
-                                                } catch (InterruptedException e) {
-                                                    Thread.currentThread().interrupt();
-                                                }
-                                            }));
+                    executor.submit(() ->
+                            fixture.manager.submit(
+                                    pool,
+                                    () -> {
+                                        callerStarted.countDown();
+                                        try {
+                                            releaseCaller.await();
+                                        } catch (InterruptedException e) {
+                                            Thread.currentThread().interrupt();
+                                        }
+                                    }));
             assertTrue(callerStarted.await(2, TimeUnit.SECONDS));
 
-            var shutdown =
-                    executor.submit(
-                            () -> fixture.manager.shutdown(Duration.ofMillis(50)));
+            var shutdown = executor.submit(() -> fixture.manager.shutdown(Duration.ofMillis(50)));
             var result = shutdown.get(1, TimeUnit.SECONDS);
             assertFalse(result.completed());
             assertTrue(result.activeAtTimeoutTaskCount() >= 1);
@@ -181,23 +177,31 @@ class DatabaseWriterManagerTest {
 
     @Test
     void fullOrderedCapacityRejectsOnlySuccessorsOfABusyEntity() throws Exception {
-        var pool = new ThreadPoolExecutor(
-                4, 4, 0, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(8),
-                new ThreadPoolExecutor.AbortPolicy());
+        var pool =
+                new ThreadPoolExecutor(
+                        4,
+                        4,
+                        0,
+                        TimeUnit.MILLISECONDS,
+                        new ArrayBlockingQueue<>(8),
+                        new ThreadPoolExecutor.AbortPolicy());
         var manager = new DatabaseWriterManager(Map.of("default", pool), 1);
         var order = new CopyOnWriteArrayList<String>();
         var started = new CountDownLatch(1);
         var release = new CountDownLatch(1);
         try {
-            manager.submitOrdered(pool, "a", () -> {
-                started.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
-                order.add("a1");
-            });
+            manager.submitOrdered(
+                    pool,
+                    "a",
+                    () -> {
+                        started.countDown();
+                        try {
+                            release.await();
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                        }
+                        order.add("a1");
+                    });
             assertTrue(started.await(2, TimeUnit.SECONDS));
             manager.submitOrdered(pool, "a", () -> order.add("a2")); // fills the capacity of one
 

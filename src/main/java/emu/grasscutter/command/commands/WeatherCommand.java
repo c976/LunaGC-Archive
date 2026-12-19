@@ -31,7 +31,8 @@ public final class WeatherCommand implements CommandHandler {
                     try {
                         return new WeatherToken(Integer.parseInt(value), null);
                     } catch (NumberFormatException ignored) {
-                        throw new CommandLine.TypeConversionException("Invalid weather id or climate: " + value);
+                        throw new CommandLine.TypeConversionException(
+                                "Invalid weather id or climate: " + value);
                     }
                 });
         return commandLine;

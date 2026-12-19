@@ -9,9 +9,8 @@ import java.util.function.Function;
 import java.util.random.RandomGenerator;
 
 /**
- * A single weighted-expression evaluator for entry fields and reward pools.
- * Every candidate has an explicit relative weight, with no implicit outcome.
- * A scalar compiles to a constant expression.
+ * A single weighted-expression evaluator for entry fields and reward pools. Every candidate has an
+ * explicit relative weight, with no implicit outcome. A scalar compiles to a constant expression.
  */
 final class WeightedChoice<T> implements Value<T> {
     private final List<T> candidates;
@@ -19,16 +18,15 @@ final class WeightedChoice<T> implements Value<T> {
     private final double[] boundaries;
     private final boolean constant;
 
-    private WeightedChoice(List<T> candidates, List<BigDecimal> weights,
-            double[] boundaries, boolean constant) {
+    private WeightedChoice(
+            List<T> candidates, List<BigDecimal> weights, double[] boundaries, boolean constant) {
         this.candidates = List.copyOf(candidates);
         this.weights = List.copyOf(weights);
         this.boundaries = boundaries;
         this.constant = constant;
     }
 
-    static <T> WeightedChoice<T> compile(
-            Object raw, String location, Function<Object, T> resolve) {
+    static <T> WeightedChoice<T> compile(Object raw, String location, Function<Object, T> resolve) {
         Objects.requireNonNull(resolve, "resolve");
         if (raw == null) {
             throw new IllegalArgumentException(location + ": missing value");
@@ -36,13 +34,13 @@ final class WeightedChoice<T> implements Value<T> {
         if (raw instanceof String text && hasTopLevelDelimiter(text)) {
             return parse(text, location, name -> resolve.apply(name));
         }
-        return constant(Objects.requireNonNull(resolve.apply(raw),
-                location + ": invalid value " + raw));
+        return constant(
+                Objects.requireNonNull(resolve.apply(raw), location + ": invalid value " + raw));
     }
 
     private static <T> WeightedChoice<T> constant(T candidate) {
-        return new WeightedChoice<>(List.of(candidate), List.of(BigDecimal.ONE),
-                new double[] {1.0}, true);
+        return new WeightedChoice<>(
+                List.of(candidate), List.of(BigDecimal.ONE), new double[] {1.0}, true);
     }
 
     static <T> WeightedChoice<T> parse(
@@ -65,18 +63,17 @@ final class WeightedChoice<T> implements Value<T> {
             }
             var weight = weight(segment.substring(separator + 1), location);
             if (weight.signum() == 0) continue;
-            candidates.add(Objects.requireNonNull(resolve.apply(name),
-                    location + ": invalid candidate " + name));
+            candidates.add(
+                    Objects.requireNonNull(
+                            resolve.apply(name), location + ": invalid candidate " + name));
             weights.add(weight);
         }
         return of(candidates, weights, location);
     }
 
-
     /**
-     * Count separators only outside template arguments,
-     * brackets and quoted strings. A call such as chest_artifact<3,1,set>
-     * is a single candidate, even though its argument list contains commas.
+     * Count separators only outside template arguments, brackets and quoted strings. A call such as
+     * chest_artifact<3,1,set> is a single candidate, even though its argument list contains commas.
      */
     private static int topLevelIndex(String source, char delimiter) {
         int angle = 0, round = 0, square = 0, curly = 0;
@@ -91,7 +88,10 @@ final class WeightedChoice<T> implements Value<T> {
                 }
                 continue;
             }
-            if (c == '\'' || c == '"') { quote = c; continue; }
+            if (c == '\'' || c == '"') {
+                quote = c;
+                continue;
+            }
             if (c == delimiter && angle == 0 && round == 0 && square == 0 && curly == 0) {
                 return i;
             }
@@ -123,7 +123,7 @@ final class WeightedChoice<T> implements Value<T> {
     private static List<String> splitTopLevel(String expression, char delimiter) {
         var result = new ArrayList<String>();
         String remaining = expression;
-        for (;;) {
+        for (; ; ) {
             int index = topLevelIndex(remaining, delimiter);
             if (index < 0) {
                 result.add(remaining);
@@ -143,8 +143,7 @@ final class WeightedChoice<T> implements Value<T> {
     }
 
     /** A weighted pool is the same expression, with entries as its candidates. */
-    static <T> WeightedChoice<T> of(
-            List<T> candidates, List<BigDecimal> weights, String location) {
+    static <T> WeightedChoice<T> of(List<T> candidates, List<BigDecimal> weights, String location) {
         if (candidates.size() != weights.size()) {
             throw new IllegalArgumentException(location + ": mismatched weighted candidates");
         }

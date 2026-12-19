@@ -1,6 +1,6 @@
 /*
  * Decompiled with CFR 0.152.
- * 
+ *
  * Could not load the following classes:
  *  emu.grasscutter.Grasscutter
  *  emu.grasscutter.game.entity.EntityGadget
@@ -17,7 +17,6 @@
 package emu.grasscutter.game.dungeons;
 
 import emu.grasscutter.Grasscutter;
-import emu.grasscutter.game.dungeons.DomainDungeonHelper;
 import emu.grasscutter.game.entity.EntityGadget;
 import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.game.entity.gadget.GadgetContent;
@@ -40,9 +39,11 @@ public final class DomainChallengeKeyHelper {
     private static final int WORKTOP_HIDE_DELAY_SECONDS = 1;
     private static final ConcurrentHashMap<Long, Integer> PENDING_HIDE = new ConcurrentHashMap();
 
-    private DomainChallengeKeyHelper() {
-    }
+    private DomainChallengeKeyHelper() {}
 
+    // setContent only assigns when no content exists yet; that conditional behaviour matters here,
+    // because revealChallengeKeys() has a fallback for gadgets whose content cannot be replaced.
+    @SuppressWarnings("removal")
     public static void ensureKeyWorktop(EntityGadget entityGadget) {
         if (entityGadget == null || entityGadget.getGadgetId() != 70350035) {
             return;
@@ -50,7 +51,7 @@ public final class DomainChallengeKeyHelper {
         if (entityGadget.getContent() instanceof GadgetWorktop) {
             return;
         }
-        entityGadget.setContent((GadgetContent)new GadgetWorktop(entityGadget));
+        entityGadget.setContent((GadgetContent) new GadgetWorktop(entityGadget));
     }
 
     public static boolean isChallengeKeyGroup(SceneScriptManager sceneScriptManager, int n) {
@@ -62,7 +63,9 @@ public final class DomainChallengeKeyHelper {
             return false;
         }
         for (SceneGadget sceneGadget : sceneGroup.gadgets.values()) {
-            if (sceneGadget == null || !DomainChallengeKeyHelper.isChallengeKeyGadgetId(sceneGadget.gadget_id)) continue;
+            if (sceneGadget == null
+                    || !DomainChallengeKeyHelper.isChallengeKeyGadgetId(sceneGadget.gadget_id))
+                continue;
             return true;
         }
         return false;
@@ -73,13 +76,17 @@ public final class DomainChallengeKeyHelper {
     }
 
     public static void onWorktopStartSelected(Scene scene, EntityGadget entityGadget, int n) {
-        if (scene == null || entityGadget == null || n != 7 || !DomainDungeonHelper.isDomainScene(scene) || !DomainChallengeKeyHelper.isChallengeKeyGadgetId(entityGadget.getGadgetId())) {
+        if (scene == null
+                || entityGadget == null
+                || n != 7
+                || !DomainDungeonHelper.isDomainScene(scene)
+                || !DomainChallengeKeyHelper.isChallengeKeyGadgetId(entityGadget.getGadgetId())) {
             return;
         }
         if (entityGadget.getGadgetId() == 70350035) {
             return;
         }
-        long l = (long)scene.getId() << 32 | (long)entityGadget.getId() & 0xFFFFFFFFL;
+        long l = (long) scene.getId() << 32 | (long) entityGadget.getId() & 0xFFFFFFFFL;
         if (PENDING_HIDE.putIfAbsent(l, entityGadget.getId()) != null) {
             return;
         }
@@ -87,10 +94,15 @@ public final class DomainChallengeKeyHelper {
             PENDING_HIDE.remove(l);
             return;
         }
-        Grasscutter.getGameServer().getScheduler().scheduleDelayedTask(() -> {
-            PENDING_HIDE.remove(l);
-            DomainChallengeKeyHelper.hideWorktopKey(scene, entityGadget.getGroupId(), entityGadget.getConfigId());
-        }, 1);
+        Grasscutter.getGameServer()
+                .getScheduler()
+                .scheduleDelayedTask(
+                        () -> {
+                            PENDING_HIDE.remove(l);
+                            DomainChallengeKeyHelper.hideWorktopKey(
+                                    scene, entityGadget.getGroupId(), entityGadget.getConfigId());
+                        },
+                        1);
     }
 
     public static void hideWorktopKey(Scene scene, int n, int n2) {
@@ -101,7 +113,7 @@ public final class DomainChallengeKeyHelper {
         if (!(gameEntity instanceof EntityGadget)) {
             return;
         }
-        EntityGadget entityGadget = (EntityGadget)gameEntity;
+        EntityGadget entityGadget = (EntityGadget) gameEntity;
         if (!DomainChallengeKeyHelper.isChallengeKeyGadgetId(entityGadget.getGadgetId())) {
             return;
         }
@@ -110,14 +122,17 @@ public final class DomainChallengeKeyHelper {
         }
         GadgetContent gadgetContent = entityGadget.getContent();
         if (gadgetContent instanceof GadgetWorktop) {
-            GadgetWorktop gadgetWorktop = (GadgetWorktop)gadgetContent;
+            GadgetWorktop gadgetWorktop = (GadgetWorktop) gadgetContent;
             gadgetWorktop.removeWorktopOption(7);
-            scene.broadcastPacket((BasePacket)new PacketWorktopOptionNotify(entityGadget));
+            scene.broadcastPacket((BasePacket) new PacketWorktopOptionNotify(entityGadget));
         }
         if (entityGadget.getState() != 202) {
             entityGadget.updateState(202);
         }
-        Grasscutter.getLogger().debug("Hid domain challenge worktop group={} config={} scene={}", new Object[]{n, n2, scene.getId()});
+        Grasscutter.getLogger()
+                .debug(
+                        "Hid domain challenge worktop group={} config={} scene={}",
+                        new Object[] {n, n2, scene.getId()});
     }
 
     public static void revealChallengeKeys(Scene scene) {
@@ -127,7 +142,9 @@ public final class DomainChallengeKeyHelper {
         int n = 0;
         for (GameEntity gameEntity : scene.getEntities().values()) {
             EntityGadget entityGadget;
-            if (!(gameEntity instanceof EntityGadget) || !DomainChallengeKeyHelper.isChallengeKeyGadgetId((entityGadget = (EntityGadget)gameEntity).getGadgetId())) continue;
+            if (!(gameEntity instanceof EntityGadget)
+                    || !DomainChallengeKeyHelper.isChallengeKeyGadgetId(
+                            (entityGadget = (EntityGadget) gameEntity).getGadgetId())) continue;
             DomainChallengeKeyHelper.ensureKeyWorktop(entityGadget);
             GadgetContent gadgetContent = entityGadget.getContent();
             if (!(gadgetContent instanceof GadgetWorktop)) {
@@ -136,18 +153,22 @@ public final class DomainChallengeKeyHelper {
                 ++n;
                 continue;
             }
-            GadgetWorktop gadgetWorktop = (GadgetWorktop)gadgetContent;
+            GadgetWorktop gadgetWorktop = (GadgetWorktop) gadgetContent;
             if (entityGadget.getState() != 0) {
                 entityGadget.updateState(0);
             }
             if (!gadgetWorktop.getWorktopOptions().contains(7)) {
-                gadgetWorktop.addWorktopOptions(new int[]{7});
+                gadgetWorktop.addWorktopOptions(new int[] {7});
             }
-            scene.broadcastPacket((BasePacket)new PacketWorktopOptionNotify(entityGadget));
+            scene.broadcastPacket((BasePacket) new PacketWorktopOptionNotify(entityGadget));
             ++n;
         }
         if (n > 0) {
-            Grasscutter.getLogger().info("Revealed {} domain challenge key(s) scene={}", (Object)n, (Object)scene.getId());
+            Grasscutter.getLogger()
+                    .info(
+                            "Revealed {} domain challenge key(s) scene={}",
+                            (Object) n,
+                            (Object) scene.getId());
         }
     }
 
@@ -155,21 +176,28 @@ public final class DomainChallengeKeyHelper {
         if (scene == null || !DomainDungeonHelper.isDomainScene(scene)) {
             return;
         }
-        long l = (long)scene.getId() << 32 | (long)n & 0xFFFFFFFFL;
+        long l = (long) scene.getId() << 32 | (long) n & 0xFFFFFFFFL;
         PENDING_HIDE.put(l, n);
         if (Grasscutter.getGameServer() == null) {
             return;
         }
-        Grasscutter.getGameServer().getScheduler().scheduleDelayedTask(() -> {
-            PENDING_HIDE.remove(l);
-            SceneScriptManager sceneScriptManager = scene.getScriptManager();
-            if (sceneScriptManager == null || !sceneScriptManager.isInit()) {
-                return;
-            }
-            if (sceneScriptManager.refreshGroupSuite(n, 1)) {
-                Grasscutter.getLogger().debug("Hid domain challenge key group {} in scene {}", (Object)n, (Object)scene.getId());
-            }
-        }, 2);
+        Grasscutter.getGameServer()
+                .getScheduler()
+                .scheduleDelayedTask(
+                        () -> {
+                            PENDING_HIDE.remove(l);
+                            SceneScriptManager sceneScriptManager = scene.getScriptManager();
+                            if (sceneScriptManager == null || !sceneScriptManager.isInit()) {
+                                return;
+                            }
+                            if (sceneScriptManager.refreshGroupSuite(n, 1)) {
+                                Grasscutter.getLogger()
+                                        .debug(
+                                                "Hid domain challenge key group {} in scene {}",
+                                                (Object) n,
+                                                (Object) scene.getId());
+                            }
+                        },
+                        2);
     }
 }
-

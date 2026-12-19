@@ -4,8 +4,8 @@ import emu.grasscutter.command.Command;
 import emu.grasscutter.command.CommandHandler;
 import emu.grasscutter.command.CommandOutput;
 import emu.grasscutter.data.GameData;
-import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.dailytask.DailyTaskManager;
+import emu.grasscutter.game.player.Player;
 import java.util.Locale;
 import picocli.CommandLine;
 import picocli.CommandLine.Parameters;
@@ -29,7 +29,8 @@ public final class DailyTaskCommand implements CommandHandler {
         commandLine.addSubcommand("finish", new Finish(sender, targetPlayer));
         commandLine.addSubcommand("support", new Support(sender));
         commandLine.addSubcommand("bonus", new Bonus(sender, targetPlayer));
-        CommandHandler.registerConverterTree(commandLine,
+        CommandHandler.registerConverterTree(
+                commandLine,
                 CityArg.class,
                 value -> {
                     Integer cityId = parseCityId(value);
@@ -67,7 +68,8 @@ public final class DailyTaskCommand implements CommandHandler {
 
         protected boolean loadManager() {
             if (targetPlayer == null || !targetPlayer.isOnline()) {
-                CommandOutput.sendMessage(sender, "This operation requires an online target player.");
+                CommandOutput.sendMessage(
+                        sender, "This operation requires an online target player.");
                 return false;
             }
             targetPlayer.loadDailyTaskManager();
@@ -243,8 +245,7 @@ public final class DailyTaskCommand implements CommandHandler {
                 CommandOutput.sendMessage(
                         sender,
                         "%s (%d): %d/%d combat commissions have usable encounter resources."
-                                .formatted(
-                                        getCityName(cityId), cityId, resourceBacked, defined));
+                                .formatted(getCityName(cityId), cityId, resourceBacked, defined));
             }
         }
     }

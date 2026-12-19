@@ -65,13 +65,15 @@ public final class TeapotCommand implements CommandHandler {
         @Override
         public void run() {
             if (level < 1 || level > 10) {
-                CommandOutput.sendMessage(sender, translate(sender, "commands.teapot.level_range_error"));
+                CommandOutput.sendMessage(
+                        sender, translate(sender, "commands.teapot.level_range_error"));
                 return;
             }
             targetPlayer.getHome().setLevel(level);
             targetPlayer.getHome().save();
             targetPlayer.sendPacket(new PacketHomeBasicInfoNotify(targetPlayer, false));
-            CommandOutput.sendMessage(sender, translate(sender, "commands.teapot.level_success", level));
+            CommandOutput.sendMessage(
+                    sender, translate(sender, "commands.teapot.level_success", level));
         }
     }
 
@@ -87,7 +89,8 @@ public final class TeapotCommand implements CommandHandler {
         @Override
         public void run() {
             if (!validModule(sender, module)) return;
-            if (targetPlayer.getRealmList() != null && targetPlayer.getRealmList().contains(module)) {
+            if (targetPlayer.getRealmList() != null
+                    && targetPlayer.getRealmList().contains(module)) {
                 CommandOutput.sendMessage(
                         sender, translate(sender, "commands.teapot.unlock_module_contain_error"));
                 return;
@@ -118,7 +121,8 @@ public final class TeapotCommand implements CommandHandler {
                         sender, translate(sender, "commands.teapot.lock_module_in_scene_error"));
                 return;
             }
-            if (targetPlayer.getRealmList() == null || !targetPlayer.getRealmList().contains(module)) {
+            if (targetPlayer.getRealmList() == null
+                    || !targetPlayer.getRealmList().contains(module)) {
                 CommandOutput.sendMessage(
                         sender, translate(sender, "commands.teapot.lock_module_contain_error"));
                 return;
@@ -148,24 +152,28 @@ public final class TeapotCommand implements CommandHandler {
         @Override
         public void run() {
             if (count <= 0) {
-                CommandOutput.sendMessage(sender, translate(sender, "commands.teapot.invalid_param"));
+                CommandOutput.sendMessage(
+                        sender, translate(sender, "commands.teapot.invalid_param"));
                 return;
             }
             for (ItemData item : GameData.getItemDataMap().values()) {
                 if (item.getFurnType() == null || item.getFurnType().isEmpty()) continue;
                 targetPlayer.getInventory().addItem(item.getId(), count);
             }
-            CommandOutput.sendMessage(sender, translate(sender, "commands.teapot.give_furniture_success"));
+            CommandOutput.sendMessage(
+                    sender, translate(sender, "commands.teapot.give_furniture_success"));
         }
     }
 
     private static boolean validModule(Player sender, int module) {
         if (module > 4) {
-            CommandOutput.sendMessage(sender, translate(sender, "commands.teapot.module_sumeru_error"));
+            CommandOutput.sendMessage(
+                    sender, translate(sender, "commands.teapot.module_sumeru_error"));
             return false;
         }
         if (module < 1) {
-            CommandOutput.sendMessage(sender, translate(sender, "commands.teapot.module_range_error"));
+            CommandOutput.sendMessage(
+                    sender, translate(sender, "commands.teapot.module_range_error"));
             return false;
         }
         return true;

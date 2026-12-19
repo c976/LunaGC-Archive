@@ -54,8 +54,7 @@ public final class TpsCommand implements CommandHandler {
 
         @Override
         public void run() {
-            TpsCommand.this.give(
-                    sender, target, weaponId == null ? List.of() : List.of(weaponId));
+            TpsCommand.this.give(sender, target, weaponId == null ? List.of() : List.of(weaponId));
         }
     }
 
@@ -210,8 +209,7 @@ public final class TpsCommand implements CommandHandler {
                 case "current" -> {
                     switch (next) {
                         case "reserve" ->
-                                TpsWeaponSystem.ammoCurrent =
-                                        TpsWeaponSystem.AmmoCurrent.RESERVE;
+                                TpsWeaponSystem.ammoCurrent = TpsWeaponSystem.AmmoCurrent.RESERVE;
                         case "limit" ->
                                 TpsWeaponSystem.ammoCurrent = TpsWeaponSystem.AmmoCurrent.LIMIT;
                         default -> {
@@ -265,7 +263,10 @@ public final class TpsCommand implements CommandHandler {
         }
         CommandOutput.sendMessage(
                 sender,
-                "Unknown TPS weapon " + arg + ". Known: " + GameData.getTpsWeaponDataMap().keySet());
+                "Unknown TPS weapon "
+                        + arg
+                        + ". Known: "
+                        + GameData.getTpsWeaponDataMap().keySet());
         return null;
     }
 }

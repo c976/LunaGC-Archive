@@ -44,10 +44,22 @@ final class WorldQuestFixesTest {
         bigWorldScripts = Grasscutter.getConfig().server.game.enableScriptInBigWorld;
         Grasscutter.getConfig().server.game.enableScriptInBigWorld = false;
         GameData.getDungeonDataMap()
-                .put(DUNGEON, decode(DungeonData.class, "{id:%d,sceneId:%d,limitLevel:30}", DUNGEON, DUNGEON_SCENE));
-        GameData.getGadgetDataMap().put(GADGET, decode(GadgetData.class, "{id:%d,jsonName:'Test'}", GADGET));
+                .put(
+                        DUNGEON,
+                        decode(
+                                DungeonData.class,
+                                "{id:%d,sceneId:%d,limitLevel:30}",
+                                DUNGEON,
+                                DUNGEON_SCENE));
+        GameData.getGadgetDataMap()
+                .put(GADGET, decode(GadgetData.class, "{id:%d,jsonName:'Test'}", GADGET));
         GameData.getEnvAnimalGatherConfigDataMap()
-                .put(ANIMAL, decode(EnvAnimalGatherConfigData.class, "{animalId:%d,gatherItemList:[{id:1,count:1}]}", ANIMAL));
+                .put(
+                        ANIMAL,
+                        decode(
+                                EnvAnimalGatherConfigData.class,
+                                "{animalId:%d,gatherItemList:[{id:1,count:1}]}",
+                                ANIMAL));
     }
 
     @AfterAll
@@ -72,7 +84,10 @@ final class WorldQuestFixesTest {
         player.setQueuedTeleport(pending);
 
         var unknownScene =
-                TeleportProperties.builder().sceneId(990_999).teleportType(TeleportType.WAYPOINT).build();
+                TeleportProperties.builder()
+                        .sceneId(990_999)
+                        .teleportType(TeleportType.WAYPOINT)
+                        .build();
         assertFalse(world.transferPlayerToScene(player, unknownScene));
 
         assertSame(pending, player.getQueuedTeleport());
@@ -111,7 +126,8 @@ final class WorldQuestFixesTest {
 
         player.level = 60;
         var dungeonScene = new TestScene(world, DUNGEON_SCENE, SceneType.SCENE_DUNGEON);
-        dungeonScene.setDungeonManager(new DungeonManager(dungeonScene, GameData.getDungeonDataMap().get(DUNGEON)));
+        dungeonScene.setDungeonManager(
+                new DungeonManager(dungeonScene, GameData.getDungeonDataMap().get(DUNGEON)));
         dungeonScene.setPrevScenePoint(5);
         player.setScene(dungeonScene);
         assertTrue(DomainDungeonHelper.canEnterDungeonFromOpenWorld(player, 5, DUNGEON));

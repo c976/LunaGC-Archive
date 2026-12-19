@@ -9,9 +9,7 @@ import emu.grasscutter.net.packet.PacketOpcodes;
 import emu.grasscutter.server.game.GameSession;
 
 @Opcodes(PacketOpcodes.HCEMMAHMHLE_Req)
-public class HandlerHCEMMAHMHLE_Req
-extends PacketHandler {
+public class HandlerHCEMMAHMHLE_Req extends PacketHandler {
     @Override
-    public void handle(GameSession gameSession, byte[] byArray, byte[] byArray2) {
-    }
+    public void handle(GameSession gameSession, byte[] byArray, byte[] byArray2) {}
 }

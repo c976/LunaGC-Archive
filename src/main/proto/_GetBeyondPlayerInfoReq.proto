@@ -1,0 +1,7 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+// 7.2 MLIAEGMBDAM, 25656.
+message _GetBeyondPlayerInfoReq {
+  repeated uint32 player_uid_list = 5;
+  uint32 reason = 11;
+}

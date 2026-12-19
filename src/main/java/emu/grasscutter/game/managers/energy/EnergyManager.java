@@ -39,8 +39,8 @@ public class EnergyManager extends BasePlayerManager {
     @Getter private boolean energyUsage;
 
     /**
-     * Deduct energy only after ability confirms the burst actually started. SkillSucc alone can fire
-     * during dash recovery without a real cast (energy would vanish with no Q).
+     * Deduct energy only after ability confirms the burst actually started. SkillSucc alone can
+     * fire during dash recovery without a real cast (energy would vanish with no Q).
      */
     private static final long PENDING_BURST_TIMEOUT_MS = 1200L;
 
@@ -51,6 +51,7 @@ public class EnergyManager extends BasePlayerManager {
 
     /** Same cast can confirm from AbilityManager + AvatarSkillStart within a short window. */
     private int lastBurstSkillId;
+
     private long lastBurstAvatarGuid;
     private long lastBurstCastMs;
 
@@ -64,10 +65,9 @@ public class EnergyManager extends BasePlayerManager {
 
         try {
             DataLoader.loadList("EnergyDrop.json", EnergyDropEntry.class)
-                    .forEach(
-                            entry -> {
-                                energyDropData.put(entry.getDropId(), entry.getDropList());
-                            });
+                    .forEach(entry -> {
+                        energyDropData.put(entry.getDropId(), entry.getDropList());
+                    });
 
             Grasscutter.getLogger().debug("Energy drop data successfully loaded.");
         } catch (Exception ex) {
@@ -76,14 +76,14 @@ public class EnergyManager extends BasePlayerManager {
 
         try {
             DataLoader.loadList("SkillParticleGeneration.json", SkillParticleGenerationEntry.class)
-                    .forEach(
-                            entry -> {
-                                skillParticleGenerationData.put(entry.getAvatarId(), entry.getAmountList());
-                            });
+                    .forEach(entry -> {
+                        skillParticleGenerationData.put(entry.getAvatarId(), entry.getAmountList());
+                    });
 
             Grasscutter.getLogger().debug("Skill particle generation data successfully loaded.");
         } catch (Exception ex) {
-            Grasscutter.getLogger().error("Unable to load skill particle generation data data.", ex);
+            Grasscutter.getLogger()
+                    .error("Unable to load skill particle generation data data.", ex);
         }
     }
 
@@ -92,10 +92,9 @@ public class EnergyManager extends BasePlayerManager {
         int count = 2;
 
         if (!skillParticleGenerationData.containsKey(avatarId)) {
-            Grasscutter.getLogger().warn("No particle generation data for avatarId {} found.", avatarId);
-        }
-
-        else {
+            Grasscutter.getLogger()
+                    .warn("No particle generation data for avatarId {} found.", avatarId);
+        } else {
             int roll = ThreadLocalRandom.current().nextInt(0, 100);
             int percentageStack = 0;
             for (SkillParticleGenerationInfo info : skillParticleGenerationData.get(avatarId)) {
@@ -172,7 +171,8 @@ public class EnergyManager extends BasePlayerManager {
         WeaponType weaponType = avatar.getAvatar().getAvatarData().getWeaponType();
 
         if (!this.avatarNormalProbabilities.containsKey(avatar)) {
-            this.avatarNormalProbabilities.put(avatar, weaponType.getEnergyGainInitialProbability());
+            this.avatarNormalProbabilities.put(
+                    avatar, weaponType.getEnergyGainInitialProbability());
         }
 
         int currentProbability = this.avatarNormalProbabilities.getInt(avatar);
@@ -180,10 +180,9 @@ public class EnergyManager extends BasePlayerManager {
 
         if (roll < currentProbability) {
             avatar.addEnergy(1.0f, PropChangeReason.PropChangeReason_PROP_CHANGE_ABILITY, true);
-            this.avatarNormalProbabilities.put(avatar, weaponType.getEnergyGainInitialProbability());
-        }
-
-        else {
+            this.avatarNormalProbabilities.put(
+                    avatar, weaponType.getEnergyGainInitialProbability());
+        } else {
             this.avatarNormalProbabilities.put(
                     avatar, currentProbability + weaponType.getEnergyGainIncreaseProbability());
         }
@@ -231,7 +230,8 @@ public class EnergyManager extends BasePlayerManager {
         var skillData = GameData.getAvatarSkillDataMap().get(skillId);
         float cost = 0f;
         if (skillData != null && skillData.getCostElemVal() > 0) {
-            // Prefer the cast skill's cost (e.g. Flins 11209 = 30, not depot energySkill 11205 = 80).
+            // Prefer the cast skill's cost (e.g. Flins 11209 = 30, not depot energySkill 11205 =
+            // 80).
             cost = skillData.getCostElemVal();
         } else if (avatar.getSkillDepot() != null
                 && skillId == avatar.getSkillDepot().getEnergySkill()
@@ -314,7 +314,8 @@ public class EnergyManager extends BasePlayerManager {
                         avatar.getAvatarId());
 
         avatar.getAsEntity()
-                .consumeEnergy(cost, ChangeEnergyReason.ChangeEnergyReason_CHANGE_ENERGY_SKILL_START);
+                .consumeEnergy(
+                        cost, ChangeEnergyReason.ChangeEnergyReason_CHANGE_ENERGY_SKILL_START);
         return true;
     }
 
@@ -347,7 +348,8 @@ public class EnergyManager extends BasePlayerManager {
             if (this.player != null && this.player.getTeamManager() != null) {
                 for (EntityAvatar entityAvatar : this.player.getTeamManager().getActiveTeam()) {
                     if (entityAvatar != null && entityAvatar.getAvatar().getGuid() == expiredGuid) {
-                        this.player.sendPacket(new PacketAvatarFightPropNotify(entityAvatar.getAvatar()));
+                        this.player.sendPacket(
+                                new PacketAvatarFightPropNotify(entityAvatar.getAvatar()));
                         break;
                     }
                 }
@@ -450,7 +452,8 @@ public class EnergyManager extends BasePlayerManager {
         }
 
         EntityItem energyBall =
-                new EntityItem(this.getPlayer().getScene(), this.getPlayer(), itemData, position, count);
+                new EntityItem(
+                        this.getPlayer().getScene(), this.getPlayer(), itemData, position, count);
         this.getPlayer().getScene().addEntity(energyBall);
     }
 

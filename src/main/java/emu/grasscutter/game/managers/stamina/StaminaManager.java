@@ -1,5 +1,7 @@
 package emu.grasscutter.game.managers.stamina;
 
+import static emu.grasscutter.config.Configuration.GAME_OPTIONS;
+
 import ch.qos.logback.classic.Logger;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.game.avatar.Avatar;
@@ -14,128 +16,205 @@ import emu.grasscutter.net.proto.VectorOuterClass.Vector;
 import emu.grasscutter.net.proto.VehicleInteractTypeOuterClass.VehicleInteractType;
 import emu.grasscutter.server.game.GameSession;
 import emu.grasscutter.server.packet.send.*;
-import org.jetbrains.annotations.NotNull;
-
 import java.util.*;
-
-import static emu.grasscutter.config.Configuration.GAME_OPTIONS;
+import org.jetbrains.annotations.NotNull;
 
 public class StaminaManager extends BasePlayerManager {
 
-    public final static int GlobalCharacterMaximumStamina = PlayerProperty.PROP_MAX_STAMINA.getMax();
-    public final static int GlobalVehicleMaxStamina = PlayerProperty.PROP_MAX_STAMINA.getMax();
+    public static final int GlobalCharacterMaximumStamina =
+            PlayerProperty.PROP_MAX_STAMINA.getMax();
+    public static final int GlobalVehicleMaxStamina = PlayerProperty.PROP_MAX_STAMINA.getMax();
     // TODO: Skiff state detection?
-    private static final Map<String, Set<MotionState>> MotionStatesCategorized = new HashMap<>() {{
-        put("CLIMB", Set.of(
-            MotionState.MotionState_MOTION_CLIMB, // sustained, when not moving no cost no recover
-            MotionState.MotionState_MOTION_STANDBY_TO_CLIMB // NOT OBSERVED, see MOTION_JUMP_UP_WALL_FOR_STANDBY
-        ));
-        put("DASH", Set.of(
-            MotionState.MotionState_MOTION_DANGER_DASH, // sustained
-            MotionState.MotionState_MOTION_DASH // sustained
-        ));
-        put("FLY", Set.of(
-            MotionState.MotionState_MOTION_FLY, // sustained
-            MotionState.MotionState_MOTION_FLY_FAST, // sustained
-            MotionState.MotionState_MOTION_FLY_SLOW, // sustained
-            MotionState.MotionState_MOTION_POWERED_FLY // sustained, recover
-        ));
-        put("RUN", Set.of(
-            MotionState.MotionState_MOTION_DANGER_RUN, // sustained, recover
-            MotionState.MotionState_MOTION_RUN // sustained, recover
-        ));
-        put("SKIFF", Set.of(
-            MotionState.MotionState_MOTION_SKIFF_BOARDING, // NOT OBSERVED even when boarding
-            MotionState.MotionState_MOTION_SKIFF_DASH, // sustained, observed with waverider entity ID.
-            MotionState.MotionState_MOTION_SKIFF_NORMAL, // sustained, OBSERVED when both normal and dashing
-            MotionState.MotionState_MOTION_SKIFF_POWERED_DASH // sustained, recover
-        ));
-        put("STANDBY", Set.of(
-            MotionState.MotionState_MOTION_DANGER_STANDBY_MOVE, // sustained, recover
-            MotionState.MotionState_MOTION_DANGER_STANDBY, // sustained, recover
-            MotionState.MotionState_MOTION_LADDER_TO_STANDBY, // NOT OBSERVED
-            MotionState.MotionState_MOTION_STANDBY_MOVE, // sustained, recover
-            MotionState.MotionState_MOTION_STANDBY // sustained, recover
-        ));
-        put("SWIM", Set.of(
-            MotionState.MotionState_MOTION_SWIM_IDLE, // sustained
-            MotionState.MotionState_MOTION_SWIM_DASH, // immediate and sustained
-            MotionState.MotionState_MOTION_SWIM_JUMP, // NOT OBSERVED
-            MotionState.MotionState_MOTION_SWIM_MOVE // sustained
-        ));
-        put("WALK", Set.of(
-            MotionState.MotionState_MOTION_DANGER_WALK, // sustained, recover
-            MotionState.MotionState_MOTION_WALK // sustained, recover
-        ));
-        put("OTHER", Set.of(
-            MotionState.MotionState_MOTION_CLIMB_JUMP, // cost only once if repeated without switching state
-            MotionState.MotionState_MOTION_DASH_BEFORE_SHAKE, // immediate one time sprint charge.
-            MotionState.MotionState_MOTION_FIGHT, // immediate, if sustained then subsequent will be MOTION_NOTIFY
-            MotionState.MotionState_MOTION_JUMP_UP_WALL_FOR_STANDBY, // immediate, observed when RUN/WALK->CLIMB
-            MotionState.MotionState_MOTION_NOTIFY, // can be either cost or recover - check previous state and check skill casting
-            MotionState.MotionState_MOTION_SIT_IDLE, // sustained, recover
-            MotionState.MotionState_MOTION_JUMP // recover
-        ));
-        put("NOCOST_NORECOVER", Set.of(
-            MotionState.MotionState_MOTION_LADDER_SLIP, // NOT OBSERVED
-            MotionState.MotionState_MOTION_SLIP, // sustained, no cost no recover
-            MotionState.MotionState_MOTION_FLY_IDLE // NOT OBSERVED
-        ));
-        put("IGNORE", Set.of(
-            // these states have no impact on stamina
-            MotionState.MotionState_MOTION_CROUCH_IDLE,
-            MotionState.MotionState_MOTION_CROUCH_MOVE,
-            MotionState.MotionState_MOTION_CROUCH_ROLL,
-            MotionState.MotionState_MOTION_DESTROY_VEHICLE,
-            MotionState.MotionState_MOTION_FALL_ON_GROUND,
-            MotionState.MotionState_MOTION_FOLLOW_ROUTE,
-            MotionState.MotionState_MOTION_FORCE_SET_POS,
-            MotionState.MotionState_MOTION_GO_UPSTAIRS,
-            MotionState.MotionState_MOTION_JUMP_OFF_WALL,
-            MotionState.MotionState_MOTION_LADDER_IDLE,
-            MotionState.MotionState_MOTION_LADDER_MOVE,
-            MotionState.MotionState_MOTION_LAND_SPEED,
-            MotionState.MotionState_MOTION_MOVE_FAIL_ACK,
-            MotionState.MotionState_MOTION_NONE,
-            MotionState.MotionState_MOTION_NUM,
-            MotionState.MotionState_MOTION_QUEST_FORCE_DRAG,
-            MotionState.MotionState_MOTION_RESET,
-            MotionState.MotionState_MOTION_STANDBY_TO_LADDER,
-            MotionState.MotionState_MOTION_WATERFALL
-        ));
-    }};
+    private static final Map<String, Set<MotionState>> MotionStatesCategorized =
+            new HashMap<>() {
+                {
+                    put(
+                            "CLIMB",
+                            Set.of(
+                                    MotionState
+                                            .MotionState_MOTION_CLIMB, // sustained, when not moving
+                                    // no cost no recover
+                                    MotionState.MotionState_MOTION_STANDBY_TO_CLIMB // NOT OBSERVED,
+                                    // see
+                                    // MOTION_JUMP_UP_WALL_FOR_STANDBY
+                                    ));
+                    put(
+                            "DASH",
+                            Set.of(
+                                    MotionState.MotionState_MOTION_DANGER_DASH, // sustained
+                                    MotionState.MotionState_MOTION_DASH // sustained
+                                    ));
+                    put(
+                            "FLY",
+                            Set.of(
+                                    MotionState.MotionState_MOTION_FLY, // sustained
+                                    MotionState.MotionState_MOTION_FLY_FAST, // sustained
+                                    MotionState.MotionState_MOTION_FLY_SLOW, // sustained
+                                    MotionState.MotionState_MOTION_POWERED_FLY // sustained, recover
+                                    ));
+                    put(
+                            "RUN",
+                            Set.of(
+                                    MotionState.MotionState_MOTION_DANGER_RUN, // sustained, recover
+                                    MotionState.MotionState_MOTION_RUN // sustained, recover
+                                    ));
+                    put(
+                            "SKIFF",
+                            Set.of(
+                                    MotionState
+                                            .MotionState_MOTION_SKIFF_BOARDING, // NOT OBSERVED even
+                                    // when boarding
+                                    MotionState
+                                            .MotionState_MOTION_SKIFF_DASH, // sustained, observed
+                                    // with waverider entity
+                                    // ID.
+                                    MotionState
+                                            .MotionState_MOTION_SKIFF_NORMAL, // sustained, OBSERVED
+                                    // when both normal
+                                    // and dashing
+                                    MotionState.MotionState_MOTION_SKIFF_POWERED_DASH // sustained,
+                                    // recover
+                                    ));
+                    put(
+                            "STANDBY",
+                            Set.of(
+                                    MotionState
+                                            .MotionState_MOTION_DANGER_STANDBY_MOVE, // sustained,
+                                    // recover
+                                    MotionState.MotionState_MOTION_DANGER_STANDBY, // sustained,
+                                    // recover
+                                    MotionState
+                                            .MotionState_MOTION_LADDER_TO_STANDBY, // NOT OBSERVED
+                                    MotionState
+                                            .MotionState_MOTION_STANDBY_MOVE, // sustained, recover
+                                    MotionState.MotionState_MOTION_STANDBY // sustained, recover
+                                    ));
+                    put(
+                            "SWIM",
+                            Set.of(
+                                    MotionState.MotionState_MOTION_SWIM_IDLE, // sustained
+                                    MotionState.MotionState_MOTION_SWIM_DASH, // immediate and
+                                    // sustained
+                                    MotionState.MotionState_MOTION_SWIM_JUMP, // NOT OBSERVED
+                                    MotionState.MotionState_MOTION_SWIM_MOVE // sustained
+                                    ));
+                    put(
+                            "WALK",
+                            Set.of(
+                                    MotionState
+                                            .MotionState_MOTION_DANGER_WALK, // sustained, recover
+                                    MotionState.MotionState_MOTION_WALK // sustained, recover
+                                    ));
+                    put(
+                            "OTHER",
+                            Set.of(
+                                    MotionState.MotionState_MOTION_CLIMB_JUMP, // cost only once if
+                                    // repeated without
+                                    // switching state
+                                    MotionState
+                                            .MotionState_MOTION_DASH_BEFORE_SHAKE, // immediate one
+                                    // time sprint
+                                    // charge.
+                                    MotionState.MotionState_MOTION_FIGHT, // immediate, if sustained
+                                    // then subsequent will be
+                                    // MOTION_NOTIFY
+                                    MotionState
+                                            .MotionState_MOTION_JUMP_UP_WALL_FOR_STANDBY, // immediate, observed when RUN/WALK->CLIMB
+                                    MotionState.MotionState_MOTION_NOTIFY, // can be either cost or
+                                    // recover - check previous
+                                    // state and check skill
+                                    // casting
+                                    MotionState.MotionState_MOTION_SIT_IDLE, // sustained, recover
+                                    MotionState.MotionState_MOTION_JUMP // recover
+                                    ));
+                    put(
+                            "NOCOST_NORECOVER",
+                            Set.of(
+                                    MotionState.MotionState_MOTION_LADDER_SLIP, // NOT OBSERVED
+                                    MotionState.MotionState_MOTION_SLIP, // sustained, no cost no
+                                    // recover
+                                    MotionState.MotionState_MOTION_FLY_IDLE // NOT OBSERVED
+                                    ));
+                    put(
+                            "IGNORE",
+                            Set.of(
+                                    // these states have no impact on stamina
+                                    MotionState.MotionState_MOTION_CROUCH_IDLE,
+                                    MotionState.MotionState_MOTION_CROUCH_MOVE,
+                                    MotionState.MotionState_MOTION_CROUCH_ROLL,
+                                    MotionState.MotionState_MOTION_DESTROY_VEHICLE,
+                                    MotionState.MotionState_MOTION_FALL_ON_GROUND,
+                                    MotionState.MotionState_MOTION_FOLLOW_ROUTE,
+                                    MotionState.MotionState_MOTION_FORCE_SET_POS,
+                                    MotionState.MotionState_MOTION_GO_UPSTAIRS,
+                                    MotionState.MotionState_MOTION_JUMP_OFF_WALL,
+                                    MotionState.MotionState_MOTION_LADDER_IDLE,
+                                    MotionState.MotionState_MOTION_LADDER_MOVE,
+                                    MotionState.MotionState_MOTION_LAND_SPEED,
+                                    MotionState.MotionState_MOTION_MOVE_FAIL_ACK,
+                                    MotionState.MotionState_MOTION_NONE,
+                                    MotionState.MotionState_MOTION_NUM,
+                                    MotionState.MotionState_MOTION_QUEST_FORCE_DRAG,
+                                    MotionState.MotionState_MOTION_RESET,
+                                    MotionState.MotionState_MOTION_STANDBY_TO_LADDER,
+                                    MotionState.MotionState_MOTION_WATERFALL));
+                }
+            };
     private static final Set<Integer> TalentMovements = Set.of(10013, 10413);
-    private static final HashMap<Integer, Float> ClimbFoodReductionMap = new HashMap<>() {{
-        // TODO: get real food id
-        put(0, 0.8f); // Sample food
-    }};
-    private static final HashMap<Integer, Float> DashFoodReductionMap = new HashMap<>() {{
-        // TODO: get real food id
-        put(0, 0.8f); // Sample food
-    }};
-    private static final HashMap<Integer, Float> FlyFoodReductionMap = new HashMap<>() {{
-        // TODO: get real food id
-        put(0, 0.8f); // Sample food
-    }};
-    private static final HashMap<Integer, Float> SwimFoodReductionMap = new HashMap<>() {{
-        // TODO: get real food id
-        put(0, 0.8f); // Sample food
-    }};
-    private static final HashMap<Integer, Float> ClimbTalentReductionMap = new HashMap<>() {{
-        put(262301, 0.8f);
-    }};
-    private static final HashMap<Integer, Float> FlyTalentReductionMap = new HashMap<>() {{
-        put(212301, 0.8f);
-        put(222301, 0.8f);
-    }};
-    private static final HashMap<Integer, Float> SwimTalentReductionMap = new HashMap<>() {{
-        put(242301, 0.8f);
-        put(542301, 0.8f);
-    }};
+    private static final HashMap<Integer, Float> ClimbFoodReductionMap =
+            new HashMap<>() {
+                {
+                    // TODO: get real food id
+                    put(0, 0.8f); // Sample food
+                }
+            };
+    private static final HashMap<Integer, Float> DashFoodReductionMap =
+            new HashMap<>() {
+                {
+                    // TODO: get real food id
+                    put(0, 0.8f); // Sample food
+                }
+            };
+    private static final HashMap<Integer, Float> FlyFoodReductionMap =
+            new HashMap<>() {
+                {
+                    // TODO: get real food id
+                    put(0, 0.8f); // Sample food
+                }
+            };
+    private static final HashMap<Integer, Float> SwimFoodReductionMap =
+            new HashMap<>() {
+                {
+                    // TODO: get real food id
+                    put(0, 0.8f); // Sample food
+                }
+            };
+    private static final HashMap<Integer, Float> ClimbTalentReductionMap =
+            new HashMap<>() {
+                {
+                    put(262301, 0.8f);
+                }
+            };
+    private static final HashMap<Integer, Float> FlyTalentReductionMap =
+            new HashMap<>() {
+                {
+                    put(212301, 0.8f);
+                    put(222301, 0.8f);
+                }
+            };
+    private static final HashMap<Integer, Float> SwimTalentReductionMap =
+            new HashMap<>() {
+                {
+                    put(242301, 0.8f);
+                    put(542301, 0.8f);
+                }
+            };
 
     private final Logger logger = Grasscutter.getLogger();
-    private final HashMap<String, BeforeUpdateStaminaListener> beforeUpdateStaminaListeners = new HashMap<>();
-    private final HashMap<String, AfterUpdateStaminaListener> afterUpdateStaminaListeners = new HashMap<>();
+    private final HashMap<String, BeforeUpdateStaminaListener> beforeUpdateStaminaListeners =
+            new HashMap<>();
+    private final HashMap<String, AfterUpdateStaminaListener> afterUpdateStaminaListeners =
+            new HashMap<>();
     private Position currentCoordinates = new Position(0, 0, 0);
     private Position previousCoordinates = new Position(0, 0, 0);
     private MotionState currentState = MotionState.MotionState_MOTION_STANDBY;
@@ -144,17 +223,29 @@ public class StaminaManager extends BasePlayerManager {
     private GameSession cachedSession = null;
     private GameEntity cachedEntity = null;
     public int staminaRecoverDelay = 0;
+
     /** Multiplier for positive stamina recovery ticks (standby/run/walk/etc). */
     private static final int STAMINA_RECOVER_MULTIPLIER = 2;
+
     private long lastCostStaminaTime = 0;
     private int lastSkillId = 0;
     private int lastSkillCasterId = 0;
     private boolean lastSkillFirstTick = true;
-    private int vehicleId = -1;
+    private volatile int vehicleId = -1;
     private int vehicleStamina = GlobalVehicleMaxStamina;
 
     public StaminaManager(Player player) {
         super(player);
+    }
+
+    /** Restore legacy zero-cap saves before the login property snapshot reaches the client. */
+    public void onPlayerLogin() {
+        int max = player.getProperty(PlayerProperty.PROP_DIVE_MAX_STAMINA);
+        if (max <= 0) {
+            max = PlayerProperty.PROP_DIVE_MAX_STAMINA.getMax();
+            player.setProperty(PlayerProperty.PROP_DIVE_MAX_STAMINA, max, false);
+        }
+        player.setProperty(PlayerProperty.PROP_DIVE_CUR_STAMINA, max, false);
     }
 
     public static void initialize() {
@@ -186,11 +277,11 @@ public class StaminaManager extends BasePlayerManager {
     }
 
     public long getLastCostStaminaTime() {
-    return lastCostStaminaTime;
+        return lastCostStaminaTime;
     }
 
     public void setLastCostStaminaTime(long time) {
-    this.lastCostStaminaTime = time;
+        this.lastCostStaminaTime = time;
     }
 
     public boolean addCurrentStamina(int amount) {
@@ -198,13 +289,13 @@ public class StaminaManager extends BasePlayerManager {
         var max = this.getMaxCharacterStamina();
         if (cur >= max) return false;
         var value = cur + amount;
-        if (value > max)
-            value = max;
+        if (value > max) value = max;
         this.player.setProperty(PlayerProperty.PROP_CUR_PERSIST_STAMINA, value);
         return true;
     }
 
-    public boolean registerBeforeUpdateStaminaListener(String listenerName, BeforeUpdateStaminaListener listener) {
+    public boolean registerBeforeUpdateStaminaListener(
+            String listenerName, BeforeUpdateStaminaListener listener) {
         if (beforeUpdateStaminaListeners.containsKey(listenerName)) {
             return false;
         }
@@ -220,7 +311,8 @@ public class StaminaManager extends BasePlayerManager {
         return true;
     }
 
-    public boolean registerAfterUpdateStaminaListener(String listenerName, AfterUpdateStaminaListener listener) {
+    public boolean registerAfterUpdateStaminaListener(
+            String listenerName, AfterUpdateStaminaListener listener) {
         if (afterUpdateStaminaListeners.containsKey(listenerName)) {
             return false;
         }
@@ -240,13 +332,24 @@ public class StaminaManager extends BasePlayerManager {
         float diffX = currentCoordinates.getX() - previousCoordinates.getX();
         float diffY = currentCoordinates.getY() - previousCoordinates.getY();
         float diffZ = currentCoordinates.getZ() - previousCoordinates.getZ();
-        logger.trace("isPlayerMoving: " + previousCoordinates + ", " + currentCoordinates +
-            ", " + diffX + ", " + diffY + ", " + diffZ);
+        logger.trace(
+                "isPlayerMoving: "
+                        + previousCoordinates
+                        + ", "
+                        + currentCoordinates
+                        + ", "
+                        + diffX
+                        + ", "
+                        + diffY
+                        + ", "
+                        + diffZ);
         return Math.abs(diffX) > 0.3 || Math.abs(diffY) > 0.2 || Math.abs(diffZ) > 0.3;
     }
 
-    public int updateStaminaRelative(GameSession session, Consumption consumption, boolean isCharacterStamina) {
-        int currentStamina = isCharacterStamina ? getCurrentCharacterStamina() : getCurrentVehicleStamina();
+    public int updateStaminaRelative(
+            GameSession session, Consumption consumption, boolean isCharacterStamina) {
+        int currentStamina =
+                isCharacterStamina ? getCurrentCharacterStamina() : getCurrentVehicleStamina();
         if (consumption.amount == 0) {
             return currentStamina;
         }
@@ -254,25 +357,50 @@ public class StaminaManager extends BasePlayerManager {
         // Natlan nightsoul exploration: only Nyx/phlogiston should drain, not stamina.
         if (isCharacterStamina
                 && consumption.amount < 0
-                && emu.grasscutter.game.ability.NightsoulStaminaExempt.shouldSkipCharacterStamina(player)) {
+                && emu.grasscutter.game.ability.NightsoulStaminaExempt.shouldSkipCharacterStamina(
+                        player)) {
             return currentStamina;
         }
 
         // notify will update
-        for (Map.Entry<String, BeforeUpdateStaminaListener> listener : beforeUpdateStaminaListeners.entrySet()) {
-            Consumption overriddenConsumption = listener.getValue().onBeforeUpdateStamina(consumption.type.toString(), consumption, isCharacterStamina);
-            if ((overriddenConsumption.type != consumption.type) && (overriddenConsumption.amount != consumption.amount)) {
-                logger.debug("Stamina update relative(" +
-                    consumption.type.toString() + ", " + consumption.amount + ") overridden to relative(" +
-                    consumption.type.toString() + ", " + consumption.amount + ") by: " + listener.getKey());
+        for (Map.Entry<String, BeforeUpdateStaminaListener> listener :
+                beforeUpdateStaminaListeners.entrySet()) {
+            Consumption overriddenConsumption =
+                    listener.getValue()
+                            .onBeforeUpdateStamina(
+                                    consumption.type.toString(), consumption, isCharacterStamina);
+            if ((overriddenConsumption.type != consumption.type)
+                    && (overriddenConsumption.amount != consumption.amount)) {
+                logger.debug(
+                        "Stamina update relative("
+                                + consumption.type.toString()
+                                + ", "
+                                + consumption.amount
+                                + ") overridden to relative("
+                                + consumption.type.toString()
+                                + ", "
+                                + consumption.amount
+                                + ") by: "
+                                + listener.getKey());
                 return currentStamina;
             }
         }
 
         int maxStamina = isCharacterStamina ? getMaxCharacterStamina() : getMaxVehicleStamina();
-        logger.trace((isCharacterStamina ? "C " : "V ") + currentStamina + "/" + maxStamina + "\t" + currentState + "\t" +
-            (isPlayerMoving() ? "moving" : "      ") + "\t(" + consumption.type + "," +
-            consumption.amount + ")");
+        logger.trace(
+                (isCharacterStamina ? "C " : "V ")
+                        + currentStamina
+                        + "/"
+                        + maxStamina
+                        + "\t"
+                        + currentState
+                        + "\t"
+                        + (isPlayerMoving() ? "moving" : "      ")
+                        + "\t("
+                        + consumption.type
+                        + ","
+                        + consumption.amount
+                        + ")");
 
         int newStamina = currentStamina + consumption.amount;
         if (newStamina < 0) {
@@ -284,15 +412,28 @@ public class StaminaManager extends BasePlayerManager {
         return setStamina(session, consumption.type.toString(), newStamina, isCharacterStamina);
     }
 
-    public int updateStaminaAbsolute(GameSession session, String reason, int newStamina, boolean isCharacterStamina) {
-        int currentStamina = isCharacterStamina ? getCurrentCharacterStamina() : getCurrentVehicleStamina();
+    public int updateStaminaAbsolute(
+            GameSession session, String reason, int newStamina, boolean isCharacterStamina) {
+        int currentStamina =
+                isCharacterStamina ? getCurrentCharacterStamina() : getCurrentVehicleStamina();
         // notify will update
-        for (Map.Entry<String, BeforeUpdateStaminaListener> listener : beforeUpdateStaminaListeners.entrySet()) {
-            int overriddenNewStamina = listener.getValue().onBeforeUpdateStamina(reason, newStamina, isCharacterStamina);
+        for (Map.Entry<String, BeforeUpdateStaminaListener> listener :
+                beforeUpdateStaminaListeners.entrySet()) {
+            int overriddenNewStamina =
+                    listener.getValue()
+                            .onBeforeUpdateStamina(reason, newStamina, isCharacterStamina);
             if (overriddenNewStamina != newStamina) {
-                logger.debug("Stamina update absolute(" +
-                    reason + ", " + newStamina + ") overridden to absolute(" +
-                    reason + ", " + newStamina + ") by: " + listener.getKey());
+                logger.debug(
+                        "Stamina update absolute("
+                                + reason
+                                + ", "
+                                + newStamina
+                                + ") overridden to absolute("
+                                + reason
+                                + ", "
+                                + newStamina
+                                + ") by: "
+                                + listener.getKey());
                 return currentStamina;
             }
         }
@@ -306,7 +447,8 @@ public class StaminaManager extends BasePlayerManager {
     }
 
     // Returns new stamina and sends PlayerPropNotify or VehicleStaminaNotify
-    public int setStamina(GameSession session, String reason, int newStamina, boolean isCharacterStamina) {
+    public int setStamina(
+            GameSession session, String reason, int newStamina, boolean isCharacterStamina) {
         // Target Player
         if (!GAME_OPTIONS.staminaUsage || session.getPlayer().isUnlimitedStamina()) {
             newStamina = getMaxCharacterStamina();
@@ -321,25 +463,36 @@ public class StaminaManager extends BasePlayerManager {
         }
         // notify updated
         int s = newStamina;
-        afterUpdateStaminaListeners.forEach((k, v) -> v.onAfterUpdateStamina(reason, s, isCharacterStamina));
+        afterUpdateStaminaListeners.forEach(
+                (k, v) -> v.onAfterUpdateStamina(reason, s, isCharacterStamina));
         return newStamina;
     }
 
     // Kills avatar, removes entity and sends notification.
-    // TODO: Probably move this to Avatar class? since other components may also need to kill avatar.
+    // TODO: Probably move this to Avatar class? since other components may also need to kill
+    // avatar.
     public void killAvatar(GameSession session, GameEntity entity, PlayerDieType dieType) {
-        session.send(new PacketAvatarLifeStateChangeNotify(player.getTeamManager().getCurrentAvatarEntity().getAvatar(),
-            LifeState.LIFE_DEAD, dieType));
+        session.send(
+                new PacketAvatarLifeStateChangeNotify(
+                        player.getTeamManager().getCurrentAvatarEntity().getAvatar(),
+                        LifeState.LIFE_DEAD,
+                        dieType));
         session.send(new PacketLifeStateChangeNotify(entity, LifeState.LIFE_DEAD, dieType));
         entity.setFightProperty(FightProperty.FIGHT_PROP_CUR_HP, 0);
-        entity.getWorld().broadcastPacket(new PacketEntityFightPropUpdateNotify(entity, FightProperty.FIGHT_PROP_CUR_HP));
-        entity.getWorld().broadcastPacket(new PacketLifeStateChangeNotify(0, entity, LifeState.LIFE_DEAD));
+        entity.getWorld()
+                .broadcastPacket(
+                        new PacketEntityFightPropUpdateNotify(
+                                entity, FightProperty.FIGHT_PROP_CUR_HP));
+        entity.getWorld()
+                .broadcastPacket(new PacketLifeStateChangeNotify(0, entity, LifeState.LIFE_DEAD));
 
-        // Barbara C6: the death above already played, so revive to full HP immediately without removing
+        // Barbara C6: the death above already played, so revive to full HP immediately without
+        // removing
         // the entity from the scene.
         if (entity instanceof EntityAvatar deadAvatar) {
             try {
-                if (emu.grasscutter.game.ability.PartyReviveHelper.tryBarbaraC6AfterDeath(deadAvatar)) {
+                if (emu.grasscutter.game.ability.PartyReviveHelper.tryBarbaraC6AfterDeath(
+                        deadAvatar)) {
                     if (player.getScene() != null
                             && player.getScene().getEntityById(deadAvatar.getId()) == null) {
                         player.getScene().addEntity(deadAvatar);
@@ -353,8 +506,7 @@ public class StaminaManager extends BasePlayerManager {
 
         player.getScene().removeEntity(entity);
 
-        if (entity instanceof EntityAvatar avatar)
-            avatar.onDeath(dieType, 0);
+        if (entity instanceof EntityAvatar avatar) avatar.onDeath(dieType, 0);
     }
 
     public void startSustainedStaminaHandler() {
@@ -399,23 +551,28 @@ public class StaminaManager extends BasePlayerManager {
             return;
         }
         */
-        //handleImmediateStamina(session, skillId);
+        // handleImmediateStamina(session, skillId);
     }
 
     public void handleMixinCostStamina(boolean isSwim) {
         // Talent moving and claymore avatar charged attack duration
-        // logger.trace("abilityMixinCostStamina: isSwim: " + isSwim + "\tlastSkill: " + lastSkillId);
+        // logger.trace("abilityMixinCostStamina: isSwim: " + isSwim + "\tlastSkill: " +
+        // lastSkillId);
         if (lastSkillCasterId == player.getTeamManager().getCurrentAvatarEntity().getId()) {
             handleImmediateStamina(cachedSession, lastSkillId);
         }
     }
 
-    public void handleCombatInvocationsNotify(@NotNull GameSession session, @NotNull EntityMoveInfo moveInfo, @NotNull GameEntity entity) {
+    public void handleCombatInvocationsNotify(
+            @NotNull GameSession session,
+            @NotNull EntityMoveInfo moveInfo,
+            @NotNull GameEntity entity) {
         // Get the motion data.
         var motionInfo = moveInfo.getMotionInfo();
         var motionState = motionInfo.getState();
         var notifyEntityId = entity.getId();
-        var currentAvatarEntityId = session.getPlayer().getTeamManager().getCurrentAvatarEntity().getId();
+        var currentAvatarEntityId =
+                session.getPlayer().getTeamManager().getCurrentAvatarEntity().getId();
         if (notifyEntityId != currentAvatarEntityId && notifyEntityId != vehicleId) {
             return;
         }
@@ -429,7 +586,8 @@ public class StaminaManager extends BasePlayerManager {
 
         // Update the current state.
         this.currentState = motionState;
-        // logger.trace(currentState + "\t" + (notifyEntityId == currentAvatarEntityId ? "character" : "vehicle"));
+        // logger.trace(currentState + "\t" + (notifyEntityId == currentAvatarEntityId ? "character"
+        // : "vehicle"));
         Vector posVector = motionInfo.getPos();
         Position newPos = new Position(posVector.getX(), posVector.getY(), posVector.getZ());
         if (newPos.getX() != 0 && newPos.getY() != 0 && newPos.getZ() != 0) {
@@ -440,16 +598,25 @@ public class StaminaManager extends BasePlayerManager {
         handleImmediateStamina(session, motionState);
     }
 
-    public void handleVehicleInteractReq(GameSession session, int vehicleId, VehicleInteractType vehicleInteractType) {
+    public void handleVehicleInteractReq(
+            GameSession session, int vehicleId, VehicleInteractType vehicleInteractType) {
         if (vehicleInteractType == VehicleInteractType.VehicleInteractType_VEHICLE_INTERACT_IN) {
+            if (this.vehicleId == vehicleId) return;
             this.vehicleId = vehicleId;
-            // Reset character stamina here to prevent falling into water immediately on ejection if char stamina is
+            // Reset character stamina here to prevent falling into water immediately on ejection if
+            // char stamina is
             //      close to empty when boarding.
             updateStaminaAbsolute(session, "board vehicle", getMaxCharacterStamina(), true);
             updateStaminaAbsolute(session, "board vehicle", getMaxVehicleStamina(), false);
-        } else {
+        } else if (this.vehicleId == vehicleId
+                && vehicleInteractType
+                        == VehicleInteractType.VehicleInteractType_VEHICLE_INTERACT_OUT) {
             this.vehicleId = -1;
         }
+    }
+
+    public int getVehicleId() {
+        return vehicleId;
     }
 
     // Internal handler
@@ -462,13 +629,16 @@ public class StaminaManager extends BasePlayerManager {
 
         switch (motionState) {
             case MotionState_MOTION_CLIMB ->
-                updateStaminaRelative(session, new Consumption(ConsumptionType.CLIMB_START), true);
+                    updateStaminaRelative(
+                            session, new Consumption(ConsumptionType.CLIMB_START), true);
             case MotionState_MOTION_DASH_BEFORE_SHAKE ->
-                updateStaminaRelative(session, new Consumption(ConsumptionType.SPRINT), true);
+                    updateStaminaRelative(session, new Consumption(ConsumptionType.SPRINT), true);
             case MotionState_MOTION_CLIMB_JUMP ->
-                updateStaminaRelative(session, new Consumption(ConsumptionType.CLIMB_JUMP), true);
+                    updateStaminaRelative(
+                            session, new Consumption(ConsumptionType.CLIMB_JUMP), true);
             case MotionState_MOTION_SWIM_DASH ->
-                updateStaminaRelative(session, new Consumption(ConsumptionType.SWIM_DASH_START), true);
+                    updateStaminaRelative(
+                            session, new Consumption(ConsumptionType.SWIM_DASH_START), true);
         }
     }
 
@@ -484,9 +654,15 @@ public class StaminaManager extends BasePlayerManager {
             int maxCharacterStamina = getMaxCharacterStamina();
             int currentVehicleStamina = getCurrentVehicleStamina();
             int maxVehicleStamina = getMaxVehicleStamina();
-            if (moving || (currentCharacterStamina < maxCharacterStamina) || (currentVehicleStamina < maxVehicleStamina)) {
-                logger.trace("Player moving: " + moving + ", stamina full: " +
-                        (currentCharacterStamina >= maxCharacterStamina) + ", recalculate stamina");
+            if (moving
+                    || (currentCharacterStamina < maxCharacterStamina)
+                    || (currentVehicleStamina < maxVehicleStamina)) {
+                logger.trace(
+                        "Player moving: "
+                                + moving
+                                + ", stamina full: "
+                                + (currentCharacterStamina >= maxCharacterStamina)
+                                + ", recalculate stamina");
                 boolean isCharacterStamina = true;
                 Consumption consumption;
 
@@ -529,9 +705,11 @@ public class StaminaManager extends BasePlayerManager {
                     if (consumption.amount > 0
                             && consumption.type != ConsumptionType.POWERED_FLY
                             && consumption.type != ConsumptionType.POWERED_SKIFF) {
-                        // For POWERED_* recover immediately - things like Amber's gliding exam and skiff challenges may require this.
+                        // For POWERED_* recover immediately - things like Amber's gliding exam and
+                        // skiff challenges may require this.
                         if (staminaRecoverDelay < 5) {
-                            // For others recover after 1 seconds (5 ticks) - as official server does.
+                            // For others recover after 1 seconds (5 ticks) - as official server
+                            // does.
                             staminaRecoverDelay++;
                             consumption.amount = 0;
                             logger.trace("Delaying recovery: " + staminaRecoverDelay);
@@ -552,11 +730,17 @@ public class StaminaManager extends BasePlayerManager {
         // TODO: fix drowning waverider entity
         int stamina = getCurrentCharacterStamina();
         if (stamina < 10) {
-            logger.trace(getCurrentCharacterStamina() + "/" +
-                getMaxCharacterStamina() + "\t" + currentState);
+            logger.trace(
+                    getCurrentCharacterStamina()
+                            + "/"
+                            + getMaxCharacterStamina()
+                            + "\t"
+                            + currentState);
             var avatar = player.getTeamManager().getCurrentAvatarEntity();
             if (currentState != MotionState.MotionState_MOTION_SWIM_IDLE
-                    && avatar != null && avatar == cachedEntity && avatar.isAlive()) {
+                    && avatar != null
+                    && avatar == cachedEntity
+                    && avatar.isAlive()) {
                 killAvatar(cachedSession, avatar, PlayerDieType.PlayerDieType_PLAYER_DIE_DRAWN);
             }
         }
@@ -641,7 +825,8 @@ public class StaminaManager extends BasePlayerManager {
         // No known reduction for skiffing.
         return switch (currentState) {
             case MotionState_MOTION_SKIFF_DASH -> new Consumption(ConsumptionType.SKIFF_DASH);
-            case MotionState_MOTION_SKIFF_POWERED_DASH -> new Consumption(ConsumptionType.POWERED_SKIFF);
+            case MotionState_MOTION_SKIFF_POWERED_DASH ->
+                    new Consumption(ConsumptionType.POWERED_SKIFF);
             case MotionState_MOTION_SKIFF_NORMAL -> new Consumption(ConsumptionType.SKIFF);
             default -> new Consumption();
         };
@@ -704,7 +889,7 @@ public class StaminaManager extends BasePlayerManager {
         Consumption consumption = new Consumption(ConsumptionType.FIGHT, -5000);
         // Character specific handling
         switch (skillId) {
-            // TODO:
+                // TODO:
         }
         return consumption;
     }
@@ -718,7 +903,11 @@ public class StaminaManager extends BasePlayerManager {
                 consumption.amount = 0;
                 break;
             case 10160:
-                if (player.getTeamManager().getCurrentAvatarEntity().getAvatar().getProudSkillList().contains(162101)) {
+                if (player.getTeamManager()
+                        .getCurrentAvatarEntity()
+                        .getAvatar()
+                        .getProudSkillList()
+                        .contains(162101)) {
                     consumption.amount /= 2;
                 }
                 break;
@@ -730,7 +919,7 @@ public class StaminaManager extends BasePlayerManager {
         Consumption consumption = new Consumption(ConsumptionType.FIGHT, -2500);
         // Character specific handling
         switch (skillId) {
-            // TODO:
+                // TODO:
         }
         return consumption;
     }

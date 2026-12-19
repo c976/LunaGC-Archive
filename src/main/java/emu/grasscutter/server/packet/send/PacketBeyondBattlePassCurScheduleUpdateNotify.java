@@ -10,8 +10,7 @@ import emu.grasscutter.game.player.Player;
 import emu.grasscutter.net.packet.BasePacket;
 import emu.grasscutter.net.packet.PacketOpcodes;
 
-public class PacketBeyondBattlePassCurScheduleUpdateNotify
-extends BasePacket {
+public class PacketBeyondBattlePassCurScheduleUpdateNotify extends BasePacket {
     public PacketBeyondBattlePassCurScheduleUpdateNotify(Player player) {
         super(PacketOpcodes._BeyondBattlePassCurScheduleUpdateNotify);
         BattlePassManager battlePassManager = player != null ? player.getBattlePassManager() : null;

@@ -39,7 +39,8 @@ class RegionVersionConfigLoaderTest {
         assertEquals("211.154.22.140", loaded.get().regionInfo().getGateserverIp());
         assertEquals(47985349, loaded.get().regionInfo().getClientDataVersion());
         assertEquals(47805902, loaded.get().regionInfo().getResVersionConfig().getVersion());
-        assertEquals("d533609003", loaded.get().regionInfo().getResVersionConfig().getVersionSuffix());
+        assertEquals(
+                "d533609003", loaded.get().regionInfo().getResVersionConfig().getVersionSuffix());
     }
 
     @Test

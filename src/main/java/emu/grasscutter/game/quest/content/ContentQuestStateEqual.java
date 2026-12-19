@@ -10,13 +10,18 @@ public class ContentQuestStateEqual extends BaseContent {
 
     @Override
     public boolean execute(
-            GameQuest quest, QuestData.QuestContentCondition condition, String paramStr, int... params) {
-        GameQuest checkQuest = quest.getOwner().getQuestManager().getQuestById(condition.getParam()[0]);
+            GameQuest quest,
+            QuestData.QuestContentCondition condition,
+            String paramStr,
+            int... params) {
+        int[] expected = condition.getParam();
+        if (expected == null || expected.length < 2) return false;
+        GameQuest checkQuest = quest.getOwner().getQuestManager().getQuestById(expected[0]);
 
         if (checkQuest == null) {
             return false;
         }
 
-        return checkQuest.getState().getValue() == condition.getParam()[1];
+        return checkQuest.getState().getValue() == expected[1];
     }
 }

@@ -13,8 +13,8 @@ import org.junit.jupiter.api.Test;
  * <p>Scene.checkGroups dereferences this on every tick. When a block's script was missing or failed
  * to parse the field stayed null while the block was already marked loaded, so it was never
  * retried: the scene's tick then threw every frame and the whole world stopped moving. A partial
- * resource pack is an ordinary thing to run, so a missing script has to cost that block and
- * nothing else.
+ * resource pack is an ordinary thing to run, so a missing script has to cost that block and nothing
+ * else.
  */
 public final class SceneBlockGroupsTest {
     @Test

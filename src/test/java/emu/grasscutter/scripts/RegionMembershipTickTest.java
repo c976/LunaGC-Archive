@@ -42,11 +42,12 @@ public final class RegionMembershipTickTest {
 
     @Test
     void enteringAvatarPreservesParametersAndAddBeforeEvent() throws Exception {
-        var result = assertEquivalent(f -> {
-            f.region(1, 0, 10);
-            f.entity(1, 1, 0);
-            f.tick();
-        });
+        var result =
+                assertEquivalent(f -> {
+                    f.region(1, 0, 10);
+                    f.entity(1, 1, 0);
+                    f.tick();
+                });
         assertEquals(1, result.events.size());
         var event = result.events.get(0);
         assertEquals(EventType.EVENT_ENTER_REGION, event.type);
@@ -60,12 +61,13 @@ public final class RegionMembershipTickTest {
 
     @Test
     void leavingAvatarPreservesCleanupBeforeEvent() throws Exception {
-        var result = assertEquivalent(f -> {
-            var region = f.region(1, 0, 10);
-            var entity = f.entity(1, 1, 100);
-            region.getEntities().add(entity.getId());
-            f.tick();
-        });
+        var result =
+                assertEquivalent(f -> {
+                    var region = f.region(1, 0, 10);
+                    var entity = f.entity(1, 1, 100);
+                    region.getEntities().add(entity.getId());
+                    f.tick();
+                });
         assertEquals(EventType.EVENT_LEAVE_REGION, result.events.get(0).type);
         assertTrue(result.events.get(0).members.isEmpty());
         assertTrue(result.events.get(0).left);
@@ -73,12 +75,13 @@ public final class RegionMembershipTickTest {
 
     @Test
     void unchangedMembershipDoesNotRaiseFlagsOrEvents() throws Exception {
-        var result = assertEquivalent(f -> {
-            var region = f.region(1, 0, 10);
-            var entity = f.entity(1, 1, 0);
-            region.getEntities().add(entity.getId());
-            f.tick();
-        });
+        var result =
+                assertEquivalent(f -> {
+                    var region = f.region(1, 0, 10);
+                    var entity = f.entity(1, 1, 0);
+                    region.getEntities().add(entity.getId());
+                    f.tick();
+                });
         assertTrue(result.events.isEmpty());
         var region = result.regions.get(id(5, 1));
         assertFalse(region.entered);
@@ -87,10 +90,11 @@ public final class RegionMembershipTickTest {
 
     @Test
     void disappearedEntityRaisesLeaveAndClearsMembership() throws Exception {
-        var result = assertEquivalent(f -> {
-            f.region(1, 0, 10).getEntities().add(id(1, 1));
-            f.tick();
-        });
+        var result =
+                assertEquivalent(f -> {
+                    f.region(1, 0, 10).getEntities().add(id(1, 1));
+                    f.tick();
+                });
         assertEquals(1, result.events.size());
         assertEquals(EventType.EVENT_LEAVE_REGION, result.events.get(0).type);
         assertTrue(result.regions.get(id(5, 1)).members.isEmpty());
@@ -98,13 +102,14 @@ public final class RegionMembershipTickTest {
 
     @Test
     void gadgetEntityType19UpdatesMembershipWithoutEvents() throws Exception {
-        var result = assertEquivalent(f -> {
-            f.region(1, 0, 10);
-            var entity = f.entity(4, 2, 0);
-            f.tick();
-            entity.position = new Position(100, 0, 0);
-            f.tick();
-        });
+        var result =
+                assertEquivalent(f -> {
+                    f.region(1, 0, 10);
+                    var entity = f.entity(4, 2, 0);
+                    f.tick();
+                    entity.position = new Position(100, 0, 0);
+                    f.tick();
+                });
         assertTrue(result.events.isEmpty());
         var region = result.regions.get(id(5, 1));
         assertTrue(region.entered);
@@ -114,61 +119,70 @@ public final class RegionMembershipTickTest {
 
     @Test
     void preservesAllEntityTypesIncludingUnknownTypes() throws Exception {
-        var result = assertEquivalent(f -> {
-            f.region(1, 0, 10);
-            for (var type : new int[] {1, 2, 3, 4, 5, 6, 9, 11, 63}) {
-                f.entity(type, type, 0);
-            }
-            f.tick();
-        });
+        var result =
+                assertEquivalent(f -> {
+                    f.region(1, 0, 10);
+                    for (var type : new int[] {1, 2, 3, 4, 5, 6, 9, 11, 63}) {
+                        f.entity(type, type, 0);
+                    }
+                    f.tick();
+                });
         assertEquals(8, result.events.size());
         assertEquals(9, result.regions.get(id(5, 1)).members.size());
     }
 
     @Test
     void entitySpawnedByEnterEventIsVisibleToNextRegion() throws Exception {
-        var result = assertEquivalent(f -> {
-            f.region(1, 0, 5);
-            f.region(2, 100, 5);
-            f.entity(1, 1, 0);
-            f.manager.onEvent = args -> {
-                if (args.param1 == 101 && args.type == EventType.EVENT_ENTER_REGION) {
-                    f.entity(2, 2, 100);
-                }
-            };
-            f.tick();
-        });
-        assertEquals(List.of(id(1, 1), id(2, 2)),
-                result.events.stream().map(Event::targetId).toList());
+        var result =
+                assertEquivalent(f -> {
+                    f.region(1, 0, 5);
+                    f.region(2, 100, 5);
+                    f.entity(1, 1, 0);
+                    f.manager.onEvent =
+                            args -> {
+                                if (args.param1 == 101
+                                        && args.type == EventType.EVENT_ENTER_REGION) {
+                                    f.entity(2, 2, 100);
+                                }
+                            };
+                    f.tick();
+                });
+        assertEquals(
+                List.of(id(1, 1), id(2, 2)), result.events.stream().map(Event::targetId).toList());
     }
 
     @Test
     void entityRemovedByEnterEventStillLeavesLaterRegion() throws Exception {
-        var result = assertEquivalent(f -> {
-            f.region(1, 0, 5);
-            f.region(2, 0, 5).getEntities().add(id(1, 1));
-            f.entity(1, 1, 0);
-            f.manager.onEvent = args -> {
-                if (args.param1 == 101 && args.type == EventType.EVENT_ENTER_REGION) {
-                    f.scene.entities.remove(args.target_eid);
-                }
-            };
-            f.tick();
-        });
-        assertEquals(List.of(EventType.EVENT_ENTER_REGION, EventType.EVENT_LEAVE_REGION),
+        var result =
+                assertEquivalent(f -> {
+                    f.region(1, 0, 5);
+                    f.region(2, 0, 5).getEntities().add(id(1, 1));
+                    f.entity(1, 1, 0);
+                    f.manager.onEvent =
+                            args -> {
+                                if (args.param1 == 101
+                                        && args.type == EventType.EVENT_ENTER_REGION) {
+                                    f.scene.entities.remove(args.target_eid);
+                                }
+                            };
+                    f.tick();
+                });
+        assertEquals(
+                List.of(EventType.EVENT_ENTER_REGION, EventType.EVENT_LEAVE_REGION),
                 result.events.stream().map(Event::type).toList());
         assertEquals(List.of(101, 102), result.events.stream().map(Event::param1).toList());
     }
 
     @Test
     void enterCallbackMovementIsRecheckedDuringCleanup() throws Exception {
-        var result = assertEquivalent(f -> {
-            f.region(1, 0, 5);
-            var entity = f.entity(1, 1, 0);
-            f.manager.onEvent = args -> entity.position = new Position(100, 0, 0);
-            f.tick();
-            f.tick();
-        });
+        var result =
+                assertEquivalent(f -> {
+                    f.region(1, 0, 5);
+                    var entity = f.entity(1, 1, 0);
+                    f.manager.onEvent = args -> entity.position = new Position(100, 0, 0);
+                    f.tick();
+                    f.tick();
+                });
         assertEquals(1, result.events.size());
         var region = result.regions.get(id(5, 1));
         assertTrue(region.members.isEmpty());
@@ -178,26 +192,28 @@ public final class RegionMembershipTickTest {
 
     @Test
     void multipleEnterEventsAllSeeEveryEntityAlreadyAdded() throws Exception {
-        var result = assertEquivalent(f -> {
-            f.region(1, 0, 5);
-            for (int i = 1; i <= 10; i++) {
-                f.entity(1, i, 0);
-            }
-            f.tick();
-        });
+        var result =
+                assertEquivalent(f -> {
+                    f.region(1, 0, 5);
+                    for (int i = 1; i <= 10; i++) {
+                        f.entity(1, i, 0);
+                    }
+                    f.tick();
+                });
         assertEquals(10, result.events.size());
         assertTrue(result.events.stream().allMatch(e -> e.members.size() == 10));
     }
 
     @Test
     void eventTargetUsesOrderedIdSnapshotEvenIfEntityIdChanges() throws Exception {
-        var result = assertEquivalent(f -> {
-            f.region(1, 0, 5);
-            var entity = f.entity(1, 1, 0);
-            entity.renumberAfterFirstRead = true;
-            entity.replacementId = id(1, 2);
-            f.tick();
-        });
+        var result =
+                assertEquivalent(f -> {
+                    f.region(1, 0, 5);
+                    var entity = f.entity(1, 1, 0);
+                    entity.renumberAfterFirstRead = true;
+                    entity.replacementId = id(1, 2);
+                    f.tick();
+                });
         assertEquals(id(1, 1), result.events.get(0).targetId);
     }
 
@@ -231,16 +247,21 @@ public final class RegionMembershipTickTest {
         assertEquivalent(f -> {
             for (int r = 1; r <= 4; r++) {
                 var meta = f.region(r, 0, 10).getMetaRegion();
-                meta.shape = switch (r) {
-                    case 1 -> ScriptRegionShape.SPHERE;
-                    case 2 -> ScriptRegionShape.CUBIC;
-                    case 3 -> ScriptRegionShape.CYLINDER;
-                    default -> ScriptRegionShape.POLYGON;
-                };
+                meta.shape =
+                        switch (r) {
+                            case 1 -> ScriptRegionShape.SPHERE;
+                            case 2 -> ScriptRegionShape.CUBIC;
+                            case 3 -> ScriptRegionShape.CYLINDER;
+                            default -> ScriptRegionShape.POLYGON;
+                        };
                 meta.size = new Position(20, 20, 20);
                 meta.height = 20;
-                meta.point_array = List.of(new Position(-10, -10, 0), new Position(10, -10, 0),
-                        new Position(10, 10, 0), new Position(-10, 10, 0));
+                meta.point_array =
+                        List.of(
+                                new Position(-10, -10, 0),
+                                new Position(10, -10, 0),
+                                new Position(10, 10, 0),
+                                new Position(-10, 10, 0));
             }
             for (int i = 0; i <= 20; i++) {
                 f.entity(1, i + 1, i - 10);
@@ -277,9 +298,11 @@ public final class RegionMembershipTickTest {
         }
         Arrays.sort(originalNanos);
         Arrays.sort(helperNanos);
-        System.out.printf("REGION_BENCHMARK worlds=50 entitiesPerWorld=800 regionsPerWorld=100 "
+        System.out.printf(
+                "REGION_BENCHMARK worlds=50 entitiesPerWorld=800 regionsPerWorld=100 "
                         + "baselineMedianMs=%.3f helperMedianMs=%.3f ratio=%.3f%n",
-                originalNanos[2] / 1_000_000.0, helperNanos[2] / 1_000_000.0,
+                originalNanos[2] / 1_000_000.0,
+                helperNanos[2] / 1_000_000.0,
                 (double) helperNanos[2] / originalNanos[2]);
     }
 
@@ -336,12 +359,18 @@ public final class RegionMembershipTickTest {
             entities.forEach(region::addEntity);
 
             for (var targetId : enterEntities) {
-                if (EntityIdType.toEntityType(targetId >> ENTITY_ID_BIT_SHIFT).getValue() == 19) continue;
+                if (EntityIdType.toEntityType(targetId >> ENTITY_ID_BIT_SHIFT).getValue() == 19)
+                    continue;
                 Grasscutter.getLogger()
                         .trace("Call EVENT_ENTER_REGION_{}", region.getMetaRegion().config_id);
                 manager.callEvent(
-                        new ScriptArgs(region.getGroupId(), EventType.EVENT_ENTER_REGION, region.getConfigId())
-                                .setEventSource(EntityIdType.toEntityType(targetId >> ENTITY_ID_BIT_SHIFT).getValue())
+                        new ScriptArgs(
+                                        region.getGroupId(),
+                                        EventType.EVENT_ENTER_REGION,
+                                        region.getConfigId())
+                                .setEventSource(
+                                        EntityIdType.toEntityType(targetId >> ENTITY_ID_BIT_SHIFT)
+                                                .getValue())
                                 .setSourceEntityId(region.getId())
                                 .setTargetEntityId(targetId));
             }
@@ -354,10 +383,16 @@ public final class RegionMembershipTickTest {
             }
 
             for (var targetId : leaveEntities) {
-                if (EntityIdType.toEntityType(targetId >> ENTITY_ID_BIT_SHIFT).getValue() == 19) continue;
+                if (EntityIdType.toEntityType(targetId >> ENTITY_ID_BIT_SHIFT).getValue() == 19)
+                    continue;
                 manager.callEvent(
-                        new ScriptArgs(region.getGroupId(), EventType.EVENT_LEAVE_REGION, region.getConfigId())
-                                .setEventSource(EntityIdType.toEntityType(targetId >> ENTITY_ID_BIT_SHIFT).getValue())
+                        new ScriptArgs(
+                                        region.getGroupId(),
+                                        EventType.EVENT_LEAVE_REGION,
+                                        region.getConfigId())
+                                .setEventSource(
+                                        EntityIdType.toEntityType(targetId >> ENTITY_ID_BIT_SHIFT)
+                                                .getValue())
                                 .setSourceEntityId(region.getId())
                                 .setTargetEntityId(targetId));
             }
@@ -374,7 +409,8 @@ public final class RegionMembershipTickTest {
         return type.cast(((Unsafe) field.get(null)).allocateInstance(type));
     }
 
-    private static void set(Object target, Class<?> owner, String name, Object value) throws Exception {
+    private static void set(Object target, Class<?> owner, String name, Object value)
+            throws Exception {
         var field = owner.getDeclaredField(name);
         field.setAccessible(true);
         field.set(target, value);
@@ -382,10 +418,21 @@ public final class RegionMembershipTickTest {
 
     private record RegionState(Set<Integer> members, boolean entered, boolean left) {}
 
-    private record Event(int groupId, int type, int param1, int param2, int param3, String source,
-                         int sourceId, int targetId, List<Integer> members, boolean entered, boolean left) {}
+    private record Event(
+            int groupId,
+            int type,
+            int param1,
+            int param2,
+            int param3,
+            String source,
+            int sourceId,
+            int targetId,
+            List<Integer> members,
+            boolean entered,
+            boolean left) {}
 
-    private record Snapshot(List<Event> events, Map<Integer, RegionState> regions, List<Integer> entityIds) {}
+    private record Snapshot(
+            List<Event> events, Map<Integer, RegionState> regions, List<Integer> entityIds) {}
 
     private static final class Fixture {
         private final boolean optimized;
@@ -449,9 +496,15 @@ public final class RegionMembershipTickTest {
 
         private Snapshot snapshot() {
             var states = new LinkedHashMap<Integer, RegionState>();
-            regions.forEach((id, region) -> states.put(id,
-                    new RegionState(Set.copyOf(region.getEntities()), region.isEntityEnter(), region.isEntityLeave())));
-            return new Snapshot(List.copyOf(manager.events), states, List.copyOf(scene.entities.keySet()));
+            regions.forEach((id, region) ->
+                    states.put(
+                            id,
+                            new RegionState(
+                                    Set.copyOf(region.getEntities()),
+                                    region.isEntityEnter(),
+                                    region.isEntityLeave())));
+            return new Snapshot(
+                    List.copyOf(manager.events), states, List.copyOf(scene.entities.keySet()));
         }
     }
 
@@ -469,9 +522,19 @@ public final class RegionMembershipTickTest {
         public Future<?> callEvent(ScriptArgs args) {
             if (recordEvents) {
                 var region = regions.get(args.source_eid);
-                events.add(new Event(args.group_id, args.type, args.param1, args.param2, args.param3,
-                        args.source, args.source_eid, args.target_eid, List.copyOf(region.getEntities()),
-                        region.isEntityEnter(), region.isEntityLeave()));
+                events.add(
+                        new Event(
+                                args.group_id,
+                                args.type,
+                                args.param1,
+                                args.param2,
+                                args.param3,
+                                args.source,
+                                args.source_eid,
+                                args.target_eid,
+                                List.copyOf(region.getEntities()),
+                                region.isEntityEnter(),
+                                region.isEntityLeave()));
             }
             onEvent.accept(args);
             return CompletableFuture.completedFuture(null);

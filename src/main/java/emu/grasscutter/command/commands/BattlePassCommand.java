@@ -27,7 +27,8 @@ public final class BattlePassCommand implements CommandHandler {
         commandLine.addSubcommand("buy", new Buy(sender, targetPlayer));
         commandLine.addSubcommand("paid", new Paid(sender, targetPlayer));
         // Converters only reach the subcommands that exist when they are registered.
-        CommandHandler.registerConverterTree(commandLine, PaidFlag.class, BattlePassCommand::parsePaidFlag);
+        CommandHandler.registerConverterTree(
+                commandLine, PaidFlag.class, BattlePassCommand::parsePaidFlag);
         return commandLine;
     }
 
@@ -35,8 +36,8 @@ public final class BattlePassCommand implements CommandHandler {
         return switch (value.trim().toLowerCase(Locale.ROOT)) {
             case "true", "on", "1", "yes", "paid" -> new PaidFlag(true);
             case "false", "off", "0", "no", "free" -> new PaidFlag(false);
-            default -> throw new CommandLine.TypeConversionException(
-                    "Expected true|false|on|off|1|0");
+            default ->
+                    throw new CommandLine.TypeConversionException("Expected true|false|on|off|1|0");
         };
     }
 
@@ -104,13 +105,15 @@ public final class BattlePassCommand implements CommandHandler {
             }
             if (player.getPrimogems() < quote.cost()) {
                 CommandOutput.sendMessage(
-                        sender, "Need " + quote.cost() + " primogems, have " + player.getPrimogems());
+                        sender,
+                        "Need " + quote.cost() + " primogems, have " + player.getPrimogems());
                 return;
             }
 
             int bought = battlePass.buyLevels(levels);
             if (bought == 0) {
-                CommandOutput.sendMessage(sender, "BP level purchase failed; primogems were not charged.");
+                CommandOutput.sendMessage(
+                        sender, "BP level purchase failed; primogems were not charged.");
                 return;
             }
             CommandOutput.sendMessage(

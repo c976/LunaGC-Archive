@@ -12,13 +12,15 @@ final class YamlWeightedValues {
     private YamlWeightedValues() {}
 
     /**
-     * Treat a one-key mapping with a numeric value as the compact choice syntax.
-     * Both a scalar key and an arbitrary structured YAML key are valid candidates.
-     * Do not reinterpret domain data with ordinary value/type/reward fields.
+     * Treat a one-key mapping with a numeric value as the compact choice syntax. Both a scalar key
+     * and an arbitrary structured YAML key are valid candidates. Do not reinterpret domain data
+     * with ordinary value/type/reward fields.
      */
     static Map<?, ?> normalize(Map<?, ?> value) {
-        if (value.size() != 1 || value.containsKey("value")
-                || value.containsKey("type") || value.containsKey("reward")) {
+        if (value.size() != 1
+                || value.containsKey("value")
+                || value.containsKey("type")
+                || value.containsKey("reward")) {
             return value;
         }
         var entry = value.entrySet().iterator().next();
@@ -30,8 +32,7 @@ final class YamlWeightedValues {
     }
 
     /** Decode any YAML value through its owning consumer, preserving its type. */
-    static <T> Value<T> compile(
-            List<?> alternatives, Function<Object, T> decode, String location) {
+    static <T> Value<T> compile(List<?> alternatives, Function<Object, T> decode, String location) {
         var values = new ArrayList<T>();
         var weights = new ArrayList<BigDecimal>();
         for (int i = 0; i < alternatives.size(); i++) {
@@ -40,7 +41,8 @@ final class YamlWeightedValues {
                 throw new IllegalArgumentException(at + ": expected a weighted value");
             }
             Map<?, ?> normalized = normalize(raw);
-            if (normalized.size() != 2 || !normalized.containsKey("value")
+            if (normalized.size() != 2
+                    || !normalized.containsKey("value")
                     || !normalized.containsKey("weight")) {
                 throw new IllegalArgumentException(at + ": expected value and weight");
             }

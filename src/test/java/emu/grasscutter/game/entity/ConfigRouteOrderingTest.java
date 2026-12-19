@@ -4,11 +4,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import emu.grasscutter.data.binout.routes.RoutePoint;
 import emu.grasscutter.game.world.Position;
-
+import java.util.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import java.util.*;
 
 /** Regression for ConcurrentHashMap bucket order, not only monotonic task IDs. */
 class ConfigRouteOrderingTest {

@@ -11,9 +11,9 @@ public final class ExecIncQuestGlobalVar extends TalkExecHandler {
     public void execute(Player player, TalkConfigData talkData, TalkExecParam execParam) {
         if (execParam.getParam().length < 2) return;
 
-        player
-                .getQuestManager()
+        player.getQuestManager()
                 .incQuestGlobalVarValue(
-                        Integer.parseInt(execParam.getParam()[0]), Integer.parseInt(execParam.getParam()[1]));
+                        Integer.parseInt(execParam.getParam()[0]),
+                        Integer.parseInt(execParam.getParam()[1]));
     }
 }

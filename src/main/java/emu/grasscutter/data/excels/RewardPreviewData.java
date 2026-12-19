@@ -19,8 +19,8 @@ public class RewardPreviewData extends GameResource {
     }
 
     /**
-     * Previews advertise possible items even when the 7.1 resource omits a count.
-     * This is identity evidence only, never a payable quantity or probability.
+     * Previews advertise possible items even when the 7.1 resource omits a count. This is identity
+     * evidence only, never a payable quantity or probability.
      */
     public java.util.Set<Integer> getAdvertisedItemIds() {
         if (previewItems == null) return java.util.Set.of();
@@ -36,7 +36,10 @@ public class RewardPreviewData extends GameResource {
         if (this.previewItems != null && this.previewItems.length > 0) {
             this.previewItemsArray =
                     Arrays.stream(this.previewItems)
-                            .filter(d -> d.getId() > 0 && d.getCount() != null && !d.getCount().isEmpty())
+                            .filter(d ->
+                                    d.getId() > 0
+                                            && d.getCount() != null
+                                            && !d.getCount().isEmpty())
                             .map(ItemParamStringData::toItemParamData)
                             .toArray(size -> new ItemParamData[size]);
         } else {

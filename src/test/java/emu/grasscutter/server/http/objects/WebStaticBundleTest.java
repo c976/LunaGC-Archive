@@ -67,8 +67,19 @@ public final class WebStaticBundleTest {
     public void everyBundleHasEntries() throws Exception {
         for (var language :
                 new String[] {
-                    "de.json", "en.json", "es.json", "fr.json", "id.json", "ja.json", "ko.json",
-                    "pt.json", "ru.json", "th.json", "vi.json", "zh-cn.json", "zh-tw.json"
+                    "de.json",
+                    "en.json",
+                    "es.json",
+                    "fr.json",
+                    "id.json",
+                    "ja.json",
+                    "ko.json",
+                    "pt.json",
+                    "ru.json",
+                    "th.json",
+                    "vi.json",
+                    "zh-cn.json",
+                    "zh-tw.json"
                 }) {
             assertFalse(loadBundle(language).keySet().isEmpty(), language + " is empty");
         }

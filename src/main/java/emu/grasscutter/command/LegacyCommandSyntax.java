@@ -12,9 +12,9 @@ import java.util.regex.Pattern;
  * Rewrites pre-picocli command lines into the current grammar.
  *
  * <p>The picocli port merged many commands (heal into restore, setStats into avatar stat, ...) and
- * replaced the packed {@code lv90 x10 c6} arguments with options. Players and scripts still type the
- * old forms, so before routing they are translated here. Renamed labels only apply when nothing else
- * registered that label, so a plugin's own command always wins. Target selectors such as
+ * replaced the packed {@code lv90 x10 c6} arguments with options. Players and scripts still type
+ * the old forms, so before routing they are translated here. Renamed labels only apply when nothing
+ * else registered that label, so a plugin's own command always wins. Target selectors such as
  * {@code @10001} pass through every rewrite untouched; the dispatcher removes them afterwards.
  */
 final class LegacyCommandSyntax {
@@ -43,65 +43,67 @@ final class LegacyCommandSyntax {
     private static final Packed CONFIG = packed("cfg(\\d+)", "--config");
     private static final Packed RARITY = packed("(\\d+)\\*", "--rarity");
 
-    private static final List<Packed> GIVE = List.of(SKILL_LEVEL, LEVEL, AMOUNT, REFINEMENT, CONSTELLATION);
+    private static final List<Packed> GIVE =
+            List.of(SKILL_LEVEL, LEVEL, AMOUNT, REFINEMENT, CONSTELLATION);
     private static final List<Packed> SPAWN =
             List.of(STATE, MAX_HP, HP, ATK, DEF, BLOCK, GROUP, CONFIG, AI, LEVEL, AMOUNT);
     private static final List<Packed> ENTITY = List.of(STATE, MAX_HP, HP, ATK, DEF, AI);
     private static final List<Packed> CLEAR = List.of(LEVEL, REFINEMENT, RARITY);
 
     /** Labels whose whole command moved under another one with the same arguments. */
-    private static final Map<String, List<String>> RENAMED = Map.ofEntries(
-            Map.entry("item", List.of("give")),
-            Map.entry("giveitem", List.of("give")),
-            Map.entry("drop", List.of("spawn")),
-            Map.entry("killall", List.of("kill", "all")),
-            Map.entry("killcharacter", List.of("kill")),
-            Map.entry("suicide", List.of("kill")),
-            Map.entry("unlockall", List.of("unlock", "all")),
-            Map.entry("trialavataractivity", List.of("trial")),
-            Map.entry("taa", List.of("trial")),
-            Map.entry("er", List.of("restore", "energy")),
-            Map.entry("e", List.of("restore", "energy")),
-            Map.entry("energy", List.of("restore", "energy")),
-            Map.entry("gamespeed", List.of("windy", "speed")),
-            Map.entry("speed", List.of("windy", "speed")),
-            Map.entry("hideui", List.of("windy", "hide-ui")),
-            Map.entry("hui", List.of("windy", "hide-ui")),
-            Map.entry("nofog", List.of("windy", "no-fog")),
-            Map.entry("fog", List.of("windy", "no-fog")),
-            Map.entry("removecensorship", List.of("windy", "remove-censorship")),
-            Map.entry("cancer", List.of("windy", "remove-censorship")),
-            Map.entry("rc", List.of("windy", "remove-censorship")),
-            Map.entry("fps", List.of("windy", "fps")),
-            Map.entry("bpbuy", List.of("battlepass", "buy")),
-            Map.entry("bppaid", List.of("battlepass", "paid")),
-            Map.entry("enter_dungeon", List.of("dungeon")),
-            Map.entry("enterdungeon", List.of("dungeon")),
-            Map.entry("sceneteleporter", List.of("teleport", "scene")),
-            Map.entry("sceneteleport", List.of("teleport", "scene")),
-            Map.entry("scene", List.of("teleport", "scene")),
-            Map.entry("sc", List.of("teleport", "scene")),
-            Map.entry("teleportall", List.of("teleport", "all")),
-            Map.entry("tpall", List.of("teleport", "all")),
-            Map.entry("sendmessage", List.of("say")),
-            Map.entry("sendservmsg", List.of("say")),
-            Map.entry("sendservermessage", List.of("say")),
-            Map.entry("broadcast", List.of("say")),
-            Map.entry("b", List.of("say")),
-            Map.entry("setfetterlevel", List.of("avatar", "friendship", "set")),
-            Map.entry("setfetterlvl", List.of("avatar", "friendship", "set")),
-            Map.entry("setfriendship", List.of("avatar", "friendship", "set")),
-            Map.entry("pierro", List.of("support", "pierro")),
-            Map.entry("ronova", List.of("support", "pierro")),
-            Map.entry("setprop", List.of("prop")),
-            Map.entry("troubleshoot", List.of("info")),
-            Map.entry("helpme", List.of("info")),
-            Map.entry("pb", List.of("barrier")),
-            Map.entry("setnamecard", List.of("namecard")),
-            Map.entry("nickname", List.of("name")),
-            Map.entry("mattrack", List.of("trackmat")),
-            Map.entry("unlockwp", List.of("waypoints")),
-            Map.entry("restart", List.of("kick")));
+    private static final Map<String, List<String>> RENAMED =
+            Map.ofEntries(
+                    Map.entry("item", List.of("give")),
+                    Map.entry("giveitem", List.of("give")),
+                    Map.entry("drop", List.of("spawn")),
+                    Map.entry("killall", List.of("kill", "all")),
+                    Map.entry("killcharacter", List.of("kill")),
+                    Map.entry("suicide", List.of("kill")),
+                    Map.entry("unlockall", List.of("unlock", "all")),
+                    Map.entry("trialavataractivity", List.of("trial")),
+                    Map.entry("taa", List.of("trial")),
+                    Map.entry("er", List.of("restore", "energy")),
+                    Map.entry("e", List.of("restore", "energy")),
+                    Map.entry("energy", List.of("restore", "energy")),
+                    Map.entry("gamespeed", List.of("windy", "speed")),
+                    Map.entry("speed", List.of("windy", "speed")),
+                    Map.entry("hideui", List.of("windy", "hide-ui")),
+                    Map.entry("hui", List.of("windy", "hide-ui")),
+                    Map.entry("nofog", List.of("windy", "no-fog")),
+                    Map.entry("fog", List.of("windy", "no-fog")),
+                    Map.entry("removecensorship", List.of("windy", "remove-censorship")),
+                    Map.entry("cancer", List.of("windy", "remove-censorship")),
+                    Map.entry("rc", List.of("windy", "remove-censorship")),
+                    Map.entry("fps", List.of("windy", "fps")),
+                    Map.entry("bpbuy", List.of("battlepass", "buy")),
+                    Map.entry("bppaid", List.of("battlepass", "paid")),
+                    Map.entry("enter_dungeon", List.of("dungeon")),
+                    Map.entry("enterdungeon", List.of("dungeon")),
+                    Map.entry("sceneteleporter", List.of("teleport", "scene")),
+                    Map.entry("sceneteleport", List.of("teleport", "scene")),
+                    Map.entry("scene", List.of("teleport", "scene")),
+                    Map.entry("sc", List.of("teleport", "scene")),
+                    Map.entry("teleportall", List.of("teleport", "all")),
+                    Map.entry("tpall", List.of("teleport", "all")),
+                    Map.entry("sendmessage", List.of("say")),
+                    Map.entry("sendservmsg", List.of("say")),
+                    Map.entry("sendservermessage", List.of("say")),
+                    Map.entry("broadcast", List.of("say")),
+                    Map.entry("b", List.of("say")),
+                    Map.entry("setfetterlevel", List.of("avatar", "friendship", "set")),
+                    Map.entry("setfetterlvl", List.of("avatar", "friendship", "set")),
+                    Map.entry("setfriendship", List.of("avatar", "friendship", "set")),
+                    Map.entry("pierro", List.of("support", "pierro")),
+                    Map.entry("ronova", List.of("support", "pierro")),
+                    Map.entry("setprop", List.of("prop")),
+                    Map.entry("troubleshoot", List.of("info")),
+                    Map.entry("helpme", List.of("info")),
+                    Map.entry("pb", List.of("barrier")),
+                    Map.entry("setnamecard", List.of("namecard")),
+                    Map.entry("nickname", List.of("name")),
+                    Map.entry("mattrack", List.of("trackmat")),
+                    Map.entry("unlockwp", List.of("waypoints")),
+                    Map.entry("restart", List.of("kick")));
 
     /**
      * The current command line for an old label that no longer exists, or null when {@code label}
@@ -115,15 +117,20 @@ final class LegacyCommandSyntax {
             // "list uid" asked for UIDs, which player list always shows.
             case "list", "players" -> List.of("player", "list");
             case "heal", "h" -> withFlagWord(List.of("restore", "hp"), args, "all", "--all");
-            case "max", "maxavatar", "maxchar" -> withFlagWord(List.of("avatar", "max"), args, "all", "--all");
+            case "max", "maxavatar", "maxchar" ->
+                    withFlagWord(List.of("avatar", "max"), args, "all", "--all");
             case "setconst", "setconstellation" ->
                     withFlagWord(List.of("avatar", "constellation", "set"), args, "all", "--all");
             case "resetconst", "resetconstellation" ->
                     withFlagWord(List.of("avatar", "constellation", "reset"), args, "all", "--all");
-            case "extralevel", "el", "levelbreak" -> avatarOption(List.of("avatar", "extralevel"), args);
+            case "extralevel", "el", "levelbreak" ->
+                    avatarOption(List.of("avatar", "extralevel"), args);
             case "talent" -> talent(args);
             case "setstats", "stats", "stat" -> stats(args);
-            case "uid" -> concat(List.of("windy", "uid"), args.isEmpty() ? args : dropFirstIf(args, "set"));
+            case "uid" ->
+                    concat(
+                            List.of("windy", "uid"),
+                            args.isEmpty() ? args : dropFirstIf(args, "set"));
             // The old password check is replaced by the server.banip permission.
             case "banip" -> concat(List.of("ban"), dropFirstPositional(args));
             case "unbanip" -> concat(List.of("unban"), dropFirstPositional(args));
@@ -140,7 +147,10 @@ final class LegacyCommandSyntax {
         return label.equals("prop") ? prop(args) : null;
     }
 
-    /** Translates old argument forms of a current built-in command; returns {@code args} if none apply. */
+    /**
+     * Translates old argument forms of a current built-in command; returns {@code args} if none
+     * apply.
+     */
     static List<String> rewriteArguments(String label, List<String> args) {
         return switch (label) {
             case "give" -> give(args);
@@ -259,7 +269,9 @@ final class LegacyCommandSyntax {
         return out;
     }
 
-    /** Open states and the map unlock were player properties before they got commands of their own. */
+    /**
+     * Open states and the map unlock were player properties before they got commands of their own.
+     */
     private static List<String> prop(List<String> args) {
         if (args.size() != 2) return null;
         return switch (args.get(0).toLowerCase(Locale.ROOT)) {
@@ -321,7 +333,8 @@ final class LegacyCommandSyntax {
         return out;
     }
 
-    private static List<String> withFlagWord(List<String> prefix, List<String> args, String word, String flag) {
+    private static List<String> withFlagWord(
+            List<String> prefix, List<String> args, String word, String flag) {
         var out = new ArrayList<>(prefix);
         for (String token : args) {
             out.add(token.equalsIgnoreCase(word) ? flag : token);
@@ -369,13 +382,16 @@ final class LegacyCommandSyntax {
         return match.group();
     }
 
-    private static List<String> replaceFirst(List<String> args, String old, List<String> replacement) {
+    private static List<String> replaceFirst(
+            List<String> args, String old, List<String> replacement) {
         if (args.isEmpty() || !args.get(0).equalsIgnoreCase(old)) return args;
         return concat(replacement, args.subList(1, args.size()));
     }
 
     private static List<String> dropFirstIf(List<String> args, String word) {
-        return !args.isEmpty() && args.get(0).equalsIgnoreCase(word) ? args.subList(1, args.size()) : args;
+        return !args.isEmpty() && args.get(0).equalsIgnoreCase(word)
+                ? args.subList(1, args.size())
+                : args;
     }
 
     private static List<String> dropFirstPositional(List<String> args) {

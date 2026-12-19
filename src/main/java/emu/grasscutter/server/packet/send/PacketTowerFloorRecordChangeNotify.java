@@ -16,10 +16,7 @@ public class PacketTowerFloorRecordChangeNotify extends BasePacket {
     }
 
     public PacketTowerFloorRecordChangeNotify(
-            int floorId,
-            int stars,
-            boolean canEnterScheduleFloor,
-            TowerLevelRecord floorRecord) {
+            int floorId, int stars, boolean canEnterScheduleFloor, TowerLevelRecord floorRecord) {
         super(PacketOpcodes.TowerFloorRecordChangeNotify);
 
         // floorStarRewardProgress = claim cursor (0/3/6/9), NEVER the star total.
@@ -37,16 +34,17 @@ public class PacketTowerFloorRecordChangeNotify extends BasePacket {
         if (floorRecord != null && floorRecord.getPassedLevelMap() != null) {
             Map<Integer, Integer> map = floorRecord.getPassedLevelMap();
             floor.putAllPassedLevelMap(map);
-            map.forEach(
-                    (levelId, levelStars) -> {
-                        if (levelId == null || levelStars == null || levelStars <= 0) return;
-                        floor.addPassedLevelRecordList(
-                                TowerLevelRecordOuterClass.TowerLevelRecord.newBuilder()
-                                        .setLevelId(levelId)
-                                        .addAllSatisfiedCondList(
-                                                IntStream.range(1, Math.min(3, levelStars) + 1).boxed().toList())
-                                        .build());
-                    });
+            map.forEach((levelId, levelStars) -> {
+                if (levelId == null || levelStars == null || levelStars <= 0) return;
+                floor.addPassedLevelRecordList(
+                        TowerLevelRecordOuterClass.TowerLevelRecord.newBuilder()
+                                .setLevelId(levelId)
+                                .addAllSatisfiedCondList(
+                                        IntStream.range(1, Math.min(3, levelStars) + 1)
+                                                .boxed()
+                                                .toList())
+                                .build());
+            });
         }
 
         TowerFloorRecordChangeNotify proto =

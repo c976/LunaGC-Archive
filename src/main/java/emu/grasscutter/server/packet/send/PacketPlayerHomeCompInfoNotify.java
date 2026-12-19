@@ -19,9 +19,11 @@ public class PacketPlayerHomeCompInfoNotify extends BasePacket {
                         .setCompInfo(
                                 PlayerHomeCompInfoOuterClass.PlayerHomeCompInfo.newBuilder()
                                         .addAllUnlockedModuleIdList(player.getRealmList())
-                                        .addAllLevelupRewardGotLevelList(player.getHomeRewardedLevels())
+                                        .addAllLevelupRewardGotLevelList(
+                                                player.getHomeRewardedLevels())
                                         .addAllSeenModuleIdList(player.getSeenRealmList())
-                                        .setFriendEnterHomeOptionValue(player.getHome().getEnterHomeOption())
+                                        .setFriendEnterHomeOptionValue(
+                                                player.getHome().getEnterHomeOption())
                                         .build())
                         .build();
 

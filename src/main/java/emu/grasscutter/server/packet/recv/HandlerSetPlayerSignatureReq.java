@@ -10,12 +10,12 @@ public class HandlerSetPlayerSignatureReq extends PacketHandler {
 
     @Override
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
-        // Auto template
         SetPlayerSignatureReq req = SetPlayerSignatureReq.parseFrom(payload);
-
-        if (req.getSignature() != null && req.getSignature().length() > 0) {
-            session.getPlayer().setSignature(req.getSignature());
-            session.send(new PacketSetPlayerSignatureRsp(session.getPlayer()));
+        var player = session.getPlayer();
+        if (!req.getSignature().equals(player.getSignature())) {
+            player.setSignature(req.getSignature());
+            player.save();
         }
+        session.send(new PacketSetPlayerSignatureRsp(player));
     }
 }

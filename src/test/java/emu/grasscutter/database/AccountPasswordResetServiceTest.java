@@ -14,9 +14,11 @@ public final class AccountPasswordResetServiceTest {
     void passwordResetUpdateChangesPasswordAndRevokesBothTokenKinds() {
         var update =
                 AccountPasswordResetService.passwordResetUpdate("hashed-password")
-                        .toBsonDocument(Document.class, MongoClientSettings.getDefaultCodecRegistry());
+                        .toBsonDocument(
+                                Document.class, MongoClientSettings.getDefaultCodecRegistry());
 
-        assertEquals("hashed-password", update.getDocument("$set").getString("password").getValue());
+        assertEquals(
+                "hashed-password", update.getDocument("$set").getString("password").getValue());
         assertEquals(1, update.getDocument("$set").size());
         assertTrue(update.getDocument("$unset").containsKey("token"));
         assertTrue(update.getDocument("$unset").containsKey("sessionKey"));

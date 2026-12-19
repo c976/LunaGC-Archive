@@ -10,20 +10,19 @@ import emu.grasscutter.game.entity.EntityAvatar;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.FightProperty;
 import emu.grasscutter.server.packet.send.PacketEvtBeingHealedNotify;
-import it.unimi.dsi.fastutil.ints.Int2IntMaps;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
+import it.unimi.dsi.fastutil.ints.Int2IntMaps;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Periodic healing from Qiqi's elemental skill, i.e. the Herald of Frost's recurring heal.
  *
- * <p>Healing on normal-attack hits and from the burst's talisman sigil already works, since those go
- * through the client's HealHP. The periodic heal is
- * {@code onThinkInterval} plus a server-side HealHP in the official config, which never ticks here, so
- * after the skill is cast a scheduler reproduces it from the talent parameters.
- * In the skill depot skills[0] is the extra-attack entry; the elemental skill is the one with a cooldown
- * and no elemental cost, 10352 by default.
+ * <p>Healing on normal-attack hits and from the burst's talisman sigil already works, since those
+ * go through the client's HealHP. The periodic heal is {@code onThinkInterval} plus a server-side
+ * HealHP in the official config, which never ticks here, so after the skill is cast a scheduler
+ * reproduces it from the talent parameters. In the skill depot skills[0] is the extra-attack entry;
+ * the elemental skill is the one with a cooldown and no elemental cost, 10352 by default.
  */
 public final class QiqiEHealHelper {
     public static final int QIQI_AVATAR_ID = 10000035;
@@ -78,19 +77,25 @@ public final class QiqiEHealHelper {
                         .scheduleDelayedRepeatingTask(
                                 () -> {
                                     if (remaining.decrementAndGet() < 0) {
-                                        Grasscutter.getGameServer().getScheduler().cancelTask(taskHolder[0]);
+                                        Grasscutter.getGameServer()
+                                                .getScheduler()
+                                                .cancelTask(taskHolder[0]);
                                         TASK_IDS.remove(uid);
                                         return;
                                     }
                                     Player live = Grasscutter.getGameServer().getPlayerByUid(uid);
                                     if (live == null) {
-                                        Grasscutter.getGameServer().getScheduler().cancelTask(taskHolder[0]);
+                                        Grasscutter.getGameServer()
+                                                .getScheduler()
+                                                .cancelTask(taskHolder[0]);
                                         TASK_IDS.remove(uid);
                                         return;
                                     }
                                     EntityAvatar qiqi = findQiqi(live, casterId);
                                     if (qiqi == null) {
-                                        Grasscutter.getGameServer().getScheduler().cancelTask(taskHolder[0]);
+                                        Grasscutter.getGameServer()
+                                                .getScheduler()
+                                                .cancelTask(taskHolder[0]);
                                         TASK_IDS.remove(uid);
                                         return;
                                     }
@@ -119,7 +124,9 @@ public final class QiqiEHealHelper {
         if (finalAmount <= 0f) return;
         float real = active.heal(finalAmount, false);
         if (real > 0f && player.getWorld() != null) {
-            player.getWorld().broadcastPacket(new PacketEvtBeingHealedNotify(qiqi, active, finalAmount, real));
+            player.getWorld()
+                    .broadcastPacket(
+                            new PacketEvtBeingHealedNotify(qiqi, active, finalAmount, real));
         }
     }
 
@@ -134,7 +141,10 @@ public final class QiqiEHealHelper {
             int sid = depot.getSkills().get(i);
             if (sid <= 0) continue;
             var data = GameData.getAvatarSkillDataMap().get(sid);
-            if (data != null && data.getCdTime() > 0 && data.getCostElemVal() <= 0 && skillId == sid) {
+            if (data != null
+                    && data.getCdTime() > 0
+                    && data.getCostElemVal() <= 0
+                    && skillId == sid) {
                 return true;
             }
         }

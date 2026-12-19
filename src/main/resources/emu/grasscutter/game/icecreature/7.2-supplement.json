@@ -1,0 +1,464 @@
+{
+  "types": [
+    {
+      "descTextMapHash": 1702732427,
+      "gadgetIdList": [
+        73154002
+      ],
+      "icon": "ART/UI/Atlas/LS/TPS/Icemake/UI_Icon_Icemake_Lamp_01",
+      "id": 6,
+      "nameTextMapHash": 1338153796,
+      "order": 12,
+      "pushTipsId": 14290,
+      "unlockDescTextMapHash": 4240532302,
+      "INIAMHDFIDE": 25,
+      "IHCHKPAHMPF": 50,
+      "OLIHGFDKKKP": 1455291673769816202,
+      "DPHOEGFPELI": true,
+      "LGJOLPEGGLK": true,
+      "OMMIFMFHHHM": true,
+      "CIGMNJFADNC": "UI_MarkPoint_Icemake_Lamp",
+      "NMOHOLKJNIA": "UI_MarkPoint_Icemake_Lamp",
+      "NKINFOHNPLJ": "UI_MarkPoint_Icemake_Lamp_Other"
+    },
+    {
+      "descTextMapHash": 2358078115,
+      "gadgetIdList": [
+        73151004
+      ],
+      "icon": "ART/UI/Atlas/LS/TPS/Icemake/UI_Icon_Icemake_IceCraftedPickaxe_01",
+      "id": 7,
+      "nameTextMapHash": 1349183180,
+      "order": 13,
+      "pushTipsId": 14291,
+      "unlockDescTextMapHash": 1249076774,
+      "INIAMHDFIDE": 25,
+      "IHCHKPAHMPF": 50,
+      "OLIHGFDKKKP": 1986694374989595320,
+      "DPHOEGFPELI": true,
+      "LGJOLPEGGLK": true,
+      "OMMIFMFHHHM": true,
+      "CIGMNJFADNC": "UI_MarkPoint_Icemake_IceCraftedPickaxe",
+      "NMOHOLKJNIA": "UI_MarkPoint_Icemake_IceCraftedPickaxe",
+      "NKINFOHNPLJ": "UI_MarkPoint_Icemake_IceCraftedPickaxe_Other"
+    }
+  ],
+  "areas": [
+    {
+      "areaId": 60,
+      "id": 171,
+      "maxNum": 5,
+      "JLLJNEOBNGP": 6
+    },
+    {
+      "areaId": 60,
+      "id": 172,
+      "maxNum": 3,
+      "JLLJNEOBNGP": 7
+    },
+    {
+      "areaId": 61,
+      "id": 198,
+      "maxNum": 5,
+      "JLLJNEOBNGP": 6
+    },
+    {
+      "areaId": 61,
+      "id": 199,
+      "maxNum": 3,
+      "JLLJNEOBNGP": 7
+    },
+    {
+      "areaId": 55,
+      "id": 220,
+      "maxNum": 3,
+      "JLLJNEOBNGP": 7
+    },
+    {
+      "areaId": 56,
+      "id": 221,
+      "maxNum": 3,
+      "JLLJNEOBNGP": 7
+    },
+    {
+      "areaId": 57,
+      "id": 222,
+      "maxNum": 3,
+      "JLLJNEOBNGP": 7
+    },
+    {
+      "areaId": 58,
+      "id": 223,
+      "maxNum": 3,
+      "JLLJNEOBNGP": 7
+    },
+    {
+      "areaId": 59,
+      "id": 224,
+      "maxNum": 3,
+      "JLLJNEOBNGP": 7
+    },
+    {
+      "areaId": 55,
+      "id": 225,
+      "maxNum": 3,
+      "JLLJNEOBNGP": 6
+    },
+    {
+      "areaId": 56,
+      "id": 226,
+      "maxNum": 3,
+      "JLLJNEOBNGP": 6
+    },
+    {
+      "areaId": 57,
+      "id": 227,
+      "maxNum": 3,
+      "JLLJNEOBNGP": 6
+    },
+    {
+      "areaId": 58,
+      "id": 228,
+      "maxNum": 3,
+      "JLLJNEOBNGP": 6
+    },
+    {
+      "areaId": 59,
+      "id": 229,
+      "maxNum": 3,
+      "JLLJNEOBNGP": 6
+    }
+  ],
+  "gadgets": [
+    {
+      "campID": 5001,
+      "hasMove": true,
+      "id": 73151004,
+      "interactNameTextMapHash": 3732235382,
+      "jsonName": "SceneObj_Area_Zd_Property_Ani_Prop_IceCraftedPickaxe_Base_01",
+      "nameTextMapHash": 3075091572,
+      "prefabPathHash": 3758166415691458524,
+      "type": "Gadget",
+      "CANGAJIPNAH": true,
+      "LPBEDCGEPAO": true
+    },
+    {
+      "campID": 5001,
+      "hasMove": true,
+      "id": 73154002,
+      "interactNameTextMapHash": 253784406,
+      "jsonName": "SceneObj_Area_Zd_Property_Ani_Prop_Fairy_Lamp_Base",
+      "nameTextMapHash": 555711788,
+      "prefabPathHash": 1433721914981963897,
+      "type": "Gadget",
+      "LPBEDCGEPAO": true
+    }
+  ],
+  "gadgetConfigs": {
+    "SceneObj_Area_Zd_Property_Ani_Prop_IceCraftedPickaxe_Base_01": {
+      "abilities": [
+        {
+          "abilityID": "SceneObj_Area_Zd_Property_Ani_Prop_IceCraftedPickaxe_Base_01",
+          "abilityName": "SceneObj_Area_Zd_Property_Ani_Prop_IceCraftedPickaxe_Base_01",
+          "abilityOverride": ""
+        },
+        {
+          "abilityID": "SceneObj_Area_Zd_IceCreatureCommon",
+          "abilityName": "SceneObj_Area_Zd_IceCreatureCommon",
+          "abilityOverride": ""
+        },
+        {
+          "abilityID": "SceneObj_Area_Zd_Property_Ani_Prop_TrueIceProto_01",
+          "abilityName": "SceneObj_Area_Zd_Property_Ani_Prop_TrueIceProto_01",
+          "abilityOverride": ""
+        },
+        {
+          "abilityID": "SceneObj_Area_Zd_IceCreature_Praise_01",
+          "abilityName": "SceneObj_Area_Zd_IceCreature_Praise_01",
+          "abilityOverride": ""
+        },
+        {
+          "abilityID": "",
+          "abilityName": "Scene_RockGadget_Summon_Detect",
+          "abilityOverride": ""
+        }
+      ],
+      "combat": {
+        "combatLock": {
+          "denyLockOn": true,
+          "lockShape": "CircleLockEnemy",
+          "lockType": "Default"
+        },
+        "die": {
+          "dieDisappearEffect": "Eff_SceneObj_Stages_TrueIce_IceCraftedPickaxe_02_Vo_Destroy",
+          "dieEndTime": 1.0
+        },
+        "property": {
+          "isInvincible": true,
+          "isLockHP": true,
+          "HP": 99999.0
+        }
+      },
+      "combatTemplate": "",
+      "common": {
+        "disableTickDistance": 100000.0,
+        "isForceRefreshAuthotiryToHost": true
+      },
+      "globalValue": {
+        "initServerGlobalValues": {
+          "SGV_LDIceCreature_Follow_ID": 0.0,
+          "SGV_IceCreature_Type": 7.0
+        },
+        "serverGlobalValues": [
+          "SGV_LDIceCreature_Follow_ID",
+          "SGV_IceCreature_Type"
+        ]
+      },
+      "hasModel": true,
+      "model": {
+        "attachEffect": "",
+        "bornEffect": "Eff_SceneObj_Stages_TrueIce_IceCraftedPickaxe_02_Vo_Create",
+        "EFPANMFLJGE": true,
+        "COMIFEPNGEC": ""
+      },
+      "move": {
+        "$type": "ConfigFollowMove",
+        "attachPoint": "",
+        "followRotation": true,
+        "followTargetEx": {
+          "$type": "COPEOFKLLPN",
+          "targetKey": "GV_IceCreature_FollowMoveTarget"
+        },
+        "handleInLateTick": true,
+        "syncTransToServer": true,
+        "target": "TargetKey",
+        "CKBHHFLPFDO": true,
+        "DDPKNIPDJNN": "",
+        "JIENMLDJABK": "",
+        "KIDPECEBECK": "SGV_IceCreature_FollowMoveIndex",
+        "IOFFNMOJDHG": "SGV_IceCreature_FollowMoveOffset"
+      },
+      "openWatcher": true,
+      "uiInteract": {
+        "canInteractInCombat": false,
+        "gadgetUIBtnCfgPath": "TEST/TEST_Chest_Btn",
+        "gadgetUIExtraItems": [
+          {
+            "extraId": 99,
+            "gadgetUIBtnCfgPath": "TEST/TEST_Chest_Btn",
+            "groupName": "",
+            "icon": "UI_Icon_Intee_IcemakeLike",
+            "onTouch": "IceCreature_Praise",
+            "showCondTypes": [
+              "HOST"
+            ],
+            "uiName": "UI_ICECREATURE_CREATURE_LIKE",
+            "BOEOMFEDKDA": "",
+            "CLKLEKHPMJB": ""
+          }
+        ],
+        "groupName": "",
+        "icon": "UI_Icon_Intee_Mechanism",
+        "onTouch": "WidgetMPSupport",
+        "showCondTypesV2": [
+          "HOST"
+        ],
+        "touchParams": [
+          "SceneObj_Area_Zd_Property_Ani_Prop_IceCraftedPickaxe_Base_01"
+        ],
+        "uiName": "",
+        "BOEOMFEDKDA": "",
+        "CLKLEKHPMJB": ""
+      },
+      "uiSetting": {
+        "OPDKMMMNGLO": {
+          "PGFCHFENPNP": [
+            {
+              "iconPath": "",
+              "prefabName": "Icemake_SceneLikeBoard",
+              "type": "IceCreatureLike",
+              "FCHKLAJFANA": 10.0,
+              "CAIDILOFJKG": false
+            }
+          ],
+          "GIDEOEGBLDL": {
+            "attachPointName": "BillboardAttach",
+            "showDistance": 40.0,
+            "FIOCJGABHIG": {
+              "x": 0.9
+            }
+          }
+        }
+      }
+    },
+    "SceneObj_Area_Zd_Property_Ani_Prop_Fairy_Lamp_Base": {
+      "abilities": [
+        {
+          "abilityID": "SceneObj_Area_Zd_Property_Ani_Prop_TrueIceProto_01",
+          "abilityName": "SceneObj_Area_Zd_Property_Ani_Prop_TrueIceProto_01",
+          "abilityOverride": ""
+        },
+        {
+          "abilityID": "SceneObj_Area_Zd_Property_Ani_Prop_Fairy_Lamp_Base",
+          "abilityName": "SceneObj_Area_Zd_Property_Ani_Prop_Fairy_Lamp_Base",
+          "abilityOverride": ""
+        },
+        {
+          "abilityID": "SceneObj_Area_Zd_IceCreatureCommon",
+          "abilityName": "SceneObj_Area_Zd_IceCreatureCommon",
+          "abilityOverride": ""
+        },
+        {
+          "abilityID": "",
+          "abilityName": "SceneObj_Area_Zd_IceCreature_Praise_01",
+          "abilityOverride": ""
+        },
+        {
+          "abilityID": "AbstractComponent_WidgetSupportLockBySGV",
+          "abilityName": "AbstractComponent_WidgetSupportLockBySGV",
+          "abilityOverride": ""
+        },
+        {
+          "abilityID": "AbstractComponent_StableFaerieFire_Aura",
+          "abilityName": "AbstractComponent_StableFaerieFire_Aura",
+          "abilityOverride": ""
+        },
+        {
+          "abilityID": "AbstractComponent_Aura_CrystalflyBuff_Sensor",
+          "abilityName": "AbstractComponent_Aura_CrystalflyBuff_Sensor",
+          "abilityOverride": ""
+        },
+        {
+          "abilityID": "AbstractComponent_Reset_StableLampOccupiedClear_Plugin",
+          "abilityName": "AbstractComponent_Reset_StableLampOccupiedClear_Plugin",
+          "abilityOverride": ""
+        }
+      ],
+      "combat": {
+        "combatLock": {
+          "denyLockOn": true,
+          "lockShape": "CircleLockEnemy",
+          "lockType": "Default"
+        },
+        "die": {
+          "dieDisappearEffect": "Eff_SceneObj_Stages_TrueIce_IceCraftedFairyLamp_03_Vo_Destroy",
+          "dieEndTime": 1.0
+        },
+        "property": {
+          "isInvincible": true,
+          "isLockHP": true,
+          "HP": 100.0
+        }
+      },
+      "combatTemplate": "",
+      "common": {
+        "isForceRefreshAuthotiryToHost": true
+      },
+      "field": {
+        "campType": "All",
+        "checkInterval": 0.1,
+        "checkOnReconnect": true,
+        "colliderName": "AuraCollider",
+        "fromColliderName": "",
+        "fromShape": "",
+        "lifeInfinite": true,
+        "overwriteCampType": true,
+        "shape": "",
+        "triggerInfinite": true
+      },
+      "globalValue": {
+        "initServerGlobalValues": {
+          "SGV_DisableInteract": 0.0,
+          "SGV_AuraColliderRadiusScaleRatio": 1.0,
+          "SGV_HideBase": 0.0,
+          "SGV_Init_NoLamp": 0.0,
+          "SGV_IceCreature_Type": 6.0,
+          "SGV_LDIceCreature_Follow_ID": 0.0
+        },
+        "serverGlobalValues": [
+          "SGV_DisableInteract",
+          "SGV_AuraColliderRadiusScaleRatio",
+          "SGV_HideBase",
+          "SGV_Init_NoLamp",
+          "SGV_IceCreature_Type",
+          "SGV_LDIceCreature_Follow_ID"
+        ]
+      },
+      "hasModel": true,
+      "model": {
+        "attachEffect": "",
+        "bornEffect": "Eff_SceneObj_Stages_TrueIce_IceCraftedFairyLamp_03_Vo_Create",
+        "EFPANMFLJGE": true,
+        "COMIFEPNGEC": ""
+      },
+      "move": {
+        "$type": "ConfigFollowMove",
+        "attachPoint": "",
+        "followRotation": true,
+        "followTargetEx": {
+          "$type": "COPEOFKLLPN",
+          "targetKey": "GV_IceCreature_FollowMoveTarget"
+        },
+        "handleInLateTick": true,
+        "syncTransToServer": true,
+        "target": "TargetKey",
+        "CKBHHFLPFDO": true,
+        "DDPKNIPDJNN": "",
+        "JIENMLDJABK": "",
+        "KIDPECEBECK": "SGV_IceCreature_FollowMoveIndex",
+        "IOFFNMOJDHG": "SGV_IceCreature_FollowMoveOffset"
+      },
+      "openWatcher": true,
+      "uiInteract": {
+        "gadgetUIBtnCfgPath": "TEST/TEST_Chest_Btn",
+        "gadgetUIExtraItems": [
+          {
+            "extraId": 99,
+            "gadgetUIBtnCfgPath": "TEST/TEST_Chest_Btn",
+            "groupName": "",
+            "icon": "UI_Icon_Intee_IcemakeLike",
+            "onTouch": "IceCreature_Praise",
+            "showCondTypesV2": [
+              "HOST"
+            ],
+            "uiName": "UI_ICECREATURE_CREATURE_LIKE",
+            "BOEOMFEDKDA": "",
+            "CLKLEKHPMJB": ""
+          }
+        ],
+        "groupName": "",
+        "icon": "UI_Icon_Intee_Mechanism",
+        "onTouch": "WidgetMPSupport",
+        "showCondTypesV2": [
+          "HOST"
+        ],
+        "touchParams": [
+          "SceneObj_Area_Zd_Property_Ani_Prop_Fairy_Lamp_Base"
+        ],
+        "uiName": "UI_ICECREATURE_CREATURE_TAKELAMP",
+        "BOEOMFEDKDA": "",
+        "CLKLEKHPMJB": ""
+      },
+      "uiSetting": {
+        "OPDKMMMNGLO": {
+          "PGFCHFENPNP": [
+            {
+              "iconPath": "",
+              "prefabName": "Icemake_SceneLikeBoard",
+              "type": "IceCreatureLike",
+              "FCHKLAJFANA": 10.0,
+              "CAIDILOFJKG": false
+            }
+          ],
+          "GIDEOEGBLDL": {
+            "attachPointName": "BillboardAttach",
+            "showDistance": 40.0,
+            "FIOCJGABHIG": {
+              "x": 0.9
+            }
+          }
+        }
+      }
+    }
+  }
+}

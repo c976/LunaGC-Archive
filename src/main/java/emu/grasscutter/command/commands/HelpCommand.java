@@ -38,11 +38,13 @@ public final class HelpCommand implements CommandHandler {
 
             if (commandPath.isEmpty()) {
                 CommandOutput.sendTranslatedMessage(player, "commands.help.available_commands");
-                commandMap.getHandlers().forEach((label, handler) -> {
-                    if (isVisible(player, account, handler)) {
-                        CommandOutput.sendMessage(player, summarize(player, handler));
-                    }
-                });
+                commandMap
+                        .getHandlers()
+                        .forEach((label, handler) -> {
+                            if (isVisible(player, account, handler)) {
+                                CommandOutput.sendMessage(player, summarize(player, handler));
+                            }
+                        });
                 return;
             }
 
@@ -87,20 +89,25 @@ public final class HelpCommand implements CommandHandler {
         String summary = handler.getLabel() + " - " + handler.getDescriptionString(player);
         return metadata.aliases().length == 0
                 ? summary
-                : summary + " (" + translate(player, "commands.help.aliases")
-                        + String.join(", ", metadata.aliases()) + ")";
+                : summary
+                        + " ("
+                        + translate(player, "commands.help.aliases")
+                        + String.join(", ", metadata.aliases())
+                        + ")";
     }
 
     private static String describe(Player player, CommandHandler handler, CommandLine commandLine) {
         Command metadata = handler.getClass().getAnnotation(Command.class);
-        StringBuilder builder = new StringBuilder(handler.getLabel())
-                .append(" - ")
-                .append(handler.getDescriptionString(player))
-                .append("\n\t")
-                .append(commandLine.getUsageMessage().stripTrailing());
+        StringBuilder builder =
+                new StringBuilder(handler.getLabel())
+                        .append(" - ")
+                        .append(handler.getDescriptionString(player))
+                        .append("\n\t")
+                        .append(commandLine.getUsageMessage().stripTrailing());
 
         if (metadata.aliases().length > 0) {
-            builder.append("\n\t").append(translate(player, "commands.help.aliases"))
+            builder.append("\n\t")
+                    .append(translate(player, "commands.help.aliases"))
                     .append(String.join(", ", metadata.aliases()));
         }
 
@@ -111,8 +118,12 @@ public final class HelpCommand implements CommandHandler {
             builder.append(metadata.permission());
         }
         if (!metadata.permissionTargeted().isEmpty()) {
-            builder.append(' ').append(translate(
-                    player, "commands.help.tip_permission_targeted", metadata.permissionTargeted()));
+            builder.append(' ')
+                    .append(
+                            translate(
+                                    player,
+                                    "commands.help.tip_permission_targeted",
+                                    metadata.permissionTargeted()));
         }
         return builder.toString();
     }

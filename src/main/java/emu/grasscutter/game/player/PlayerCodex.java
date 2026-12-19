@@ -25,7 +25,8 @@ public class PlayerCodex {
     @Getter private Set<Integer> unlockedReliquary;
     @Getter private Set<Integer> unlockedReliquarySuitCodex;
 
-    // Push tips (tutorial codex): tipId -> state (1 unread, 3 finished). Missing in older documents.
+    // Push tips (tutorial codex): tipId -> state (1 unread, 3 finished). Missing in older
+    // documents.
     private Map<Integer, Integer> pushTipsState;
     // Tips whose reward has been claimed.
     private Set<Integer> claimedPushTipsReward;
@@ -78,31 +79,31 @@ public class PlayerCodex {
         switch (itemData.getItemType()) {
             case ITEM_WEAPON -> {
                 Optional.ofNullable(GameData.getCodexWeaponDataIdMap().get(itemId))
-                        .ifPresent(
-                                codexData -> {
-                                    if (this.getUnlockedWeapon().add(itemId)) {
-                                        this.player.save();
-                                        this.player.sendPacket(new PacketCodexDataUpdateNotify(2, codexData.getId()));
-                                    }
-                                });
+                        .ifPresent(codexData -> {
+                            if (this.getUnlockedWeapon().add(itemId)) {
+                                this.player.save();
+                                this.player.sendPacket(
+                                        new PacketCodexDataUpdateNotify(2, codexData.getId()));
+                            }
+                        });
             }
             case ITEM_MATERIAL -> {
                 switch (itemData.getMaterialType()) {
-                        // Is this check even needed?
+                    // Is this check even needed?
                     case MATERIAL_FOOD,
                             MATERIAL_WIDGET,
                             MATERIAL_EXCHANGE,
                             MATERIAL_AVATAR_MATERIAL,
                             MATERIAL_NOTICE_ADD_HP -> {
                         Optional.ofNullable(GameData.getCodexMaterialDataIdMap().get(itemId))
-                                .ifPresent(
-                                        codexData -> {
-                                            if (this.getUnlockedMaterial().add(itemId)) {
-                                                this.player.save();
-                                                this.player.sendPacket(
-                                                        new PacketCodexDataUpdateNotify(4, codexData.getId()));
-                                            }
-                                        });
+                                .ifPresent(codexData -> {
+                                    if (this.getUnlockedMaterial().add(itemId)) {
+                                        this.player.save();
+                                        this.player.sendPacket(
+                                                new PacketCodexDataUpdateNotify(
+                                                        4, codexData.getId()));
+                                    }
+                                });
                     }
                     default -> {}
                 }
@@ -135,7 +136,10 @@ public class PlayerCodex {
                     PushTipsManager.of(this.player).onNewMonster(monsterId);
                 } catch (Throwable t) {
                     Grasscutter.getLogger()
-                            .warn("[PushTips] new monster {} hook failed: {}", monsterId, t.toString());
+                            .warn(
+                                    "[PushTips] new monster {} hook failed: {}",
+                                    monsterId,
+                                    t.toString());
                 }
             }
         }
@@ -146,13 +150,12 @@ public class PlayerCodex {
                 .filter(x -> !this.getUnlockedReliquarySuitCodex().contains(x.getId()))
                 .filter(x -> x.containsId(reliquaryId))
                 .filter(x -> this.getUnlockedReliquary().containsAll(x.getIds()))
-                .forEach(
-                        x -> {
-                            int id = x.getId();
-                            this.getUnlockedReliquarySuitCodex().add(id);
-                            this.player.save();
-                            this.player.sendPacket(new PacketCodexDataUpdateNotify(8, id));
-                        });
+                .forEach(x -> {
+                    int id = x.getId();
+                    this.getUnlockedReliquarySuitCodex().add(id);
+                    this.player.save();
+                    this.player.sendPacket(new PacketCodexDataUpdateNotify(8, id));
+                });
     }
 
     @Deprecated // Maybe remove this if we ever stop caring about older dbs

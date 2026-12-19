@@ -1,6 +1,6 @@
 /*
  * Decompiled with CFR 0.152.
- * 
+ *
  * Could not load the following classes:
  *  emu.grasscutter.Grasscutter
  *  emu.grasscutter.game.avatar.Avatar
@@ -32,10 +32,10 @@ import java.util.List;
 
 public final class WaterResonanceHelper {
     private static final float HP_BONUS = 0.25f;
-    private static final ThreadLocal<Boolean> IN_APPLY = ThreadLocal.withInitial(() -> Boolean.FALSE);
+    private static final ThreadLocal<Boolean> IN_APPLY =
+            ThreadLocal.withInitial(() -> Boolean.FALSE);
 
-    private WaterResonanceHelper() {
-    }
+    private WaterResonanceHelper() {}
 
     public static boolean hasWaterResonance(Player player) {
         if (player == null || player.getTeamManager() == null) {
@@ -54,9 +54,9 @@ public final class WaterResonanceHelper {
                 if (entityAvatar == null || entityAvatar.getAvatar() == null) continue;
                 entityAvatar.getAvatar().recalcStats(true);
             }
-        }
-        catch (Throwable throwable) {
-            Grasscutter.getLogger().warn("WaterResonance refresh failed: {}", (Object)throwable.toString());
+        } catch (Throwable throwable) {
+            Grasscutter.getLogger()
+                    .warn("WaterResonance refresh failed: {}", (Object) throwable.toString());
         }
     }
 
@@ -95,28 +95,42 @@ public final class WaterResonanceHelper {
                 entityAvatar.setFightProperty(FightProperty.FIGHT_PROP_MAX_HP, f4);
                 entityAvatar.setFightProperty(FightProperty.FIGHT_PROP_CUR_HP, f6);
             }
-            player.sendPacket((BasePacket)new PacketAvatarFightPropNotify(avatar));
+            player.sendPacket((BasePacket) new PacketAvatarFightPropNotify(avatar));
             if (entityAvatar != null) {
-                List<FightProperty> list = Arrays.asList(FightProperty.FIGHT_PROP_MAX_HP, FightProperty.FIGHT_PROP_CUR_HP);
-                PacketEntityFightPropUpdateNotify packetEntityFightPropUpdateNotify = new PacketEntityFightPropUpdateNotify((GameEntity)entityAvatar, list);
-                player.sendPacket((BasePacket)packetEntityFightPropUpdateNotify);
+                List<FightProperty> list =
+                        Arrays.asList(
+                                FightProperty.FIGHT_PROP_MAX_HP, FightProperty.FIGHT_PROP_CUR_HP);
+                PacketEntityFightPropUpdateNotify packetEntityFightPropUpdateNotify =
+                        new PacketEntityFightPropUpdateNotify((GameEntity) entityAvatar, list);
+                player.sendPacket((BasePacket) packetEntityFightPropUpdateNotify);
                 if (entityAvatar.getScene() != null) {
-                    entityAvatar.getScene().broadcastPacket((BasePacket)packetEntityFightPropUpdateNotify);
+                    entityAvatar
+                            .getScene()
+                            .broadcastPacket((BasePacket) packetEntityFightPropUpdateNotify);
                 }
             }
-            Grasscutter.getLogger().info("Water resonance HP +25% avatarId={} {} -> {} (uid={})", new Object[]{avatar.getAvatarId(), Float.valueOf(f2), Float.valueOf(f4), player.getUid()});
-        }
-        catch (Throwable throwable) {
-            Grasscutter.getLogger().warn("WaterResonance afterRecalc failed: {}", (Object)throwable.toString());
-        }
-        finally {
+            Grasscutter.getLogger()
+                    .info(
+                            "Water resonance HP +25% avatarId={} {} -> {} (uid={})",
+                            new Object[] {
+                                avatar.getAvatarId(),
+                                Float.valueOf(f2),
+                                Float.valueOf(f4),
+                                player.getUid()
+                            });
+        } catch (Throwable throwable) {
+            Grasscutter.getLogger()
+                    .warn("WaterResonance afterRecalc failed: {}", (Object) throwable.toString());
+        } finally {
             IN_APPLY.set(Boolean.FALSE);
         }
     }
 
     private static boolean isOnActiveTeam(Player player, Avatar avatar) {
         for (EntityAvatar entityAvatar : player.getTeamManager().getActiveTeam()) {
-            if (entityAvatar == null || entityAvatar.getAvatar() == null || entityAvatar.getAvatar().getGuid() != avatar.getGuid()) continue;
+            if (entityAvatar == null
+                    || entityAvatar.getAvatar() == null
+                    || entityAvatar.getAvatar().getGuid() != avatar.getGuid()) continue;
             return true;
         }
         return false;
@@ -124,10 +138,11 @@ public final class WaterResonanceHelper {
 
     private static EntityAvatar findEntity(Player player, Avatar avatar) {
         for (EntityAvatar entityAvatar : player.getTeamManager().getActiveTeam()) {
-            if (entityAvatar == null || entityAvatar.getAvatar() == null || entityAvatar.getAvatar().getGuid() != avatar.getGuid()) continue;
+            if (entityAvatar == null
+                    || entityAvatar.getAvatar() == null
+                    || entityAvatar.getAvatar().getGuid() != avatar.getGuid()) continue;
             return entityAvatar;
         }
         return null;
     }
 }
-

@@ -18,16 +18,13 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 /**
- * MoveTeamReq wire format (observed):
- *   field 7  varint = src (1-based slot / team id)
- *   field 15 varint = dst
- * hex example: 38 02 78 01 => src=2 dst=1
+ * MoveTeamReq wire format (observed): field 7 varint = src (1-based slot / team id) field 15 varint
+ * = dst hex example: 38 02 78 01 => src=2 dst=1
  *
- * Client slots are team ids. Reorder by moving TeamInfo contents among
- * numerically sorted ids, then notify.
+ * <p>Client slots are team ids. Reorder by moving TeamInfo contents among numerically sorted ids,
+ * then notify.
  */
 @Opcodes(PacketOpcodes._MoveTeamReq)
 public class HandlerMoveTeamReq extends PacketHandler {
@@ -125,8 +122,8 @@ public class HandlerMoveTeamReq extends PacketHandler {
     }
 
     /**
-     * src/dst are 1-based indices into the UI list (= sorted team ids for normal
-     * accounts with teams 1..N). Moves TeamInfo objects between those id slots.
+     * src/dst are 1-based indices into the UI list (= sorted team ids for normal accounts with
+     * teams 1..N). Moves TeamInfo objects between those id slots.
      */
     private static List<Integer> moveContentsByIndex(TeamManager tm, int src1, int dst1) {
         LinkedHashMap<Integer, TeamInfo> map = tm.getTeams();
@@ -141,8 +138,7 @@ public class HandlerMoveTeamReq extends PacketHandler {
                 from = fromId;
                 to = toId;
             } else {
-                Grasscutter.getLogger()
-                        .info("MoveTeam skip src={} dst={} ids={}", src1, dst1, ids);
+                Grasscutter.getLogger().info("MoveTeam skip src={} dst={} ids={}", src1, dst1, ids);
                 return ids;
             }
         }
@@ -185,12 +181,7 @@ public class HandlerMoveTeamReq extends PacketHandler {
             summary.add(ids.get(i) + ":" + n);
         }
         Grasscutter.getLogger()
-                .info(
-                        "MoveTeam {}→{} slots={} cur={}",
-                        src1,
-                        dst1,
-                        summary,
-                        tm.getCurrentTeamId());
+                .info("MoveTeam {}→{} slots={} cur={}", src1, dst1, summary, tm.getCurrentTeamId());
         return new ArrayList<>(map.keySet());
     }
 

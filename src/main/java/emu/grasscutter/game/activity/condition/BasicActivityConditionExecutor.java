@@ -56,26 +56,30 @@ public class BasicActivityConditionExecutor implements ActivityConditionExecutor
         ActivityConfigItem activityConfig = activityConfigItemMap.get(activity.getActivityId());
         List<BooleanSupplier> predicates =
                 condData.getCond().stream()
-                        .map(
-                                c ->
-                                        (BooleanSupplier)
-                                                () -> {
-                                                    try {
-                                                        return activityConditionsHandlers
-                                                                .getOrDefault(
-                                                                        c.getType(), new UnknownActivityConditionHandler(c.getType()))
-                                                                .execute(activity, activityConfig, c.paramArray());
-                                                    } catch (RuntimeException e) {
-                                                        // A handler reading a param the row does not have.
-                                                        Grasscutter.getLogger()
-                                                                .debug(
-                                                                        "Activity condition {} ({}) failed: {}",
-                                                                        activityCondId,
-                                                                        c.getType(),
-                                                                        e.toString());
-                                                        return false;
-                                                    }
-                                                })
+                        .map(c ->
+                                (BooleanSupplier)
+                                        () -> {
+                                            try {
+                                                return activityConditionsHandlers
+                                                        .getOrDefault(
+                                                                c.getType(),
+                                                                new UnknownActivityConditionHandler(
+                                                                        c.getType()))
+                                                        .execute(
+                                                                activity,
+                                                                activityConfig,
+                                                                c.paramArray());
+                                            } catch (RuntimeException e) {
+                                                // A handler reading a param the row does not have.
+                                                Grasscutter.getLogger()
+                                                        .debug(
+                                                                "Activity condition {} ({}) failed: {}",
+                                                                activityCondId,
+                                                                c.getType(),
+                                                                e.toString());
+                                                return false;
+                                            }
+                                        })
                         .collect(Collectors.toList());
 
         return LogicType.calculate(condComb, predicates);

@@ -14,10 +14,13 @@ public final class GadgetData extends GameResource {
     private EntityType type;
     private String jsonName;
     private boolean isInteractive;
+    private String inteeIconName;
     private String[] tags;
     private String itemJsonName;
     private long nameTextMapHash;
+
     @SerializedName(value = "campID", alternate = "campId")
     private int campId;
+
     private String visionLevel;
 }

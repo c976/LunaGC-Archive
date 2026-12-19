@@ -9,9 +9,8 @@ import emu.grasscutter.net.packet.Opcodes;
 import emu.grasscutter.net.packet.PacketHandler;
 import emu.grasscutter.server.game.GameSession;
 
-@Opcodes(value=25098)
-public class HandlerAvatarExtraLevelUpgradeReq
-extends PacketHandler {
+@Opcodes(value = 25098)
+public class HandlerAvatarExtraLevelUpgradeReq extends PacketHandler {
     @Override
     public void handle(GameSession gameSession, byte[] byArray, byte[] byArray2) throws Exception {
         Player player = gameSession.getPlayer();

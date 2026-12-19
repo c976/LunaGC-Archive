@@ -36,6 +36,8 @@ public class WorldAreaData extends GameResource {
     @SerializedName(value = "sceneID", alternate = "SceneID")
     private int sceneId;
 
+    @Getter private java.util.List<String> teamAbilityGroupList;
+
     @Override
     public int getId() {
         return (this.childArea << 16) + this.parentArea;

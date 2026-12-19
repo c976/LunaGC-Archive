@@ -9,10 +9,12 @@ public class HandlerReliquaryDecomposeReq extends PacketHandler {
     @Override
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
         ReliquaryDecomposeReq req = ReliquaryDecomposeReq.parseFrom(payload);
-        session
-                .getServer()
+        session.getServer()
                 .getCombineSystem()
                 .decomposeReliquaries(
-                        session.getPlayer(), req.getConfigId(), req.getTargetCount(), req.getGuidListList());
+                        session.getPlayer(),
+                        req.getConfigId(),
+                        req.getTargetCount(),
+                        req.getGuidListList());
     }
 }

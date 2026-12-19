@@ -13,6 +13,7 @@ public final class PacketGetAllActivatedBargainDataRsp extends BasePacket {
         this.setData(
                 GetAllActivatedBargainDataRsp.newBuilder()
                         .setRetcode(Retcode.RET_SUCC.getNumber())
-                        .addAllSnapshotList(records.stream().map(BargainRecord::toSnapshot).toList()));
+                        .addAllSnapshotList(
+                                records.stream().map(BargainRecord::toSnapshot).toList()));
     }
 }

@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+option java_package = "emu.grasscutter.net.proto";
+
+import "GachaInfo.proto";
+
+message GetGachaInfoRsp {
+  repeated GachaInfo gacha_info_list = 2;
+  int32 retcode = 12;
+  uint32 gacha_random = 15;
+  uint32 daily_gacha_times = 9;
+  bool BKMCHIJHJJE = 14;
+  bool LHBELFNPPNK = 1;
+}

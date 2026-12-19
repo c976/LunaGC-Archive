@@ -10,19 +10,24 @@ import emu.grasscutter.data.binout.AbilityModifier;
 import emu.grasscutter.game.ability.Ability;
 import emu.grasscutter.game.ability.AbilityManager;
 import emu.grasscutter.game.ability.LaumaC1HealHelper;
-import emu.grasscutter.game.ability.mixins.AbilityMixin;
-import emu.grasscutter.game.ability.mixins.AbilityMixinHandler;
 import emu.grasscutter.game.entity.GameEntity;
 
-@AbilityMixin(value=AbilityMixinData.Type.DoActionByElementReactionMixin)
-public class DoActionByElementReactionMixin
-extends AbilityMixinHandler {
+@AbilityMixin(value = AbilityMixinData.Type.DoActionByElementReactionMixin)
+public class DoActionByElementReactionMixin extends AbilityMixinHandler {
     @Override
-    public boolean execute(Ability ability, AbilityMixinData mixinData, ByteString abilityData, GameEntity target) {
+    public boolean execute(
+            Ability ability,
+            AbilityMixinData mixinData,
+            ByteString abilityData,
+            GameEntity target) {
         return this.runActions(ability, mixinData, abilityData, target);
     }
 
-    protected boolean runActions(Ability ability, AbilityMixinData mixinData, ByteString abilityData, GameEntity target) {
+    protected boolean runActions(
+            Ability ability,
+            AbilityMixinData mixinData,
+            ByteString abilityData,
+            GameEntity target) {
         if (ability != null
                 && mixinData != null
                 && mixinData.reactionTypes != null
@@ -53,7 +58,15 @@ extends AbilityMixinHandler {
             if (action == null) continue;
             manager.executeActionNow(ability, action, abilityData, target);
         }
-        Grasscutter.getLogger().trace("Element reaction mixin {} ran {} action(s) for {} (reactions: {})", new Object[]{mixinData.type, actions.length, ability.getData() != null ? ability.getData().abilityName : "?", mixinData.reactionTypes});
+        Grasscutter.getLogger()
+                .trace(
+                        "Element reaction mixin {} ran {} action(s) for {} (reactions: {})",
+                        new Object[] {
+                            mixinData.type,
+                            actions.length,
+                            ability.getData() != null ? ability.getData().abilityName : "?",
+                            mixinData.reactionTypes
+                        });
         return true;
     }
 }

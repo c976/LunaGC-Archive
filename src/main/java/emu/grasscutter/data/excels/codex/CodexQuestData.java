@@ -7,6 +7,7 @@ import emu.grasscutter.data.*;
 public class CodexQuestData extends GameResource {
     @SerializedName(value = "id", alternate = "Id")
     private int Id;
+
     private int parentQuestId;
     private int chapterId;
     private int sortOrder;

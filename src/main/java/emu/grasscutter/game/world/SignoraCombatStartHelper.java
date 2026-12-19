@@ -6,10 +6,10 @@ import emu.grasscutter.game.entity.EntityMonster;
  * La Signora combat-start hook.
  *
  * <p>Placeholder. The three entry points below are already wired into {@link EntityMonster} - tick,
- * damage and removal - but the fight data they need (group / config ids, the intro phase window, the
- * invulnerability the boss holds during its transformation) was never committed with those call
- * sites, so there is nothing here to drive them. See {@link AndriusTrialStartHelper} and
- * {@link EffigyCombatHelper} for the shape a real implementation takes.
+ * damage and removal - but the fight data they need (group / config ids, the intro phase window,
+ * the invulnerability the boss holds during its transformation) was never committed with those call
+ * sites, so there is nothing here to drive them. See {@link AndriusTrialStartHelper} and {@link
+ * EffigyCombatHelper} for the shape a real implementation takes.
  *
  * <p>Every method is neutral on purpose: the callers wrap each one in {@code try/catch} and read a
  * {@code false} interception as "let the normal path run", so this behaves exactly as if the hooks

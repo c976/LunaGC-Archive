@@ -7,7 +7,6 @@ import emu.grasscutter.net.packet.PacketOpcodes;
 import emu.grasscutter.net.proto.ChangeMailStarNotifyOuterClass.ChangeMailStarNotify;
 import emu.grasscutter.server.game.GameSession;
 import emu.grasscutter.server.packet.send.PacketMailChangeNotify;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,78 +14,27 @@ import java.util.List;
 public class HandlerChangeMailStarNotify extends PacketHandler {
 
     @Override
-    public void handle(
-            GameSession session,
-            byte[] header,
-            byte[] payload)
-            throws Exception {
+    public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
 
-        ChangeMailStarNotify req =
-                ChangeMailStarNotify.parseFrom(
-                        payload);
+        ChangeMailStarNotify req = ChangeMailStarNotify.parseFrom(payload);
 
-        var player =
-                session.getPlayer();
+        var player = session.getPlayer();
 
-        var mailHandler =
-                player.getMailHandler();
+        var mailHandler = player.getMailHandler();
 
-        List<Mail> updatedMail =
-                new ArrayList<>();
-
-        /*
-         * LunaGC stores starred mail as importance = 1 and unstarred
-         * mail as importance = 0.
-         */
-        int requestedImportance =
-                req.getIsStar() ? 1 : 0;
-
-        for (int clientMailId :
-                req.getMailIdListList()) {
-
-            int internalIndex =
-                    mailHandler.toInternalMailIndex(
-                            clientMailId);
-
-            if (internalIndex < 0) {
-                continue;
+        int importance = req.getIsStar() ? 1 : 0;
+        synchronized (player) {
+            List<Mail> updated = new ArrayList<>();
+            for (int clientId : req.getMailIdListList()) {
+                int index = mailHandler.toInternalMailIndex(clientId);
+                Mail message = mailHandler.getMailById(index);
+                if (message == null || message.importance == importance) continue;
+                message.importance = importance;
+                mailHandler.replaceMailByIndex(index, message);
+                updated.add(message);
             }
 
-            Mail message =
-                    player.getMail(
-                            internalIndex);
-
-            if (message == null) {
-                continue;
-            }
-
-            /*
-             * Avoid an unnecessary database write when the mail already
-             * has the requested star state.
-             */
-            if (message.importance
-                    == requestedImportance) {
-
-                continue;
-            }
-
-            message.importance =
-                    requestedImportance;
-
-            if (player.replaceMailByIndex(
-                    internalIndex,
-                    message)) {
-
-                updatedMail.add(
-                        message);
-            }
-        }
-
-        if (!updatedMail.isEmpty()) {
-            session.send(
-                    new PacketMailChangeNotify(
-                            player,
-                            updatedMail));
+            if (!updated.isEmpty()) session.send(new PacketMailChangeNotify(player, updated));
         }
     }
 }

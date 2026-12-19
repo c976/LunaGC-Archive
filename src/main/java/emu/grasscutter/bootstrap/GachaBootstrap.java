@@ -10,8 +10,7 @@ import emu.grasscutter.game.gacha.GachaEpitomizedPrefabHelper;
 public final class GachaBootstrap {
     private static volatile boolean LOADED;
 
-    private GachaBootstrap() {
-    }
+    private GachaBootstrap() {}
 
     /*
      * WARNING - Removed try catching itself - possible behaviour change.
@@ -31,9 +30,9 @@ public final class GachaBootstrap {
                 GachaEpitomizedCompanionHelper.load();
                 LOADED = true;
                 Grasscutter.getLogger().info("GachaBootstrap: loaded epitomized tables");
-            }
-            catch (Throwable throwable) {
-                Grasscutter.getLogger().error("GachaBootstrap: failed to load gacha tables", throwable);
+            } catch (Throwable throwable) {
+                Grasscutter.getLogger()
+                        .error("GachaBootstrap: failed to load gacha tables", throwable);
             }
             return;
         }

@@ -6,8 +6,8 @@ import java.io.ByteArrayOutputStream;
 
 public final class PacketTeamHexenzirkelChangeNotify extends BasePacket {
 
-    private static final int F_INFO  = 1;
-    private static final int F_TYPE  = 9;
+    private static final int F_INFO = 1;
+    private static final int F_TYPE = 9;
     private static final int F_LEVEL = 6;
 
     public PacketTeamHexenzirkelChangeNotify(int hexenzirkelCount) {

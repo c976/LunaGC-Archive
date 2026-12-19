@@ -1,33 +1,33 @@
 package emu.grasscutter.server.http;
 
-import io.javalin.Javalin;
+import io.javalin.config.RoutesConfig;
 import io.javalin.http.Handler;
 
-/** Defines routes for an {@link Javalin} instance. */
+/** Defines routes for a Javalin {@link RoutesConfig} instance. */
 public interface Router {
 
     /**
-     * Called when the router is initialized by Express.
+     * Called when the router is initialized by the HTTP server.
      *
-     * @param javalin A Javalin instance.
+     * @param routes A Javalin routes configuration.
      */
-    void applyRoutes(Javalin javalin);
+    void applyRoutes(RoutesConfig routes);
 
     /**
      * Applies this handler to all endpoint types
      *
-     * @param javalin A Javalin instance.
+     * @param routes A Javalin routes configuration.
      * @param path
      * @param ctx
-     * @return The Javalin instance.
+     * @return The Javalin routes configuration.
      */
-    default Javalin allRoutes(Javalin javalin, String path, Handler ctx) {
-        javalin.get(path, ctx);
-        javalin.post(path, ctx);
-        javalin.put(path, ctx);
-        javalin.patch(path, ctx);
-        javalin.delete(path, ctx);
+    default RoutesConfig allRoutes(RoutesConfig routes, String path, Handler ctx) {
+        routes.get(path, ctx);
+        routes.post(path, ctx);
+        routes.put(path, ctx);
+        routes.patch(path, ctx);
+        routes.delete(path, ctx);
 
-        return javalin;
+        return routes;
     }
 }

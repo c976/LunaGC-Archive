@@ -9,9 +9,7 @@ import emu.grasscutter.game.player.Player;
 import emu.grasscutter.tools.Tools;
 import picocli.CommandLine;
 
-@Command(
-        label = "info",
-        targetRequirement = Command.TargetRequirement.NONE)
+@Command(label = "info", targetRequirement = Command.TargetRequirement.NONE)
 public final class InfoCommand implements CommandHandler {
     @Override
     public CommandLine createCommandLine(Player sender, Player targetPlayer) {
@@ -51,7 +49,8 @@ public final class InfoCommand implements CommandHandler {
                         Scripts Enabled: %s
                         Using Fast Require: %s
                         Operating System: %s
-                        Resource Information: %s"""
+                        Resource Information: %s\
+                        """
                                 .formatted(
                                         build,
                                         playerCount,
@@ -62,8 +61,7 @@ public final class InfoCommand implements CommandHandler {
                                         resourceInfo));
             } else {
                 CommandOutput.sendMessage(
-                        sender,
-                        "Server revision: " + build + "\nOnline players: " + playerCount);
+                        sender, "Server revision: " + build + "\nOnline players: " + playerCount);
             }
         }
     }

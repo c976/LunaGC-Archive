@@ -12,9 +12,9 @@ import emu.grasscutter.game.quest.handlers.QuestExecHandler;
 /**
  * Controls WeatherExcel gadget activation for quest-driven weather.
  *
- * <p>The first quest parameter is a WeatherExcel area ID (not a scene ID).
- * The second is the activation flag. SceneAreaWeatherNotify carries the
- * matching WeatherExcel gadget ID to the 7.1 client.
+ * <p>The first quest parameter is a WeatherExcel area ID (not a scene ID). The second is the
+ * activation flag. SceneAreaWeatherNotify carries the matching WeatherExcel gadget ID to the 7.1
+ * client.
  */
 @QuestValueExec(QuestExec.QUEST_EXEC_SET_WEATHER_GADGET)
 public final class ExecSetWeatherGadget extends QuestExecHandler {
@@ -23,9 +23,9 @@ public final class ExecSetWeatherGadget extends QuestExecHandler {
     }
 
     /**
-     * Activating a weather gadget requires its owning scene. Disabling it
-     * must still clear the player override after a teleport out of that scene:
-     * otherwise the completed quest's storm reappears on the next visit.
+     * Activating a weather gadget requires its owning scene. Disabling it must still clear the
+     * player override after a teleport out of that scene: otherwise the completed quest's storm
+     * reappears on the next visit.
      */
     static boolean canApply(boolean enabled, int owningSceneId, int currentSceneId) {
         return !enabled || owningSceneId == currentSceneId;
@@ -34,9 +34,11 @@ public final class ExecSetWeatherGadget extends QuestExecHandler {
     @Override
     public boolean execute(GameQuest quest, QuestData.QuestExecParam condition, String... args) {
         if (args.length < 2) {
-            Grasscutter.getLogger().warn(
-                    "[quest-weather] main={} sub={} expected area and 0/1 activation",
-                    quest.getMainQuestId(), quest.getSubQuestId());
+            Grasscutter.getLogger()
+                    .warn(
+                            "[quest-weather] main={} sub={} expected area and 0/1 activation",
+                            quest.getMainQuestId(),
+                            quest.getSubQuestId());
             return false;
         }
 
@@ -46,18 +48,22 @@ public final class ExecSetWeatherGadget extends QuestExecHandler {
             areaId = Integer.parseInt(args[0]);
             activation = Integer.parseInt(args[1]);
         } catch (NumberFormatException exception) {
-            Grasscutter.getLogger().warn(
-                    "[quest-weather] malformed weather gadget params for sub={}: {}",
-                    quest.getSubQuestId(), java.util.Arrays.toString(args));
+            Grasscutter.getLogger()
+                    .warn(
+                            "[quest-weather] malformed weather gadget params for sub={}: {}",
+                            quest.getSubQuestId(),
+                            java.util.Arrays.toString(args));
             return false;
         }
         if (activation != 0 && activation != 1) return false;
 
         var data = GameData.getWeatherDataMap().get(areaId);
         if (data == null || data.getGadgetID() <= 0) {
-            Grasscutter.getLogger().warn(
-                    "[quest-weather] unknown weather area/gadget {} in sub={}",
-                    areaId, quest.getSubQuestId());
+            Grasscutter.getLogger()
+                    .warn(
+                            "[quest-weather] unknown weather area/gadget {} in sub={}",
+                            areaId,
+                            quest.getSubQuestId());
             return false;
         }
 
@@ -66,9 +72,12 @@ public final class ExecSetWeatherGadget extends QuestExecHandler {
         // Allow a 0/reset action from another scene to remove the stored
         // quest weather; only activation needs to run in the owning scene.
         if (!canApply(activation == 1, data.getSceneID(), player.getSceneId())) {
-            Grasscutter.getLogger().debug(
-                    "[quest-weather] deferring activation of area {} for scene {} while in {}",
-                    areaId, data.getSceneID(), player.getSceneId());
+            Grasscutter.getLogger()
+                    .debug(
+                            "[quest-weather] deferring activation of area {} for scene {} while in {}",
+                            areaId,
+                            data.getSceneID(),
+                            player.getSceneId());
             return false;
         }
 
@@ -81,10 +90,15 @@ public final class ExecSetWeatherGadget extends QuestExecHandler {
         } else {
             player.setWeather(next);
         }
-        Grasscutter.getLogger().debug(
-                "[quest-weather] main={} sub={} weatherArea={} gadget={} activated={} current={}",
-                quest.getMainQuestId(), quest.getSubQuestId(),
-                areaId, data.getGadgetID(), activation == 1, next);
+        Grasscutter.getLogger()
+                .debug(
+                        "[quest-weather] main={} sub={} weatherArea={} gadget={} activated={} current={}",
+                        quest.getMainQuestId(),
+                        quest.getSubQuestId(),
+                        areaId,
+                        data.getGadgetID(),
+                        activation == 1,
+                        next);
         return true;
     }
 }

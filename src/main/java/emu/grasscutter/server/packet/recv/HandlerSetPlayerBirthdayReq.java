@@ -29,25 +29,25 @@ public class HandlerSetPlayerBirthdayReq extends PacketHandler {
         }
 
         // Update birthday value
-		var player = session.getPlayer();
+        var player = session.getPlayer();
 
-		player.setBirthday(day, month);
+        player.setBirthday(day, month);
 
-		// Save birthday month and day.
-		player.save();
+        // Save birthday month and day.
+        player.save();
 
-		SocialDetail.Builder detail = player.getSocialDetail();
+        SocialDetail.Builder detail = player.getSocialDetail();
 
-		session.send(new PacketSetPlayerBirthdayRsp(player));
+        session.send(new PacketSetPlayerBirthdayRsp(player));
 
-		session.send(new PacketGetPlayerSocialDetailRsp(detail));
-		
-		/*
-		 * The player's daily reset may already have happened today.
-		 * Check immediately so selecting today's date does not cause the
-		 * current year's birthday gift to be missed.
-		 */
-		BirthdayMailSystem.checkAndSend(player);
+        session.send(new PacketGetPlayerSocialDetailRsp(detail));
+
+        /*
+         * The player's daily reset may already have happened today.
+         * Check immediately so selecting today's date does not cause the
+         * current year's birthday gift to be missed.
+         */
+        BirthdayMailSystem.checkAndSend(player);
     }
 
     private boolean isValidBirthday(int month, int day) {

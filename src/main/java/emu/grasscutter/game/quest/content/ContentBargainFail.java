@@ -8,7 +8,10 @@ import emu.grasscutter.game.quest.enums.QuestContent;
 public final class ContentBargainFail extends BaseContent {
     @Override
     public boolean execute(
-            GameQuest quest, QuestData.QuestContentCondition condition, String paramStr, int... params) {
+            GameQuest quest,
+            QuestData.QuestContentCondition condition,
+            String paramStr,
+            int... params) {
         return condition.getParam()[0] == params[0] && condition.getParam()[1] == params[1];
     }
 }

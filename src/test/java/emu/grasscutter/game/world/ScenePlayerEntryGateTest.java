@@ -3,7 +3,6 @@ package emu.grasscutter.game.world;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -42,14 +41,15 @@ final class ScenePlayerEntryGateTest {
         var calls = new AtomicInteger();
         var workers = new ArrayList<Thread>();
         for (int n = 0; n < 24; n++) {
-            var worker = new Thread(() -> {
-                try {
-                    start.await();
-                    gate.whenPresent(10001, calls::incrementAndGet);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
-            });
+            var worker =
+                    new Thread(() -> {
+                        try {
+                            start.await();
+                            gate.whenPresent(10001, calls::incrementAndGet);
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                        }
+                    });
             workers.add(worker);
             worker.start();
         }

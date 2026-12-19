@@ -28,14 +28,15 @@ public final class FileUtils {
             var uri = Grasscutter.class.getResource("/defaults/data").toURI();
             switch (uri.getScheme()) {
                 case "jar": // When running normally, as a jar
-                case "zip": // Honestly I have no idea what setup would result in this, but this should work
+                case "zip": // Honestly I have no idea what setup would result in this, but this
+                    // should work
                     // regardless
                     fs =
                             FileSystems.newFileSystem(
-                                    uri,
-                                    Map.of()); // Have to mount zip filesystem. This leaks, but we want to keep it
-                    // forever anyway.
-                    // Fall-through
+                                    uri, Map.of()); // Have to mount zip filesystem. This leaks, but
+                // we want to keep it
+                // forever anyway.
+                // Fall-through
                 case "file": // When running in an IDE
                     path = Path.of(uri); // Can access directly
                     break;
@@ -49,7 +50,8 @@ public final class FileUtils {
             Grasscutter.getLogger().error("Failed to load jar?!");
         } finally {
             DATA_DEFAULT_PATH = path;
-            Grasscutter.getLogger().debug("Setting path for default data: " + path.toAbsolutePath());
+            Grasscutter.getLogger()
+                    .debug("Setting path for default data: " + path.toAbsolutePath());
         }
 
         // Setup Resources path
@@ -57,7 +59,8 @@ public final class FileUtils {
         fs = null;
         path = Path.of(resources);
         if (resources.endsWith(
-                ".zip")) { // Would be nice to support .tar.gz too at some point, but it doesn't come for
+                ".zip")) { // Would be nice to support .tar.gz too at some point, but it doesn't
+            // come for
             // free in Java
             try {
                 fs = FileSystems.newFileSystem(path);
@@ -82,10 +85,18 @@ public final class FileUtils {
                     path = excelBinOutput.get().getParent();
                     if (path == null) path = root;
                     Grasscutter.getLogger()
-                            .debug("Resources will be loaded from \"" + resources + "/" + path + "\"");
+                            .debug(
+                                    "Resources will be loaded from \""
+                                            + resources
+                                            + "/"
+                                            + path
+                                            + "\"");
                 } else {
                     Grasscutter.getLogger()
-                            .error("Failed to find ExcelBinOutput in resources zip \"" + resources + "\"");
+                            .error(
+                                    "Failed to find ExcelBinOutput in resources zip \""
+                                            + resources
+                                            + "\"");
                 }
             } catch (IOException e) {
                 Grasscutter.getLogger().error("Failed to scan resources zip \"" + resources + "\"");
@@ -95,10 +106,46 @@ public final class FileUtils {
 
         // Setup Scripts path
         final String scripts = Grasscutter.config.folderStructure.scripts;
-        SCRIPTS_PATH =
-                (scripts.startsWith("resources:"))
-                        ? RESOURCES_PATH.resolve(scripts.substring("resources:".length()))
-                        : Path.of(scripts);
+        SCRIPTS_PATH = resolveScriptsPath(RESOURCES_PATH, scripts);
+    }
+
+    static Path resolveScriptsPath(Path resourcesPath, String scripts) {
+        if (scripts == null || !scripts.startsWith("resources:")) {
+            return Path.of(scripts == null ? "" : scripts);
+        }
+        String relative = scripts.substring("resources:".length());
+        Path exact = resourcesPath.resolve(relative);
+        if (Files.exists(exact)) {
+            return exact;
+        }
+        String stripped = relative.replaceAll("^/+|/+$", "");
+        if (stripped.isEmpty() || stripped.contains("/") || stripped.contains("\\")) {
+            return exact;
+        }
+        if (Files.isDirectory(resourcesPath)) {
+            try (Stream<Path> children = Files.list(resourcesPath)) {
+                var fallback =
+                        children.filter(Files::isDirectory)
+                                .filter(
+                                        dir -> {
+                                            Path name = dir.getFileName();
+                                            return name != null
+                                                    && name.toString().equalsIgnoreCase(stripped)
+                                                    && Files.isDirectory(dir.resolve("Scene"));
+                                        })
+                                .findFirst();
+                if (fallback.isPresent()) {
+                    Grasscutter.getLogger()
+                            .info(
+                                    "Scripts directory {} not found; using case-insensitive fallback {}",
+                                    exact,
+                                    fallback.get());
+                    return fallback.get();
+                }
+            } catch (IOException ignored) {
+            }
+        }
+        return exact;
     }
 
     /* Apply after initialization. */
@@ -181,7 +228,9 @@ public final class FileUtils {
 
     public static Path getExcelPath(String filename) {
         Path p = getTsjJsonTsv(RESOURCES_PATH.resolve("Server"), filename);
-        return Files.exists(p) ? p : getTsjJsonTsv(RESOURCES_PATH.resolve("ExcelBinOutput"), filename);
+        return Files.exists(p)
+                ? p
+                : getTsjJsonTsv(RESOURCES_PATH.resolve("ExcelBinOutput"), filename);
     }
 
     // Gets path of a resource.
@@ -248,7 +297,8 @@ public final class FileUtils {
             byte[] resource = FileUtils.readResource(resourcePath);
             FileUtils.write(destination, resource);
         } catch (Exception exception) {
-            Grasscutter.getLogger().warn("Failed to copy resource: " + resourcePath + "\n" + exception);
+            Grasscutter.getLogger()
+                    .warn("Failed to copy resource: " + resourcePath + "\n" + exception);
         }
     }
 

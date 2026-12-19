@@ -10,7 +10,8 @@ import emu.grasscutter.game.quest.handlers.QuestExecHandler;
 public class ExecRegisterDynamicGroup extends QuestExecHandler {
 
     @Override
-    public boolean execute(GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
+    public boolean execute(
+            GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
         var sceneId = Integer.parseInt(paramStr[0]);
         var groupId = Integer.parseInt(paramStr[1]);
 
@@ -27,13 +28,16 @@ public class ExecRegisterDynamicGroup extends QuestExecHandler {
         int suiteId = scene.loadDynamicGroup(groupId);
         if (suiteId == -1) return false;
 
-        quest
-                .getMainQuest()
+        quest.getMainQuest()
                 .getQuestGroupSuites()
                 .add(QuestGroupSuite.of().scene(sceneId).group(groupId).suite(suiteId).build());
 
         Grasscutter.getLogger()
-                .debug("Registered group {}, suite {} in scene {}", groupId, suiteId, scene.getId());
+                .debug(
+                        "Registered group {}, suite {} in scene {}",
+                        groupId,
+                        suiteId,
+                        scene.getId());
 
         return true;
     }

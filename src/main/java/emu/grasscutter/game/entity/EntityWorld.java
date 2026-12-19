@@ -28,7 +28,9 @@ public class EntityWorld extends GameEntity {
     public void initAbilities() {
         // Load abilities from levelElementAbilities
         for (var ability :
-                GameData.getConfigGlobalCombat().getDefaultAbilities().getDefaultMPLevelAbilities()) {
+                GameData.getConfigGlobalCombat()
+                        .getDefaultAbilities()
+                        .getDefaultMPLevelAbilities()) {
             var data = GameData.getAbilityData(ability);
             if (data != null) world.getHost().getAbilityManager().addAbilityToEntity(this, data);
         }

@@ -10,16 +10,16 @@ import java.util.Objects;
 /**
  * An explicitly authored resource-name dictionary.
  *
- * <p>Entries supply both the name and native ID. No display text, native item
- * category, usage metadata, aliases or implicit naming rules participate.
+ * <p>Entries supply both the name and native ID. No display text, native item category, usage
+ * metadata, aliases or implicit naming rules participate.
  */
 public final class ResourceRegistry {
     private static volatile ResourceRegistry active;
     private final Map<String, Integer> ids;
 
     /**
-     * Command resolution and bundled rewards share exactly one registered dictionary.
-     * Loading it uses the native item table, without relying on localization text.
+     * Command resolution and bundled rewards share exactly one registered dictionary. Loading it
+     * uses the native item table, without relying on localization text.
      */
     public static ResourceRegistry current() {
         var registry = active;
@@ -61,11 +61,12 @@ public final class ResourceRegistry {
     }
 
     /** Build the packaged fallback dictionary used before rewards are initialized. */
-    public static ResourceRegistry fromGameResources(ArtifactResolver artifacts) throws IOException {
+    public static ResourceRegistry fromGameResources(ArtifactResolver artifacts)
+            throws IOException {
         try (var stream = ResourceRegistry.class.getResourceAsStream("/rewards/registry.tsv")) {
             if (stream == null) throw new IOException("Missing bundled rewards/registry.tsv");
-            return fromDefinitions(new String(stream.readAllBytes(), StandardCharsets.UTF_8),
-                    artifacts);
+            return fromDefinitions(
+                    new String(stream.readAllBytes(), StandardCharsets.UTF_8), artifacts);
         }
     }
 
@@ -80,7 +81,9 @@ public final class ResourceRegistry {
     }
 
     /** Validate and combine the authored dictionary without needing a running game server. */
-    static ResourceRegistry compile(String definitions, java.util.Set<Integer> nativeItemIds,
+    static ResourceRegistry compile(
+            String definitions,
+            java.util.Set<Integer> nativeItemIds,
             Map<String, Integer> artifactIds) {
         var names = new LinkedHashMap<String, Integer>();
         String[] lines = definitions.split("\\R");
@@ -94,20 +97,22 @@ public final class ResourceRegistry {
             int id = Integer.parseInt(columns[1]);
             // Native virtual rewards are handled by Player, not inventory ItemData.
             if (id != 101 && id != 102 && id != 105 && !nativeItemIds.contains(id)) {
-                throw new IllegalArgumentException("Unknown native ID at registry.tsv:"
-                        + (i + 1) + ": " + id);
+                throw new IllegalArgumentException(
+                        "Unknown native ID at registry.tsv:" + (i + 1) + ": " + id);
             }
             if (names.putIfAbsent(columns[0], id) != null) {
-                throw new IllegalArgumentException("Duplicate registry resource at line "
-                        + (i + 1) + ": " + columns[0]);
+                throw new IllegalArgumentException(
+                        "Duplicate registry resource at line " + (i + 1) + ": " + columns[0]);
             }
         }
         for (var entry : artifactIds.entrySet()) {
             if (!nativeItemIds.contains(entry.getValue())) {
-                throw new IllegalArgumentException("Unknown native artifact ID: " + entry.getValue());
+                throw new IllegalArgumentException(
+                        "Unknown native artifact ID: " + entry.getValue());
             }
             if (names.putIfAbsent(entry.getKey(), entry.getValue()) != null) {
-                throw new IllegalArgumentException("Duplicate artifact resource: " + entry.getKey());
+                throw new IllegalArgumentException(
+                        "Duplicate artifact resource: " + entry.getKey());
             }
         }
         return new ResourceRegistry(names);

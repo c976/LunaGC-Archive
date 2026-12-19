@@ -11,8 +11,7 @@ public class HandlerReliquaryUpgradeReq extends PacketHandler {
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
         ReliquaryUpgradeReq req = ReliquaryUpgradeReq.parseFrom(payload);
 
-        session
-                .getServer()
+        session.getServer()
                 .getInventorySystem()
                 .upgradeRelic(
                         session.getPlayer(),

@@ -12,7 +12,8 @@ public class PacketHomeAvatarAllFinishRewardNotify extends BasePacket {
         var list = player.getHome().getFinishedRewardEventIdSet();
         if (list != null) {
             this.setData(
-                    HomeAvatarAllFinishRewardNotifyOuterClass.HomeAvatarAllFinishRewardNotify.newBuilder()
+                    HomeAvatarAllFinishRewardNotifyOuterClass.HomeAvatarAllFinishRewardNotify
+                            .newBuilder()
                             .addAllEventIdList(player.getHome().getFinishedRewardEventIdSet()));
         }
     }

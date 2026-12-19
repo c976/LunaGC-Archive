@@ -22,36 +22,40 @@ final class RelicWeightDefaults {
     private static final Map<FightProperty, Integer> AFFIX = new EnumMap<>(FightProperty.class);
 
     /** Main stats per slot, out of 10000. Slots are keyed by their main stat depot. */
-    private static final Map<Integer, Map<FightProperty, Integer>> MAIN_PROP = Map.of(
-            4000, Map.of(FightProperty.FIGHT_PROP_HP, 10000), // flower
-            2000, Map.of(FightProperty.FIGHT_PROP_ATTACK, 10000), // plume
-            1000, Map.of( // sands
-                    FightProperty.FIGHT_PROP_HP_PERCENT, 2668,
-                    FightProperty.FIGHT_PROP_ATTACK_PERCENT, 2666,
-                    FightProperty.FIGHT_PROP_DEFENSE_PERCENT, 2666,
-                    FightProperty.FIGHT_PROP_CHARGE_EFFICIENCY, 1000,
-                    FightProperty.FIGHT_PROP_ELEMENT_MASTERY, 1000),
-            5000, Map.ofEntries( // goblet
-                    Map.entry(FightProperty.FIGHT_PROP_HP_PERCENT, 1925),
-                    Map.entry(FightProperty.FIGHT_PROP_ATTACK_PERCENT, 1925),
-                    Map.entry(FightProperty.FIGHT_PROP_DEFENSE_PERCENT, 1900),
-                    Map.entry(FightProperty.FIGHT_PROP_FIRE_ADD_HURT, 500),
-                    Map.entry(FightProperty.FIGHT_PROP_ELEC_ADD_HURT, 500),
-                    Map.entry(FightProperty.FIGHT_PROP_ICE_ADD_HURT, 500),
-                    Map.entry(FightProperty.FIGHT_PROP_WATER_ADD_HURT, 500),
-                    Map.entry(FightProperty.FIGHT_PROP_WIND_ADD_HURT, 500),
-                    Map.entry(FightProperty.FIGHT_PROP_ROCK_ADD_HURT, 500),
-                    Map.entry(FightProperty.FIGHT_PROP_GRASS_ADD_HURT, 500),
-                    Map.entry(FightProperty.FIGHT_PROP_PHYSICAL_ADD_HURT, 500),
-                    Map.entry(FightProperty.FIGHT_PROP_ELEMENT_MASTERY, 250)),
-            3000, Map.of( // circlet
-                    FightProperty.FIGHT_PROP_HP_PERCENT, 2200,
-                    FightProperty.FIGHT_PROP_ATTACK_PERCENT, 2200,
-                    FightProperty.FIGHT_PROP_DEFENSE_PERCENT, 2200,
-                    FightProperty.FIGHT_PROP_CRITICAL, 1000,
-                    FightProperty.FIGHT_PROP_CRITICAL_HURT, 1000,
-                    FightProperty.FIGHT_PROP_HEAL_ADD, 1000,
-                    FightProperty.FIGHT_PROP_ELEMENT_MASTERY, 400));
+    private static final Map<Integer, Map<FightProperty, Integer>> MAIN_PROP =
+            Map.of(
+                    4000, Map.of(FightProperty.FIGHT_PROP_HP, 10000), // flower
+                    2000, Map.of(FightProperty.FIGHT_PROP_ATTACK, 10000), // plume
+                    1000,
+                            Map.of( // sands
+                                    FightProperty.FIGHT_PROP_HP_PERCENT, 2668,
+                                    FightProperty.FIGHT_PROP_ATTACK_PERCENT, 2666,
+                                    FightProperty.FIGHT_PROP_DEFENSE_PERCENT, 2666,
+                                    FightProperty.FIGHT_PROP_CHARGE_EFFICIENCY, 1000,
+                                    FightProperty.FIGHT_PROP_ELEMENT_MASTERY, 1000),
+                    5000,
+                            Map.ofEntries( // goblet
+                                    Map.entry(FightProperty.FIGHT_PROP_HP_PERCENT, 1925),
+                                    Map.entry(FightProperty.FIGHT_PROP_ATTACK_PERCENT, 1925),
+                                    Map.entry(FightProperty.FIGHT_PROP_DEFENSE_PERCENT, 1900),
+                                    Map.entry(FightProperty.FIGHT_PROP_FIRE_ADD_HURT, 500),
+                                    Map.entry(FightProperty.FIGHT_PROP_ELEC_ADD_HURT, 500),
+                                    Map.entry(FightProperty.FIGHT_PROP_ICE_ADD_HURT, 500),
+                                    Map.entry(FightProperty.FIGHT_PROP_WATER_ADD_HURT, 500),
+                                    Map.entry(FightProperty.FIGHT_PROP_WIND_ADD_HURT, 500),
+                                    Map.entry(FightProperty.FIGHT_PROP_ROCK_ADD_HURT, 500),
+                                    Map.entry(FightProperty.FIGHT_PROP_GRASS_ADD_HURT, 500),
+                                    Map.entry(FightProperty.FIGHT_PROP_PHYSICAL_ADD_HURT, 500),
+                                    Map.entry(FightProperty.FIGHT_PROP_ELEMENT_MASTERY, 250)),
+                    3000,
+                            Map.of( // circlet
+                                    FightProperty.FIGHT_PROP_HP_PERCENT, 2200,
+                                    FightProperty.FIGHT_PROP_ATTACK_PERCENT, 2200,
+                                    FightProperty.FIGHT_PROP_DEFENSE_PERCENT, 2200,
+                                    FightProperty.FIGHT_PROP_CRITICAL, 1000,
+                                    FightProperty.FIGHT_PROP_CRITICAL_HURT, 1000,
+                                    FightProperty.FIGHT_PROP_HEAL_ADD, 1000,
+                                    FightProperty.FIGHT_PROP_ELEMENT_MASTERY, 400));
 
     static {
         AFFIX.put(FightProperty.FIGHT_PROP_HP, 150);
@@ -70,7 +74,8 @@ final class RelicWeightDefaults {
 
     /**
      * The main stat weight for a row. The five slot depots use the drop rates above, and a stat a
-     * slot cannot roll gets zero. Any other depot pins a single stat, so its row just needs a weight.
+     * slot cannot roll gets zero. Any other depot pins a single stat, so its row just needs a
+     * weight.
      */
     static int mainProp(int depotId, FightProperty prop) {
         var slot = MAIN_PROP.get(depotId);

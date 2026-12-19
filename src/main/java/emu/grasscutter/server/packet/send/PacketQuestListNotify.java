@@ -18,18 +18,19 @@ public class PacketQuestListNotify extends BasePacket {
         // accounts have nothing saved, which is why only old ones were affected.
         var questingEnabled = emu.grasscutter.game.quest.QuestManager.isQuestingActive();
 
-        player
-                .getQuestManager()
-                .forEachQuest(
-                        quest -> {
-                            var state = quest.getState();
-                            if (state == QuestState.QUEST_STATE_UNSTARTED) return;
-                            // Statue activation (main quest 303) must remain visible even with questing off.
-                            if (!questingEnabled && state != QuestState.QUEST_STATE_FINISHED
-                                    && quest.getMainQuestId() != 303
-                                    && !emu.grasscutter.game.quest.QuestManager.isQuestVisible(quest)) return;
-                            proto.addQuestList(quest.toProto());
-                        });
+        player.getQuestManager()
+                .forEachQuest(quest -> {
+                    var state = quest.getState();
+                    if (state == QuestState.QUEST_STATE_UNSTARTED) return;
+                    // Statue activation (main quest 303) must remain visible even with questing
+                    // off.
+                    if (!questingEnabled
+                            && state != QuestState.QUEST_STATE_FINISHED
+                            && quest.getMainQuestId() != 303
+                            && !emu.grasscutter.game.quest.QuestManager.isQuestVisible(quest))
+                        return;
+                    proto.addQuestList(quest.toProto());
+                });
 
         this.setData(proto);
     }

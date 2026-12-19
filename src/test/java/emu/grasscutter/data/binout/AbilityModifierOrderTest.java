@@ -12,22 +12,23 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * The order {@code modifier_local_id} indexes, pinned without touching {@code resources/} so it runs
- * anywhere - including CI, which checks out code only.
+ * The order {@code modifier_local_id} indexes, pinned without touching {@code resources/} so it
+ * runs anywhere - including CI, which checks out code only.
  *
- * <p>Two things are numbered by that index and they have to agree: the local id tables
- * {@link AbilityData#initialize()} builds, and the number the client puts into an invoke. They were
+ * <p>Two things are numbered by that index and they have to agree: the local id tables {@link
+ * AbilityData#initialize()} builds, and the number the client puts into an invoke. They were
  * derived two different ways once - file order for the tables, name-sorted order for resolving a
  * modifier by {@code modifier_local_id} - which applied one modifier while naming another. Every
- * modifier list in the shipped ability data is close enough to alphabetical that only a deliberately
- * out-of-order fixture separates the two conventions, which is what this file is.
+ * modifier list in the shipped ability data is close enough to alphabetical that only a
+ * deliberately out-of-order fixture separates the two conventions, which is what this file is.
  */
 class AbilityModifierOrderTest {
 
     /**
-     * Listed Zeta, Alpha, Middle. Sorted that is Alpha, Middle, Zeta, so index 0 alone tells the two
-     * conventions apart - and each modifier carries a different mixin so the local ids read back too. Those
-     * three mixin types already exist upstream, so nothing here depends on a feature's enum additions.
+     * Listed Zeta, Alpha, Middle. Sorted that is Alpha, Middle, Zeta, so index 0 alone tells the
+     * two conventions apart - and each modifier carries a different mixin so the local ids read
+     * back too. Those three mixin types already exist upstream, so nothing here depends on a
+     * feature's enum additions.
      */
     private static final String ABILITY =
             """
@@ -58,8 +59,10 @@ class AbilityModifierOrderTest {
     @Test
     @DisplayName("GSON hands the modifiers back in file order, not sorted")
     void decodingPreservesFileOrder() {
-        // Everything below leans on this, and it leans on a library default - GSON deserializes a Map
-        // into its insertion-ordered LinkedTreeMap, and nothing here configures a different one. If that
+        // Everything below leans on this, and it leans on a library default - GSON deserializes a
+        // Map
+        // into its insertion-ordered LinkedTreeMap, and nothing here configures a different one. If
+        // that
         // ever changes, this is the assertion that says so.
         assertEquals(List.of("Zeta_First", "Alpha_Second", "Middle_Third"), listedNames(decoded()));
     }
@@ -73,7 +76,8 @@ class AbilityModifierOrderTest {
         assertEquals("Alpha_Second", data.modifierNameAt(1));
         assertEquals("Middle_Third", data.modifierNameAt(2));
 
-        // Not just the same length: a lookup that sorted names while reading values off the map would
+        // Not just the same length: a lookup that sorted names while reading values off the map
+        // would
         // hand back Zeta_First's modifier beside Alpha_Second's name and still look well-formed.
         assertSame(data.modifiers.get("Zeta_First"), data.modifierAt(0));
         assertSame(data.modifiers.get("Middle_Third"), data.modifierAt(2));
@@ -88,7 +92,8 @@ class AbilityModifierOrderTest {
     void mixinLocalIdsFollowFileOrder() {
         var data = decoded();
 
-        // MODIFIER_MIXIN is 4 + (modifierIndex << 3) + (mixinIndex << 9), with the mixin counter run
+        // MODIFIER_MIXIN is 4 + (modifierIndex << 3) + (mixinIndex << 9), with the mixin counter
+        // run
         // across the whole ability. File order puts Zeta_First at modifier 0, its mixin at 0.
         assertEquals(
                 AbilityMixinData.Type.AvatarCombatMixin,

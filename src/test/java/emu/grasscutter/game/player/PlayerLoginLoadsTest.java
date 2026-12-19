@@ -14,8 +14,10 @@ class PlayerLoginLoadsTest {
     void loginWaitsForBattlePassAndReportsItsFailure() throws Exception {
         var pending = new ObservedLoad();
         var player = new Player();
-        var login = CompletableFuture.runAsync(() -> player.awaitLoginLoads(
-                ready(), ready(), ready(), ready(), pending, ready()));
+        var login =
+                CompletableFuture.runAsync(() ->
+                        player.awaitLoginLoads(
+                                ready(), ready(), ready(), ready(), pending, ready()));
 
         assertTrue(pending.awaited.await(2, TimeUnit.SECONDS));
         assertFalse(login.isDone());
@@ -24,17 +26,25 @@ class PlayerLoginLoadsTest {
 
         var failure = new CompletableFuture<Void>();
         failure.completeExceptionally(new IllegalStateException("slow query failed"));
-        assertTrue(assertThrows(IllegalStateException.class, () -> player.awaitLoginLoads(
-                ready(), ready(), ready(), ready(), failure, ready()))
-                .getMessage().contains("battle pass"));
+        assertTrue(
+                assertThrows(
+                                IllegalStateException.class,
+                                () ->
+                                        player.awaitLoginLoads(
+                                                ready(), ready(), ready(), ready(), failure,
+                                                ready()))
+                        .getMessage()
+                        .contains("battle pass"));
     }
 
     @Test
     void loginWaitsForStoredQuestsAndReportsItsFailure() throws Exception {
         var pending = new ObservedLoad();
         var player = new Player();
-        var login = CompletableFuture.runAsync(() -> player.awaitLoginLoads(
-                ready(), ready(), ready(), pending, ready(), ready()));
+        var login =
+                CompletableFuture.runAsync(() ->
+                        player.awaitLoginLoads(
+                                ready(), ready(), ready(), pending, ready(), ready()));
 
         assertTrue(pending.awaited.await(2, TimeUnit.SECONDS));
         assertFalse(login.isDone());
@@ -43,9 +53,15 @@ class PlayerLoginLoadsTest {
 
         var failure = new CompletableFuture<Void>();
         failure.completeExceptionally(new IllegalStateException("slow query failed"));
-        assertTrue(assertThrows(IllegalStateException.class, () -> player.awaitLoginLoads(
-                ready(), ready(), ready(), failure, ready(), ready()))
-                .getMessage().contains("quests"));
+        assertTrue(
+                assertThrows(
+                                IllegalStateException.class,
+                                () ->
+                                        player.awaitLoginLoads(
+                                                ready(), ready(), ready(), failure, ready(),
+                                                ready()))
+                        .getMessage()
+                        .contains("quests"));
     }
 
     private static CompletableFuture<Void> ready() {

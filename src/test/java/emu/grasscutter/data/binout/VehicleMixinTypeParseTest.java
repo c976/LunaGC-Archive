@@ -10,9 +10,9 @@ import org.junit.jupiter.api.Test;
 /**
  * Mixin {@code $type} names that 7.1 ships but {@link AbilityMixinData.Type} had no constant for.
  *
- * <p>GSON leaves the type null for a name it cannot resolve, and a null type matches no handler, so the
- * mixin is dropped without a sound: the action lists next to it still parse, which is why this reads as a
- * working ability right up until the one thing it asked for never happens.
+ * <p>GSON leaves the type null for a name it cannot resolve, and a null type matches no handler, so
+ * the mixin is dropped without a sound: the action lists next to it still parse, which is why this
+ * reads as a working ability right up until the one thing it asked for never happens.
  */
 public final class VehicleMixinTypeParseTest {
 
@@ -38,7 +38,8 @@ public final class VehicleMixinTypeParseTest {
                 JsonUtils.decode("{\"$type\":\"TriggerVehicleOff\"}", AbilityMixinData.class).type);
         assertEquals(
                 AbilityMixinData.Type.PhlogistonAreaMixin,
-                JsonUtils.decode("{\"$type\":\"PhlogistonAreaMixin\"}", AbilityMixinData.class).type);
+                JsonUtils.decode("{\"$type\":\"PhlogistonAreaMixin\"}", AbilityMixinData.class)
+                        .type);
     }
 
     @Test
@@ -52,7 +53,8 @@ public final class VehicleMixinTypeParseTest {
                         .type);
         assertEquals(
                 AbilityMixinData.Type.SubTagScanEntityMixin,
-                JsonUtils.decode("{\"$type\":\"SubTagScanEntityMixin\"}", AbilityMixinData.class).type);
+                JsonUtils.decode("{\"$type\":\"SubTagScanEntityMixin\"}", AbilityMixinData.class)
+                        .type);
         assertEquals(
                 AbilityMixinData.Type.StageReadyMixin,
                 JsonUtils.decode("{\"$type\":\"StageReadyMixin\"}", AbilityMixinData.class).type);
@@ -95,6 +97,7 @@ public final class VehicleMixinTypeParseTest {
     void unknownMixinStillNulls() {
         // GSON leaves the type null for a name with no constant, which is why the vehicle mixins
         // never reached a handler. Keeping this pinned shows the parse tests above are not vacuous.
-        assertNull(JsonUtils.decode("{\"$type\":\"NoSuchMixinAtAll\"}", AbilityMixinData.class).type);
+        assertNull(
+                JsonUtils.decode("{\"$type\":\"NoSuchMixinAtAll\"}", AbilityMixinData.class).type);
     }
 }

@@ -16,7 +16,10 @@ import emu.grasscutter.net.proto.AbilityActionGenerateElemBallOuterClass.Ability
 public final class ActionGenerateElemBall extends AbilityActionHandler {
     @Override
     public boolean execute(
-            Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+            Ability ability,
+            AbilityModifierAction action,
+            ByteString abilityData,
+            GameEntity target) {
         GameEntity owner = ability.getOwner();
 
         AbilityActionGenerateElemBall generateElemBall;
@@ -29,7 +32,8 @@ public final class ActionGenerateElemBall extends AbilityActionHandler {
         // Check if we should allow elem ball generation
         if (action.dropType == DropType.LevelControl) {
             String levelEntityConfig = owner.getScene().getSceneData().getLevelEntityConfig();
-            ConfigLevelEntity config = GameData.getConfigLevelEntityDataMap().get(levelEntityConfig);
+            ConfigLevelEntity config =
+                    GameData.getConfigLevelEntityDataMap().get(levelEntityConfig);
             if (config != null
                     && config.getDropElemControlType() != null
                     && config.getDropElemControlType().compareTo("None") == 0) {
@@ -38,7 +42,8 @@ public final class ActionGenerateElemBall extends AbilityActionHandler {
             }
         } else if (action.dropType == DropType.BigWorldOnly) {
             if (owner.getScene().getSceneData().getSceneType() != SceneType.SCENE_WORLD) {
-                Grasscutter.getLogger().warn("This level config only allows element balls on big world");
+                Grasscutter.getLogger()
+                        .warn("This level config only allows element balls on big world");
                 return true;
             }
         } // Else the drop is forced

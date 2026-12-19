@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+option java_package = "emu.grasscutter.net.proto";
+
+import "StoreType.proto";
+
+message StoreWeightLimitNotify {
+  // Verified native 7.2 fields. Per-category semantic names remain unresolved.
+  uint32 PHDOBIIMHLB = 1;
+  uint32 ADCHFHMCOJG = 4;
+  uint32 NAEDDJBKCFC = 5;
+  uint32 DECHDEGPBOE = 7;
+  uint32 CKHIAGMBNCC = 9;
+  uint32 GGGJAGOKMCI = 14;
+  StoreType store_type = 6;
+  uint32 weight_limit = 2;
+}

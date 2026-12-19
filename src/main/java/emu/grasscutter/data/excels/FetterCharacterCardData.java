@@ -5,9 +5,9 @@ import emu.grasscutter.data.ResourceType.LoadPriority;
 import it.unimi.dsi.fastutil.ints.*;
 
 /**
- * One friendship reward of an avatar. Most avatars have only the level 10 name card, but some
- * have more rows (Zibai and Linnea at level 1, Aino at level 6), so rows are keyed by avatar and
- * level rather than by avatar alone.
+ * One friendship reward of an avatar. Most avatars have only the level 10 name card, but some have
+ * more rows (Zibai and Linnea at level 1, Aino at level 6), so rows are keyed by avatar and level
+ * rather than by avatar alone.
  */
 @ResourceType(name = "FetterCharacterCardExcelConfigData.json", loadPriority = LoadPriority.HIGHEST)
 public class FetterCharacterCardData extends GameResource {

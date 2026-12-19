@@ -4,7 +4,6 @@ import emu.grasscutter.game.player.Player;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.net.proto.AvatarWeaponSkinDataNotify._AvatarWeaponSkinDataNotify;
 import emu.grasscutter.net.proto.AvatarWeaponSkinDataNotify._WeaponSkinInfo;
-
 import java.util.TreeSet;
 
 /**
@@ -14,9 +13,8 @@ import java.util.TreeSet;
 public class PacketAvatarWeaponSkinDataNotify extends BasePacket {
 
     /**
-     * Far future in BOTH seconds (y8,000,000) and milliseconds (y9999). Truncated to
-     * uint32 it still lands in 2081, so every plausible client-side interpretation
-     * reads as "never expires".
+     * Far future in BOTH seconds (y8,000,000) and milliseconds (y9999). Truncated to uint32 it
+     * still lands in 2081, so every plausible client-side interpretation reads as "never expires".
      */
     private static final long PERMANENT_EXPIRE = 253402300799000L;
 

@@ -4,18 +4,20 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import emu.grasscutter.game.Account;
 import java.util.Map;
-import org.bson.Document;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.bson.Document;
 import org.junit.jupiter.api.Test;
 
 class AccountCreationServiceTest {
     @Test
     void newAccountNamesRejectUidAndIpSeparators() {
-        for (String bad : java.util.Arrays.asList(null, "", "  ", "alice@example",
-                "alice.name", "1.2.3.4", "@10001")) {
+        for (String bad :
+                java.util.Arrays.asList(
+                        null, "", "  ", "alice@example", "alice.name", "1.2.3.4", "@10001")) {
             assertFalse(emu.grasscutter.game.AccountUsernamePolicy.isValid(bad));
-            assertThrows(IllegalArgumentException.class,
+            assertThrows(
+                    IllegalArgumentException.class,
                     () -> AccountCreationService.insert(account(bad), new FakeStore(10000)));
         }
         for (String good : java.util.List.of("account_name", "alice", "name-123")) {
@@ -41,7 +43,8 @@ class AccountCreationServiceTest {
 
         // Explicit administrative grants must still be preserved for existing admins.
         loaded.addPermission("*");
-        loaded.onLoad(new Document("username", "legacy").append("permissions", java.util.List.of("*")));
+        loaded.onLoad(
+                new Document("username", "legacy").append("permissions", java.util.List.of("*")));
         assertEquals(java.util.List.of("*"), loaded.getPermissions());
     }
 
@@ -67,17 +70,15 @@ class AccountCreationServiceTest {
         try (var executor = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
             var start = new java.util.concurrent.CountDownLatch(1);
             var one =
-                    executor.submit(
-                            () -> {
-                                start.await();
-                                return AccountCreationService.insert(account("one"), store);
-                            });
+                    executor.submit(() -> {
+                        start.await();
+                        return AccountCreationService.insert(account("one"), store);
+                    });
             var two =
-                    executor.submit(
-                            () -> {
-                                start.await();
-                                return AccountCreationService.insert(account("two"), store);
-                            });
+                    executor.submit(() -> {
+                        start.await();
+                        return AccountCreationService.insert(account("two"), store);
+                    });
             start.countDown();
             var first = one.get();
             var second = two.get();
@@ -93,17 +94,15 @@ class AccountCreationServiceTest {
         try (var executor = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
             var start = new java.util.concurrent.CountDownLatch(1);
             var one =
-                    executor.submit(
-                            () -> {
-                                start.await();
-                                return AccountCreationService.insert(account("same"), store);
-                            });
+                    executor.submit(() -> {
+                        start.await();
+                        return AccountCreationService.insert(account("same"), store);
+                    });
             var two =
-                    executor.submit(
-                            () -> {
-                                start.await();
-                                return AccountCreationService.insert(account("same"), store);
-                            });
+                    executor.submit(() -> {
+                        start.await();
+                        return AccountCreationService.insert(account("same"), store);
+                    });
             start.countDown();
             var first = one.get();
             var second = two.get();

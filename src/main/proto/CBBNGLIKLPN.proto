@@ -1,0 +1,9 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+import "_BeyondHallAuthMode.proto";
+// Pinned author 7.2 reference; unresolved field names retained.
+message CBBNGLIKLPN {
+  repeated uint32 GDADHNIKIMP = 4;
+  uint64 _hall_passcode = 5;
+  _BeyondHallAuthMode.Value _auth_mode = 11;
+}

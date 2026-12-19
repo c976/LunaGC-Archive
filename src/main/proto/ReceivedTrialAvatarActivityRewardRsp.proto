@@ -1,0 +1,10 @@
+// 7.2 CmdId 23468
+syntax = "proto3";
+
+option java_package = "emu.grasscutter.net.proto";
+
+message ReceivedTrialAvatarActivityRewardRsp {
+  int32 retcode = 13;
+  uint32 activity_id = 14;
+  uint32 trial_avatar_index_id = 2;
+}

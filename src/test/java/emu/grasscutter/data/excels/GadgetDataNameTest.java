@@ -32,8 +32,8 @@ public final class GadgetDataNameTest {
     public void namelessGadgetComparesFalse() {
         var data = nameless();
 
-        assertDoesNotThrow(
-                () -> assertFalse("SceneObj_Gear_Operator_Mamolu_Entity".equals(data.getJsonName())));
+        assertDoesNotThrow(() ->
+                assertFalse("SceneObj_Gear_Operator_Mamolu_Entity".equals(data.getJsonName())));
     }
 
     @Test
@@ -41,7 +41,8 @@ public final class GadgetDataNameTest {
     public void namelessItemComparesFalse() {
         var data = nameless();
 
-        assertDoesNotThrow(() -> assertFalse("Default_MonsterWeapon".equals(data.getItemJsonName())));
+        assertDoesNotThrow(
+                () -> assertFalse("Default_MonsterWeapon".equals(data.getItemJsonName())));
     }
 
     @Test

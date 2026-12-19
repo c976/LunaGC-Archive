@@ -77,12 +77,12 @@ public class Achievements {
         Map<Integer, Achievement> map = new HashMap<>();
         GameData.getAchievementDataMap().values().stream()
                 .filter(AchievementData::isUsed)
-                .forEach(
-                        a -> {
-                            map.put(
-                                    a.getId(),
-                                    new Achievement(Status.Status_UNFINISHED, a.getId(), a.getProgress(), 0, 0));
-                        });
+                .forEach(a -> {
+                    map.put(
+                            a.getId(),
+                            new Achievement(
+                                    Status.Status_UNFINISHED, a.getId(), a.getProgress(), 0, 0));
+                });
         return map;
     }
 
@@ -121,9 +121,27 @@ public class Achievements {
     }
 
     /**
-     * Apply bulk changes without persisting or notifying once per achievement.
-     * Grant-all completes each valid ID independently, while ordinary single-ID commands
-     * retain their linked-stage propagation. Each completion still fires its event.
+     * Apply one progress value per watcher group and persist the whole event in one round. Single-ID
+     * updates keep their immediate save; a client event that fans out over several groups only needs
+     * the history of that event written once.
+     */
+    synchronized void progressBatch(Map<Integer, Integer> targets) {
+        if (targets == null || targets.isEmpty()) return;
+
+        var batch = new UpdateBatch();
+        for (var entry : targets.entrySet()) {
+            var achievement = this.getAchievement(entry.getKey());
+            if (achievement == null) continue;
+            achievement.setCurProgress(entry.getValue());
+            this.updateRelatedAchievements(achievement, batch);
+        }
+        this.finishBulkUpdate(batch);
+    }
+
+    /**
+     * Apply bulk changes without persisting or notifying once per achievement. Grant-all completes
+     * each valid ID independently, while ordinary single-ID commands retain their linked-stage
+     * propagation. Each completion still fires its event.
      */
     public synchronized int grantAll() {
         var batch = new UpdateBatch();
@@ -141,9 +159,9 @@ public class Achievements {
     }
 
     /**
-     * Set each unfinished stage to its own threshold, then run the normal transition
-     * handler (including its per-achievement completion event). No sibling stage is
-     * reset or overwritten by a lower threshold from another ID.
+     * Set each unfinished stage to its own threshold, then run the normal transition handler
+     * (including its per-achievement completion event). No sibling stage is reset or overwritten by
+     * a lower threshold from another ID.
      */
     static void grantUnfinishedStages(
             Iterable<Achievement> stages,
@@ -248,7 +266,8 @@ public class Achievements {
     }
 
     private boolean update(Achievement a) {
-        if (a.getStatus() == Status.Status_UNFINISHED && a.getCurProgress() >= a.getTotalProgress()) {
+        if (a.getStatus() == Status.Status_UNFINISHED
+                && a.getCurProgress() >= a.getTotalProgress()) {
             a.setStatus(a.statusOnCompletion());
             a.setFinishTimestampSec(currentTimeSecs.getAsInt());
 
@@ -291,7 +310,9 @@ public class Achievements {
                             return new Achievement(
                                     Status.Status_UNFINISHED,
                                     id,
-                                    GameData.getAchievementDataMap().get(id.intValue()).getProgress(),
+                                    GameData.getAchievementDataMap()
+                                            .get(id.intValue())
+                                            .getProgress(),
                                     0,
                                     0);
                         });
@@ -338,7 +359,8 @@ public class Achievements {
                 var itemData = GameData.getItemDataMap().get(itemParamData.getId());
                 if (itemData == null) {
                     Grasscutter.getLogger().warn("itemData == null!");
-                    this.player.sendPacket(new PacketTakeAchievementRewardRsp(Retcode.RET_FAIL_VALUE));
+                    this.player.sendPacket(
+                            new PacketTakeAchievementRewardRsp(Retcode.RET_FAIL_VALUE));
                     return;
                 }
                 rewards.add(new GameItem(itemData, itemParamData.getCount()));
@@ -384,7 +406,8 @@ public class Achievements {
             var goalData = GameData.getAchievementGoalDataMap().get(i);
             if (goalData == null
                     || goalData.getFinishRewardId() <= 0
-                    || !isGoalComplete(i, GameData.getAchievementDataMap().values(), this::isFinished)) {
+                    || !isGoalComplete(
+                            i, GameData.getAchievementDataMap().values(), this::isFinished)) {
                 Grasscutter.getLogger().warn("null returned while getting goal reward data!");
                 this.player.sendPacket(new PacketTakeAchievementGoalRewardRsp());
                 return;
@@ -413,9 +436,11 @@ public class Achievements {
             return;
         }
 
-        var added = this.player.getInventory().addItems(rewards, ActionReason.AchievementGoalReward);
+        var added =
+                this.player.getInventory().addItems(rewards, ActionReason.AchievementGoalReward);
         if (!added.allAccepted()) {
-            this.player.sendPacket(new PacketTakeAchievementGoalRewardRsp(rewardGrantRetcode(added)));
+            this.player.sendPacket(
+                    new PacketTakeAchievementGoalRewardRsp(rewardGrantRetcode(added)));
             return;
         }
 
@@ -428,8 +453,9 @@ public class Achievements {
 
     private static int rewardGrantRetcode(InventoryAddResult result) {
         return result.entries().stream()
-                        .anyMatch(entry -> entry.status() == InventoryAddResult.Status.CAPACITY_FULL
-                                || entry.status() == InventoryAddResult.Status.STACK_LIMIT)
+                        .anyMatch(entry ->
+                                entry.status() == InventoryAddResult.Status.CAPACITY_FULL
+                                        || entry.status() == InventoryAddResult.Status.STACK_LIMIT)
                 ? Retcode.RET_ITEM_EXCEED_LIMIT_VALUE
                 : Retcode.RET_FAIL_VALUE;
     }
@@ -479,13 +505,14 @@ public class Achievements {
         GameData.getAchievementDataMap().values().stream()
                 .filter(AchievementData::isUsed)
                 .filter(a -> !this.achievementList.containsKey(a.getId()))
-                .forEach(
-                        a -> {
-                            Grasscutter.getLogger().trace("Registering a new achievement (id: {})", a.getId());
-                            this.achievementList.put(
-                                    a.getId(),
-                                    new Achievement(Status.Status_UNFINISHED, a.getId(), a.getProgress(), 0, 0));
-                        });
+                .forEach(a -> {
+                    Grasscutter.getLogger()
+                            .trace("Registering a new achievement (id: {})", a.getId());
+                    this.achievementList.put(
+                            a.getId(),
+                            new Achievement(
+                                    Status.Status_UNFINISHED, a.getId(), a.getProgress(), 0, 0));
+                });
         this.save();
     }
 }

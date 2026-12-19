@@ -13,12 +13,15 @@ public class HandlerAvatarChangeCostumeReq extends PacketHandler {
         AvatarChangeCostumeReq req = AvatarChangeCostumeReq.parseFrom(payload);
 
         boolean success =
-                session.getPlayer().getAvatars().changeCostume(req.getAvatarGuid(), req.getCostumeId());
+                session.getPlayer()
+                        .getAvatars()
+                        .changeCostume(req.getAvatarGuid(), req.getCostumeId());
 
         if (success) {
-            session
-                    .getPlayer()
-                    .sendPacket(new PacketAvatarChangeCostumeRsp(req.getAvatarGuid(), req.getCostumeId()));
+            session.getPlayer()
+                    .sendPacket(
+                            new PacketAvatarChangeCostumeRsp(
+                                    req.getAvatarGuid(), req.getCostumeId()));
         } else {
             session.getPlayer().sendPacket(new PacketAvatarChangeCostumeRsp());
         }

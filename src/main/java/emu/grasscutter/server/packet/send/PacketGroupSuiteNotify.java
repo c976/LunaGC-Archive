@@ -16,7 +16,8 @@ public class PacketGroupSuiteNotify extends BasePacket {
 
         npcBornEntries.stream()
                 .filter(x -> x.getGroupId() > 0 && x.getSuiteIdList() != null)
-                .forEach(x -> x.getSuiteIdList().forEach(y -> proto.putGroupMap(x.getGroupId(), y)));
+                .forEach(
+                        x -> x.getSuiteIdList().forEach(y -> proto.putGroupMap(x.getGroupId(), y)));
 
         this.setData(proto);
     }

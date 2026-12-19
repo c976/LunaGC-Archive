@@ -1,0 +1,10 @@
+syntax = "proto3";
+
+option java_package = "emu.grasscutter.net.proto";
+
+import "KFBPPANOKHA.proto";
+
+message PPOBOBDKPHI {
+  uint32 schedule_id = 4;
+  repeated KFBPPANOKHA BFCKJBCPFLF = 12;
+}

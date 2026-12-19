@@ -10,7 +10,10 @@ public class PacketAvatarAddNotify extends BasePacket {
         super(PacketOpcodes.AvatarAddNotify);
 
         AvatarAddNotify proto =
-                AvatarAddNotify.newBuilder().setAvatar(avatar.toProto()).setIsInTeam(addedToTeam).build();
+                AvatarAddNotify.newBuilder()
+                        .setAvatar(avatar.toProto())
+                        .setIsInTeam(addedToTeam)
+                        .build();
 
         this.setData(proto);
     }

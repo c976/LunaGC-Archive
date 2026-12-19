@@ -11,14 +11,23 @@ import org.junit.jupiter.api.Test;
 final class MorphiaConstructorCoverageTest {
     @Test
     void persistedEntitiesHaveNoArgConstructors() {
-        for (var type : new Class<?>[] {HomeSuiteItem.class, ActiveCookCompoundData.class, Location.class}) {
+        for (var type :
+                new Class<?>[] {
+                    HomeSuiteItem.class, ActiveCookCompoundData.class, Location.class
+                }) {
             assertDoesNotThrow(() -> type.getDeclaredConstructor(), type.getName());
         }
     }
 
     @Test
     void compoundFieldsCanBeLoadedFromMongo() throws Exception {
-        assertFalse(Modifier.isFinal(ActiveCookCompoundData.class.getDeclaredField("costTime").getModifiers()));
-        assertFalse(Modifier.isFinal(ActiveCookCompoundData.class.getDeclaredField("compoundId").getModifiers()));
+        assertFalse(
+                Modifier.isFinal(
+                        ActiveCookCompoundData.class.getDeclaredField("costTime").getModifiers()));
+        assertFalse(
+                Modifier.isFinal(
+                        ActiveCookCompoundData.class
+                                .getDeclaredField("compoundId")
+                                .getModifiers()));
     }
 }

@@ -90,19 +90,22 @@ final class PushTipsManagerTest {
                 "{\"id\":3001,\"triggerConfig\":{\"triggerType\":\"TRIGGER_FINISH_QUEST_OR\","
                         + "\"paramList\":[\"7306127\"]},\"progress\":1}");
         catalog.addTip(
-                "{\"pushTipsId\":3001,\"codexType\":\"CODEX_UNRECORDED\",\"watcherId\":3001}", 60999999);
+                "{\"pushTipsId\":3001,\"codexType\":\"CODEX_UNRECORDED\",\"watcherId\":3001}",
+                60999999);
         // 4001: disused watcher.
         catalog.addWatcher(
                 "{\"id\":4001,\"isDisuse\":true,\"triggerConfig\":{\"triggerType\":\"TRIGGER_FINISH_QUEST_OR\","
                         + "\"paramList\":[\"7306126\"]},\"progress\":1}");
         catalog.addTip(
-                "{\"pushTipsId\":4001,\"codexType\":\"CODEX_ADVENTURE\",\"watcherId\":4001}", 60100011);
+                "{\"pushTipsId\":4001,\"codexType\":\"CODEX_ADVENTURE\",\"watcherId\":4001}",
+                60100011);
         // 5001: client side trigger, no reward.
         catalog.addWatcher(
                 "{\"id\":5001,\"triggerConfig\":{\"triggerType\":\"TRIGGER_GENERAL_GADGET_OR\","
                         + "\"paramList\":[\"x\"]},\"progress\":1}");
         catalog.addTip(
-                "{\"pushTipsId\":5001,\"codexType\":\"CODEX_SYSTEM\",\"watcherId\":5001}", 60100012);
+                "{\"pushTipsId\":5001,\"codexType\":\"CODEX_SYSTEM\",\"watcherId\":5001}",
+                60100012);
 
         codex = new PlayerCodex();
         sent = new ArrayList<>();
@@ -196,9 +199,13 @@ final class PushTipsManagerTest {
 
         assertEquals(3, recorded);
         assertEquals(
-                Map.of(1144, PushTipsManager.STATE_FINISH,
-                        3001, PushTipsManager.STATE_FINISH,
-                        2048, PushTipsManager.STATE_FINISH),
+                Map.of(
+                        1144,
+                        PushTipsManager.STATE_FINISH,
+                        3001,
+                        PushTipsManager.STATE_FINISH,
+                        2048,
+                        PushTipsManager.STATE_FINISH),
                 manager.states());
         assertFalse(manager.isUnlocked(4001), "disused watcher stays locked");
         assertFalse(manager.isUnlocked(5001), "client-side triggers are not replayed");
@@ -236,7 +243,8 @@ final class PushTipsManagerTest {
                 "{\"id\":8001,\"triggerConfig\":{\"triggerType\":\"TRIGGER_WIND_CRYSTAL\","
                         + "\"paramList\":[\"\",\"\",\"\",\"\",\"\"]},\"progress\":1}");
         catalog.addTip(
-                "{\"pushTipsId\":1037,\"codexType\":\"CODEX_ADVENTURE\",\"watcherId\":8001}", 60100013);
+                "{\"pushTipsId\":1037,\"codexType\":\"CODEX_ADVENTURE\",\"watcherId\":8001}",
+                60100013);
         assertTrue(manager.pendingWatcherIds().contains(8001));
 
         assertEquals(0, manager.onTypeEvent(WatcherTriggerType.TRIGGER_NEW_MONSTER, List.of(), 1));

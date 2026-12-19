@@ -1,6 +1,5 @@
 package emu.grasscutter.server.packet.send;
 
-import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.game.quest.*;
 import emu.grasscutter.net.packet.*;
@@ -32,20 +31,19 @@ public class PacketPersonalLineAllDataRsp extends BasePacket {
         // （客户端靠 locked 列表画卡片 + 快速体验入口）
         GameData.getPersonalLineDataMap().values().stream()
                 .filter(i -> !questList.contains(i.getStartQuestId()))
-                .forEach(
-                        i -> {
-                            proto.addLockedPersonalLineList(
-                                    LockedPersonallineData.newBuilder()
-                                            .setPersonalLineId(i.getId())
-                                            .setLockReason(
-                                                    LockedPersonallineData.LockReason.LockReason_QUEST)
-                                            .build());
-                            if (unlockedLines != null && unlockedLines.contains(i.getId())) {
-                                miaoUnlocked.add(i.getId());
-                            } else {
-                                miaoLocked.add(i.getId());
-                            }
-                        });
+                .forEach(i -> {
+                    proto.addLockedPersonalLineList(
+                            LockedPersonallineData.newBuilder()
+                                    .setPersonalLineId(i.getId())
+                                    .setLockReason(
+                                            LockedPersonallineData.LockReason.LockReason_QUEST)
+                                    .build());
+                    if (unlockedLines != null && unlockedLines.contains(i.getId())) {
+                        miaoUnlocked.add(i.getId());
+                    } else {
+                        miaoLocked.add(i.getId());
+                    }
+                });
 
         // [锚点] 把发出去的列表打印出来
         var miaoAll = new ArrayList<Integer>();

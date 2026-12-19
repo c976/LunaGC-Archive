@@ -1,6 +1,7 @@
 package emu.grasscutter.server.packet.send;
 
 import emu.grasscutter.game.dungeons.DomainDungeonHelper;
+import emu.grasscutter.game.home.HomeWorld;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.player.Player.SceneLoadState;
 import emu.grasscutter.game.props.EnterReason;
@@ -112,6 +113,22 @@ public class PacketPlayerEnterSceneNotify extends BasePacket {
         if (teleportProperties.getEnterReason() != null) {
             proto.setEnterReason((teleportProperties.getEnterReason().getValue() ^ 43962) + 40350);
         }
+        if (player.getWorld() instanceof HomeWorld
+                || teleportProperties.getEnterReason() == EnterReason.ExitHome) {
+            // These native fields are read and unmasked even when their logical value is zero.
+            proto.setWorldType(0x7546 ^ 0xFDD5);
+            proto.setDungeonId((teleportProperties.getDungeonId() ^ 27544) - 17829);
+            proto.setTemplateLoadingId((0 - 0xDE2) ^ 0x8AD);
+            proto.setDungeonDifficultyType((0 ^ 0xEA61) + 0x193D);
+            proto.setCreatePlayerUid((target.getUid() - 0xC657) ^ 0x95F4);
+        }
+        if (teleportProperties.getPrevSceneId() > 0) {
+            // 7.2 native previous-scene scalar uses a different mask from scene_id.
+            proto.setPrevSceneId((teleportProperties.getPrevSceneId() ^ 0x9A58) - 0x9FDA);
+        }
+        if (teleportProperties.getPrevPos() != null) {
+            proto.setPrevPos(teleportProperties.getPrevPos().toProto());
+        }
 
         if (teleportProperties.getDungeonId() != 0) {
             proto.setDungeonId((teleportProperties.getDungeonId() ^ 27544) - 17829);
@@ -140,6 +157,13 @@ public class PacketPlayerEnterSceneNotify extends BasePacket {
                                 other
                                         ? EnterType.EnterType_ENTER_OTHER_HOME
                                         : EnterType.EnterType_ENTER_SELF_HOME)
+                        .setWorldType(0x7546 ^ 0xFDD5)
+                        .setDungeonId((0 ^ 27544) - 17829)
+                        .setTemplateLoadingId((0 - 0xDE2) ^ 0x8AD)
+                        .setDungeonDifficultyType((0 ^ 0xEA61) + 0x193D)
+                        .setCreatePlayerUid((targetUid - 0xC657) ^ 0x95F4)
+                        .setEnterReason(
+                                (teleportProperties.getEnterReason().getValue() ^ 43962) + 40350)
                         .setTargetUid((targetUid - 30259) ^ 4145)
                         .setEnterSceneToken((player.getEnterSceneToken() ^ 57361) - 22665)
                         .setSceneTransaction(

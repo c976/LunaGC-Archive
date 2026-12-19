@@ -4,7 +4,6 @@ import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.quest.GameQuest;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.net.proto.ServerCondMeetQuestListUpdateNotifyOuterClass.ServerCondMeetQuestListUpdateNotify;
-
 import java.util.List;
 
 public class PacketServerCondMeetQuestListUpdateNotify extends BasePacket {
@@ -12,7 +11,8 @@ public class PacketServerCondMeetQuestListUpdateNotify extends BasePacket {
     public PacketServerCondMeetQuestListUpdateNotify(Player player) {
         super(PacketOpcodes.ServerCondMeetQuestListUpdateNotify);
 
-        ServerCondMeetQuestListUpdateNotify.Builder proto = ServerCondMeetQuestListUpdateNotify.newBuilder();
+        ServerCondMeetQuestListUpdateNotify.Builder proto =
+                ServerCondMeetQuestListUpdateNotify.newBuilder();
 
         /*
         player.getQuestManager().forEachQuest(quest -> {
@@ -28,7 +28,8 @@ public class PacketServerCondMeetQuestListUpdateNotify extends BasePacket {
     public PacketServerCondMeetQuestListUpdateNotify(List<GameQuest> quests) {
         super(PacketOpcodes.ServerCondMeetQuestListUpdateNotify);
 
-        ServerCondMeetQuestListUpdateNotify.Builder proto = ServerCondMeetQuestListUpdateNotify.newBuilder();
+        ServerCondMeetQuestListUpdateNotify.Builder proto =
+                ServerCondMeetQuestListUpdateNotify.newBuilder();
         for (GameQuest quest : quests) {
             proto.addAddQuestIdList(quest.getSubQuestId());
         }
@@ -40,7 +41,8 @@ public class PacketServerCondMeetQuestListUpdateNotify extends BasePacket {
     public PacketServerCondMeetQuestListUpdateNotify() {
         super(PacketOpcodes.ServerCondMeetQuestListUpdateNotify);
 
-        ServerCondMeetQuestListUpdateNotify.Builder proto = ServerCondMeetQuestListUpdateNotify.newBuilder();
+        ServerCondMeetQuestListUpdateNotify.Builder proto =
+                ServerCondMeetQuestListUpdateNotify.newBuilder();
         proto.build();
 
         this.setData(proto);

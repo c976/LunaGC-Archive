@@ -6,20 +6,20 @@ public class ItemUseChestSelectItem extends ItemUseSelectItems {
     private final int[] optionItemCounts;
 
     public ItemUseChestSelectItem(String[] useParam) {
-        String[] options = useParam[0].split(",");
+        String[] options =
+                useParam == null || useParam.length == 0 || useParam[0] == null
+                        ? new String[0]
+                        : useParam[0].split(",", -1);
         this.optionItemIds = new int[options.length];
         this.optionItemCounts = new int[options.length];
         for (int i = 0; i < options.length; i++) {
-            String[] optionParts = options[i].split(":");
+            String[] optionParts = options[i].split(":", -1);
+            if (optionParts.length != 2) continue;
             try {
-                this.optionItemIds[i] = Integer.parseInt(optionParts[0]);
+                this.optionItemIds[i] = Integer.parseInt(optionParts[0].trim());
+                this.optionItemCounts[i] = Integer.parseInt(optionParts[1].trim());
             } catch (NumberFormatException ignored) {
-                this.optionItemIds[i] = INVALID;
-            }
-            try {
-                this.optionItemCounts[i] = Integer.parseInt(optionParts[1]);
-            } catch (NumberFormatException ignored) {
-                this.optionItemCounts[i] = INVALID;
+                // Leave malformed entries unavailable without shifting later choice indices.
             }
         }
     }
@@ -31,8 +31,7 @@ public class ItemUseChestSelectItem extends ItemUseSelectItems {
 
     @Override
     protected int getItemCount(int index) {
-        if ((optionItemCounts == null) || (index < 0) || (index > optionItemCounts.length))
-            return INVALID;
+        if (index < 0 || index >= optionItemCounts.length) return INVALID;
         return this.optionItemCounts[index];
     }
 }

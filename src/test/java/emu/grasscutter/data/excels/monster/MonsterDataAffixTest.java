@@ -53,11 +53,10 @@ public final class MonsterDataAffixTest {
     public void protoBuilderAcceptsIt() throws Exception {
         var data = load("{\"id\":20010101,\"equips\":[],\"describeId\":0}");
 
-        assertDoesNotThrow(
-                () ->
-                        SceneMonsterInfo.newBuilder()
-                                .setMonsterId(data.getId())
-                                .addAllAffixList(data.getAffix())
-                                .build());
+        assertDoesNotThrow(() ->
+                SceneMonsterInfo.newBuilder()
+                        .setMonsterId(data.getId())
+                        .addAllAffixList(data.getAffix())
+                        .build());
     }
 }

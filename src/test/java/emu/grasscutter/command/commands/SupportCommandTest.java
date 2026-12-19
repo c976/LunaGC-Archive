@@ -46,14 +46,18 @@ public final class SupportCommandTest {
                 String[] args = new String[tail.length + 1];
                 args[0] = name;
                 System.arraycopy(tail, 0, args, 1, tail.length);
-                assertDoesNotThrow(() -> new SupportCommand()
-                        .createCommandLine(null, null).parseArgs(args));
+                assertDoesNotThrow(
+                        () -> new SupportCommand().createCommandLine(null, null).parseArgs(args));
             }
         }
-        assertThrows(CommandLine.ParameterException.class,
+        assertThrows(
+                CommandLine.ParameterException.class,
                 () -> new SupportCommand().createCommandLine(null, null).parseArgs());
-        assertThrows(CommandLine.ParameterException.class,
-                () -> new SupportCommand().createCommandLine(null, null)
-                        .parseArgs("pierro", "on", "extra"));
+        assertThrows(
+                CommandLine.ParameterException.class,
+                () ->
+                        new SupportCommand()
+                                .createCommandLine(null, null)
+                                .parseArgs("pierro", "on", "extra"));
     }
 }

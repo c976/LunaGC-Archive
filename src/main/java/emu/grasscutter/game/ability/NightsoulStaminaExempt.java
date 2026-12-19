@@ -16,13 +16,16 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class NightsoulStaminaExempt {
     private static final String NYX_INSTANT_KEY = "_ABILITY_NyxInstant_Active";
+
     /** Keep skip active briefly after a Nyx cost tick (covers Kinich-style drains). */
     private static final long NYX_COST_TTL_MS = 600L;
 
-    private static final ConcurrentHashMap<Integer, Long> recentNyxCostMs = new ConcurrentHashMap<>();
-    private static final Field ACTOR_COST_STAMINA_RATIO = findField(
-            "emu.grasscutter.data.binout.AbilityModifier$AbilityModifierProperty",
-            "Actor_CostStaminaRatio");
+    private static final ConcurrentHashMap<Integer, Long> recentNyxCostMs =
+            new ConcurrentHashMap<>();
+    private static final Field ACTOR_COST_STAMINA_RATIO =
+            findField(
+                    "emu.grasscutter.data.binout.AbilityModifier$AbilityModifierProperty",
+                    "Actor_CostStaminaRatio");
 
     private NightsoulStaminaExempt() {}
 

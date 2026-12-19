@@ -9,12 +9,10 @@ import java.io.ByteArrayOutputStream;
 /**
  * 7.1 头像 / 头像框。
  *
- * 7.1 真表里，资料页头像数据不再走 SocialDetail.profile_picture(25)，
- * 而是 SocialDetail 字段 6 = IIBOEFCLJEA { uint32 picId = 1; uint32 frameId = 2; }
- * （同结构也出现在 CmdId 29394 / 27497 上）。
+ * <p>7.1 真表里，资料页头像数据不再走 SocialDetail.profile_picture(25)， 而是 SocialDetail 字段 6 = IIBOEFCLJEA {
+ * uint32 picId = 1; uint32 frameId = 2; } （同结构也出现在 CmdId 29394 / 27497 上）。
  *
- * 工程生成的 proto 里字段 6 仍是 birthday，故这里用 UnknownFieldSet
- * 直接按 wire 格式写入字段 6，绕过生成代码。
+ * <p>工程生成的 proto 里字段 6 仍是 birthday，故这里用 UnknownFieldSet 直接按 wire 格式写入字段 6，绕过生成代码。
  */
 public final class BeyondProfilePictureHelper {
 
@@ -29,9 +27,10 @@ public final class BeyondProfilePictureHelper {
         }
         int picId;
         try {
-            picId = ProfilePictureHelper
-                    .fillFromHeadImage(ProfilePictureOuterClass.ProfilePicture.newBuilder(), headImage)
-                    .getProfilePictureId();
+            picId =
+                    ProfilePictureHelper.fillFromHeadImage(
+                                    ProfilePictureOuterClass.ProfilePicture.newBuilder(), headImage)
+                            .getProfilePictureId();
         } catch (Throwable t) {
             picId = 1;
         }
@@ -42,10 +41,12 @@ public final class BeyondProfilePictureHelper {
             frameId = 100000;
         }
         byte[] inner = encode(picId, frameId);
-        UnknownFieldSet.Field field = UnknownFieldSet.Field.newBuilder()
-                .addLengthDelimited(ByteString.copyFrom(inner))
-                .build();
-        return sb.setUnknownFields(UnknownFieldSet.newBuilder().addField(FIELD_NUMBER, field).build());
+        UnknownFieldSet.Field field =
+                UnknownFieldSet.Field.newBuilder()
+                        .addLengthDelimited(ByteString.copyFrom(inner))
+                        .build();
+        return sb.setUnknownFields(
+                UnknownFieldSet.newBuilder().addField(FIELD_NUMBER, field).build());
     }
 
     private static byte[] encode(int picId, int frameId) {

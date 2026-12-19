@@ -3,7 +3,6 @@ package emu.grasscutter.server.packet.send;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.net.proto.PlayerPreEnterMpNotifyOuterClass;
-import emu.grasscutter.net.proto.StateOuterClass;
 
 public class PacketPlayerPreEnterMpNotify extends BasePacket {
     public PacketPlayerPreEnterMpNotify(Player player) {
@@ -13,7 +12,8 @@ public class PacketPlayerPreEnterMpNotify extends BasePacket {
                 PlayerPreEnterMpNotifyOuterClass.PlayerPreEnterMpNotify.newBuilder()
                         .setUid(player.getUid())
                         .setNickname(player.getNickname())
-                        // 7.0 has a top-level State enum as well, so name the nested one explicitly.
+                        // 7.0 has a top-level State enum as well, so name the nested one
+                        // explicitly.
                         .setState(
                                 PlayerPreEnterMpNotifyOuterClass.PlayerPreEnterMpNotify.State
                                         .State_START));

@@ -24,7 +24,9 @@ public class PacketUseItemRsp extends BasePacket {
         super(PacketOpcodes.UseItemRsp);
 
         UseItemRsp proto =
-                UseItemRsp.newBuilder().setRetcode(RetcodeOuterClass.Retcode.RET_SVR_ERROR_VALUE).build();
+                UseItemRsp.newBuilder()
+                        .setRetcode(RetcodeOuterClass.Retcode.RET_SVR_ERROR_VALUE)
+                        .build();
 
         this.setData(proto);
     }

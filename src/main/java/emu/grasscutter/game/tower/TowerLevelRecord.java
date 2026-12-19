@@ -7,6 +7,7 @@ import java.util.*;
 public class TowerLevelRecord {
     /** floorId in config */
     private int floorId;
+
     /** LevelId - Stars */
     private Map<Integer, Integer> passedLevelMap;
 
@@ -25,8 +26,12 @@ public class TowerLevelRecord {
             passedLevelMap = new HashMap<>();
         }
         // Drop string-key duplicates Morphia may have hydrated beside the int key.
-        passedLevelMap.entrySet().removeIf(e -> e.getKey() != null && e.getKey() != levelId
-                && String.valueOf(levelId).equals(String.valueOf(e.getKey())));
+        passedLevelMap
+                .entrySet()
+                .removeIf(e ->
+                        e.getKey() != null
+                                && e.getKey() != levelId
+                                && String.valueOf(levelId).equals(String.valueOf(e.getKey())));
         passedLevelMap.put(levelId, stars);
         return this;
     }

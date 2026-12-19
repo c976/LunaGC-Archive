@@ -21,23 +21,32 @@ public final class RewardAreaResolver {
     public static Area resolve(RewardContext context) {
         if (context == null) throw new IllegalArgumentException("Reward context required");
         int areaId = context.areaId();
-        return resolve(context.sceneId(), areaId, context.sourceRegion(),
+        return resolve(
+                context.sceneId(),
+                areaId,
+                context.sourceRegion(),
                 areaId == 0 ? null : GameData.getWorldAreaDataMap().get(areaId),
                 GameData.getCityDataMap().values());
     }
 
     /** An area ID is a native key, not necessarily a positive integer. */
-    static Area resolve(int sceneId, int areaId, String sourceRegion,
-                        WorldAreaData worldArea, Collection<CityData> cities) {
+    static Area resolve(
+            int sceneId,
+            int areaId,
+            String sourceRegion,
+            WorldAreaData worldArea,
+            Collection<CityData> cities) {
         int parent = 0;
         int cityId = 0;
-        if (areaId != 0 && worldArea != null
-                && worldArea.getId() == areaId && worldArea.getSceneId() == sceneId) {
+        if (areaId != 0
+                && worldArea != null
+                && worldArea.getId() == areaId
+                && worldArea.getSceneId() == sceneId) {
             parent = worldArea.getParentArea();
             if (parent > 0) {
                 for (CityData city : cities) {
-                    if (city.getAreaIdVec() == null
-                            || !city.getAreaIdVec().contains(parent)) continue;
+                    if (city.getAreaIdVec() == null || !city.getAreaIdVec().contains(parent))
+                        continue;
                     if (cityId != 0 && cityId != city.getCityId()) {
                         // Do not assign either country when native ownership conflicts.
                         return new Area(0, 0);

@@ -23,7 +23,9 @@ import org.slf4j.Logger;
 
 public final class DispatchClient extends WebSocketClient implements IDispatcher {
     @Getter private final Logger logger = Grasscutter.getLogger();
-    @Getter private final Map<Integer, BiConsumer<WebSocket, JsonElement>> handlers = new HashMap<>();
+
+    @Getter
+    private final Map<Integer, BiConsumer<WebSocket, JsonElement>> handlers = new HashMap<>();
 
     @Getter private final Map<Integer, List<Consumer<JsonElement>>> callbacks = new HashMap<>();
 
@@ -89,10 +91,13 @@ public final class DispatchClient extends WebSocketClient implements IDispatcher
                 DispatchUtils.performHandbookAction(
                         action,
                         switch (action) {
-                            case GRANT_AVATAR -> JsonUtils.decode(data, HandbookBody.GrantAvatar.class);
+                            case GRANT_AVATAR ->
+                                    JsonUtils.decode(data, HandbookBody.GrantAvatar.class);
                             case GIVE_ITEM -> JsonUtils.decode(data, HandbookBody.GiveItem.class);
-                            case TELEPORT_TO -> JsonUtils.decode(data, HandbookBody.TeleportTo.class);
-                            case SPAWN_ENTITY -> JsonUtils.decode(data, HandbookBody.SpawnEntity.class);
+                            case TELEPORT_TO ->
+                                    JsonUtils.decode(data, HandbookBody.TeleportTo.class);
+                            case SPAWN_ENTITY ->
+                                    JsonUtils.decode(data, HandbookBody.SpawnEntity.class);
                         });
 
         // Check if the response's status is '1'.
@@ -123,7 +128,8 @@ public final class DispatchClient extends WebSocketClient implements IDispatcher
         var fields = fieldsList.toArray(new String[0]);
 
         // Return the response object.
-        this.sendMessage(PacketIds.GetPlayerFieldsRsp, DispatchUtils.getPlayerFields(playerId, fields));
+        this.sendMessage(
+                PacketIds.GetPlayerFieldsRsp, DispatchUtils.getPlayerFields(playerId, fields));
     }
 
     /**
@@ -148,7 +154,8 @@ public final class DispatchClient extends WebSocketClient implements IDispatcher
 
         // Return the response object.
         this.sendMessage(
-                PacketIds.GetPlayerByAccountRsp, DispatchUtils.getPlayerByAccount(accountId, fields));
+                PacketIds.GetPlayerByAccountRsp,
+                DispatchUtils.getPlayerByAccount(accountId, fields));
     }
 
     /**
@@ -199,7 +206,8 @@ public final class DispatchClient extends WebSocketClient implements IDispatcher
 
                             // Attempt to reconnect.
                             Grasscutter.getGameServer()
-                                    .setDispatchClient(new DispatchClient(GameServer.getDispatchUrl()));
+                                    .setDispatchClient(
+                                            new DispatchClient(GameServer.getDispatchUrl()));
                             Grasscutter.getGameServer().getDispatchClient().connect();
                         })
                 .start();

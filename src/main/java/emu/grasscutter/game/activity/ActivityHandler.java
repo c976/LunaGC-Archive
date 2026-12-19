@@ -37,31 +37,34 @@ public abstract class ActivityHandler {
         // add watcher to map by id
         activityData
                 .getWatcherDataList()
-                .forEach(
-                        watcherData -> {
-                            var watcherType =
-                                    activityWatcherTypeMap.get(
-                                            watcherData.getTriggerConfig().getWatcherTriggerType());
-                            ActivityWatcher watcher;
-                            if (watcherType != null) {
-                                watcher = (ActivityWatcher) watcherType.newInstance();
-                            } else {
-                                watcher = new DefaultWatcher();
-                            }
+                .forEach(watcherData -> {
+                    var watcherType =
+                            activityWatcherTypeMap.get(
+                                    watcherData.getTriggerConfig().getWatcherTriggerType());
+                    ActivityWatcher watcher;
+                    if (watcherType != null) {
+                        watcher = (ActivityWatcher) watcherType.newInstance();
+                    } else {
+                        watcher = new DefaultWatcher();
+                    }
 
-                            watcher.setWatcherId(watcherData.getId());
-                            watcher.setActivityHandler(this);
-                            watcher.setActivityWatcherData(watcherData);
-                            watchersMap.computeIfAbsent(
-                                    watcherData.getTriggerConfig().getWatcherTriggerType(), k -> new ArrayList<>());
-                            watchersMap.get(watcherData.getTriggerConfig().getWatcherTriggerType()).add(watcher);
-                        });
+                    watcher.setWatcherId(watcherData.getId());
+                    watcher.setActivityHandler(this);
+                    watcher.setActivityWatcherData(watcherData);
+                    watchersMap.computeIfAbsent(
+                            watcherData.getTriggerConfig().getWatcherTriggerType(),
+                            k -> new ArrayList<>());
+                    watchersMap
+                            .get(watcherData.getTriggerConfig().getWatcherTriggerType())
+                            .add(watcher);
+                });
     }
 
     protected void triggerCondEvents(Player player) {
         var questManager = player.getQuestManager();
         getActivityConditions()
-                .forEach(condition -> questManager.queueEvent(QuestCond.QUEST_COND_ACTIVITY_COND, condition));
+                .forEach(condition ->
+                        questManager.queueEvent(QuestCond.QUEST_COND_ACTIVITY_COND, condition));
     }
 
     private List<Integer> getActivityConditions() {
@@ -71,7 +74,8 @@ public abstract class ActivityHandler {
 
         var groups =
                 activityData.getCondGroupId().stream()
-                        .map(condGroupId -> GameData.getActivityCondGroupMap().get((int) condGroupId))
+                        .map(condGroupId ->
+                                GameData.getActivityCondGroupMap().get((int) condGroupId))
                         .toList();
         if (groups.contains(null)) {
             // Server/ActivityCondGroups.json stops short of the newest activities. Their condition
@@ -84,7 +88,10 @@ public abstract class ActivityHandler {
                     .toList();
         }
 
-        return groups.stream().map(ActivityCondGroup::getCondIds).flatMap(Collection::stream).toList();
+        return groups.stream()
+                .map(ActivityCondGroup::getCondIds)
+                .flatMap(Collection::stream)
+                .toList();
     }
 
     // TODO handle possible overwrites
@@ -114,8 +121,7 @@ public abstract class ActivityHandler {
     public ActivityInfoOuterClass.ActivityInfo toProto(
             PlayerActivityData playerActivityData, ActivityConditionExecutor conditionExecutor) {
         var proto = ActivityInfoOuterClass.ActivityInfo.newBuilder();
-        proto
-                .setActivityId(activityConfigItem.getActivityId())
+        proto.setActivityId(activityConfigItem.getActivityId())
                 .setActivityType(activityConfigItem.getActivityType())
                 .setScheduleId(activityConfigItem.getScheduleId())
                 .setBeginTime(DateHelper.getUnixTime(activityConfigItem.getBeginTime()))

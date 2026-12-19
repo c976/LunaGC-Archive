@@ -68,7 +68,8 @@ public class AnnouncementSystem extends BaseGameSystem {
                         .map(AnnounceConfigItem::toProto)
                         .map(AnnounceDataOuterClass.AnnounceData.Builder::build)
                         .toList();
-        if (player != null && !list.isEmpty()) player.sendPacket(new PacketServerAnnounceNotify(list));
+        if (player != null && !list.isEmpty())
+            player.sendPacket(new PacketServerAnnounceNotify(list));
     }
 
     public int refresh() {
@@ -78,8 +79,8 @@ public class AnnouncementSystem extends BaseGameSystem {
     /** Broadcast a short-lived announcement and return its unique ID. */
     public int broadcastTemporary(String text) {
         int id = temporaryIds.issue(new HashSet<>(announceConfigItemMap.keySet()));
-        getOnlinePlayers().forEach(
-                player -> player.sendPacket(new PacketServerAnnounceNotify(text, id)));
+        getOnlinePlayers()
+                .forEach(player -> player.sendPacket(new PacketServerAnnounceNotify(text, id)));
         return id;
     }
 
@@ -115,8 +116,7 @@ public class AnnouncementSystem extends BaseGameSystem {
         public AnnounceDataOuterClass.AnnounceData.Builder toProto() {
             var proto = AnnounceDataOuterClass.AnnounceData.newBuilder();
 
-            proto
-                    .setConfigId(templateId)
+            proto.setConfigId(templateId)
                     // I found the time here is useless
                     .setBeginTime(Utils.getCurrentSeconds() + 1)
                     .setEndTime(Utils.getCurrentSeconds() + 10);
@@ -131,8 +131,10 @@ public class AnnouncementSystem extends BaseGameSystem {
             var text = content == null ? "" : content;
             proto.setDungeonConfirmText(text).setCountDownText(text).setCenterSystemText(text);
 
-            // The original code set the frequency for the announce type, and an announcement with no
-            // frequency is the likely reason none appeared. 7.1 leaves both unnamed, but they are the only
+            // The original code set the frequency for the announce type, and an announcement with
+            // no
+            // frequency is the likely reason none appeared. 7.1 leaves both unnamed, but they are
+            // the only
             // two uint32 fields not accounted for (fields 2 and 11), so both get the frequency and
             // whichever one is the centre-screen one takes effect. AnnouncementTask still does the
             // re-broadcasting on the config's own `interval`.

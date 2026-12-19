@@ -9,6 +9,9 @@ public class PacketGetPushTipsRewardRsp extends BasePacket {
         super(PacketOpcodes.GetPushTipsRewardRsp);
 
         this.setData(
-                GetPushTipsRewardRsp.newBuilder().setRetcode(retcode).addAllPushTipsIdList(tipIds).build());
+                GetPushTipsRewardRsp.newBuilder()
+                        .setRetcode(retcode)
+                        .addAllPushTipsIdList(tipIds)
+                        .build());
     }
 }

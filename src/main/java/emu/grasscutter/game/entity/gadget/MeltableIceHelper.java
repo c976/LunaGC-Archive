@@ -9,10 +9,11 @@ import java.util.Set;
  * Snezhnaya's fire-meltable ice (碎冰): ice that shrinks under Fire hits until it shatters, and then
  * freezes back.
  *
- * <p>The melting itself is client-side ability logic driven by the gadget's own server global values
- * (see {@code EntityGadget.initialAbilityInfo}); once the ice is small enough the client kills it. The
- * refreeze belongs to the official group scripts, but the 7.1 resources only carry spawn data for these
- * groups, so the server re-creates the ice itself a short while after it shatters.
+ * <p>The melting itself is client-side ability logic driven by the gadget's own server global
+ * values (see {@code EntityGadget.initialAbilityInfo}); once the ice is small enough the client
+ * kills it. The refreeze belongs to the official group scripts, but the 7.1 resources only carry
+ * spawn data for these groups, so the server re-creates the ice itself a short while after it
+ * shatters.
  */
 public final class MeltableIceHelper {
     /** The world variants a Fire hit shatters. The heat-melted puzzle blocks stay gone. */
@@ -48,13 +49,13 @@ public final class MeltableIceHelper {
                         () -> {
                             var scriptManager = scene.getScriptManager();
                             var group = scriptManager.getGroupInstanceById(groupId);
-                            if (group == null) return; // the group unloaded; it respawns the ice itself
+                            if (group == null)
+                                return; // the group unloaded; it respawns the ice itself
                             boolean present =
                                     scene.getEntities().values().stream()
-                                            .anyMatch(
-                                                    e ->
-                                                            e.getGroupId() == groupId
-                                                                    && e.getConfigId() == meta.config_id);
+                                            .anyMatch(e ->
+                                                    e.getGroupId() == groupId
+                                                            && e.getConfigId() == meta.config_id);
                             if (present) return;
 
                             group.getDeadEntities().remove(meta.config_id);

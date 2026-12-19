@@ -30,9 +30,9 @@ final class InventoryRewardAdmission {
     }
 
     /**
-     * Authorization runs only after every item passes admission. The confirmation callback
-     * runs before the first write, so a partial persistence failure is not charged twice.
-     * This is not a durable database transaction.
+     * Authorization runs only after every item passes admission. The confirmation callback runs
+     * before the first write, so a partial persistence failure is not charged twice. This is not a
+     * durable database transaction.
      */
     static InventoryAddResult grantIfAccepted(
             Collection<GameItem> items,
@@ -54,8 +54,7 @@ final class InventoryRewardAdmission {
     }
 
     static boolean canAccept(
-            Collection<GameItem> rewards,
-            Function<ItemType, InventoryTab> getTab) {
+            Collection<GameItem> rewards, Function<ItemType, InventoryTab> getTab) {
         return admissionFailure(rewards, getTab, ignored -> 0) == null;
     }
 
@@ -72,13 +71,11 @@ final class InventoryRewardAdmission {
         Map<Integer, Long> projectedCurrencies = new HashMap<>();
 
         for (GameItem item : rewards) {
-            if (item == null || item.getCount() <= 0 || item.getItemId() <= 0
-                    || !seen.add(item)) {
+            if (item == null || item.getCount() <= 0 || item.getItemId() <= 0 || !seen.add(item)) {
                 return InventoryAddResult.Status.INVALID_ITEM;
             }
             ItemData data = item.getItemData();
-            if (data == null || data.getId() != item.getItemId()
-                    || data.getItemType() == null) {
+            if (data == null || data.getId() != item.getItemId() || data.getItemType() == null) {
                 return InventoryAddResult.Status.INVALID_ITEM;
             }
             if (data.isUseOnGain() && WeaponSkinData.isWeaponSkinItem(item.getItemId())) {
@@ -100,15 +97,17 @@ final class InventoryRewardAdmission {
                         || data.getItemUseActions().isEmpty()) {
                     return InventoryAddResult.Status.UNSUPPORTED_TYPE;
                 }
-                ItemUseOp expected = switch (data.getMaterialType()) {
-                    case MATERIAL_AVATAR -> ItemUseOp.ITEM_USE_GAIN_AVATAR;
-                    case MATERIAL_FLYCLOAK -> ItemUseOp.ITEM_USE_GAIN_FLYCLOAK;
-                    case MATERIAL_COSTUME -> ItemUseOp.ITEM_USE_GAIN_COSTUME;
-                    case MATERIAL_NAMECARD -> ItemUseOp.ITEM_USE_GAIN_NAME_CARD;
-                    default -> null;
-                };
-                if (expected == null || data.getItemUseActions().stream()
-                        .noneMatch(action -> action.getItemUseOp() == expected)) {
+                ItemUseOp expected =
+                        switch (data.getMaterialType()) {
+                            case MATERIAL_AVATAR -> ItemUseOp.ITEM_USE_GAIN_AVATAR;
+                            case MATERIAL_FLYCLOAK -> ItemUseOp.ITEM_USE_GAIN_FLYCLOAK;
+                            case MATERIAL_COSTUME -> ItemUseOp.ITEM_USE_GAIN_COSTUME;
+                            case MATERIAL_NAMECARD -> ItemUseOp.ITEM_USE_GAIN_NAME_CARD;
+                            default -> null;
+                        };
+                if (expected == null
+                        || data.getItemUseActions().stream()
+                                .noneMatch(action -> action.getItemUseOp() == expected)) {
                     // Refuse unknown and mismatched direct-use effects.
                     return InventoryAddResult.Status.UNSUPPORTED_TYPE;
                 }
@@ -121,8 +120,9 @@ final class InventoryRewardAdmission {
                 }
                 int currencyId = item.getItemId();
                 if (isBoundedVirtualBalance(currencyId)) {
-                    long current = projectedCurrencies.computeIfAbsent(
-                            currencyId, id -> (long) currentBalance.applyAsInt(id));
+                    long current =
+                            projectedCurrencies.computeIfAbsent(
+                                    currencyId, id -> (long) currentBalance.applyAsInt(id));
                     long next = current + item.getCount();
                     if (current < 0 || next > Integer.MAX_VALUE) {
                         return InventoryAddResult.Status.STACK_LIMIT;
@@ -131,7 +131,8 @@ final class InventoryRewardAdmission {
                 }
                 continue;
             }
-            if (type == ItemType.ITEM_TPS_WEAPON || type == ItemType.ITEM_NONE
+            if (type == ItemType.ITEM_TPS_WEAPON
+                    || type == ItemType.ITEM_NONE
                     || type == ItemType.ITEM_DISPLAY) {
                 return InventoryAddResult.Status.UNSUPPORTED_TYPE;
             }
@@ -161,19 +162,20 @@ final class InventoryRewardAdmission {
                     // Material and furniture items share a slot for each distinct item ID.
                 }
             }
-            long limit = data.getStackLimit();
+            long limit = data.getInventoryStackLimit();
             if (limit <= 0) {
                 return InventoryAddResult.Status.STACK_LIMIT;
             }
             Map<Integer, Long> stacks =
                     projectedStacks.computeIfAbsent(tab, unused -> new HashMap<>());
-            long current = stacks.computeIfAbsent(
-                    item.getItemId(), id -> (long) tab.getItemCountById(id));
+            long current =
+                    stacks.computeIfAbsent(item.getItemId(), id -> (long) tab.getItemCountById(id));
             long next = current + item.getCount();
             if (next > limit) {
                 return InventoryAddResult.Status.STACK_LIMIT;
             }
-            if (current == 0 && tab.getItemById(item.getItemId()) == null
+            if (current == 0
+                    && tab.getItemById(item.getItemId()) == null
                     && !reserveSlot(tab, reservedSlots)) {
                 return InventoryAddResult.Status.CAPACITY_FULL;
             }
@@ -182,8 +184,7 @@ final class InventoryRewardAdmission {
         return null;
     }
 
-    private static boolean reserveSlot(
-            InventoryTab tab, Map<InventoryTab, Integer> reservedSlots) {
+    private static boolean reserveSlot(InventoryTab tab, Map<InventoryTab, Integer> reservedSlots) {
         int next = reservedSlots.getOrDefault(tab, 0) + 1;
         if ((long) tab.getSize() + next > tab.getMaxCapacity()) {
             return false;

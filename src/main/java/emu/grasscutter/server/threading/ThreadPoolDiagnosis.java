@@ -12,8 +12,11 @@ public enum ThreadPoolDiagnosis {
     ELEVATED_LOAD("load is rising", "keep watching queue depth, CPU and memory"),
     REJECTED_TASKS("tasks are being rejected", "submit more slowly or raise the pool's capacity"),
     SLOW_TASKS("average task time is too high", "check database and downstream response times"),
-    QUEUE_BACKLOG("the queue is backing up", "check how fast tasks arrive, then widen the queue or the pool"),
-    THREADS_SATURATED("every thread is busy", "find the hot task and reconsider the maximum thread count"),
+    QUEUE_BACKLOG(
+            "the queue is backing up",
+            "check how fast tasks arrive, then widen the queue or the pool"),
+    THREADS_SATURATED(
+            "every thread is busy", "find the hot task and reconsider the maximum thread count"),
     FAILING_TASKS("some tasks are throwing", "read the exception log and fix the failing task"),
     CPU_LIMIT("CPU is near its limit", "find the hot task and submit less often"),
     MEMORY_PRESSURE("memory use is too high", "check caches, object lifetimes and GC pressure");

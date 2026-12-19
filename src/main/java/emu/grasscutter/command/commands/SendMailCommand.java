@@ -16,8 +16,8 @@ import java.util.*;
         targetRequirement = Command.TargetRequirement.NONE)
 /**
  * The pre-picocli step-by-step mail builder, kept because GrasscutterTools' mail page drives it:
- * {@code sendMail <uid|all>}, then title, body, sender, any {@code <itemId> <count> <level>} lines and
- * {@code finish}, each as its own command. {@code mail send} is the one-line form.
+ * {@code sendMail <uid|all>}, then title, body, sender, any {@code <itemId> <count> <level>} lines
+ * and {@code finish}, each as its own command. {@code mail send} is the one-line form.
  */
 public final class SendMailCommand implements CommandHandler {
 
@@ -52,11 +52,17 @@ public final class SendMailCommand implements CommandHandler {
                         }
                         case "all" -> mailBuilder = new MailBuilder(true, new Mail());
                         default -> {
-                            if (DatabaseHelper.getPlayerByUid(Integer.parseInt(args.get(0))) != null) {
-                                mailBuilder = new MailBuilder(Integer.parseInt(args.get(0)), new Mail());
+                            if (DatabaseHelper.getPlayerByUid(Integer.parseInt(args.get(0)))
+                                    != null) {
+                                mailBuilder =
+                                        new MailBuilder(Integer.parseInt(args.get(0)), new Mail());
                             } else {
                                 CommandHandler.sendMessage(
-                                        sender, translate(sender, "commands.sendMail.user_not_exist", args.get(0)));
+                                        sender,
+                                        translate(
+                                                sender,
+                                                "commands.sendMail.user_not_exist",
+                                                args.get(0)));
                                 return;
                             }
                         }
@@ -65,10 +71,12 @@ public final class SendMailCommand implements CommandHandler {
                     CommandHandler.sendMessage(
                             sender, translate(sender, "commands.sendMail.start_composition"));
                 }
-                case 2 -> CommandHandler.sendMessage(
-                        sender, translate(sender, "commands.sendMail.templates"));
-                default -> CommandHandler.sendMessage(
-                        sender, translate(sender, "commands.sendMail.invalid_arguments"));
+                case 2 ->
+                        CommandHandler.sendMessage(
+                                sender, translate(sender, "commands.sendMail.templates"));
+                default ->
+                        CommandHandler.sendMessage(
+                                sender, translate(sender, "commands.sendMail.invalid_arguments"));
             }
         } else {
             MailBuilder mailBuilder = mailBeingConstructed.get(senderId);
@@ -77,7 +85,8 @@ public final class SendMailCommand implements CommandHandler {
                 switch (args.get(0).toLowerCase()) {
                     case "stop" -> {
                         mailBeingConstructed.remove(senderId);
-                        CommandHandler.sendMessage(sender, translate(sender, "commands.sendMail.send_cancel"));
+                        CommandHandler.sendMessage(
+                                sender, translate(sender, "commands.sendMail.send_cancel"));
                     }
                     case "finish" -> {
                         if (mailBuilder.constructionStage == 3) {
@@ -87,18 +96,22 @@ public final class SendMailCommand implements CommandHandler {
                                         .sendMail(mailBuilder.mail);
                                 CommandHandler.sendMessage(
                                         sender,
-                                        translate(sender, "commands.sendMail.send_done", mailBuilder.recipient));
+                                        translate(
+                                                sender,
+                                                "commands.sendMail.send_done",
+                                                mailBuilder.recipient));
                             } else {
                                 DatabaseHelper.getByGameClass(Player.class)
-                                        .forEach(
-                                                player -> {
-                                                    var onlinePlayer =
-                                                            Grasscutter.getGameServer().getPlayerByUid(player.getUid(), false);
-                                                    Objects.requireNonNullElse(onlinePlayer, player)
-                                                            .sendMail(mailBuilder.mail);
-                                                });
+                                        .forEach(player -> {
+                                            var onlinePlayer =
+                                                    Grasscutter.getGameServer()
+                                                            .getPlayerByUid(player.getUid(), false);
+                                            Objects.requireNonNullElse(onlinePlayer, player)
+                                                    .sendMail(mailBuilder.mail);
+                                        });
                                 CommandHandler.sendMessage(
-                                        sender, translate(sender, "commands.sendMail.send_all_done"));
+                                        sender,
+                                        translate(sender, "commands.sendMail.send_all_done"));
                             }
                             mailBeingConstructed.remove(senderId);
                         } else {
@@ -107,7 +120,8 @@ public final class SendMailCommand implements CommandHandler {
                                     translate(
                                             sender,
                                             "commands.sendMail.not_composition_end",
-                                            getConstructionArgs(mailBuilder.constructionStage, sender)));
+                                            getConstructionArgs(
+                                                    mailBuilder.constructionStage, sender)));
                         }
                     }
                     case "help" -> {
@@ -116,7 +130,8 @@ public final class SendMailCommand implements CommandHandler {
                                 translate(
                                         sender,
                                         "commands.sendMail.please_use",
-                                        getConstructionArgs(mailBuilder.constructionStage, sender)));
+                                        getConstructionArgs(
+                                                mailBuilder.constructionStage, sender)));
                     }
                     default -> {
                         switch (mailBuilder.constructionStage) {
@@ -124,21 +139,30 @@ public final class SendMailCommand implements CommandHandler {
                                 String title = String.join(" ", args.subList(0, args.size()));
                                 mailBuilder.mail.mailContent.title = title;
                                 CommandHandler.sendMessage(
-                                        sender, translate(sender, "commands.sendMail.set_title", title));
+                                        sender,
+                                        translate(sender, "commands.sendMail.set_title", title));
                                 mailBuilder.constructionStage++;
                             }
                             case 1 -> {
                                 String contents = String.join(" ", args.subList(0, args.size()));
                                 mailBuilder.mail.mailContent.content = contents;
                                 CommandHandler.sendMessage(
-                                        sender, translate(sender, "commands.sendMail.set_contents", contents));
+                                        sender,
+                                        translate(
+                                                sender,
+                                                "commands.sendMail.set_contents",
+                                                contents));
                                 mailBuilder.constructionStage++;
                             }
                             case 2 -> {
                                 String msgSender = String.join(" ", args.subList(0, args.size()));
                                 mailBuilder.mail.mailContent.sender = msgSender;
                                 CommandHandler.sendMessage(
-                                        sender, translate(sender, "commands.sendMail.set_message_sender", msgSender));
+                                        sender,
+                                        translate(
+                                                sender,
+                                                "commands.sendMail.set_message_sender",
+                                                msgSender));
                                 mailBuilder.constructionStage++;
                             }
                             case 3 -> {
@@ -147,13 +171,17 @@ public final class SendMailCommand implements CommandHandler {
                                 int amount = 1;
                                 int refinement = 0;
                                 switch (args.size()) {
-                                    case 4: // <itemId|itemName> [amount] [level] [refinement] // TODO: this requires
+                                    case 4: // <itemId|itemName> [amount] [level] [refinement] //
+                                        // TODO: this requires
                                         // Mail support but there's no harm leaving it here for now
                                         try {
                                             refinement = Integer.parseInt(args.get(3));
                                         } catch (NumberFormatException ignored) {
                                             CommandHandler.sendMessage(
-                                                    sender, translate(sender, "commands.generic.invalid.itemRefinement"));
+                                                    sender,
+                                                    translate(
+                                                            sender,
+                                                            "commands.generic.invalid.itemRefinement"));
                                             return;
                                         } // Fallthrough
                                     case 3: // <itemId|itemName> [amount] [level]
@@ -161,7 +189,10 @@ public final class SendMailCommand implements CommandHandler {
                                             lvl = Integer.parseInt(args.get(2));
                                         } catch (NumberFormatException ignored) {
                                             CommandHandler.sendMessage(
-                                                    sender, translate(sender, "commands.generic.invalid.itemLevel"));
+                                                    sender,
+                                                    translate(
+                                                            sender,
+                                                            "commands.generic.invalid.itemLevel"));
                                             return;
                                         } // Fallthrough
                                     case 2: // <itemId|itemName> [amount]
@@ -169,7 +200,10 @@ public final class SendMailCommand implements CommandHandler {
                                             amount = Integer.parseInt(args.get(1));
                                         } catch (NumberFormatException ignored) {
                                             CommandHandler.sendMessage(
-                                                    sender, translate(sender, "commands.generic.invalid.amount"));
+                                                    sender,
+                                                    translate(
+                                                            sender,
+                                                            "commands.generic.invalid.amount"));
                                             return;
                                         } // Fallthrough
                                     case 1: // <itemId|itemName>
@@ -178,17 +212,27 @@ public final class SendMailCommand implements CommandHandler {
                                         } catch (NumberFormatException ignored) {
                                             // TODO: Parse from item name using GM Handbook.
                                             CommandHandler.sendMessage(
-                                                    sender, translate(sender, "commands.generic.invalid.itemId"));
+                                                    sender,
+                                                    translate(
+                                                            sender,
+                                                            "commands.generic.invalid.itemId"));
                                             return;
                                         }
                                         break;
                                     default: // *No args*
-                                        CommandHandler.sendTranslatedMessage(sender, "commands.sendMail.give_usage");
+                                        CommandHandler.sendTranslatedMessage(
+                                                sender, "commands.sendMail.give_usage");
                                         return;
                                 }
                                 mailBuilder.mail.itemList.add(new Mail.MailItem(item, amount, lvl));
                                 CommandHandler.sendMessage(
-                                        sender, translate(sender, "commands.sendMail.send", amount, item, lvl));
+                                        sender,
+                                        translate(
+                                                sender,
+                                                "commands.sendMail.send",
+                                                amount,
+                                                item,
+                                                lvl));
                             }
                         }
                     }
@@ -234,7 +278,8 @@ public final class SendMailCommand implements CommandHandler {
                 this.constructionStage = 0;
                 this.mail = mail;
             } else {
-                Grasscutter.getLogger().error("Please use MailBuilder(int, mail) when not sending to all");
+                Grasscutter.getLogger()
+                        .error("Please use MailBuilder(int, mail) when not sending to all");
                 Thread.dumpStack();
             }
         }

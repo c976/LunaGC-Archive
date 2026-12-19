@@ -1,6 +1,5 @@
 package emu.grasscutter.data.excels.achievement;
 
-import com.github.davidmoten.guavamini.Lists;
 import emu.grasscutter.data.*;
 import emu.grasscutter.data.excels.BattlePassMissionData;
 import java.util.*;
@@ -26,50 +25,48 @@ public class AchievementData extends GameResource {
     private boolean isDisuse;
 
     public static void divideIntoGroups() {
-        if (isDivided.get()) {
-            return;
+        if (isDivided.compareAndSet(false, true)) {
+            linkStages(GameData.getAchievementDataMap().values());
         }
+    }
 
-        isDivided.set(true);
-        var map = GameData.getAchievementDataMap();
-        var achievementDataList = map.values().stream().filter(AchievementData::isUsed).toList();
-        for (var data : achievementDataList) {
-            if (!data.hasPreStageAchievement() || data.hasGroupAchievements()) {
-                continue;
-            }
-
-            List<Integer> ids = Lists.newArrayList();
-            int parentId = data.getId();
-            while (true) {
-                var next = map.get(parentId + 1);
-                if (next == null || parentId != next.getPreStageAchievementId()) {
-                    break;
-                }
-
-                parentId++;
-            }
-
-            map.get(parentId).isParent = true;
-
-            while (true) {
-                ids.add(parentId);
-                var previous = map.get(--parentId);
-                if (previous == null) {
-                    break;
-                } else if (!previous.hasPreStageAchievement()) {
-                    ids.add(parentId);
-                    break;
-                }
-            }
-
-            for (int i : ids) {
-                map.get(i).groupAchievementIdList.addAll(ids);
+    static void linkStages(Collection<AchievementData> rows) {
+        var stages = new HashMap<Integer, AchievementData>();
+        var children = new HashMap<Integer, List<Integer>>();
+        for (var row : rows) {
+            if (!row.isUsed()) continue;
+            stages.put(row.getId(), row);
+            row.groupAchievementIdList.clear();
+        }
+        for (var row : stages.values()) {
+            if (stages.containsKey(row.preStageAchievementId)) {
+                children.computeIfAbsent(row.preStageAchievementId, id -> new ArrayList<>())
+                        .add(row.getId());
             }
         }
 
-        map.values().stream()
-                .filter(a -> !a.hasGroupAchievements() && a.isUsed())
-                .forEach(a -> a.isParent = true);
+        // IDs do not have to be adjacent. Follow the authored predecessor and all its successors.
+        var visited = new HashSet<Integer>();
+        for (int start : stages.keySet()) {
+            if (visited.contains(start)) continue;
+            var pending = new ArrayDeque<Integer>();
+            var group = new HashSet<Integer>();
+            pending.add(start);
+            while (!pending.isEmpty()) {
+                int id = pending.removeFirst();
+                if (!visited.add(id)) continue;
+                group.add(id);
+                var stage = stages.get(id);
+                var successors = children.getOrDefault(id, List.of());
+                stage.isParent = successors.isEmpty();
+                pending.addAll(successors);
+                if (stages.containsKey(stage.preStageAchievementId))
+                    pending.add(stage.preStageAchievementId);
+            }
+            if (group.size() > 1) {
+                for (int id : group) stages.get(id).groupAchievementIdList.addAll(group);
+            }
+        }
     }
 
     public boolean hasPreStageAchievement() {

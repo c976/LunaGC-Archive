@@ -18,7 +18,9 @@ public class PacketSetPlayerBirthdayRsp extends BasePacket {
         super(PacketOpcodes.SetPlayerBirthdayRsp);
 
         SetPlayerBirthdayRsp proto =
-                SetPlayerBirthdayRsp.newBuilder().setBirthday(player.getBirthday().toProto()).build();
+                SetPlayerBirthdayRsp.newBuilder()
+                        .setBirthday(player.getBirthday().toProto())
+                        .build();
 
         this.setData(proto);
     }

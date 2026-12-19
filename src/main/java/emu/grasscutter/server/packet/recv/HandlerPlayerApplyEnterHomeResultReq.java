@@ -10,10 +10,10 @@ public class HandlerPlayerApplyEnterHomeResultReq extends PacketHandler {
     @Override
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
         var req =
-                PlayerApplyEnterHomeResultReqOuterClass.PlayerApplyEnterHomeResultReq.parseFrom(payload);
+                PlayerApplyEnterHomeResultReqOuterClass.PlayerApplyEnterHomeResultReq.parseFrom(
+                        payload);
 
-        session
-                .getServer()
+        session.getServer()
                 .getHomeWorldMPSystem()
                 .acceptEnterHomeRequest(session.getPlayer(), req.getApplyUid(), req.getIsAgreed());
         session.send(new PacketPlayerApplyEnterHomeResultRsp(req.getApplyUid(), req.getIsAgreed()));

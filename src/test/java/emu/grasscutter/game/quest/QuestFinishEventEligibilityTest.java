@@ -14,27 +14,31 @@ final class QuestFinishEventEligibilityTest {
     @Test
     void activePlotQuestWithoutAcceptConditionsMustReceiveFinishEvent() {
         // 7.1 subquest 35104 starts without acceptCond, but must finish via FINISH_PLOT.
-        var data = GSON.fromJson(
-                """
-                {
-                  "subId": 35104,
-                  "mainId": 351,
-                  "order": 1,
-                  "finishCond": [
-                    {"type": "QUEST_CONTENT_FINISH_PLOT", "param": [35104, 0]}
-                  ],
-                  "failCond": []
-                }
-                """, QuestData.class);
+        var data =
+                GSON.fromJson(
+                        """
+                        {
+                          "subId": 35104,
+                          "mainId": 351,
+                          "order": 1,
+                          "finishCond": [
+                            {"type": "QUEST_CONTENT_FINISH_PLOT", "param": [35104, 0]}
+                          ],
+                          "failCond": []
+                        }
+                        """,
+                        QuestData.class);
         assertNull(data.getAcceptCond());
 
         var quest = new GameQuest(null, data);
         quest.setState(QuestState.QUEST_STATE_UNFINISHED);
 
-        assertTrue(GameMainQuest.shouldHandleFinishEvent(
-                quest, QuestContent.QUEST_CONTENT_FINISH_PLOT));
-        assertFalse(GameMainQuest.shouldHandleFinishEvent(
-                quest, QuestContent.QUEST_CONTENT_TRIGGER_FIRE));
+        assertTrue(
+                GameMainQuest.shouldHandleFinishEvent(
+                        quest, QuestContent.QUEST_CONTENT_FINISH_PLOT));
+        assertFalse(
+                GameMainQuest.shouldHandleFinishEvent(
+                        quest, QuestContent.QUEST_CONTENT_TRIGGER_FIRE));
 
         // The matching event is eligible to advance cumulative finish progress.
         assertTrue(QuestProgress.recordMatch(quest.getFinishProgressList(), 0, true));
@@ -42,28 +46,34 @@ final class QuestFinishEventEligibilityTest {
         assertFalse(QuestProgress.recordMatch(quest.getFinishProgressList(), 0, true));
 
         quest.setState(QuestState.QUEST_STATE_UNSTARTED);
-        assertFalse(GameMainQuest.shouldHandleFinishEvent(
-                quest, QuestContent.QUEST_CONTENT_FINISH_PLOT));
+        assertFalse(
+                GameMainQuest.shouldHandleFinishEvent(
+                        quest, QuestContent.QUEST_CONTENT_FINISH_PLOT));
 
         quest.setState(QuestState.QUEST_STATE_FINISHED);
-        assertFalse(GameMainQuest.shouldHandleFinishEvent(
-                quest, QuestContent.QUEST_CONTENT_FINISH_PLOT));
+        assertFalse(
+                GameMainQuest.shouldHandleFinishEvent(
+                        quest, QuestContent.QUEST_CONTENT_FINISH_PLOT));
     }
 
     @Test
     void ignoresMissingQuestDataAndUnrelatedEvents() {
-        assertFalse(GameMainQuest.shouldHandleFinishEvent(
-                null, QuestContent.QUEST_CONTENT_FINISH_PLOT));
+        assertFalse(
+                GameMainQuest.shouldHandleFinishEvent(
+                        null, QuestContent.QUEST_CONTENT_FINISH_PLOT));
         assertFalse(GameMainQuest.shouldHandleFinishEvent(new GameQuest(), null));
 
-        var noConditions = GSON.fromJson(
-                """
-                {"subId": 90001, "mainId": 900, "finishCond": [], "failCond": []}
-                """, QuestData.class);
+        var noConditions =
+                GSON.fromJson(
+                        """
+                        {"subId": 90001, "mainId": 900, "finishCond": [], "failCond": []}
+                        """,
+                        QuestData.class);
         var quest = new GameQuest(null, noConditions);
         quest.setState(QuestState.QUEST_STATE_UNFINISHED);
 
-        assertFalse(GameMainQuest.shouldHandleFinishEvent(
-                quest, QuestContent.QUEST_CONTENT_FINISH_PLOT));
+        assertFalse(
+                GameMainQuest.shouldHandleFinishEvent(
+                        quest, QuestContent.QUEST_CONTENT_FINISH_PLOT));
     }
 }

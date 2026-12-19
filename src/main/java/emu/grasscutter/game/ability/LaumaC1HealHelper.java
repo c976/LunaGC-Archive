@@ -10,17 +10,17 @@ import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.FightProperty;
 import emu.grasscutter.server.packet.send.PacketEvtBeingHealedNotify;
-import it.unimi.dsi.fastutil.ints.Int2LongMaps;
 import it.unimi.dsi.fastutil.ints.Int2LongMap;
+import it.unimi.dsi.fastutil.ints.Int2LongMaps;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 
 /**
  * Lauma's C1, Thread of Life.
  *
- * <p>After a Lunar Bloom the client usually pushes only {@code MODIFIER_CHANGE} (HealHP) and never goes
- * through the server's {@code ApplyModifier},
- * so besides ApplyModifier the heal is also settled directly on: E/Q opening the 20s window, the modifier
- * attaching, and the Lunar Bloom GV/mixin signals.
+ * <p>After a Lunar Bloom the client usually pushes only {@code MODIFIER_CHANGE} (HealHP) and never
+ * goes through the server's {@code ApplyModifier}, so besides ApplyModifier the heal is also
+ * settled directly on: E/Q opening the 20s window, the modifier attaching, and the Lunar Bloom
+ * GV/mixin signals.
  */
 public final class LaumaC1HealHelper {
     public static final int LAUMA_AVATAR_ID = 10000119;
@@ -37,8 +37,10 @@ public final class LaumaC1HealHelper {
     private static final float DEFAULT_CD_SEC = 1.9f;
     private static final long DEFAULT_WINDOW_MS = 20_000L;
 
-    private static final Int2LongMap LAST_HEAL_MS = Int2LongMaps.synchronize(new Int2LongOpenHashMap());
-    private static final Int2LongMap WINDOW_UNTIL_MS = Int2LongMaps.synchronize(new Int2LongOpenHashMap());
+    private static final Int2LongMap LAST_HEAL_MS =
+            Int2LongMaps.synchronize(new Int2LongOpenHashMap());
+    private static final Int2LongMap WINDOW_UNTIL_MS =
+            Int2LongMaps.synchronize(new Int2LongOpenHashMap());
 
     private LaumaC1HealHelper() {}
 
@@ -71,7 +73,8 @@ public final class LaumaC1HealHelper {
             return;
         }
         armWindow(player.getUid(), DEFAULT_WINDOW_MS);
-        Grasscutter.getLogger().info("[LaumaC1] arm 20s window skillId={} uid={}", skillId, player.getUid());
+        Grasscutter.getLogger()
+                .info("[LaumaC1] arm 20s window skillId={} uid={}", skillId, player.getUid());
     }
 
     /** TriggerAbility and TeamHandler attachment open the window too. */
@@ -84,10 +87,12 @@ public final class LaumaC1HealHelper {
             return;
         }
         armWindow(player.getUid(), DEFAULT_WINDOW_MS);
-        Grasscutter.getLogger().info("[LaumaC1] arm 20s window via ThreadOfLife uid={}", player.getUid());
+        Grasscutter.getLogger()
+                .info("[LaumaC1] arm 20s window via ThreadOfLife uid={}", player.getUid());
     }
 
-    public static void onModifierAdded(Player player, String parentAbility, AbilityModifier modifier) {
+    public static void onModifierAdded(
+            Player player, String parentAbility, AbilityModifier modifier) {
         if (player == null || !isLaumaC1Ability(parentAbility)) {
             return;
         }
@@ -101,7 +106,8 @@ public final class LaumaC1HealHelper {
         }
     }
 
-    public static void onModifierAddedByName(Player player, String parentAbility, String modifierName) {
+    public static void onModifierAddedByName(
+            Player player, String parentAbility, String modifierName) {
         if (player == null || !isLaumaC1Ability(parentAbility)) {
             return;
         }
@@ -118,7 +124,8 @@ public final class LaumaC1HealHelper {
         if (player == null || !isWindowActive(player.getUid())) {
             return;
         }
-        Grasscutter.getLogger().info("[LaumaC1] moon bloom while armed -> tryHeal uid={}", player.getUid());
+        Grasscutter.getLogger()
+                .info("[LaumaC1] moon bloom while armed -> tryHeal uid={}", player.getUid());
         tryHeal(player, null);
     }
 
@@ -168,7 +175,8 @@ public final class LaumaC1HealHelper {
         long now = System.currentTimeMillis();
         int key = lauma.getId();
         synchronized (LAST_HEAL_MS) {
-            if (LAST_HEAL_MS.containsKey(key) && now - LAST_HEAL_MS.get(key) < (long) (cdSec * 1000f)) {
+            if (LAST_HEAL_MS.containsKey(key)
+                    && now - LAST_HEAL_MS.get(key) < (long) (cdSec * 1000f)) {
                 Grasscutter.getLogger().debug("[LaumaC1] ICD blocked");
                 return false;
             }
@@ -193,7 +201,8 @@ public final class LaumaC1HealHelper {
         float real = active.heal(finalAmount, false);
         if (real > 0f) {
             player.getWorld()
-                    .broadcastPacket(new PacketEvtBeingHealedNotify(lauma, active, finalAmount, real));
+                    .broadcastPacket(
+                            new PacketEvtBeingHealedNotify(lauma, active, finalAmount, real));
         }
 
         synchronized (LAST_HEAL_MS) {
@@ -203,7 +212,9 @@ public final class LaumaC1HealHelper {
         Grasscutter.getLogger()
                 .info(
                         "[LaumaC1] heal active={} amount={} real={} (EM={} * {})",
-                        active.getAvatar() != null ? active.getAvatar().getAvatarId() : active.getId(),
+                        active.getAvatar() != null
+                                ? active.getAvatar().getAvatarId()
+                                : active.getId(),
                         finalAmount,
                         real,
                         mastery,

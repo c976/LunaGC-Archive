@@ -17,7 +17,8 @@ public interface AuthenticationSystem {
      * @param jsonData The JSON data.
      * @return An authentication request.
      */
-    static AuthenticationRequest fromPasswordRequest(Context ctx, LoginAccountRequestJson jsonData) {
+    static AuthenticationRequest fromPasswordRequest(
+            Context ctx, LoginAccountRequestJson jsonData) {
         return AuthenticationRequest.builder().context(ctx).passwordRequest(jsonData).build();
     }
 
@@ -107,8 +108,8 @@ public interface AuthenticationSystem {
      * This is the authenticator used for validating session tokens. This is a part of the logic in
      * {@link DispatchUtils#authenticate(String, String)}.
      *
-     * <p>Plugins can override this authenticator to add support for alternate session authentication
-     * methods.
+     * <p>Plugins can override this authenticator to add support for alternate session
+     * authentication methods.
      *
      * @return {@code true} if the session token is valid, {@code false} otherwise.
      */

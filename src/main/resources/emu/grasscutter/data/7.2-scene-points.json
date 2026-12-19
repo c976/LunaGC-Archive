@@ -1,0 +1,24 @@
+{
+  "version": "7.2.0",
+  "source": "https://github.com/DimbreathBot/AnimeGameData/blob/a311cd77d7dafbd2bedc7d3cac4e986c6125b586/BinOutput/Scene/Point/scene3_point.json",
+  "sourceSha256": "b56a69c78047c24a9872a006cea326675b99e15dba7a29ce5dacdcf4ce21caba",
+  "scenes": {
+    "3": {
+      "points": {
+        "2391": {
+          "$type": "SceneTransPoint",
+          "alias": "",
+          "areaId": 61,
+          "exploreRatio": 10,
+          "gadgetId": 70110002,
+          "mapVisibility": "OnUnlocked",
+          "portalShape": "",
+          "pos": {"x": 9617.924, "y": 71.4, "z": 2941.834},
+          "rot": {"y": 250.9669},
+          "tranPos": {"x": 9611.0, "y": 71.6, "z": 2941.0},
+          "tranRot": {"y": 180.0}
+        }
+      }
+    }
+  }
+}

@@ -127,7 +127,8 @@ public abstract class Either<L, R> {
     public abstract <U, V> Either<U, V> mapBoth(
             Function<? super L, ? extends U> f1, Function<? super R, ? extends V> f2);
 
-    public abstract <T> T map(Function<? super L, ? extends T> l, Function<? super R, ? extends T> r);
+    public abstract <T> T map(
+            Function<? super L, ? extends T> l, Function<? super R, ? extends T> r);
 
     public abstract Either<L, R> ifLeft(Consumer<? super L> consumer);
 

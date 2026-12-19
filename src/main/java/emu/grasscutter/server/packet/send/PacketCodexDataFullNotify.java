@@ -36,74 +36,66 @@ public class PacketCodexDataFullNotify extends BasePacket {
         // Reliquary
         CodexTypeData.Builder reliquaryData = CodexTypeData.newBuilder().setTypeValue(8);
 
-        player
-                .getQuestManager()
-                .forEachMainQuest(
-                        mainQuest -> {
-                            if (mainQuest.isFinished()) {
-                                var codexQuest =
-                                        GameData.getCodexQuestDataIdMap().get(mainQuest.getParentQuestId());
-                                if (codexQuest != null) {
-                                    questTypeData
-                                            .addCodexIdList(codexQuest.getId())
-                                            .addAllHaveViewedList(Collections.singleton(true));
-                                }
-                            }
-                        });
-
-        player
-                .getCodex()
-                .getUnlockedWeapon()
-                .forEach(
-                        weapon -> {
-                            var codexWeapon = GameData.getCodexWeaponDataIdMap().get((int) weapon);
-                            if (codexWeapon != null) {
-                                weaponTypeData
-                                        .addCodexIdList(codexWeapon.getId())
-                                        .addAllHaveViewedList(Collections.singleton(true));
-                            }
-                        });
-
-        player
-                .getCodex()
-                .getUnlockedAnimal()
-                .forEach(
-                        (animal, amount) -> {
-                            var codexAnimal = GameData.getCodexAnimalDataMap().get((int) animal);
-                            if (codexAnimal != null) {
-                                animalTypeData
-                                        .addCodexIdList(codexAnimal.getId())
-                                        .addAllHaveViewedList(Collections.singleton(true));
-                            }
-                        });
-
-        player
-                .getCodex()
-                .getUnlockedMaterial()
-                .forEach(
-                        material -> {
-                            var codexMaterial = GameData.getCodexMaterialDataIdMap().get((int) material);
-                            if (codexMaterial != null) {
-                                materialTypeData
-                                        .addCodexIdList(codexMaterial.getId())
-                                        .addAllHaveViewedList(Collections.singleton(true));
-                            }
-                        });
-
-        player
-                .getCodex()
-                .getUnlockedReliquarySuitCodex()
-                .forEach(
-                        reliquarySuit -> {
-                            reliquaryData
-                                    .addCodexIdList(reliquarySuit)
+        player.getQuestManager()
+                .forEachMainQuest(mainQuest -> {
+                    if (mainQuest.isFinished()) {
+                        var codexQuest =
+                                GameData.getCodexQuestDataIdMap().get(mainQuest.getParentQuestId());
+                        if (codexQuest != null) {
+                            questTypeData
+                                    .addCodexIdList(codexQuest.getId())
                                     .addAllHaveViewedList(Collections.singleton(true));
-                        });
+                        }
+                    }
+                });
+
+        player.getCodex()
+                .getUnlockedWeapon()
+                .forEach(weapon -> {
+                    var codexWeapon = GameData.getCodexWeaponDataIdMap().get((int) weapon);
+                    if (codexWeapon != null) {
+                        weaponTypeData
+                                .addCodexIdList(codexWeapon.getId())
+                                .addAllHaveViewedList(Collections.singleton(true));
+                    }
+                });
+
+        player.getCodex()
+                .getUnlockedAnimal()
+                .forEach((animal, amount) -> {
+                    var codexAnimal = GameData.getCodexAnimalDataMap().get((int) animal);
+                    if (codexAnimal != null) {
+                        animalTypeData
+                                .addCodexIdList(codexAnimal.getId())
+                                .addAllHaveViewedList(Collections.singleton(true));
+                    }
+                });
+
+        player.getCodex()
+                .getUnlockedMaterial()
+                .forEach(material -> {
+                    var codexMaterial = GameData.getCodexMaterialDataIdMap().get((int) material);
+                    if (codexMaterial != null) {
+                        materialTypeData
+                                .addCodexIdList(codexMaterial.getId())
+                                .addAllHaveViewedList(Collections.singleton(true));
+                    }
+                });
+
+        player.getCodex()
+                .getUnlockedReliquarySuitCodex()
+                .forEach(reliquarySuit -> {
+                    reliquaryData
+                            .addCodexIdList(reliquarySuit)
+                            .addAllHaveViewedList(Collections.singleton(true));
+                });
 
         // Tips the player has recorded (and that have a codex entry).
         var pushTips = PushTipsManager.of(player);
         for (int codexId : pushTips.unlockedCodexIds()) {
-            pushTipsTypeData.addCodexIdList(codexId).addHaveViewedList(pushTips.isCodexViewed(codexId));
+            pushTipsTypeData
+                    .addCodexIdList(codexId)
+                    .addHaveViewedList(pushTips.isCodexViewed(codexId));
         }
 
         CodexDataFullNotify.Builder proto =

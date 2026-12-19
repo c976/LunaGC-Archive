@@ -9,11 +9,13 @@ import emu.grasscutter.game.quest.handlers.QuestExecHandler;
 @QuestValueExec(QuestExec.QUEST_EXEC_SET_OPEN_STATE_V2)
 public final class ExecSetOpenStateV2 extends QuestExecHandler {
     @Override
-    public boolean execute(GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
+    public boolean execute(
+            GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
         if (paramStr.length < 2) return false;
         quest.getOwner()
                 .getProgressManager()
-                .forceSetOpenState(Integer.parseInt(paramStr[0].trim()), Integer.parseInt(paramStr[1].trim()));
+                .forceSetOpenState(
+                        Integer.parseInt(paramStr[0].trim()), Integer.parseInt(paramStr[1].trim()));
         return true;
     }
 }

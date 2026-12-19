@@ -8,8 +8,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Typed structure for dollar-variable reward paths and angle-bracket template calls.
- * Pool-call names use the same angle-bracket syntax in every layer.
+ * Typed structure for dollar-variable reward paths and angle-bracket template calls. Pool-call
+ * names use the same angle-bracket syntax in every layer.
  */
 final class RewardResourceExpression {
     private static final Pattern VARIABLE =
@@ -18,8 +18,11 @@ final class RewardResourceExpression {
     private static final Pattern PATH = Pattern.compile("[\\p{L}_][\\p{L}\\p{N}_.-]*");
 
     private sealed interface Part permits Text, Reference {}
+
     private record Text(String value) implements Part {}
+
     private record Reference(String name, Integer index, boolean spread) implements Part {}
+
     private record Argument(Part value) {}
 
     private final String original;
@@ -38,8 +41,11 @@ final class RewardResourceExpression {
     static RewardResourceExpression parse(String source, boolean table) {
         int open = source.indexOf('<');
         boolean call = open >= 0;
-        if (call && (!table || !source.substring(0, open).contains(".loot.")
-                || !source.endsWith(">") || source.indexOf('<', open + 1) >= 0)) {
+        if (call
+                && (!table
+                        || !source.substring(0, open).contains(".loot.")
+                        || !source.endsWith(">")
+                        || source.indexOf('<', open + 1) >= 0)) {
             throw invalid(source);
         }
         int close = call ? source.length() - 1 : source.length();
@@ -74,8 +80,11 @@ final class RewardResourceExpression {
         if (!match.matches()) throw invalid(source);
         Integer index = null;
         if (match.group(2) != null) {
-            try { index = Integer.valueOf(match.group(2)); }
-            catch (NumberFormatException ex) { throw invalid(source); }
+            try {
+                index = Integer.valueOf(match.group(2));
+            } catch (NumberFormatException ex) {
+                throw invalid(source);
+            }
         }
         return new Reference(match.group(1), index, spread);
     }
@@ -95,8 +104,11 @@ final class RewardResourceExpression {
         String after = text.substring(cursor);
         if (!after.isEmpty()) parts.add(new Text(after));
         check.append(after);
-        if (!PATH.matcher(check.toString()).matches() || text.indexOf('<') >= 0
-                || text.indexOf('>') >= 0 || text.indexOf('(') >= 0 || text.indexOf(')') >= 0) {
+        if (!PATH.matcher(check.toString()).matches()
+                || text.indexOf('<') >= 0
+                || text.indexOf('>') >= 0
+                || text.indexOf('(') >= 0
+                || text.indexOf(')') >= 0) {
             throw invalid(source);
         }
         return parts;
@@ -124,8 +136,8 @@ final class RewardResourceExpression {
         }
     }
 
-    private List<String> values(Reference reference, Map<String, List<String>> bindings,
-                                boolean pathReference) {
+    private List<String> values(
+            Reference reference, Map<String, List<String>> bindings, boolean pathReference) {
         List<String> bound = bindings.get(reference.name);
         if (bound == null) {
             throw new IllegalArgumentException(
@@ -134,7 +146,8 @@ final class RewardResourceExpression {
         if (bound.isEmpty()) return List.of();
         if (reference.index != null) {
             if (reference.index >= bound.size()) {
-                throw new IllegalArgumentException("Reward binding index out of range: " + original);
+                throw new IllegalArgumentException(
+                        "Reward binding index out of range: " + original);
             }
             return List.of(bound.get(reference.index));
         }
@@ -148,9 +161,10 @@ final class RewardResourceExpression {
     List<String> expand(Map<String, List<String>> bindings) {
         List<String> names = List.of("");
         for (Part part : path) {
-            List<String> fragments = part instanceof Text literal
-                    ? List.of(literal.value)
-                    : values((Reference) part, bindings, true);
+            List<String> fragments =
+                    part instanceof Text literal
+                            ? List.of(literal.value)
+                            : values((Reference) part, bindings, true);
             names = append(names, fragments);
             if (names.isEmpty()) return names;
         }

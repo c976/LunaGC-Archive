@@ -20,24 +20,28 @@ import org.slf4j.Logger;
 /**
  * Lohen (10000129) utility passive.
  *
- * <p>Official data applies open-config {@code Lohen_PermanentSkill_3_Talent}
- * ({@code AddTalentExtraLevel} talentIndex=2, +1) via modifier mixin {@code FNOJKLNOEAB} on
- * {@code UNIQUE_Lohen_PermanentSkill_3_ExtraArtSkillLevel}. That mixin type is not implemented
+ * <p>Official data applies open-config {@code Lohen_PermanentSkill_3_Talent} ({@code
+ * AddTalentExtraLevel} talentIndex=2, +1) via modifier mixin {@code FNOJKLNOEAB} on {@code
+ * UNIQUE_Lohen_PermanentSkill_3_ExtraArtSkillLevel}. That mixin type is not implemented
  * server-side, so ExtraLevel is mirrored when the modifier is applied/removed (action path or
  * {@code ABILITY_META_MODIFIER_CHANGE}).
  */
 public final class LohenExtraArtSkillLevelHelper {
     private static final Logger logger = Grasscutter.getLogger();
     public static final int LOHEN_AVATAR_ID = 10000129;
-    public static final String EXTRA_ART_MODIFIER = "UNIQUE_Lohen_PermanentSkill_3_ExtraArtSkillLevel";
+    public static final String EXTRA_ART_MODIFIER =
+            "UNIQUE_Lohen_PermanentSkill_3_ExtraArtSkillLevel";
     private static final int ELEMENTAL_SKILL_TALENT_INDEX = 2;
     private static final int BONUS_AMOUNT = 1;
     private static final Field PROUD_SKILL_BONUS_MAP;
+
     /** guid -> elemental-skill proud group currently holding the temporary +1 */
     private static final ConcurrentHashMap<Long, Integer> APPLIED_GROUP_BY_GUID =
             new ConcurrentHashMap<>();
+
     /** client instanced modifier id -> avatar guid, for MODIFIER_CHANGE remove */
-    private static final ConcurrentHashMap<Integer, Long> INSTANCE_TO_GUID = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Integer, Long> INSTANCE_TO_GUID =
+            new ConcurrentHashMap<>();
 
     private LohenExtraArtSkillLevelHelper() {}
 
@@ -50,10 +54,12 @@ public final class LohenExtraArtSkillLevelHelper {
                 removeBonus(avatar, player, false);
             }
         }
-        INSTANCE_TO_GUID.entrySet().removeIf(e -> {
-            Avatar avatar = player.getAvatars().getAvatarByGuid(e.getValue());
-            return avatar != null && avatar.getAvatarId() == LOHEN_AVATAR_ID;
-        });
+        INSTANCE_TO_GUID
+                .entrySet()
+                .removeIf(e -> {
+                    Avatar avatar = player.getAvatars().getAvatarByGuid(e.getValue());
+                    return avatar != null && avatar.getAvatarId() == LOHEN_AVATAR_ID;
+                });
     }
 
     public static boolean isExtraArtModifier(String modifierName) {

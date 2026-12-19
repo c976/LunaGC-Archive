@@ -5,15 +5,14 @@ import emu.grasscutter.game.systems.ReliquaryDustSystem.PlayerDustState;
 import emu.grasscutter.net.packet.BasePacket;
 import emu.grasscutter.net.packet.PacketOpcodes;
 import emu.grasscutter.utils.ProtoWire;
-
 import java.io.ByteArrayOutputStream;
 import java.util.List;
 
 /**
  * FKBHBPBNOJJ opcode 25355 — shared Offer companion / Dust notify.
  *
- * <p>Pending reshape: {@code PJIOAPGJDBI} (chosen + new append + guid) plus {@code
- * cur_progress} so the reshape page keeps Dust state.
+ * <p>Pending reshape: {@code PJIOAPGJDBI} (chosen + new append + guid) plus {@code cur_progress} so
+ * the reshape page keeps Dust state.
  */
 public class PacketReliquaryOfferCompanionNotify extends BasePacket {
 

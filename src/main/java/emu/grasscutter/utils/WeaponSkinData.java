@@ -4,7 +4,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -18,10 +17,10 @@ import java.util.Set;
 /**
  * item id -> weapon_skin_id lookup.
  *
- * <p>The mapping lives in MaterialExcelConfigData.json itself: rows carrying
- * {@code itemUse[].useOp == "ITEM_USE_ADD_WEAPON_SKIN"} put the comma separated skin ids in
- * {@code useParam[0]}. Optional override file data/WeaponSkins.json, value may be a single id or
- * a list: {@code { "341801": 380001, "341001": [310001, ...] }}.
+ * <p>The mapping lives in MaterialExcelConfigData.json itself: rows carrying {@code itemUse[].useOp
+ * == "ITEM_USE_ADD_WEAPON_SKIN"} put the comma separated skin ids in {@code useParam[0]}. Optional
+ * override file data/WeaponSkins.json, value may be a single id or a list: {@code { "341801":
+ * 380001, "341001": [310001, ...] }}.
  */
 public final class WeaponSkinData {
 
@@ -32,7 +31,8 @@ public final class WeaponSkinData {
         try {
             List<JsonObject> rows =
                     JsonUtils.loadToList(
-                            FileUtils.getResourcePath("ExcelBinOutput/MaterialExcelConfigData.json"),
+                            FileUtils.getResourcePath(
+                                    "ExcelBinOutput/MaterialExcelConfigData.json"),
                             JsonObject.class);
             for (JsonObject row : rows) {
                 if (!row.has("id")) continue;
@@ -55,14 +55,17 @@ public final class WeaponSkinData {
         try {
             Path path = Path.of("data", "WeaponSkins.json");
             if (Files.exists(path)) {
-                var parsed = JsonUtils.decode(JsonParser.parseString(Files.readString(path)), JsonObject.class);
+                var parsed =
+                        JsonUtils.decode(
+                                JsonParser.parseString(Files.readString(path)), JsonObject.class);
                 if (parsed != null) {
-                    parsed.entrySet().forEach(e -> {
-                        var ids = toIntList(e.getValue());
-                        if (!ids.isEmpty()) {
-                            ITEM_TO_SKINS.put(Integer.parseInt(e.getKey()), ids);
-                        }
-                    });
+                    parsed.entrySet()
+                            .forEach(e -> {
+                                var ids = toIntList(e.getValue());
+                                if (!ids.isEmpty()) {
+                                    ITEM_TO_SKINS.put(Integer.parseInt(e.getKey()), ids);
+                                }
+                            });
                 }
             }
         } catch (Throwable t) {

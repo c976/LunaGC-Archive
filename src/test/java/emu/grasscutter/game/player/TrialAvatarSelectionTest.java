@@ -18,8 +18,7 @@ final class TrialAvatarSelectionTest {
     void explicitCustomEntryOverridesOnlyItsOwnTrialId() {
         assertEquals(
                 List.of(10000021, 8),
-                TeamManager.selectTrialAvatarParams(
-                        List.of("10000021;8"), List.of(10000021, 5)));
+                TeamManager.selectTrialAvatarParams(List.of("10000021;8"), List.of(10000021, 5)));
     }
 
     @Test

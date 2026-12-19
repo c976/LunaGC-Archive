@@ -1,8 +1,5 @@
 package emu.grasscutter.game.entity;
 
-import java.util.List;
-
-import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.binout.config.ConfigEntityGadget;
 import emu.grasscutter.data.binout.config.fields.ConfigAbilityData;
@@ -10,21 +7,18 @@ import emu.grasscutter.data.excels.GadgetData;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.PlayerProperty;
 import emu.grasscutter.game.world.*;
-import emu.grasscutter.server.packet.send.PacketPlayerEnterSceneInfoNotify;
 import emu.grasscutter.net.proto.AbilitySyncStateInfoOuterClass.AbilitySyncStateInfo;
 import emu.grasscutter.net.proto.AnimatorParameterValueInfoPairOuterClass.AnimatorParameterValueInfoPair;
-
 import emu.grasscutter.net.proto.ClientGadgetInfoOuterClass;
 import emu.grasscutter.net.proto.EntityAuthorityInfoOuterClass.EntityAuthorityInfo;
 import emu.grasscutter.net.proto.EntityClientDataOuterClass.EntityClientData;
 import emu.grasscutter.net.proto.EntityRendererChangedInfoOuterClass.EntityRendererChangedInfo;
 import emu.grasscutter.net.proto.EvtCreateGadgetNotifyOuterClass.EvtCreateGadgetNotify;
+import emu.grasscutter.net.proto.FightPropPairOuterClass.FightPropPair;
+import emu.grasscutter.net.proto.GadgetBornTypeOuterClass.GadgetBornType;
 import emu.grasscutter.net.proto.MotionInfoOuterClass.MotionInfo;
 import emu.grasscutter.net.proto.PropPairOuterClass.PropPair;
 import emu.grasscutter.net.proto.ProtEntityTypeOuterClass.ProtEntityType;
-import emu.grasscutter.net.proto.FightPropPairOuterClass.FightPropPair;
-import emu.grasscutter.net.proto.GadgetBornTypeOuterClass.GadgetBornType;
-import emu.grasscutter.net.proto.SceneEntityAiInfoOuterClass.SceneEntityAiInfo;
 import emu.grasscutter.net.proto.SceneEntityInfoOuterClass.SceneEntityInfo;
 import emu.grasscutter.net.proto.SceneGadgetInfoOuterClass.SceneGadgetInfo;
 import emu.grasscutter.net.proto.VectorOuterClass.Vector;
@@ -85,7 +79,8 @@ public class EntityClientGadget extends EntityBaseGadget {
         }
 
         GameEntity ownerEntity = scene.getEntityById(this.ownerEntityId);
-        String ownerTypeBeforeResolve = ownerEntity != null ? ownerEntity.getClass().getSimpleName() : "null";
+        String ownerTypeBeforeResolve =
+                ownerEntity != null ? ownerEntity.getClass().getSimpleName() : "null";
         ownerEntity = findOwnerEntity(ownerEntity);
         if (ownerEntity == null) {
             ownerEntity = scene.getEntityById(16777225);
@@ -102,13 +97,14 @@ public class EntityClientGadget extends EntityBaseGadget {
     private GameEntity findOwnerEntity(GameEntity owner) {
         if (owner instanceof EntityClientGadget ownerGadget) {
 
-        GameEntity nextOwner = ownerGadget.getScene().getEntityById(ownerGadget.getOwnerEntityId());
+            GameEntity nextOwner =
+                    ownerGadget.getScene().getEntityById(ownerGadget.getOwnerEntityId());
 
-        if (nextOwner instanceof EntityClientGadget) {
-            return findOwnerEntity((EntityClientGadget) nextOwner);
-        }
+            if (nextOwner instanceof EntityClientGadget) {
+                return findOwnerEntity((EntityClientGadget) nextOwner);
+            }
 
-        return nextOwner;
+            return nextOwner;
         }
         return owner;
     }
@@ -146,8 +142,7 @@ public class EntityClientGadget extends EntityBaseGadget {
                 EntityAuthorityInfo.newBuilder()
                         .setAbilityInfo(AbilitySyncStateInfo.newBuilder())
                         .setRendererChangedInfo(EntityRendererChangedInfo.newBuilder())
-                        .setAiInfo(
-                                gadgetAiInfo())
+                        .setAiInfo(gadgetAiInfo())
                         .setBornPos(Vector.newBuilder())
                         .build();
 
@@ -171,9 +166,7 @@ public class EntityClientGadget extends EntityBaseGadget {
                         .setPropValue(ProtoHelper.newPropValue(PlayerProperty.PROP_LEVEL, 1))
                         .build();
         entityInfo.addPropList(pair);
-        FightPropPair pair2 =
-                FightPropPair.newBuilder()
-                .build();
+        FightPropPair pair2 = FightPropPair.newBuilder().build();
         entityInfo.addFightPropList(pair2);
 
         ClientGadgetInfoOuterClass.ClientGadgetInfo clientGadget =
@@ -191,9 +184,11 @@ public class EntityClientGadget extends EntityBaseGadget {
                 SceneGadgetInfo.newBuilder()
                         .setGadgetId(this.getGadgetId())
                         .setOwnerEntityId(this.getOwnerEntityId())
-                        .setBornType(this.bornType != null ? this.bornType : GadgetBornType.GadgetBornType_GADGET_BORN_PLAYER)
+                        .setBornType(
+                                this.bornType != null
+                                        ? this.bornType
+                                        : GadgetBornType.GadgetBornType_GADGET_BORN_PLAYER)
                         .setGadgetState(this.getGadgetState())
-
                         .setIsEnableInteract(true)
                         .setPropOwnerEntityId(this.getPropOwnerEntityId())
                         .setClientGadget(clientGadget)

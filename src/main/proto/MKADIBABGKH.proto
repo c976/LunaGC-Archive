@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+option java_package = "emu.grasscutter.net.proto";
+
+message MKADIBABGKH {
+  repeated uint32 EPOIJJBNCAI = 4;
+  uint32 difficulty = 6;
+  repeated uint32 CKPHABNPOOH = 10;
+}

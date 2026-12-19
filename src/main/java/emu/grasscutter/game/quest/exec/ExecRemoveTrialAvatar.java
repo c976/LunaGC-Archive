@@ -9,7 +9,8 @@ import emu.grasscutter.game.quest.handlers.QuestExecHandler;
 @QuestValueExec(QuestExec.QUEST_EXEC_REMOVE_TRIAL_AVATAR)
 public class ExecRemoveTrialAvatar extends QuestExecHandler {
     @Override
-    public boolean execute(GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
+    public boolean execute(
+            GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
         try {
             quest.getOwner().getTeamManager().removeTrialAvatar(Integer.parseInt(paramStr[0]));
             Grasscutter.getLogger()

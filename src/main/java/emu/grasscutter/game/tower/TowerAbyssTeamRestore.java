@@ -5,14 +5,17 @@ import emu.grasscutter.game.player.Player;
 import java.util.List;
 
 /**
- * Rebuild abyss temporary parties from persisted GUIDs before mid-half swap / chamber enter.
- * {@code TeamManager.temporaryTeam} is transient and may be null while {@link TowerData#abyssTeamGuids}
- * still holds the selected parties — without this, {@code useTemporaryTeam(1)} NPEs or keeps the upper half.
+ * Rebuild abyss temporary parties from persisted GUIDs before mid-half swap / chamber enter. {@code
+ * TeamManager.temporaryTeam} is transient and may be null while {@link TowerData#abyssTeamGuids}
+ * still holds the selected parties — without this, {@code useTemporaryTeam(1)} NPEs or keeps the
+ * upper half.
  */
 public final class TowerAbyssTeamRestore {
     private TowerAbyssTeamRestore() {}
 
-    /** @return true if a temporary team list is available afterwards */
+    /**
+     * @return true if a temporary team list is available afterwards
+     */
     public static boolean ensure(Player player) {
         if (player == null || player.getTowerManager() == null || player.getTeamManager() == null) {
             return false;
@@ -31,7 +34,9 @@ public final class TowerAbyssTeamRestore {
                     return true;
                 }
                 Grasscutter.getLogger()
-                        .warn("TowerAbyssTeamRestore uid={}: abyssTeamGuids empty", player.getUid());
+                        .warn(
+                                "TowerAbyssTeamRestore uid={}: abyssTeamGuids empty",
+                                player.getUid());
                 return tm.hasTemporaryTeam();
             }
             tm.setupTemporaryTeam(guids);

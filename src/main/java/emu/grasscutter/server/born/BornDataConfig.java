@@ -18,8 +18,7 @@ public final class BornDataConfig {
     private static volatile boolean randomGender = true;
     private static volatile String nickname = "";
 
-    private BornDataConfig() {
-    }
+    private BornDataConfig() {}
 
     public static void reload() {
         if (!Files.isRegularFile(CONFIG_PATH, new LinkOption[0])) {
@@ -40,10 +39,16 @@ public final class BornDataConfig {
             if (jsonObject.has("nickname")) {
                 nickname = jsonObject.get("nickname").getAsString();
             }
-            Grasscutter.getLogger().info("Born-data config: mode={} randomGender={} avatarId={} nickname={}", mode, randomGender, randomGender ? "(random)" : Integer.valueOf(avatarId), nickname == null || nickname.isBlank() ? "(account name)" : nickname);
-        }
-        catch (Exception exception) {
-            Grasscutter.getLogger().warn("Failed to read config-born.json, using defaults", exception);
+            Grasscutter.getLogger()
+                    .info(
+                            "Born-data config: mode={} randomGender={} avatarId={} nickname={}",
+                            mode,
+                            randomGender,
+                            randomGender ? "(random)" : Integer.valueOf(avatarId),
+                            nickname == null || nickname.isBlank() ? "(account name)" : nickname);
+        } catch (Exception exception) {
+            Grasscutter.getLogger()
+                    .warn("Failed to read config-born.json, using defaults", exception);
         }
     }
 

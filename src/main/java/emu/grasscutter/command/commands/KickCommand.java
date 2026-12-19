@@ -23,7 +23,8 @@ public final class KickCommand implements CommandHandler {
 
     @CommandLine.Command(
             name = "kick",
-            description = "playerSelector: @UID (UID), username@ (account), username@UID (both match).",
+            description =
+                    "playerSelector: @UID (UID), username@ (account), username@UID (both match).",
             customSynopsis = "kick <playerSelector>")
     private static final class Args implements Runnable {
         private final Player sender;
@@ -46,11 +47,15 @@ public final class KickCommand implements CommandHandler {
             }
 
             if (target == null) {
-                CommandOutput.sendTranslatedMessage(sender, "commands.execution.player_exist_error");
+                CommandOutput.sendTranslatedMessage(
+                        sender, "commands.execution.player_exist_error");
                 return;
             }
-            if (!target.isOnline() || target.getSession() == null || !target.getSession().isActive()) {
-                CommandOutput.sendTranslatedMessage(sender, "commands.execution.need_target_online");
+            if (!target.isOnline()
+                    || target.getSession() == null
+                    || !target.getSession().isActive()) {
+                CommandOutput.sendTranslatedMessage(
+                        sender, "commands.execution.need_target_online");
                 return;
             }
 

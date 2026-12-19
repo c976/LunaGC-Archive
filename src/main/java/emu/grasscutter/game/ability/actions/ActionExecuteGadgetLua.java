@@ -12,7 +12,10 @@ import java.util.Map;
 public class ActionExecuteGadgetLua extends AbilityActionHandler {
     @Override
     public boolean execute(
-            Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+            Ability ability,
+            AbilityModifierAction action,
+            ByteString abilityData,
+            GameEntity target) {
         if (action.predicates != null && !action.predicates.isEmpty()) {
             @SuppressWarnings("unchecked")
             var predicates = (List<Map<String, Object>>) (List<?>) action.predicates;

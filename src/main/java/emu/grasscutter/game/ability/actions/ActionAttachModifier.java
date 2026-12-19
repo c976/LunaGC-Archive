@@ -14,7 +14,11 @@ import emu.grasscutter.game.props.FightProperty;
 public final class ActionAttachModifier extends AbilityActionHandler {
 
     @Override
-    public boolean execute(Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+    public boolean execute(
+            Ability ability,
+            AbilityModifierAction action,
+            ByteString abilityData,
+            GameEntity target) {
         Grasscutter.getLogger().debug("[Ability] AttachModifier: {}", action.modifierName);
 
         var modifierData = ability.getData().modifiers.get(action.modifierName);
@@ -32,20 +36,26 @@ public final class ActionAttachModifier extends AbilityActionHandler {
             attachTarget = target != null ? target : ability.getOwner();
         }
 
-        Grasscutter.getLogger().debug(
-                "[Ability] AttachModifier target={} resolved={}", action.target,
-                attachTarget != null ? attachTarget.getId() : -1);
+        Grasscutter.getLogger()
+                .debug(
+                        "[Ability] AttachModifier target={} resolved={}",
+                        action.target,
+                        attachTarget != null ? attachTarget.getId() : -1);
 
-        ability.getModifiers().put(action.modifierName,
-            new AbilityModifierController(ability, ability.getData(), modifierData));
+        ability.getModifiers()
+                .put(
+                        action.modifierName,
+                        new AbilityModifierController(ability, ability.getData(), modifierData));
 
         if (LohenExtraArtSkillLevelHelper.isExtraArtModifier(action.modifierName)) {
             LohenExtraArtSkillLevelHelper.onModifierApplied(ability);
         }
 
-        // Team targets used to be registered without running onAdded, but the Lauma C1 TeamHandler needs
+        // Team targets used to be registered without running onAdded, but the Lauma C1 TeamHandler
+        // needs
         // the AvatarHandler attached immediately.
-        // Other targets are still left to the client MODIFIER_CHANGE, so the orchestrated path cannot run twice.
+        // Other targets are still left to the client MODIFIER_CHANGE, so the orchestrated path
+        // cannot run twice.
         if ("Team".equals(action.target)) {
             var manager = ability.getManager();
             if (manager != null && modifierData.onAdded != null) {
@@ -58,15 +68,19 @@ public final class ActionAttachModifier extends AbilityActionHandler {
         return true;
     }
 
-    private boolean applyToAllPlayerAvatars(Ability ability, AbilityModifierAction action,
-                                             AbilityModifier modifierData, ByteString abilityData) {
+    private boolean applyToAllPlayerAvatars(
+            Ability ability,
+            AbilityModifierAction action,
+            AbilityModifier modifierData,
+            ByteString abilityData) {
         var player = ability.getPlayerOwner();
         if (player == null) return false;
 
         float hpFloor = 0.0f;
         if (action.predicates != null) {
             for (var pred : action.predicates) {
-                if (pred instanceof java.util.Map<?,?> map && "ByTargetHPRatio".equals(map.get("$type"))) {
+                if (pred instanceof java.util.Map<?, ?> map
+                        && "ByTargetHPRatio".equals(map.get("$type"))) {
                     var key = (String) map.get("HPRatio");
                     if (key != null) {
                         float val = ability.getAbilitySpecials().getOrDefault(key, 0.0f);

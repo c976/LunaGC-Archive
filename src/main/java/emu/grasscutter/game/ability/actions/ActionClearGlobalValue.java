@@ -5,13 +5,15 @@ import emu.grasscutter.data.binout.AbilityModifier.AbilityModifierAction;
 import emu.grasscutter.game.ability.Ability;
 import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.server.packet.send.PacketServerGlobalValueChangeNotify;
-import emu.grasscutter.Grasscutter;
 
 @AbilityAction(AbilityModifierAction.Type.ClearGlobalValue)
 public final class ActionClearGlobalValue extends AbilityActionHandler {
     @Override
     public boolean execute(
-            Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+            Ability ability,
+            AbilityModifierAction action,
+            ByteString abilityData,
+            GameEntity target) {
         var valueKey = action.key;
         if (valueKey == null || valueKey.isEmpty()) {
             return false; // Invalid key, abort execution.
@@ -28,8 +30,9 @@ public final class ActionClearGlobalValue extends AbilityActionHandler {
             // Send a value update packet to the client.
             if (target.getScene() != null && target.getScene().getHost() != null) {
                 target.getScene()
-                      .getHost()
-                      .sendPacket(new PacketServerGlobalValueChangeNotify(target, valueKey, 0.0f));
+                        .getHost()
+                        .sendPacket(
+                                new PacketServerGlobalValueChangeNotify(target, valueKey, 0.0f));
             }
 
             return true;

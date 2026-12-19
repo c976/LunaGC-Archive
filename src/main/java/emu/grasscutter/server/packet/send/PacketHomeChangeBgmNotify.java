@@ -8,7 +8,9 @@ public class PacketHomeChangeBgmNotify extends BasePacket {
         super(PacketOpcodes.HomeChangeBgmNotify);
 
         var notify =
-                HomeChangeBgmNotifyOuterClass.HomeChangeBgmNotify.newBuilder().setBgmId(homeBgmId).build();
+                HomeChangeBgmNotifyOuterClass.HomeChangeBgmNotify.newBuilder()
+                        .setBgmId(homeBgmId)
+                        .build();
 
         this.setData(notify);
     }

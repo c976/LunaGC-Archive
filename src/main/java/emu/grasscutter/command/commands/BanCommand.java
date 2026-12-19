@@ -3,8 +3,8 @@ package emu.grasscutter.command.commands;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.command.Command;
 import emu.grasscutter.command.CommandHandler;
-import emu.grasscutter.command.CommandOutput;
 import emu.grasscutter.command.CommandMap;
+import emu.grasscutter.command.CommandOutput;
 import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.Account;
 import emu.grasscutter.game.BannedIp;
@@ -24,8 +24,13 @@ public final class BanCommand implements CommandHandler {
         return cli;
     }
 
-    enum TargetType { PLAYER, IPV4 }
+    enum TargetType {
+        PLAYER,
+        IPV4
+    }
+
     record BanTarget(TargetType type, String value) {}
+
     record BanArguments(BanTarget target, int endTime, String reason) {}
 
     static BanTarget parseTarget(String value) {
@@ -34,7 +39,8 @@ public final class BanCommand implements CommandHandler {
 
     static BanTarget parseTarget(String value, String commandName) {
         if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException("Specify <playerSelector|IPv4>. See help " + commandName + ".");
+            throw new IllegalArgumentException(
+                    "Specify <playerSelector|IPv4>. See help " + commandName + ".");
         }
         if (value.contains("@")) {
             CommandMap.parseExplicitTargetSelector(value);
@@ -52,7 +58,11 @@ public final class BanCommand implements CommandHandler {
             return new BanTarget(TargetType.IPV4, value);
         }
         throw new IllegalArgumentException(
-                "Invalid ban target: " + value + ". Use <playerSelector|IPv4>. See help " + commandName + ".");
+                "Invalid ban target: "
+                        + value
+                        + ". Use <playerSelector|IPv4>. See help "
+                        + commandName
+                        + ".");
     }
 
     static BanArguments parseBanArguments(String target, List<String> trailing) {
@@ -77,14 +87,17 @@ public final class BanCommand implements CommandHandler {
                         "IP ban endTime must be 0 (permanent) or a future Unix timestamp.");
             }
         }
-        String reason = trailing.size() == offset
-                ? "Reason not specified."
-                : String.join(" ", trailing.subList(offset, trailing.size()));
+        String reason =
+                trailing.size() == offset
+                        ? "Reason not specified."
+                        : String.join(" ", trailing.subList(offset, trailing.size()));
         return new BanArguments(parsed, endTime, reason);
     }
 
-    @CommandLine.Command(name = "ban",
-            description = "playerSelector: @UID (UID), username@ (account), username@UID (both match).",
+    @CommandLine.Command(
+            name = "ban",
+            description =
+                    "playerSelector: @UID (UID), username@ (account), username@UID (both match).",
             customSynopsis = "ban <playerSelector|IPv4> [endTime] [reason...]")
     private static final class BanTargetCommand implements Runnable {
         private final Player sender;
@@ -95,7 +108,9 @@ public final class BanCommand implements CommandHandler {
         @Parameters(index = "1..*", arity = "0..*", paramLabel = "[endTime] [reason...]")
         private List<String> trailing = List.of();
 
-        private BanTargetCommand(Player sender) { this.sender = sender; }
+        private BanTargetCommand(Player sender) {
+            this.sender = sender;
+        }
 
         @Override
         public void run() {
@@ -112,32 +127,36 @@ public final class BanCommand implements CommandHandler {
                 new BannedIp(args.target().value(), args.reason(), args.endTime()).save();
                 CommandOutput.sendMessage(
                         sender,
-                        "Banned IP " + args.target().value()
+                        "Banned IP "
+                                + args.target().value()
                                 + (args.endTime() == 0
                                         ? " permanently."
                                         : " until " + args.endTime() + ".")
-                                + " Reason: " + args.reason());
+                                + " Reason: "
+                                + args.reason());
                 return;
             }
 
             final Account account;
             try {
-                account = CommandMap.findAccount(
-                        CommandMap.parseExplicitTargetSelector(args.target().value()));
+                account =
+                        CommandMap.findAccount(
+                                CommandMap.parseExplicitTargetSelector(args.target().value()));
             } catch (IllegalArgumentException mismatch) {
                 CommandOutput.sendMessage(sender, mismatch.getMessage());
                 return;
             }
 
             if (account == null) {
-                CommandOutput.sendTranslatedMessage(sender, "commands.execution.player_exist_error");
+                CommandOutput.sendTranslatedMessage(
+                        sender, "commands.execution.player_exist_error");
                 return;
             }
 
-            boolean someoneElse = sender != null
-                    && !sender.getAccount().getId().equals(account.getId());
-            if (!hasPermission(sender, "server.ban",
-                    someoneElse ? "server.ban.others" : null)) return;
+            boolean someoneElse =
+                    sender != null && !sender.getAccount().getId().equals(account.getId());
+            if (!hasPermission(sender, "server.ban", someoneElse ? "server.ban.others" : null))
+                return;
 
             int startTime = (int) (System.currentTimeMillis() / 1000);
             DatabaseHelper.updateAccount(
@@ -160,7 +179,8 @@ public final class BanCommand implements CommandHandler {
     static boolean hasPermission(Player sender, String permission, String additional) {
         if (sender == null) return true;
         Account account = sender.getAccount();
-        if (account != null && account.hasPermission(permission)
+        if (account != null
+                && account.hasPermission(permission)
                 && (additional == null || account.hasPermission(additional))) return true;
         CommandOutput.sendTranslatedMessage(sender, "commands.generic.permission_error");
         return false;

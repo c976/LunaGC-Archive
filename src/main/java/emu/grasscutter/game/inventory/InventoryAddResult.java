@@ -42,11 +42,12 @@ public record InventoryAddResult(List<Entry> entries) {
         List<Entry> failures = new ArrayList<>();
         if (items != null) {
             for (GameItem item : items) {
-                failures.add(new Entry(
-                        item == null ? 0 : item.getItemId(),
-                        item == null ? 0 : item.getCount(),
-                        0,
-                        reason));
+                failures.add(
+                        new Entry(
+                                item == null ? 0 : item.getItemId(),
+                                item == null ? 0 : item.getCount(),
+                                0,
+                                reason));
             }
         }
         return new InventoryAddResult(failures);

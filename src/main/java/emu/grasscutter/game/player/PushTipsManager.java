@@ -27,9 +27,9 @@ import java.util.function.Supplier;
 /**
  * Push tips (the tutorial codex).
  *
- * <p>A tip is recorded only when its watcher fires: a quest finishes, a monster is met for the first
- * time, or the client reports a client-side trigger. A fresh account therefore starts with none.
- * Each tip is {@link #STATE_START unread} until the client reports it read, then {@link
+ * <p>A tip is recorded only when its watcher fires: a quest finishes, a monster is met for the
+ * first time, or the client reports a client-side trigger. A fresh account therefore starts with
+ * none. Each tip is {@link #STATE_START unread} until the client reports it read, then {@link
  * #STATE_FINISH finished}; the reward (if any) can be claimed once the tip is finished.
  *
  * <p>All game access goes through {@link Catalog}, the packet sink and the reward hook so the rules
@@ -163,7 +163,8 @@ public final class PushTipsManager {
         this.save.run();
 
         this.out.accept(new PacketPushTipsChangeNotify(tipId, STATE_START));
-        if (codexId > 0) this.out.accept(new PacketCodexDataUpdateNotify(CODEX_TYPE_PUSHTIPS, codexId));
+        if (codexId > 0)
+            this.out.accept(new PacketCodexDataUpdateNotify(CODEX_TYPE_PUSHTIPS, codexId));
         this.stopWatching(tip);
 
         Grasscutter.getLogger()
@@ -183,10 +184,7 @@ public final class PushTipsManager {
         return this.unlockMatching("watcher " + watcherId, tip -> tip.getWatcherId() == watcherId);
     }
 
-    /**
-     * WatcherEventTypeNotify：客户端按触发类型上报，解锁观察器类型和参数都对得上的提示。
-     * 推断：提示的观察器进度基本都是 1，这里不累计进度，单次上报够数才解锁。
-     */
+    /** WatcherEventTypeNotify：客户端按触发类型上报，解锁观察器类型和参数都对得上的提示。 推断：提示的观察器进度基本都是 1，这里不累计进度，单次上报够数才解锁。 */
     public int onTypeEvent(WatcherTriggerType type, List<Integer> params, int addProgress) {
         if (type == null) return 0;
         var state = this.codex().getPushTipsState();
@@ -194,12 +192,14 @@ public final class PushTipsManager {
         for (var tip : new ArrayList<>(this.catalog.tips())) {
             if (tip.getWatcherId() <= 0 || state.containsKey(tip.getPushTipsId())) continue;
             var watcher = this.catalog.watcher(tip.getWatcherId());
-            if (watcher == null || !watcher.isUsed() || watcher.getTriggerConfig() == null) continue;
+            if (watcher == null || !watcher.isUsed() || watcher.getTriggerConfig() == null)
+                continue;
             if (watcher.getTriggerConfig().getTriggerType() != type) continue;
             if (!emu.grasscutter.game.achievement.AchievementWatchers.paramsMatch(
                     watcher.getTriggerConfig().getParamList(), params)) continue;
             if (Math.max(1, addProgress) < watcher.getProgress()) continue;
-            if (this.unlock(tip.getPushTipsId(), "type " + type + " via watcher " + tip.getWatcherId())) {
+            if (this.unlock(
+                    tip.getPushTipsId(), "type " + type + " via watcher " + tip.getWatcherId())) {
                 unlocked++;
             }
         }
@@ -225,7 +225,8 @@ public final class PushTipsManager {
         for (var tip : new ArrayList<>(this.catalog.tips())) {
             if (tip.getWatcherId() <= 0 || state.containsKey(tip.getPushTipsId())) continue;
             var watcher = this.catalog.watcher(tip.getWatcherId());
-            if (watcher == null || !watcher.isUsed() || watcher.getTriggerConfig() == null) continue;
+            if (watcher == null || !watcher.isUsed() || watcher.getTriggerConfig() == null)
+                continue;
             if (watcher.getTriggerConfig().getTriggerType() != type) continue;
             if (!paramListContains(watcher.getTriggerConfig().getParamList(), id)) continue;
             if (this.unlock(tip.getPushTipsId(), source + " via watcher " + tip.getWatcherId())) {
@@ -248,14 +249,17 @@ public final class PushTipsManager {
             for (var tip : this.catalog.tips()) {
                 if (tip.getWatcherId() <= 0 || state.containsKey(tip.getPushTipsId())) continue;
                 var watcher = this.catalog.watcher(tip.getWatcherId());
-                if (watcher == null || !watcher.isUsed() || watcher.getTriggerConfig() == null) continue;
+                if (watcher == null || !watcher.isUsed() || watcher.getTriggerConfig() == null)
+                    continue;
                 var params = watcher.getTriggerConfig().getParamList();
                 // Trigger types this server has no enum value for load as null.
                 var type = watcher.getTriggerConfig().getTriggerType();
                 IntPredicate met =
                         type == WatcherTriggerType.TRIGGER_FINISH_QUEST_OR
                                 ? questFinished
-                                : type == WatcherTriggerType.TRIGGER_NEW_MONSTER ? monsterSeen : null;
+                                : type == WatcherTriggerType.TRIGGER_NEW_MONSTER
+                                        ? monsterSeen
+                                        : null;
                 if (met == null || paramIds(params).stream().noneMatch(met::test)) continue;
                 state.put(tip.getPushTipsId(), STATE_FINISH);
                 recorded++;
@@ -264,13 +268,16 @@ public final class PushTipsManager {
         if (recorded > 0) {
             this.save.run();
             Grasscutter.getLogger()
-                    .info("[PushTips] uid={} backfilled {} tip(s) from finished quests and seen monsters",
-                            this.uid, recorded);
+                    .info(
+                            "[PushTips] uid={} backfilled {} tip(s) from finished quests and seen monsters",
+                            this.uid,
+                            recorded);
         }
         return recorded;
     }
 
-    private int unlockMatching(String source, java.util.function.Predicate<PushTipsConfigData> filter) {
+    private int unlockMatching(
+            String source, java.util.function.Predicate<PushTipsConfigData> filter) {
         int unlocked = 0;
         for (var tip : new ArrayList<>(this.catalog.tips())) {
             if (filter.test(tip) && this.unlock(tip.getPushTipsId(), source)) unlocked++;
@@ -284,7 +291,8 @@ public final class PushTipsManager {
         if (watcherId <= 0) return;
         var state = this.codex().getPushTipsState();
         for (var other : this.catalog.tips()) {
-            if (other.getWatcherId() == watcherId && !state.containsKey(other.getPushTipsId())) return;
+            if (other.getWatcherId() == watcherId && !state.containsKey(other.getPushTipsId()))
+                return;
         }
         this.out.accept(new PacketWatcherChangeNotify(List.of(), List.of(watcherId)));
     }
@@ -301,7 +309,10 @@ public final class PushTipsManager {
         }
         if (!known) {
             Grasscutter.getLogger()
-                    .info("[PushTips] uid={} read of tip {} which is not unlocked", this.uid, tipId);
+                    .info(
+                            "[PushTips] uid={} read of tip {} which is not unlocked",
+                            this.uid,
+                            tipId);
             this.out.accept(
                     new PacketPushTipsReadFinishRsp(Retcode.RET_PUSH_TIPS_NOT_FOUND_VALUE, tipId));
             return;
@@ -337,7 +348,8 @@ public final class PushTipsManager {
             Grasscutter.getLogger()
                     .info("[PushTips] uid={} nothing to claim for tips {}", this.uid, tipIds);
             this.out.accept(
-                    new PacketGetPushTipsRewardRsp(Retcode.RET_PUSH_TIPS_NOT_FOUND_VALUE, List.of()));
+                    new PacketGetPushTipsRewardRsp(
+                            Retcode.RET_PUSH_TIPS_NOT_FOUND_VALUE, List.of()));
             return;
         }
         this.save.run();

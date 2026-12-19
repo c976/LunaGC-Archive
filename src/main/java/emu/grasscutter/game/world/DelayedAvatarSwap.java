@@ -7,12 +7,10 @@ import emu.grasscutter.Grasscutter;
 import emu.grasscutter.game.entity.EntityAvatar;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.player.TeamManager;
-import emu.grasscutter.game.world.Scene;
 import emu.grasscutter.server.packet.send.PacketAvatarDieAnimationEndRsp;
 import emu.grasscutter.server.packet.send.PacketWorldPlayerDieNotify;
 
-public final class DelayedAvatarSwap
-implements Runnable {
+public final class DelayedAvatarSwap implements Runnable {
     private final Scene scene;
     private final EntityAvatar dead;
 
@@ -46,14 +44,15 @@ implements Runnable {
                 this.scene.replaceEntity(this.dead, entityAvatar2);
             } else {
                 this.scene.removeEntity(this.dead);
-                player.sendPacket(new PacketWorldPlayerDieNotify(this.dead.getKilledType(), this.dead.getKilledBy()));
+                player.sendPacket(
+                        new PacketWorldPlayerDieNotify(
+                                this.dead.getKilledType(), this.dead.getKilledBy()));
             }
             try {
-                player.sendPacket(new PacketAvatarDieAnimationEndRsp((long)this.dead.getId(), 0));
+                player.sendPacket(new PacketAvatarDieAnimationEndRsp((long) this.dead.getId(), 0));
+            } catch (Throwable throwable) {
             }
-            catch (Throwable throwable) {}
-        }
-        catch (Throwable throwable) {
+        } catch (Throwable throwable) {
             Grasscutter.getLogger().warn("DelayedAvatarSwap failed", throwable);
         }
     }

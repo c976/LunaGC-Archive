@@ -63,8 +63,13 @@ public final class RegionMembershipTick {
                 Grasscutter.getLogger()
                         .trace("Call EVENT_ENTER_REGION_{}", region.getMetaRegion().config_id);
                 manager.callEvent(
-                        new ScriptArgs(region.getGroupId(), EventType.EVENT_ENTER_REGION, region.getConfigId())
-                                .setEventSource(EntityIdType.toEntityType(targetId >> ENTITY_ID_BIT_SHIFT).getValue())
+                        new ScriptArgs(
+                                        region.getGroupId(),
+                                        EventType.EVENT_ENTER_REGION,
+                                        region.getConfigId())
+                                .setEventSource(
+                                        EntityIdType.toEntityType(targetId >> ENTITY_ID_BIT_SHIFT)
+                                                .getValue())
                                 .setSourceEntityId(region.getId())
                                 .setTargetEntityId(targetId));
             }
@@ -82,8 +87,13 @@ public final class RegionMembershipTick {
                     continue;
                 }
                 manager.callEvent(
-                        new ScriptArgs(region.getGroupId(), EventType.EVENT_LEAVE_REGION, region.getConfigId())
-                                .setEventSource(EntityIdType.toEntityType(targetId >> ENTITY_ID_BIT_SHIFT).getValue())
+                        new ScriptArgs(
+                                        region.getGroupId(),
+                                        EventType.EVENT_LEAVE_REGION,
+                                        region.getConfigId())
+                                .setEventSource(
+                                        EntityIdType.toEntityType(targetId >> ENTITY_ID_BIT_SHIFT)
+                                                .getValue())
                                 .setSourceEntityId(region.getId())
                                 .setTargetEntityId(targetId));
             }

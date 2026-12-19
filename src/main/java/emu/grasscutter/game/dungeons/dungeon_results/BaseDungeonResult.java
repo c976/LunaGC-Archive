@@ -34,17 +34,20 @@ public class BaseDungeonResult {
                 builder.putSettleShow(
                         i + 1,
                         switch (settle) {
-                            case SETTLE_SHOW_TIME_COST -> ParamListOuterClass.ParamList.newBuilder()
-                                    .addParamList(settle.getId())
-                                    .addParamList(dungeonStats.getTimeTaken())
-                                    .build();
-                            case SETTLE_SHOW_KILL_MONSTER_COUNT -> ParamListOuterClass.ParamList.newBuilder()
-                                    .addParamList(settle.getId())
-                                    .addParamList(dungeonStats.getKilledMonsters())
-                                    .build();
-                            default -> ParamListOuterClass.ParamList.newBuilder()
-                                    .addParamList(settle.getId())
-                                    .build();
+                            case SETTLE_SHOW_TIME_COST ->
+                                    ParamListOuterClass.ParamList.newBuilder()
+                                            .addParamList(settle.getId())
+                                            .addParamList(dungeonStats.getTimeTaken())
+                                            .build();
+                            case SETTLE_SHOW_KILL_MONSTER_COUNT ->
+                                    ParamListOuterClass.ParamList.newBuilder()
+                                            .addParamList(settle.getId())
+                                            .addParamList(dungeonStats.getKilledMonsters())
+                                            .build();
+                            default ->
+                                    ParamListOuterClass.ParamList.newBuilder()
+                                            .addParamList(settle.getId())
+                                            .build();
                         });
             }
         }

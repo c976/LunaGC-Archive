@@ -37,21 +37,45 @@ public final class CommandRedundancyTest {
         map.registerCommand("waypoints", new WaypointsCommand());
         map.registerCommand("spawn", new SpawnCommand());
 
-        for (String removed : new String[] {
-                "pb", "enter_dungeon", "enterdungeon", "levelbreak",
-                "killCharacter", "mattrack", "unlockwp", "suicide",
-                "extralevel", "el", "constellation", "talent",
-                "setfetterlevel", "setfetterlvl", "setfriendship",
-                "max", "maxavatar", "maxchar", "drop"
-        }) {
+        for (String removed :
+                new String[] {
+                    "pb",
+                    "enter_dungeon",
+                    "enterdungeon",
+                    "levelbreak",
+                    "killCharacter",
+                    "mattrack",
+                    "unlockwp",
+                    "suicide",
+                    "extralevel",
+                    "el",
+                    "constellation",
+                    "talent",
+                    "setfetterlevel",
+                    "setfetterlvl",
+                    "setfriendship",
+                    "max",
+                    "maxavatar",
+                    "maxchar",
+                    "drop"
+                }) {
             assertNull(map.getHandler(removed), removed);
             assertFalse(map.getCommandLine().getSubcommands().containsKey(removed), removed);
         }
-        for (String retained : new String[] {
-                "barrier", "br", "dungeon", "avatar",
-                "kill", "trackmat", "trackmaterial", "waypoints", "wp",
-                "spawn", "s"
-        }) {
+        for (String retained :
+                new String[] {
+                    "barrier",
+                    "br",
+                    "dungeon",
+                    "avatar",
+                    "kill",
+                    "trackmat",
+                    "trackmaterial",
+                    "waypoints",
+                    "wp",
+                    "spawn",
+                    "s"
+                }) {
             assertNotNull(map.getHandler(retained), retained);
             assertTrue(map.getCommandLine().getSubcommands().containsKey(retained), retained);
         }
@@ -71,19 +95,27 @@ public final class CommandRedundancyTest {
         assertTrue(map.getHandler("give") == map.getHandler("g"));
         assertTrue(map.getHandler("name") == map.getHandler("rename"));
         assertTrue(map.getHandler("namecard") == map.getHandler("card"));
-        for (String removed : new String[] {
-                "item", "giveitem", "nickname", "setnamecard", "suicide"
-        }) {
+        for (String removed :
+                new String[] {"item", "giveitem", "nickname", "setnamecard", "suicide"}) {
             assertNull(map.getHandler(removed), removed);
             assertFalse(map.getCommandLine().getSubcommands().containsKey(removed), removed);
         }
 
-        assertTrue(new BattlePassCommand().createCommandLine(null, null)
-                .getUsageMessage().contains("battlepass"));
-        assertTrue(new BattlePassCommand().createCommandLine(null, null)
-                .getSubcommands().containsKey("buy"));
-        assertTrue(new BattlePassCommand().createCommandLine(null, null)
-                .getSubcommands().containsKey("paid"));
+        assertTrue(
+                new BattlePassCommand()
+                        .createCommandLine(null, null)
+                        .getUsageMessage()
+                        .contains("battlepass"));
+        assertTrue(
+                new BattlePassCommand()
+                        .createCommandLine(null, null)
+                        .getSubcommands()
+                        .containsKey("buy"));
+        assertTrue(
+                new BattlePassCommand()
+                        .createCommandLine(null, null)
+                        .getSubcommands()
+                        .containsKey("paid"));
     }
 
     @Test
@@ -123,19 +155,35 @@ public final class CommandRedundancyTest {
         CommandLine cli = new AchievementCommand().createCommandLine(null, null);
         for (String operation : new String[] {"grant", "revoke"}) {
             assertTrue(cli.getSubcommands().containsKey(operation));
-            assertTrue(cli.getSubcommands().get(operation).getUsageMessage().contains("<achievementId|all>"));
-            org.junit.jupiter.api.Assertions.assertDoesNotThrow(
-                    () -> new AchievementCommand().createCommandLine(null, null).parseArgs(operation, "12345"));
-            org.junit.jupiter.api.Assertions.assertDoesNotThrow(
-                    () -> new AchievementCommand().createCommandLine(null, null).parseArgs(operation, "all"));
-            org.junit.jupiter.api.Assertions.assertDoesNotThrow(
-                    () -> new AchievementCommand().createCommandLine(null, null).parseArgs(operation, "ALL"));
+            assertTrue(
+                    cli.getSubcommands()
+                            .get(operation)
+                            .getUsageMessage()
+                            .contains("<achievementId|all>"));
+            org.junit.jupiter.api.Assertions.assertDoesNotThrow(() ->
+                    new AchievementCommand()
+                            .createCommandLine(null, null)
+                            .parseArgs(operation, "12345"));
+            org.junit.jupiter.api.Assertions.assertDoesNotThrow(() ->
+                    new AchievementCommand()
+                            .createCommandLine(null, null)
+                            .parseArgs(operation, "all"));
+            org.junit.jupiter.api.Assertions.assertDoesNotThrow(() ->
+                    new AchievementCommand()
+                            .createCommandLine(null, null)
+                            .parseArgs(operation, "ALL"));
             org.junit.jupiter.api.Assertions.assertThrows(
                     CommandLine.ParameterException.class,
-                    () -> new AchievementCommand().createCommandLine(null, null).parseArgs(operation, "invalid"));
+                    () ->
+                            new AchievementCommand()
+                                    .createCommandLine(null, null)
+                                    .parseArgs(operation, "invalid"));
             org.junit.jupiter.api.Assertions.assertThrows(
                     CommandLine.ParameterException.class,
-                    () -> new AchievementCommand().createCommandLine(null, null).parseArgs(operation));
+                    () ->
+                            new AchievementCommand()
+                                    .createCommandLine(null, null)
+                                    .parseArgs(operation));
         }
         assertFalse(cli.getSubcommands().containsKey("grantall"));
         assertFalse(cli.getSubcommands().containsKey("revokeall"));
@@ -168,8 +216,8 @@ public final class CommandRedundancyTest {
         assertTrue(cli.getSubcommands().containsKey("all"));
         org.junit.jupiter.api.Assertions.assertDoesNotThrow(
                 () -> new UnlockAllCommand().createCommandLine(null, null).parseArgs("map"));
-        org.junit.jupiter.api.Assertions.assertDoesNotThrow(
-                () -> new UnlockAllCommand().createCommandLine(null, null).parseArgs("map", "--force"));
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() ->
+                new UnlockAllCommand().createCommandLine(null, null).parseArgs("map", "--force"));
         org.junit.jupiter.api.Assertions.assertThrows(
                 CommandLine.ParameterException.class,
                 () -> new UnlockAllCommand().createCommandLine(null, null).parseArgs("map", "all"));
@@ -190,9 +238,13 @@ public final class CommandRedundancyTest {
                 CommandLine.ParameterException.class, () -> cli.parseArgs("unlockall"));
         org.junit.jupiter.api.Assertions.assertEquals(
                 "player.unlockall",
-                UnlockAllCommand.class.getAnnotation(emu.grasscutter.command.Command.class).permission());
+                UnlockAllCommand.class
+                        .getAnnotation(emu.grasscutter.command.Command.class)
+                        .permission());
         org.junit.jupiter.api.Assertions.assertEquals(
                 "player.unlockall.others",
-                UnlockAllCommand.class.getAnnotation(emu.grasscutter.command.Command.class).permissionTargeted());
+                UnlockAllCommand.class
+                        .getAnnotation(emu.grasscutter.command.Command.class)
+                        .permissionTargeted());
     }
 }

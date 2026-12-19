@@ -1,16 +1,12 @@
 package emu.grasscutter.data.binout;
 
 import com.google.gson.*;
-
-import emu.grasscutter.data.binout.AbilityModifier.AbilityModifierAction;
-import emu.grasscutter.data.common.DynamicFloat;
-
 import com.google.gson.annotations.JsonAdapter;
 import com.google.gson.annotations.SerializedName;
 import com.google.gson.reflect.TypeToken;
+import emu.grasscutter.data.binout.AbilityModifier.AbilityModifierAction;
+import emu.grasscutter.data.common.DynamicFloat;
 import emu.grasscutter.utils.JsonAdapters;
-
-import java.io.Serial;
 import java.io.Serializable;
 import java.util.*;
 
@@ -87,8 +83,10 @@ public class AbilityMixinData implements Serializable {
         OnAvatarUseSkillMixin,
         DoActionByElementReactionMixin,
         DoActionBySelfElementReactionMixin,
-        // Saurians, and the scan that opens it. Each of these names is in the 7.1 resource data with no
-        // constant here, so GSON leaves type null; a null type matches no handler, and the mixin is dropped
+        // Saurians, and the scan that opens it. Each of these names is in the 7.1 resource data
+        // with no
+        // constant here, so GSON leaves type null; a null type matches no handler, and the mixin is
+        // dropped
         // without a sound while the action lists beside it still parse.
         TryEnterVehicleMixin,
         DoActionOnVehicleInteractPostMixin,
@@ -100,6 +98,7 @@ public class AbilityMixinData implements Serializable {
         SubTagScanEntityMixin,
         StageReadyMixin
     }
+
     public AbilityModifierAction[] idontknowwhattonamethis;
     public AbilityModifierAction[] idontknowwhattonamethis2;
 
@@ -124,10 +123,10 @@ public class AbilityMixinData implements Serializable {
     public AbilityModifierAction[] onTriggerUltimateSkill;
 
     public AbilityModifierAction[] IOKPLLOKGGJ;
-    
+
     @SerializedName("onKill")
     public AbilityModifierAction[] onKill;
-    
+
     @SerializedName("successActions")
     public AbilityModifierAction[] successActions;
 
@@ -145,17 +144,27 @@ public class AbilityMixinData implements Serializable {
     /** TryEnterVehicleMixin's action list; the key is still obfuscated in the resource data. */
     public AbilityModifierAction[] AIKNGFLJEDJ;
 
-    /** TryEnterVehicleMixin: which vehicle family this accepts, "Natsaurus" for the Natlan Saurians. */
+    /**
+     * TryEnterVehicleMixin: which vehicle family this accepts, "Natsaurus" for the Natlan Saurians.
+     */
     public String vehicleType;
 
-    /** TryEnterVehicleMixin's only numeric param (0.6 for the Natlan Saurians); its meaning is not settled. */
+    /**
+     * TryEnterVehicleMixin's only numeric param (0.6 for the Natlan Saurians); its meaning is not
+     * settled.
+     */
     public DynamicFloat FKKOBPIDGPC = DynamicFloat.ZERO;
 
-    /** CheckSubTagScanEntityMixin: runs when the scan first picks up an entity carrying {@link #tag}. */
+    /**
+     * CheckSubTagScanEntityMixin: runs when the scan first picks up an entity carrying {@link
+     * #tag}.
+     */
     @SerializedName("onSelectStart")
     public AbilityModifierAction[] onSelectStart;
 
-    /** CheckSubTagScanEntityMixin: runs when the scan loses its entity. The key is still obfuscated. */
+    /**
+     * CheckSubTagScanEntityMixin: runs when the scan loses its entity. The key is still obfuscated.
+     */
     @SerializedName("IMEDGAOLLEM")
     public AbilityModifierAction[] onSelectEnd;
 
@@ -179,35 +188,48 @@ public class AbilityMixinData implements Serializable {
 
     public JsonElement modifierName;
 
-
     public DynamicFloat speed = DynamicFloat.ZERO;
+
     /**
-     * Snezhnaya's change-Frigid mixin (KOANNHKDPII in the 7.1 data): "Set" or "Add"; absent, a positive
-     * speed spends warmth before it builds Frigid. See SnezhnayaFrigid.
+     * Snezhnaya's change-Frigid mixin (KOANNHKDPII in the 7.1 data): "Set" or "Add"; absent, a
+     * positive speed spends warmth before it builds Frigid. See SnezhnayaFrigid.
      */
     public String costType;
-    /** The same mixin's "Level_1".."Level_5": while a higher level is ticking, lower ones are ignored. */
+
+    /**
+     * The same mixin's "Level_1".."Level_5": while a higher level is ticking, lower ones are
+     * ignored.
+     */
     public String priority;
+
     /** The same mixin's flag on its clears: the change goes straight to the Frigid meter. */
     @SerializedName("LKALKDPBLJB")
     public boolean frigidOnly;
+
     public DynamicFloat costStaminaDelta = DynamicFloat.ZERO;
     public DynamicFloat ratio = DynamicFloat.ONE;
-    /** ChangeNyxValueMixin's Nightsoul delta. Other mixins reuse the key for state IDs and flags. */
+
+    /**
+     * ChangeNyxValueMixin's Nightsoul delta. Other mixins reuse the key for state IDs and flags.
+     */
     public DynamicFloat value = DynamicFloat.ZERO;
+
     public DynamicFloat detectWindow = DynamicFloat.ONE;
     public String globalValueKey;
     public List<String> stateIDs = new ArrayList<>();
     public String stateID;
     public DynamicFloat defaultGlobalValueOnCreate = DynamicFloat.ZERO;
     public List<DynamicFloat> ratioSteps = new ArrayList<>();
+
     @JsonAdapter(JsonAdapters.ModifierNameStepsAdapter.class)
     public List<String> modifierNameSteps = new ArrayList<>();
+
     public boolean EJEMBMFPBKF = true;
     public boolean isCheckOnAttach = true;
     public boolean AMFABNCKJNG = true;
     public boolean forceStopWhenRemoved = true;
     public boolean FKAJIEOFOAB = true;
+
     public List<String> getModifierNames() {
         if (modifierName.isJsonArray()) {
             java.lang.reflect.Type listType = (new TypeToken<List<String>>() {}).getType();

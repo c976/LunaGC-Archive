@@ -21,7 +21,9 @@ import org.slf4j.Logger;
 /* Internal communications server. */
 public final class DispatchServer extends WebSocketServer implements IDispatcher {
     @Getter private final Logger logger = Grasscutter.getLogger();
-    @Getter private final Map<Integer, BiConsumer<WebSocket, JsonElement>> handlers = new HashMap<>();
+
+    @Getter
+    private final Map<Integer, BiConsumer<WebSocket, JsonElement>> handlers = new HashMap<>();
 
     @Getter private final Map<Integer, List<Consumer<JsonElement>>> callbacks = new HashMap<>();
 
@@ -52,8 +54,11 @@ public final class DispatchServer extends WebSocketServer implements IDispatcher
         // Check if the dispatch key is valid.
         if (!dispatchKey.equals(DISPATCH_INFO.dispatchKey)) {
             this.getLogger()
-                    .warn("Invalid dispatch key received from {}.", socket.getRemoteSocketAddress());
-            this.getLogger().debug("Expected: {}, Received: {}", DISPATCH_INFO.dispatchKey, dispatchKey);
+                    .warn(
+                            "Invalid dispatch key received from {}.",
+                            socket.getRemoteSocketAddress());
+            this.getLogger()
+                    .debug("Expected: {}, Received: {}", DISPATCH_INFO.dispatchKey, dispatchKey);
             socket.close();
         } else {
             socket.setAttachment(true);
@@ -148,7 +153,10 @@ public final class DispatchServer extends WebSocketServer implements IDispatcher
     @Override
     public void onMessage(WebSocket conn, String message) {
         this.getLogger()
-                .debug("Received dispatch message from {}:\n{}", conn.getRemoteSocketAddress(), message);
+                .debug(
+                        "Received dispatch message from {}:\n{}",
+                        conn.getRemoteSocketAddress(),
+                        message);
     }
 
     @Override
@@ -158,7 +166,8 @@ public final class DispatchServer extends WebSocketServer implements IDispatcher
 
     @Override
     public void onClose(WebSocket conn, int code, String reason, boolean remote) {
-        this.getLogger().debug("Dispatch client disconnected from {}.", conn.getRemoteSocketAddress());
+        this.getLogger()
+                .debug("Dispatch client disconnected from {}.", conn.getRemoteSocketAddress());
     }
 
     @Override

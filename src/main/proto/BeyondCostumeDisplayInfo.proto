@@ -1,0 +1,8 @@
+syntax = "proto3";
+option java_package = "emu.grasscutter.net.proto";
+
+// Pinned 7.2 reference; unresolved field names retained.
+message BeyondCostumeDisplayInfo {
+  uint64 avatar_guid = 1;
+  repeated uint32 display_style_index_list = 2;
+}

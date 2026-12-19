@@ -26,9 +26,9 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Spawn exploration / specialty markers near players on scene 3:
- * Nod-Krai (lunar oculi / chests), Snezhnaya (cryo oculi / chests), Fontaine/Natlan/Sumeru
- * (hydro/pyro/dendro oculi plus chests from region_explore_points.json), specialty plants.
+ * Spawn exploration / specialty markers near players on scene 3: Nod-Krai (lunar oculi / chests),
+ * Snezhnaya (cryo oculi / chests), Fontaine/Natlan/Sumeru (hydro/pyro/dendro oculi plus chests from
+ * region_explore_points.json), specialty plants.
  */
 public final class NodKraiExploreSpawnHelper {
     private static final double NEAR_DIST = 120.0;
@@ -36,64 +36,112 @@ public final class NodKraiExploreSpawnHelper {
     private static final long CHECK_INTERVAL_MS = 2500L;
     private static final int SYNTH_GROUP_BASE = 910700000;
     private static final Path POINTS_FILE = Path.of("data", "nodkrai_explore_points.json");
-    private static final Path SNEZHNAYA_POINTS_FILE = Path.of("data", "snezhnaya_explore_points.json");
+    private static final Path SNEZHNAYA_POINTS_FILE =
+            Path.of("data", "snezhnaya_explore_points.json");
     private static final Path MATERIALS_FILE = Path.of("data", "specialty_materials_points.json");
     private static final Path REGION_POINTS_FILE = Path.of("data", "region_explore_points.json");
     private static final Path CLAIMED_FILE = Path.of("data", "nodkrai_explore_claimed.json");
     private static final Path GUARD_KILL_FILE = Path.of("data", "nodkrai_guard_respawn.json");
+
     /** Same as the bounty system: 12h after a camp wipe before guards respawn. */
     private static final long GUARD_RESPAWN_MS = 12L * 60L * 60L * 1000L;
 
     // Exquisite/precious/remarkable: Nod-Krai handbook monsters (mapped to
     // closest existing ConfigMonster when assets missing).
-    // Common/mora chests: bounty commons - Special Detachment (84) and Patrol Craft (85), 5 random per chest.
+    // Common/mora chests: bounty commons - Special Detachment (84) and Patrol Craft (85), 5 random
+    // per chest.
     private static final int GUARD_TOOTHTRAP = 24090101; // bounty elite - Ruin Drake (74)
     private static final int[] COMMON_GUARD_POOL =
             new int[] {
                 // InvestigationMonsterConfig id=84 Fatui Special Detachment
-                23070101, 23070102, 23071101, 23071102, 23072101, 23073101, 23073102,
-                23074101, 23074102, 23075101, 23076101, 23076102, 23077101, 23077102,
-                23078101, 23078102, 23079101, 23079102, 23079201, 23079202, 23079301, 23079302,
+                23070101,
+                23070102,
+                23071101,
+                23071102,
+                23072101,
+                23073101,
+                23073102,
+                23074101,
+                23074102,
+                23075101,
+                23076101,
+                23076102,
+                23077101,
+                23077102,
+                23078101,
+                23078102,
+                23079101,
+                23079102,
+                23079201,
+                23079202,
+                23079301,
+                23079302,
                 // InvestigationMonsterConfig id=85 Patrol Craft
-                23080102, 23080201, 23080301, 23080302, 23080401, 23080402, 23080501,
-                23085101, 23085102, 23085201, 23085202, 23085301, 23085302
+                23080102,
+                23080201,
+                23080301,
+                23080302,
+                23080401,
+                23080402,
+                23080501,
+                23085101,
+                23085102,
+                23085201,
+                23085202,
+                23085301,
+                23085302
             };
     // Exquisite/precious/luxurious/puzzle chests: bounty elites 82, 83 and 86, one per chest.
     private static final int[] ELITE_GUARD_POOL =
             new int[] {
                 // id=82
-                20080101, 20080201, 20080301, 20080401,
+                20080101,
+                20080201,
+                20080301,
+                20080401,
                 // id=83
-                22130001, 22130002, 22130101, 22130102, 22130103, 22130104, 22130201, 22130202,
+                22130001,
+                22130002,
+                22130101,
+                22130102,
+                22130103,
+                22130104,
+                22130201,
+                22130202,
                 22131001,
                 // id=86
-                26300101, 26300201, 26300301
+                26300101,
+                26300201,
+                26300301
             };
     // Snezhnaya chest guards: Fatui.
     private static final int[] SNEZH_COMMON_GUARD_POOL =
             new int[] {
-                23020101, 23020102, 23021101, 23021102,
-                23030101, 23030102, 23040101, 23040102, 23050101
+                23020101, 23020102, 23021101, 23021102, 23030101, 23030102, 23040101, 23040102,
+                23050101
             };
     private static final int[] SNEZH_ELITE_GUARD_POOL =
             new int[] {
-                23060101, 23060201, 23060301, 23060401, 23060501,
-                25080101, 25080201, 25080301
+                23060101, 23060201, 23060301, 23060401, 23060501, 25080101, 25080201, 25080301
             };
     private static final int[] SNEZH_LUX_GUARD_POOL =
             new int[] {25080101, 25080201, 25080301, 25080401, 23060501};
     // Sumeru 3.6 chest guards: bounty Hilichurl Rangers (anemo/hydro).
     private static final int[] SUMERU36_GUARD_POOL =
             new int[] {
-                21040101, 21040181, 21040182, // Anemo Hilichurl Rogue
-                21040201, 21040281, 21040282, 21040291, 21040292 // Hydro Hilichurl Rogue
+                21040101,
+                21040181,
+                21040182, // Anemo Hilichurl Rogue
+                21040201,
+                21040281,
+                21040282,
+                21040291,
+                21040292 // Hydro Hilichurl Rogue
             };
     // Fontaine chest guards - bounty elites: 56, 57 and 60.
     private static final int[] FONTAINE_ELITE_GUARD_POOL =
             new int[] {
-                20051001, 20051101,
-                22110101, 22110201, 22110301, 22110402,
-                23060101, 23060201
+                20051001, 20051101, 22110101, 22110201, 22110301, 22110402, 23060101, 23060201
             };
     // Fontaine chest guards - bounty commons: 54 and 55.
     private static final int[] FONTAINE_COMMON_GUARD_POOL =
@@ -112,42 +160,42 @@ public final class NodKraiExploreSpawnHelper {
     // Natlan chest guards - bounty commons: 70 and 71.
     private static final int[] NATLAN_COMMON_GUARD_POOL =
             new int[] {
-                26200101, 26200201, 26210101, 26210201, 26220101, 26220201,
-                25500101, 25500102, 25501101, 25501102, 25501201, 25501202, 25501203,
-                25502101, 25502102, 25502103, 25502201, 25502202, 25503101, 25503102, 25503103,
-                25504101, 25504102, 25505101, 25505102, 25505201, 25505202,
-                25510101, 25510201, 25510301, 25510401, 25510501, 25510601
+                26200101, 26200201, 26210101, 26210201, 26220101, 26220201, 25500101, 25500102,
+                25501101, 25501102, 25501201, 25501202, 25501203, 25502101, 25502102, 25502103,
+                25502201, 25502202, 25503101, 25503102, 25503103, 25504101, 25504102, 25505101,
+                25505102, 25505201, 25505202, 25510101, 25510201, 25510301, 25510401, 25510501,
+                25510601
             };
     // Natlan chest guards - bounty elites: greater spirits, lava statues, ruin drakes and similar.
     private static final int[] NATLAN_ELITE_GUARD_POOL =
             new int[] {
-                26190201, 26140201,
-                26260101, 26260201, 26260301,
-                26270101, 26270201,
-                24090101, 24090601,
-                22121001, 22121101, 22121201, 22120301, 22120401, 22120501,
-                22120601, 22120701, 22120801, 22120901, 22121301, 22121401, 22121501,
-                26290101,
-                24110101, 24110111
+                26190201, 26140201, 26260101, 26260201, 26260301, 26270101, 26270201, 24090101,
+                24090601, 22121001, 22121101, 22121201, 22120301, 22120401, 22120501, 22120601,
+                22120701, 22120801, 22120901, 22121301, 22121401, 22121501, 26290101, 24110101,
+                24110111
             };
 
     /** SW Hiisi open-sea map cursor - do not attach the three new camps here. */
     private static final float EXCLUDE_X = 1650.0f;
+
     private static final float EXCLUDE_Z = 9100.0f;
     private static final double EXCLUDE_RADIUS = 450.0;
 
     /** Snezhnaya open-world band (ids >= 10000 in snezhnaya_explore_points.json). */
     private static final float SNEZH_MIN_X = 7000.0f;
+
     private static final float SNEZH_MAX_X = 11000.0f;
     private static final float SNEZH_MIN_Z = 5200.0f;
     private static final float SNEZH_MAX_Z = 8800.0f;
 
     private static volatile List<ExplorePoint> points;
-    private static final ConcurrentHashMap<Integer, Long> lastCheckMs = new ConcurrentHashMap<Integer, Long>();
+    private static final ConcurrentHashMap<Integer, Long> lastCheckMs =
+            new ConcurrentHashMap<Integer, Long>();
     private static final Set<Integer> claimed = ConcurrentHashMap.newKeySet();
     private static final Set<Integer> held = ConcurrentHashMap.newKeySet();
     private static final Set<Integer> guardHeld = ConcurrentHashMap.newKeySet();
-    private static final ConcurrentHashMap<Integer, Long> guardKilledAtMs = new ConcurrentHashMap<Integer, Long>();
+    private static final ConcurrentHashMap<Integer, Long> guardKilledAtMs =
+            new ConcurrentHashMap<Integer, Long>();
     private static volatile boolean claimedLoaded;
     private static volatile boolean guardKillLoaded;
 
@@ -166,13 +214,19 @@ public final class NodKraiExploreSpawnHelper {
             this(id, kind, gadgetId, pointType, 0, pos);
         }
 
-        public ExplorePoint(int id, String kind, int gadgetId, int pointType, int itemId, Position pos) {
+        public ExplorePoint(
+                int id, String kind, int gadgetId, int pointType, int itemId, Position pos) {
             this(id, kind, gadgetId, pointType, itemId, null, pos);
         }
 
         public ExplorePoint(
-                int id, String kind, int gadgetId, int pointType, int itemId,
-                String sourceRegion, Position pos) {
+                int id,
+                String kind,
+                int gadgetId,
+                int pointType,
+                int itemId,
+                String sourceRegion,
+                Position pos) {
             this.id = id;
             this.kind = kind;
             this.gadgetId = gadgetId;
@@ -193,7 +247,8 @@ public final class NodKraiExploreSpawnHelper {
             loadPointsFile(MATERIALS_FILE, list);
             loadPointsFile(REGION_POINTS_FILE, list);
             points = List.copyOf(list);
-            Grasscutter.getLogger().info("NodKraiExploreSpawnHelper loaded {} explore points", points.size());
+            Grasscutter.getLogger()
+                    .info("NodKraiExploreSpawnHelper loaded {} explore points", points.size());
             ensureClaimedLoaded();
         }
     }
@@ -215,8 +270,11 @@ public final class NodKraiExploreSpawnHelper {
                                 o.has("itemId") ? o.get("itemId").getAsInt() : 0,
                                 o.has("region") && !o.get("region").isJsonNull()
                                         ? o.get("region").getAsString()
-                                        : file.equals(POINTS_FILE) ? "nodkrai"
-                                        : file.equals(SNEZHNAYA_POINTS_FILE) ? "snezhnaya" : null,
+                                        : file.equals(POINTS_FILE)
+                                                ? "nodkrai"
+                                                : file.equals(SNEZHNAYA_POINTS_FILE)
+                                                        ? "snezhnaya"
+                                                        : null,
                                 new Position(
                                         o.get("x").getAsFloat(),
                                         o.get("y").getAsFloat(),
@@ -244,7 +302,8 @@ public final class NodKraiExploreSpawnHelper {
                     }
                 }
             } catch (Exception e) {
-                Grasscutter.getLogger().warn("NodKraiExploreSpawnHelper claimed load failed: {}", e.toString());
+                Grasscutter.getLogger()
+                        .warn("NodKraiExploreSpawnHelper claimed load failed: {}", e.toString());
             }
             claimedLoaded = true;
         }
@@ -264,7 +323,8 @@ public final class NodKraiExploreSpawnHelper {
             sb.append('}');
             Files.writeString(CLAIMED_FILE, sb.toString(), StandardCharsets.UTF_8);
         } catch (Exception e) {
-            Grasscutter.getLogger().warn("NodKraiExploreSpawnHelper claimed save failed: {}", e.toString());
+            Grasscutter.getLogger()
+                    .warn("NodKraiExploreSpawnHelper claimed save failed: {}", e.toString());
         }
     }
 
@@ -278,13 +338,15 @@ public final class NodKraiExploreSpawnHelper {
                     JsonObject o = JsonParser.parseString(raw).getAsJsonObject();
                     for (Map.Entry<String, JsonElement> e : o.entrySet()) {
                         try {
-                            guardKilledAtMs.put(Integer.parseInt(e.getKey()), e.getValue().getAsLong());
+                            guardKilledAtMs.put(
+                                    Integer.parseInt(e.getKey()), e.getValue().getAsLong());
                         } catch (Exception ignored) {
                         }
                     }
                 }
             } catch (Exception e) {
-                Grasscutter.getLogger().warn("NodKraiExploreSpawnHelper guard-kill load failed: {}", e.toString());
+                Grasscutter.getLogger()
+                        .warn("NodKraiExploreSpawnHelper guard-kill load failed: {}", e.toString());
             }
             guardKillLoaded = true;
         }
@@ -304,7 +366,8 @@ public final class NodKraiExploreSpawnHelper {
             sb.append('}');
             Files.writeString(GUARD_KILL_FILE, sb.toString(), StandardCharsets.UTF_8);
         } catch (Exception e) {
-            Grasscutter.getLogger().warn("NodKraiExploreSpawnHelper guard-kill save failed: {}", e.toString());
+            Grasscutter.getLogger()
+                    .warn("NodKraiExploreSpawnHelper guard-kill save failed: {}", e.toString());
         }
     }
 
@@ -346,7 +409,8 @@ public final class NodKraiExploreSpawnHelper {
             } catch (Throwable ignored) {
             }
             saveClaimed();
-            Grasscutter.getLogger().info("NodKraiExploreSpawnHelper claimed id={} (chest only; guards kept)", id);
+            Grasscutter.getLogger()
+                    .info("NodKraiExploreSpawnHelper claimed id={} (chest only; guards kept)", id);
         }
     }
 
@@ -402,7 +466,11 @@ public final class NodKraiExploreSpawnHelper {
                     }
                     spawnOne(scene, ep, player);
                 } catch (Throwable t) {
-                    Grasscutter.getLogger().debug("NodKraiExploreSpawnHelper spawn fail id {}: {}", ep.id, t.toString());
+                    Grasscutter.getLogger()
+                            .debug(
+                                    "NodKraiExploreSpawnHelper spawn fail id {}: {}",
+                                    ep.id,
+                                    t.toString());
                 }
             }
         }
@@ -583,7 +651,8 @@ public final class NodKraiExploreSpawnHelper {
         int level = 36;
         try {
             if (scene.getWorld() != null) {
-                WorldLevelData wld = GameData.getWorldLevelDataMap().get(scene.getWorld().getWorldLevel());
+                WorldLevelData wld =
+                        GameData.getWorldLevelDataMap().get(scene.getWorld().getWorldLevel());
                 if (wld != null) {
                     level = Math.max(level, wld.getMonsterLevel());
                 }
@@ -610,7 +679,8 @@ public final class NodKraiExploreSpawnHelper {
             return new int[0];
         }
         if (isNatlanPoint(ep)) {
-            // Common/mora: 5-6 saurians and tribal warriors. Exquisite and above: one elite, seeded per point.
+            // Common/mora: 5-6 saurians and tribal warriors. Exquisite and above: one elite, seeded
+            // per point.
             if ("chest_common".equals(ep.kind) || "chest_mora".equals(ep.kind)) {
                 int n = 5 + Math.floorMod(ep.id, 2); // 5/6
                 return pickFromPool(NATLAN_COMMON_GUARD_POOL, ep.id, n);
@@ -656,7 +726,8 @@ public final class NodKraiExploreSpawnHelper {
         if (isImportedRegionPoint(ep)) {
             return new int[0];
         }
-        // Common and mora chests: 5 drawn from the detachment and patrol-craft pools, seeded per point.
+        // Common and mora chests: 5 drawn from the detachment and patrol-craft pools, seeded per
+        // point.
         if ("chest_common".equals(ep.kind) || "chest_mora".equals(ep.kind)) {
             return pickFromPool(COMMON_GUARD_POOL, ep.id, 5);
         }
@@ -739,7 +810,8 @@ public final class NodKraiExploreSpawnHelper {
         for (int i = 0; i < mids.length; i++) {
             MonsterData data = GameData.getMonsterDataMap().get(mids[i]);
             if (data == null) {
-                Grasscutter.getLogger().warn("NodKraiExploreSpawnHelper missing monster {}", mids[i]);
+                Grasscutter.getLogger()
+                        .warn("NodKraiExploreSpawnHelper missing monster {}", mids[i]);
                 continue;
             }
             float[] off = offsets[Math.min(i, offsets.length - 1)];
@@ -764,13 +836,19 @@ public final class NodKraiExploreSpawnHelper {
                 em.setMetaMonster(meta);
                 scene.addEntity(em);
                 scene.broadcastPacket(new PacketMonsterForceAlertNotify(em.getId()));
-                if (player != null && em.getPlayerOnBattle() != null && !em.getPlayerOnBattle().contains(player)) {
+                if (player != null
+                        && em.getPlayerOnBattle() != null
+                        && !em.getPlayerOnBattle().contains(player)) {
                     em.getPlayerOnBattle().add(player);
                 }
                 spawned++;
             } catch (Throwable t) {
                 Grasscutter.getLogger()
-                        .warn("NodKraiExploreSpawnHelper guard spawn fail id={} mid={}: {}", ep.id, mids[i], t.toString());
+                        .warn(
+                                "NodKraiExploreSpawnHelper guard spawn fail id={} mid={}: {}",
+                                ep.id,
+                                mids[i],
+                                t.toString());
             }
         }
         if (spawned > 0) {
@@ -863,13 +941,16 @@ public final class NodKraiExploreSpawnHelper {
         }
         // Preserve the source chest type: several types share the same gadget ID.
         if (ep.kind != null && ep.kind.startsWith("chest")) {
-            emu.grasscutter.scripts.data.SceneGadget meta = new emu.grasscutter.scripts.data.SceneGadget();
+            emu.grasscutter.scripts.data.SceneGadget meta =
+                    new emu.grasscutter.scripts.data.SceneGadget();
             meta.gadget_id = gadgetId;
             meta.config_id = ep.id;
-            meta.chestType = emu.grasscutter.game.entity.gadget.chest.ChestTypeResolver
-                    .fromExploreKind(ep.kind);
-            meta.chestGrade = emu.grasscutter.game.entity.gadget.chest.ChestTypeResolver
-                    .gradeFromExploreKind(ep.kind);
+            meta.chestType =
+                    emu.grasscutter.game.entity.gadget.chest.ChestTypeResolver.fromExploreKind(
+                            ep.kind);
+            meta.chestGrade =
+                    emu.grasscutter.game.entity.gadget.chest.ChestTypeResolver.gradeFromExploreKind(
+                            ep.kind);
             meta.drop_tag = dropTagForKind(ep);
             meta.rewardRegion = ep.sourceRegion;
             meta.isOneoff = true;
@@ -894,7 +975,10 @@ public final class NodKraiExploreSpawnHelper {
                 gadget.setSpawnEntry(entry);
             } catch (Throwable t) {
                 Grasscutter.getLogger()
-                        .debug("NodKraiExploreSpawnHelper spawnEntry itemId={} fail: {}", ep.itemId, t.toString());
+                        .debug(
+                                "NodKraiExploreSpawnHelper spawnEntry itemId={} fail: {}",
+                                ep.itemId,
+                                t.toString());
             }
         }
         gadget.setInteractEnabled(true);
@@ -902,13 +986,14 @@ public final class NodKraiExploreSpawnHelper {
         scene.addEntity(gadget);
         held.add(ep.id);
         ensureGuards(scene, ep, player);
-        Grasscutter.getLogger().info(
-            "NodKraiExploreSpawnHelper spawn id={} kind={} gadget={} at {},{},{}",
-            ep.id,
-            ep.kind,
-            gadgetId,
-            (int) pos.getX(),
-            (int) pos.getY(),
-            (int) pos.getZ());
+        Grasscutter.getLogger()
+                .info(
+                        "NodKraiExploreSpawnHelper spawn id={} kind={} gadget={} at {},{},{}",
+                        ep.id,
+                        ep.kind,
+                        gadgetId,
+                        (int) pos.getX(),
+                        (int) pos.getY(),
+                        (int) pos.getZ());
     }
 }

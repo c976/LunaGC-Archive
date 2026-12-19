@@ -3,8 +3,8 @@ package emu.grasscutter.game.entity.gadget.chest;
 import emu.grasscutter.game.entity.EntityGadget;
 
 /**
- * Preserves a chest's identity independently of its reward grade.
- * A shared gadget ID cannot distinguish normal, Mora, and Remarkable chests.
+ * Preserves a chest's identity independently of its reward grade. A shared gadget ID cannot
+ * distinguish normal, Mora, and Remarkable chests.
  */
 public final class ChestTypeResolver {
     private ChestTypeResolver() {}
@@ -15,8 +15,12 @@ public final class ChestTypeResolver {
         return switch (kind) {
             case "chest_mora" -> "mora";
             case "chest_remarkable" -> "remarkable";
-            case "chest_common", "chest_exquisite", "chest_precious",
-                    "chest_luxurious", "chest_puzzle" -> "normal";
+            case "chest_common",
+                    "chest_exquisite",
+                    "chest_precious",
+                    "chest_luxurious",
+                    "chest_puzzle" ->
+                    "normal";
             default -> null;
         };
     }
@@ -52,7 +56,8 @@ public final class ChestTypeResolver {
     /** Recognize the native ordinary chest prefabs without guessing unknown gadget identities. */
     static String fromNativeJsonName(String jsonName) {
         if (jsonName == null) return null;
-        if (jsonName.matches("SceneObj_(?:Chest|EssenceChest)_(?:Default|Locked|Bramble|Frozen|Rock)_Lv[0-9]+")) {
+        if (jsonName.matches(
+                "SceneObj_(?:Chest|EssenceChest)_(?:Default|Locked|Bramble|Frozen|Rock)_Lv[0-9]+")) {
             return "normal";
         }
         return null;

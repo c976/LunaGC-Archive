@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+option java_package = "emu.grasscutter.net.proto";
+
+import "HDHLLCCCLJM.proto";
+import "JPLNCOKGBBG.proto";
+import "PPOBOBDKPHI.proto";
+
+message JJKBEPPIFIE {
+  repeated uint32 KOCJPPIAOGM = 2;
+  repeated HDHLLCCCLJM NFNDONBDLJA = 3;
+  PPOBOBDKPHI OFCFHPFDGLD = 4;
+  bool KOMPLLJLEOL = 6;
+  uint32 NNPHIFOPPKO = 7;
+  uint32 EBMOODIKLDM = 9;
+  uint64 JLAMEIEBIHO = 10;
+  uint32 DEADDOKKEHM = 12;
+  repeated HDHLLCCCLJM OPMOMHOOMAA = 13;
+  uint32 FIDIFABIGBH = 14;
+  repeated JPLNCOKGBBG ABPMPKBOINH = 15;
+}

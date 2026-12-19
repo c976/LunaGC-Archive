@@ -10,9 +10,11 @@ import org.junit.jupiter.api.Test;
 final class InventoryPaymentQuoteTest {
     @Test
     void combinesRepeatedCurrencyAndMultipliesPurchaseCount() {
-        assertEquals(Map.of(202, 600, 201, 10),
+        assertEquals(
+                Map.of(202, 600, 201, 10),
                 InventoryPaymentQuote.calculate(
-                        List.of(new ItemParamData(202, 100), new ItemParamData(202, 200),
+                        List.of(
+                                new ItemParamData(202, 100), new ItemParamData(202, 200),
                                 new ItemParamData(201, 5), new ItemParamData(203, 0)),
                         2));
     }
@@ -21,17 +23,23 @@ final class InventoryPaymentQuoteTest {
     void rejectsNegativePricesAndMultiplicationOverflow() {
         assertNull(InventoryPaymentQuote.calculate(List.of(new ItemParamData(202, -1)), 1));
         assertNull(InventoryPaymentQuote.calculate(List.of(new ItemParamData(202, 1)), 0));
-        assertNull(InventoryPaymentQuote.calculate(
-                List.of(new ItemParamData(202, Integer.MAX_VALUE)), 2));
-        assertNull(InventoryPaymentQuote.calculate(
-                List.of(new ItemParamData(202, Integer.MAX_VALUE),
-                        new ItemParamData(202, 1)), 1));
+        assertNull(
+                InventoryPaymentQuote.calculate(
+                        List.of(new ItemParamData(202, Integer.MAX_VALUE)), 2));
+        assertNull(
+                InventoryPaymentQuote.calculate(
+                        List.of(
+                                new ItemParamData(202, Integer.MAX_VALUE),
+                                new ItemParamData(202, 1)),
+                        1));
     }
 
     @Test
     void zeroCostsRemainPayable() {
-        assertEquals(Map.of(), InventoryPaymentQuote.calculate(
-                List.of(new ItemParamData(201, 0), new ItemParamData(202, 0)), 3));
+        assertEquals(
+                Map.of(),
+                InventoryPaymentQuote.calculate(
+                        List.of(new ItemParamData(201, 0), new ItemParamData(202, 0)), 3));
     }
 
     @Test

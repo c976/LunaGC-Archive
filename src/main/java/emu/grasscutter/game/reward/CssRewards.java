@@ -1,9 +1,8 @@
 package emu.grasscutter.game.reward;
 
 import emu.grasscutter.data.ItemIdRegistry;
-import emu.grasscutter.data.ResourceRegistry;
-import java.util.function.ToIntFunction;
 import emu.grasscutter.data.ResourceId;
+import emu.grasscutter.data.ResourceRegistry;
 import emu.grasscutter.game.drop.LootCount;
 import emu.grasscutter.game.drop.YamlLootTables;
 import java.util.ArrayList;
@@ -13,15 +12,19 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.ToIntFunction;
 
 /** Rewards resolved with the dedicated reward stylesheet parser and cascade. */
 public final class CssRewards {
     /**
-     * ID-oriented inspection adapter for existing internal diagnostics.
-     * Rolling always delegates to the canonical string-key selection below.
+     * ID-oriented inspection adapter for existing internal diagnostics. Rolling always delegates to
+     * the canonical string-key selection below.
      */
-    public record Selection(Map<Integer, Integer> items, Map<String, Integer> loot,
-            Map<Integer, LootCount.Spec> rangedItems, Map<String, LootCount.Spec> rangedLoot,
+    public record Selection(
+            Map<Integer, Integer> items,
+            Map<String, Integer> loot,
+            Map<Integer, LootCount.Spec> rangedItems,
+            Map<String, LootCount.Spec> rangedLoot,
             KeySelection keys) {
         public Selection {
             items = Map.copyOf(items);
@@ -33,8 +36,11 @@ public final class CssRewards {
     }
 
     /** The result of evaluating LootCSS, before any native ID lookup. */
-    public record KeySelection(Map<String, Integer> items, Map<String, Integer> loot,
-            Map<String, LootCount.Spec> rangedItems, Map<String, LootCount.Spec> rangedLoot) {
+    public record KeySelection(
+            Map<String, Integer> items,
+            Map<String, Integer> loot,
+            Map<String, LootCount.Spec> rangedItems,
+            Map<String, LootCount.Spec> rangedLoot) {
         public KeySelection {
             items = Map.copyOf(items);
             loot = Map.copyOf(loot);
@@ -43,22 +49,29 @@ public final class CssRewards {
         }
     }
 
-    private record LootDeclaration(RewardResourceExpression resource,
-                                   Integer fixed, LootCount.Spec ranged) {}
-    private record ItemDeclaration(RewardResourceExpression resource,
-                                   Integer fixed, LootCount.Spec ranged) {}
+    private record LootDeclaration(
+            RewardResourceExpression resource, Integer fixed, LootCount.Spec ranged) {}
 
-    private record Rule(RewardCssParser.Selector selector,
-                        List<ItemDeclaration> items, List<LootDeclaration> loot,
-                        Map<String, List<String>> bindings, int order) {}
+    private record ItemDeclaration(
+            RewardResourceExpression resource, Integer fixed, LootCount.Spec ranged) {}
+
+    private record Rule(
+            RewardCssParser.Selector selector,
+            List<ItemDeclaration> items,
+            List<LootDeclaration> loot,
+            Map<String, List<String>> bindings,
+            int order) {}
 
     private final List<Rule> rules;
     private final Set<String> bindingNames;
     private final YamlLootTables loot;
     private final ToIntFunction<String> itemRegistry;
 
-    private CssRewards(List<Rule> rules, Set<String> bindingNames,
-                       YamlLootTables loot, ToIntFunction<String> itemRegistry) {
+    private CssRewards(
+            List<Rule> rules,
+            Set<String> bindingNames,
+            YamlLootTables loot,
+            ToIntFunction<String> itemRegistry) {
         this.rules = List.copyOf(rules);
         this.bindingNames = Set.copyOf(bindingNames);
         this.loot = loot;
@@ -73,8 +86,8 @@ public final class CssRewards {
         return parse(source, items::resolve, loot);
     }
 
-    private static CssRewards parse(String source, ToIntFunction<String> items,
-            YamlLootTables loot) {
+    private static CssRewards parse(
+            String source, ToIntFunction<String> items, YamlLootTables loot) {
         List<RewardCssParser.Rule> parsed = RewardCssParser.parse(source);
         var variables = new HashSet<String>();
         for (var rule : parsed) {
@@ -105,7 +118,8 @@ public final class CssRewards {
                 resource.requireDeclared(variables);
                 if (table) {
                     if (!resource.hasVariables()) {
-                        for (String expanded : resource.expand(Map.of())) loot.resolveName(expanded);
+                        for (String expanded : resource.expand(Map.of()))
+                            loot.resolveName(expanded);
                     }
                     lootDeclarations.add(new LootDeclaration(resource, fixed, rolled));
                 } else {
@@ -120,8 +134,13 @@ public final class CssRewards {
             }
             // Every selector in a comma group creates an independent rule in source order.
             for (var selector : rule.selectors()) {
-                rules.add(new Rule(selector, List.copyOf(itemDeclarations),
-                        List.copyOf(lootDeclarations), Map.copyOf(bindings), rules.size()));
+                rules.add(
+                        new Rule(
+                                selector,
+                                List.copyOf(itemDeclarations),
+                                List.copyOf(lootDeclarations),
+                                Map.copyOf(bindings),
+                                rules.size()));
             }
         }
         return new CssRewards(rules, variables, loot, items);
@@ -129,14 +148,16 @@ public final class CssRewards {
 
     private static List<String> parseBinding(String value) {
         String names = value.replaceAll("\\s+", "");
-        if (names.startsWith("[") && names.endsWith("]")) names = names.substring(1, names.length() - 1);
+        if (names.startsWith("[") && names.endsWith("]"))
+            names = names.substring(1, names.length() - 1);
         else if (names.contains(",") || names.contains("[") || names.contains("]")) {
             throw new IllegalArgumentException("Binding lists require brackets: " + value);
         }
         var bindings = new ArrayList<String>();
         for (String name : names.split(",", -1)) {
             ResourceId.parse("binding." + name);
-            if (bindings.contains(name)) throw new IllegalArgumentException("Duplicate binding value: " + name);
+            if (bindings.contains(name))
+                throw new IllegalArgumentException("Duplicate binding value: " + name);
             bindings.add(name);
         }
         return List.copyOf(bindings);
@@ -151,8 +172,9 @@ public final class CssRewards {
         }
         // With only type and attribute selectors, specificity is the attribute count.
         // The type-selector component is equal for every rule matching this object.
-        matched.sort(Comparator.comparingInt((Rule rule) -> rule.selector.specificity())
-                .thenComparingInt(Rule::order));
+        matched.sort(
+                Comparator.comparingInt((Rule rule) -> rule.selector.specificity())
+                        .thenComparingInt(Rule::order));
         var bindings = new HashMap<String, List<String>>();
         bindingNames.forEach(name -> bindings.put(name, List.of()));
         for (var rule : matched) bindings.putAll(rule.bindings);

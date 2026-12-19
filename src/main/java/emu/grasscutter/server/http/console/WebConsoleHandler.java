@@ -9,7 +9,7 @@ import emu.grasscutter.config.ConfigContainer.WebConsole;
 import emu.grasscutter.server.http.Router;
 import emu.grasscutter.utils.FileUtils;
 import emu.grasscutter.utils.JsonUtils;
-import io.javalin.Javalin;
+import io.javalin.config.RoutesConfig;
 import io.javalin.http.Context;
 import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
@@ -18,8 +18,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The browser console at /console: live log, online players and console commands. Requires
- * explicit opt-in and a non-blank {@code server.http.webConsole.password}.
+ * The browser console at /console: live log, online players and console commands. Requires explicit
+ * opt-in and a non-blank {@code server.http.webConsole.password}.
  *
  * <p>Server metrics come from the existing public /api/status endpoint; everything here needs a
  * session token.
@@ -31,7 +31,7 @@ public final class WebConsoleHandler implements Router {
     private final WebConsoleAuth auth = new WebConsoleAuth(options);
 
     @Override
-    public void applyRoutes(Javalin javalin) {
+    public void applyRoutes(RoutesConfig routes) {
         if (!options.enabled) return;
 
         if (options.effectivePassword() == null) {
@@ -44,12 +44,12 @@ public final class WebConsoleHandler implements Router {
 
         WebConsoleLog.install();
 
-        javalin.get("/console", this::page);
-        javalin.post("/console/api/login", this::login);
-        javalin.post("/console/api/logout", this::logout);
-        javalin.get("/console/api/logs", this::logs);
-        javalin.get("/console/api/players", this::players);
-        javalin.post("/console/api/command", this::command);
+        routes.get("/console", this::page);
+        routes.post("/console/api/login", this::login);
+        routes.post("/console/api/logout", this::logout);
+        routes.get("/console/api/logs", this::logs);
+        routes.get("/console/api/players", this::players);
+        routes.post("/console/api/command", this::command);
     }
 
     private void page(Context ctx) {
@@ -129,16 +129,15 @@ public final class WebConsoleHandler implements Router {
                         ? List.of()
                         : gameServer.getPlayers().values().stream()
                                 .sorted(Comparator.comparingInt(p -> p.getUid()))
-                                .map(
-                                        p -> {
-                                            Map<String, Object> row = new LinkedHashMap<>();
-                                            row.put("uid", p.getUid());
-                                            row.put("nickname", p.getNickname());
-                                            row.put("level", p.getLevel());
-                                            row.put("worldLevel", p.getWorldLevel());
-                                            row.put("sceneId", p.getSceneId());
-                                            return row;
-                                        })
+                                .map(p -> {
+                                    Map<String, Object> row = new LinkedHashMap<>();
+                                    row.put("uid", p.getUid());
+                                    row.put("nickname", p.getNickname());
+                                    row.put("level", p.getLevel());
+                                    row.put("worldLevel", p.getWorldLevel());
+                                    row.put("sceneId", p.getSceneId());
+                                    return row;
+                                })
                                 .toList();
         json(ctx, 200, Map.of("players", players));
     }

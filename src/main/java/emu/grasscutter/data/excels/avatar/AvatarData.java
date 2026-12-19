@@ -7,9 +7,8 @@ import emu.grasscutter.data.excels.FetterCharacterCardData;
 import emu.grasscutter.game.props.*;
 import emu.grasscutter.utils.Utils;
 import it.unimi.dsi.fastutil.ints.*;
-import lombok.Getter;
-
 import java.util.*;
+import lombok.Getter;
 
 @ResourceType(name = "AvatarExcelConfigData.json", loadPriority = LoadPriority.LOW)
 public class AvatarData extends GameResource {
@@ -32,45 +31,39 @@ public class AvatarData extends GameResource {
     @Getter private List<Integer> avatarPromoteRewardIdList;
     @Getter private List<String> tags;
 
-    @Getter
-    private long nameTextMapHash;
+    @Getter private long nameTextMapHash;
 
     private float hpBase;
     private float attackBase;
     private float defenseBase;
     private float critical;
     private float criticalHurt;
+
     /** Flat base EM (Lauma 200 / Nefer 100); most avatars leave this at 0. */
     @Getter private float elementMastery;
 
     private List<PropGrowCurve> propGrowCurves;
+
     @Getter(onMethod_ = @Override)
     private int id;
 
     // Transient
-    @Getter
-    private String name;
+    @Getter private String name;
 
     private Int2ObjectMap<String> growthCurveMap;
     private float[] hpGrowthCurve;
     private float[] attackGrowthCurve;
     private float[] defenseGrowthCurve;
-    @Getter
-    private AvatarSkillDepotData skillDepot;
-    @Getter
-    private IntList abilities;
-    @Getter
-    private List<String> abilitieNames = new ArrayList<>();
+    @Getter private AvatarSkillDepotData skillDepot;
+    @Getter private IntList abilities;
+    @Getter private List<String> abilitieNames = new ArrayList<>();
 
-    @Getter
-    private List<Integer> fetters;
-    @Getter
-    private int nameCardRewardId;
-    @Getter
-    private int nameCardId;
+    @Getter private List<Integer> fetters;
+    @Getter private int nameCardRewardId;
+    @Getter private int nameCardId;
+
     /** Fetter level to reward id: the level 10 name card, plus any earlier reward. */
-    @Getter
-    private transient Int2IntMap fetterRewards = Int2IntMaps.EMPTY_MAP;
+    @Getter private transient Int2IntMap fetterRewards = Int2IntMaps.EMPTY_MAP;
 
     public float getBaseHp(int level) {
         try {
@@ -127,7 +120,12 @@ public class AvatarData extends GameResource {
         this.nameCardRewardId = this.fetterRewards.get(10);
 
         if (GameData.getRewardDataMap().get(this.nameCardRewardId) != null) {
-            this.nameCardId = GameData.getRewardDataMap().get(this.nameCardRewardId).getRewardItemList().get(0).getItemId();
+            this.nameCardId =
+                    GameData.getRewardDataMap()
+                            .get(this.nameCardRewardId)
+                            .getRewardItemList()
+                            .get(0)
+                            .getItemId();
         }
 
         int size = GameData.getAvatarCurveDataMap().size();
@@ -140,13 +138,16 @@ public class AvatarData extends GameResource {
                 FightProperty prop = FightProperty.getPropByName(growCurve.getType());
                 switch (prop) {
                     case FIGHT_PROP_BASE_HP:
-                        this.hpGrowthCurve[level] = curveData.getCurveInfos().get(growCurve.getGrowCurve());
+                        this.hpGrowthCurve[level] =
+                                curveData.getCurveInfos().get(growCurve.getGrowCurve());
                         break;
                     case FIGHT_PROP_BASE_ATTACK:
-                        this.attackGrowthCurve[level] = curveData.getCurveInfos().get(growCurve.getGrowCurve());
+                        this.attackGrowthCurve[level] =
+                                curveData.getCurveInfos().get(growCurve.getGrowCurve());
                         break;
                     case FIGHT_PROP_BASE_DEFENSE:
-                        this.defenseGrowthCurve[level] = curveData.getCurveInfos().get(growCurve.getGrowCurve());
+                        this.defenseGrowthCurve[level] =
+                                curveData.getCurveInfos().get(growCurve.getGrowCurve());
                         break;
                     default:
                         break;
@@ -154,7 +155,8 @@ public class AvatarData extends GameResource {
             }
         }
 
-        // Left commented out for a long while against a field name that no longer exists, so the map
+        // Left commented out for a long while against a field name that no longer exists, so the
+        // map
         // stayed null and getGrowthCurveById would have thrown at whoever called it first.
         this.growthCurveMap = new Int2ObjectOpenHashMap<>();
         for (PropGrowCurve growCurve : this.propGrowCurves) {
@@ -178,13 +180,12 @@ public class AvatarData extends GameResource {
                     "Avatar_TPS_HandGrenade_ThrowBullet",
                     "Avatar_TPS_Grappling_Hook");
 
-    /**
-     * Create ability embryos.
-     */
+    /** Create ability embryos. */
     public void buildEmbryo() {
         var split = this.iconName.split("_");
         if (split.length > 0) {
-            // The TPS travelers share the travelers' icons (UI_AvatarIcon_PlayerBoy/PlayerGirl), but
+            // The TPS travelers share the travelers' icons (UI_AvatarIcon_PlayerBoy/PlayerGirl),
+            // but
             // their abilities are in ConfigAvatar_AetherShadow/LumineShadow.
             this.name =
                     switch (this.id) {

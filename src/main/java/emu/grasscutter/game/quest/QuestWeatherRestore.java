@@ -9,15 +9,15 @@ import java.util.function.IntFunction;
 /**
  * Reconstructs unambiguous quest-owned weather from active quest data.
  *
- * <p>An activation is recoverable only if the same subquest deactivates the
- * area on finish. This avoids replaying one-shot weather changes that may
- * have been superseded by later quest actions.
+ * <p>An activation is recoverable only if the same subquest deactivates the area on finish. This
+ * avoids replaying one-shot weather changes that may have been superseded by later quest actions.
  */
 final class QuestWeatherRestore {
     private QuestWeatherRestore() {}
 
     static int selectArea(
-            Collection<QuestData> activeSubquests, int currentSceneId,
+            Collection<QuestData> activeSubquests,
+            int currentSceneId,
             IntFunction<WeatherData> weatherByArea) {
         if (activeSubquests == null || currentSceneId <= 0 || weatherByArea == null) return 0;
 
@@ -30,11 +30,13 @@ final class QuestWeatherRestore {
                 int areaId = areaWithFlag(action, 1);
                 if (areaId <= 0) continue;
                 var weather = weatherByArea.apply(areaId);
-                if (weather == null || weather.getGadgetID() <= 0
+                if (weather == null
+                        || weather.getGadgetID() <= 0
                         || weather.getSceneID() != currentSceneId) continue;
 
-                boolean hasFinishReset = quest.getFinishExec().stream()
-                        .anyMatch(exit -> areaWithFlag(exit, 0) == areaId);
+                boolean hasFinishReset =
+                        quest.getFinishExec().stream()
+                                .anyMatch(exit -> areaWithFlag(exit, 0) == areaId);
                 if (!hasFinishReset) continue;
                 if (selectedArea != 0 && selectedArea != areaId) {
                     return 0; // Active competing quest weather: do not invent precedence.

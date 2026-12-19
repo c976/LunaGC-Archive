@@ -15,8 +15,12 @@ public final class PredicateEvaluator {
 
     private PredicateEvaluator() {}
 
-    public static boolean all(List<Map<String, Object>> predicates, Ability ability,
-                               GameEntity owner, GameEntity target, AbilityModifierAction action) {
+    public static boolean all(
+            List<Map<String, Object>> predicates,
+            Ability ability,
+            GameEntity owner,
+            GameEntity target,
+            AbilityModifierAction action) {
         if (predicates == null || predicates.isEmpty()) return true;
         for (var pred : predicates) {
             if (pred == null) continue;
@@ -25,8 +29,12 @@ public final class PredicateEvaluator {
         return true;
     }
 
-    public static boolean evaluate(Map<String, Object> pred, Ability ability,
-                                    GameEntity owner, GameEntity target, AbilityModifierAction action) {
+    public static boolean evaluate(
+            Map<String, Object> pred,
+            Ability ability,
+            GameEntity owner,
+            GameEntity target,
+            AbilityModifierAction action) {
         Object typeObj = pred.get("$type");
         if (!(typeObj instanceof String type)) return true;
         GameEntity resolved = resolveTarget(pred, ability, owner, target);
@@ -40,15 +48,15 @@ public final class PredicateEvaluator {
             return byUnlockTalentParam(pred, talentTarget);
         }
         return switch (type) {
-            case "ByHasModifier"      -> byHasModifier(pred, ability, resolved);
+            case "ByHasModifier" -> byHasModifier(pred, ability, resolved);
             case "ByTargetGlobalValue" -> byTargetGlobalValue(pred, ability, resolved);
-            case "ByTargetHPRatio"    -> byTargetHPRatio(pred, ability, resolved);
+            case "ByTargetHPRatio" -> byTargetHPRatio(pred, ability, resolved);
             default -> true;
         };
     }
 
-    private static GameEntity resolveTalentParamTarget(Map<String, Object> pred, Ability ability,
-                                                        GameEntity owner, GameEntity resolved) {
+    private static GameEntity resolveTalentParamTarget(
+            Map<String, Object> pred, Ability ability, GameEntity owner, GameEntity resolved) {
         Object t = pred.get("target");
         if (t instanceof String s) {
             if ("CasterOriginOwner".equals(s) || "OriginOwner".equals(s) || "Caster".equals(s)) {
@@ -72,8 +80,8 @@ public final class PredicateEvaluator {
         return resolved;
     }
 
-    private static GameEntity resolveTarget(Map<String, Object> pred, Ability ability,
-                                              GameEntity owner, GameEntity defaultTarget) {
+    private static GameEntity resolveTarget(
+            Map<String, Object> pred, Ability ability, GameEntity owner, GameEntity defaultTarget) {
         Object t = pred.get("target");
         if (!(t instanceof String s)) return defaultTarget;
         return switch (s) {
@@ -84,13 +92,13 @@ public final class PredicateEvaluator {
                 yield caster != null ? caster : defaultTarget;
             }
             case "OriginOwner", "CurLocalAvatar" ->
-                ability != null && ability.getPlayerOwner() != null
-                    ? ability.getPlayerOwner().getTeamManager().getCurrentAvatarEntity()
-                    : defaultTarget;
+                    ability != null && ability.getPlayerOwner() != null
+                            ? ability.getPlayerOwner().getTeamManager().getCurrentAvatarEntity()
+                            : defaultTarget;
             case "Team" ->
-                ability != null && ability.getPlayerOwner() != null
-                    ? ability.getPlayerOwner().getTeamManager().getEntity()
-                    : defaultTarget;
+                    ability != null && ability.getPlayerOwner() != null
+                            ? ability.getPlayerOwner().getTeamManager().getEntity()
+                            : defaultTarget;
             default -> defaultTarget;
         };
     }
@@ -150,7 +158,8 @@ public final class PredicateEvaluator {
         return false;
     }
 
-    private static boolean byHasModifier(Map<String, Object> pred, Ability ability, GameEntity target) {
+    private static boolean byHasModifier(
+            Map<String, Object> pred, Ability ability, GameEntity target) {
         Object mn = pred.get("modifierName");
         if (!(mn instanceof String modifierName) || ability == null || target == null) return false;
         for (Ability ab : target.getInstancedAbilities()) {
@@ -160,15 +169,16 @@ public final class PredicateEvaluator {
         return false;
     }
 
-    private static boolean byTargetGlobalValue(Map<String, Object> pred, Ability ability, GameEntity target) {
+    private static boolean byTargetGlobalValue(
+            Map<String, Object> pred, Ability ability, GameEntity target) {
         if (target == null) return false;
         Object key = pred.get("key");
         if (!(key instanceof String k)) return false;
         // Team-scoped keys used by Columbina PermanentSkill_2 live on the team entity.
         GameEntity valueEntity = target;
         if (("_ABILITY_Columbina_IsTeamInField".equals(k)
-                || "MoonOvergrowPoint_All".equals(k)
-                || "RGV_TempMoonOvergrowPoint".equals(k))
+                        || "MoonOvergrowPoint_All".equals(k)
+                        || "RGV_TempMoonOvergrowPoint".equals(k))
                 && ability != null
                 && ability.getPlayerOwner() != null) {
             var team = ability.getPlayerOwner().getTeamManager().getEntity();
@@ -183,16 +193,17 @@ public final class PredicateEvaluator {
         Object cmpObj = pred.get("compareType");
         String cmp = cmpObj instanceof String s ? s : "Equal";
         return switch (cmp) {
-            case "MoreThan", "Greater"    -> current > bound;
+            case "MoreThan", "Greater" -> current > bound;
             case "MoreThanAndEqual", "MoreOrEqual", "GreaterOrEqual" -> current >= bound;
-            case "LessThan", "Lesser"     -> current < bound;
+            case "LessThan", "Lesser" -> current < bound;
             case "LessThanAndEqual", "LessOrEqual", "LesserOrEqual" -> current <= bound;
-            case "NotEqual"               -> current != bound;
-            default                       -> current == bound;
+            case "NotEqual" -> current != bound;
+            default -> current == bound;
         };
     }
 
-    private static boolean byTargetHPRatio(Map<String, Object> pred, Ability ability, GameEntity target) {
+    private static boolean byTargetHPRatio(
+            Map<String, Object> pred, Ability ability, GameEntity target) {
         if (target == null || ability == null) return true;
         Object hpRatio = pred.get("HPRatio");
         float threshold;
@@ -205,8 +216,10 @@ public final class PredicateEvaluator {
             threshold = readFloat(hpRatio, ability);
         }
         if (threshold <= 0f) return true;
-        float maxHp = target.getFightProperty(emu.grasscutter.game.props.FightProperty.FIGHT_PROP_MAX_HP);
-        float curHp = target.getFightProperty(emu.grasscutter.game.props.FightProperty.FIGHT_PROP_CUR_HP);
+        float maxHp =
+                target.getFightProperty(emu.grasscutter.game.props.FightProperty.FIGHT_PROP_MAX_HP);
+        float curHp =
+                target.getFightProperty(emu.grasscutter.game.props.FightProperty.FIGHT_PROP_CUR_HP);
         if (maxHp <= 0f) return true;
         float ratio = curHp / maxHp;
         Object logicObj = pred.get("logic");
@@ -226,8 +239,8 @@ public final class PredicateEvaluator {
     }
 
     /**
-     * Resolves predicate bounds, including DynamicFloat op lists such as
-     * {@code ["MoonOverGrow_CountMax", 1.0, "SUB"]} used by Columbina PermanentSkill_2.
+     * Resolves predicate bounds, including DynamicFloat op lists such as {@code
+     * ["MoonOverGrow_CountMax", 1.0, "SUB"]} used by Columbina PermanentSkill_2.
      */
     private static float readFloat(Object v, Ability ability) {
         if (v instanceof Number n) return n.floatValue();

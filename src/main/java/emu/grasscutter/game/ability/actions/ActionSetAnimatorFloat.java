@@ -11,10 +11,14 @@ public final class ActionSetAnimatorFloat extends AbilityActionHandler {
 
     @Override
     public boolean execute(
-            Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+            Ability ability,
+            AbilityModifierAction action,
+            ByteString abilityData,
+            GameEntity target) {
         if (action.animatorParamName == null || target.getScene() == null) return true;
         float val = action.writtenValue().get(ability, 0f);
-        ActionSetAnimatorTrigger.broadcastAnimatorParamFloat(target, action.animatorParamName, FLOAT_TYPE, val);
+        ActionSetAnimatorTrigger.broadcastAnimatorParamFloat(
+                target, action.animatorParamName, FLOAT_TYPE, val);
         return true;
     }
 }

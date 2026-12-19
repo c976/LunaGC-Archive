@@ -11,11 +11,14 @@ public final class EnterDungeonCommandTest {
     void parsesDungeonIdsAndRequiresOneArgument() {
         var command = new EnterDungeonCommand();
         assertDoesNotThrow(() -> command.createCommandLine(null, null).parseArgs("1001"));
-        assertThrows(CommandLine.ParameterException.class,
+        assertThrows(
+                CommandLine.ParameterException.class,
                 () -> command.createCommandLine(null, null).parseArgs());
-        assertThrows(CommandLine.ParameterException.class,
+        assertThrows(
+                CommandLine.ParameterException.class,
                 () -> command.createCommandLine(null, null).parseArgs("not-a-number"));
-        assertThrows(CommandLine.ParameterException.class,
+        assertThrows(
+                CommandLine.ParameterException.class,
                 () -> command.createCommandLine(null, null).parseArgs("1001", "1002"));
     }
 

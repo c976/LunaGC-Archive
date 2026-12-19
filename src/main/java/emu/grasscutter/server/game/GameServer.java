@@ -35,8 +35,8 @@ import emu.grasscutter.game.world.WorldDataSystem;
 import emu.grasscutter.net.packet.PacketHandler;
 import emu.grasscutter.net.proto.ProfilePictureOuterClass.ProfilePicture;
 import emu.grasscutter.net.proto.SocialDetailOuterClass.SocialDetail;
-import emu.grasscutter.server.dispatch.DispatchClient;
 import emu.grasscutter.server.ServerWatchdog;
+import emu.grasscutter.server.dispatch.DispatchClient;
 import emu.grasscutter.server.event.game.ServerTickEvent;
 import emu.grasscutter.server.event.internal.ServerStartEvent;
 import emu.grasscutter.server.event.internal.ServerStopEvent;
@@ -268,8 +268,8 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
     public Player getPlayerByIpAddress(String ipAddress) {
         return this.getPlayers().values().stream()
                 .map(Player::getSession)
-                .filter(
-                        session -> session != null && session.getAddress().getHostString().equals(ipAddress))
+                .filter(session ->
+                        session != null && session.getAddress().getHostString().equals(ipAddress))
                 .map(GameSession::getPlayer)
                 .findFirst()
                 .orElse(null);
@@ -283,7 +283,8 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
                             : GAME_INFO.serverAccount;
             return SocialDetail.newBuilder()
                     .setUid(id)
-                    .setProfilePicture(ProfilePicture.newBuilder().setAvatarId(serverAccount.avatarId))
+                    .setProfilePicture(
+                            ProfilePicture.newBuilder().setAvatarId(serverAccount.avatarId))
                     .setNickname(serverAccount.nickName)
                     .setSignature(serverAccount.signature)
                     .setLevel(serverAccount.adventureRank)
@@ -347,14 +348,14 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
 
             this.players
                     .values()
-                    .forEach(
-                            player -> {
-                                try {
-                                    player.onTick();
-                                } catch (Throwable e) {
-                                    Grasscutter.getLogger().error("Player {} threw while ticking.", player.getUid(), e);
-                                }
-                            });
+                    .forEach(player -> {
+                        try {
+                            player.onTick();
+                        } catch (Throwable e) {
+                            Grasscutter.getLogger()
+                                    .error("Player {} threw while ticking.", player.getUid(), e);
+                        }
+                    });
 
             try {
                 this.getScheduler().runTasks();
@@ -374,13 +375,16 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
             if (completed) {
                 this.lastTickCompletedAtMillis = System.currentTimeMillis();
                 this.lastTickCompletedNanos = finishedNanos;
-                // Publish completion after its timestamps. Status reads must not take the tick lock.
+                // Publish completion after its timestamps. Status reads must not take the tick
+                // lock.
                 this.completedTickCount++;
             }
         }
     }
 
-    /** Complete loops, including the tick event; isolated world/player errors do not stop progress. */
+    /**
+     * Complete loops, including the tick event; isolated world/player errors do not stop progress.
+     */
     public long getCompletedTickCount() {
         return this.completedTickCount;
     }
@@ -421,7 +425,7 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
 
     public HomeWorld getHomeWorldOrCreate(Player owner) {
         return this.getHomeWorlds()
-                .computeIfAbsent(owner.getUid(), (uid) -> new HomeWorld(this, owner));
+                .computeIfAbsent(owner.getUid(), uid -> new HomeWorld(this, owner));
     }
 
     /** Removes an empty home world without deleting a newer cached instance for its host. */
@@ -470,7 +474,8 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
                         } catch (Throwable e) {
                             // A Timer thread dies on anything it does not catch, and it is the only
                             // thing driving the world - so the game would simply stop, quietly.
-                            Grasscutter.getLogger().error(translate("messages.game.game_update_error"), e);
+                            Grasscutter.getLogger()
+                                    .error(translate("messages.game.game_update_error"), e);
                         }
                     }
                 },
@@ -478,7 +483,11 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
                 Math.max(1, GAME_INFO.tickRateMs));
         Grasscutter.getLogger().info(translate("messages.status.free_software"));
         Grasscutter.getLogger()
-                .info(translate("messages.game.address_bind", GAME_INFO.accessAddress, address.getPort()));
+                .info(
+                        translate(
+                                "messages.game.address_bind",
+                                GAME_INFO.accessAddress,
+                                address.getPort()));
         ServerStartEvent event = new ServerStartEvent(ServerEvent.Type.GAME, OffsetDateTime.now());
         event.call();
     }
@@ -505,7 +514,8 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
         GameSessionManager.closeAdmission();
         if (gameLoop != null) {
             gameLoop.cancel();
-            synchronized (this) {} // Waits for a running tick; onTick is synchronized.
+            synchronized (this) {
+            } // Waits for a running tick; onTick is synchronized.
         }
         Utils.runAll(
                 "Server stop event",
@@ -516,16 +526,15 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
         var logicThread = GameSessionManager.getLogicThread();
         try {
             logicThread
-                    .submit(
-                            () -> {
-                                var sessions =
-                                        this.getPlayers().values().stream()
-                                                .map(Player::getSession)
-                                                .filter(Objects::nonNull)
-                                                .toList();
-                                sessions.forEach(
-                                        session -> Utils.runAll("Logout", session::close, session::handleClose));
-                            })
+                    .submit(() -> {
+                        var sessions =
+                                this.getPlayers().values().stream()
+                                        .map(Player::getSession)
+                                        .filter(Objects::nonNull)
+                                        .toList();
+                        sessions.forEach(session ->
+                                Utils.runAll("Logout", session::close, session::handleClose));
+                    })
                     .get(5, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             interrupted = true;

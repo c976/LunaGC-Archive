@@ -2,6 +2,7 @@ package emu.grasscutter.game.dungeons.fallback;
 
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.excels.dungeon.DungeonData;
+import emu.grasscutter.game.dungeons.DungeonManager;
 import emu.grasscutter.game.dungeons.challenge.WorldChallenge;
 import emu.grasscutter.game.dungeons.challenge.trigger.InTimeTrigger;
 import emu.grasscutter.game.dungeons.challenge.trigger.KillMonsterCountTrigger;
@@ -31,893 +32,877 @@ public final class MissingDomainFallbackManager {
     // Shared fallback starter key config id used in the resource group scripts.
     private static final int STARTER_KEY_CONFIG_ID = 9001;
 
-    private static final Map<Integer, FallbackDomainConfig> CONFIGS_BY_SCENE = Map.ofEntries(
-			// Ancient Watchtower / Scrying Shadows / Estimation / rotating Forgery variants I
-			// Domain of Forgery reward IDs rotate by weekday, so this scene accepts any dungeon id.
-			Map.entry(
-					40774,
-					FallbackDomainConfig.acceptAnyDungeonId(
-							40774,
-							240774001,
-							240774004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002, 1003, 1004},
-									{1005, 1006, 1007}
-							})),
+    private static final Map<Integer, FallbackDomainConfig> CONFIGS_BY_SCENE =
+            Map.ofEntries(
+                    // Ancient Watchtower / Scrying Shadows / Estimation / rotating Forgery variants
+                    // I
+                    // Domain of Forgery reward IDs rotate by weekday, so this scene accepts any
+                    // dungeon id.
+                    Map.entry(
+                            40774,
+                            FallbackDomainConfig.acceptAnyDungeonId(
+                                    40774,
+                                    240774001,
+                                    240774004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003, 1004},
+                                        {1005, 1006, 1007}
+                                    })),
 
-			// Ancient Watchtower II
-			Map.entry(
-					40775,
-					FallbackDomainConfig.acceptAnyDungeonId(
-							40775,
-							240775001,
-							240775004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002, 1003, 1004},
-									{1005, 1006, 1007}
-							})),
+                    // Ancient Watchtower II
+                    Map.entry(
+                            40775,
+                            FallbackDomainConfig.acceptAnyDungeonId(
+                                    40775,
+                                    240775001,
+                                    240775004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003, 1004},
+                                        {1005, 1006, 1007}
+                                    })),
 
-			// Ancient Watchtower III
-			Map.entry(
-					40776,
-					FallbackDomainConfig.acceptAnyDungeonId(
-							40776,
-							240776001,
-							240776004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002, 1003},
-									{1004, 1005, 1006}
-							})),
+                    // Ancient Watchtower III
+                    Map.entry(
+                            40776,
+                            FallbackDomainConfig.acceptAnyDungeonId(
+                                    40776,
+                                    240776001,
+                                    240776004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003},
+                                        {1004, 1005, 1006}
+                                    })),
 
-			// Ancient Watchtower IV
-			Map.entry(
-					40777,
-					FallbackDomainConfig.acceptAnyDungeonId(
-							40777,
-							240777001,
-							240777004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001}
-							})),
-							
-			// Blazing Ruins / Domain of Mastery rotating variants I
-			// Rotating talent-book domain, so this scene accepts any dungeon id.
-			Map.entry(
-					40764,
-					FallbackDomainConfig.acceptAnyDungeonId(
-							40764,
-							240764001,
-							240764004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002, 1003, 1004},
-									{1005, 1006, 1007}
-							})),
+                    // Ancient Watchtower IV
+                    Map.entry(
+                            40777,
+                            FallbackDomainConfig.acceptAnyDungeonId(
+                                    40777,
+                                    240777001,
+                                    240777004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {{1001}})),
 
-			// Blazing Ruins II
-			Map.entry(
-					40765,
-					FallbackDomainConfig.acceptAnyDungeonId(
-							40765,
-							240765001,
-							240765004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002, 1003, 1004},
-									{1005, 1006, 1007}
-							})),
+                    // Blazing Ruins / Domain of Mastery rotating variants I
+                    // Rotating talent-book domain, so this scene accepts any dungeon id.
+                    Map.entry(
+                            40764,
+                            FallbackDomainConfig.acceptAnyDungeonId(
+                                    40764,
+                                    240764001,
+                                    240764004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003, 1004},
+                                        {1005, 1006, 1007}
+                                    })),
 
-			// Blazing Ruins III
-			Map.entry(
-					40766,
-					FallbackDomainConfig.acceptAnyDungeonId(
-							40766,
-							240766001,
-							240766004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002, 1003},
-									{1004, 1005, 1006}
-							})),
-			
-			// Blazing Ruins IV
-			Map.entry(
-					40767,
-					FallbackDomainConfig.acceptAnyDungeonId(
-							40767,
-							240767001,
-							240767004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002}
-							})),
-			
-			// Sanctum of Rainbow Spirits / The Burning Gauntlet I
-			Map.entry(
-					40792,
-					FallbackDomainConfig.exactDungeonIds(
-							40792,
-							Set.of(5018),
-							240792001,
-							240792004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002, 1003, 1004},
-									{1005, 1006, 1007}
-							})),
-			
-			// Sanctum of Rainbow Spirits / The Burning Gauntlet II
-			Map.entry(
-					40793,
-					FallbackDomainConfig.exactDungeonIds(
-							40793,
-							Set.of(5019),
-							240793001,
-							240793004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002, 1003, 1004},
-									{1005, 1006, 1007}
-							})),
+                    // Blazing Ruins II
+                    Map.entry(
+                            40765,
+                            FallbackDomainConfig.acceptAnyDungeonId(
+                                    40765,
+                                    240765001,
+                                    240765004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003, 1004},
+                                        {1005, 1006, 1007}
+                                    })),
 
-			// Sanctum of Rainbow Spirits / The Burning Gauntlet III
-			Map.entry(
-					40794,
-					FallbackDomainConfig.exactDungeonIds(
-							40794,
-							Set.of(5020),
-							240794001,
-							240794004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002, 1003},
-									{1004, 1005, 1006}
-							})),
+                    // Blazing Ruins III
+                    Map.entry(
+                            40766,
+                            FallbackDomainConfig.acceptAnyDungeonId(
+                                    40766,
+                                    240766001,
+                                    240766004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003},
+                                        {1004, 1005, 1006}
+                                    })),
 
-			// Sanctum of Rainbow Spirits / The Burning Gauntlet IV
-			Map.entry(
-					40795,
-					FallbackDomainConfig.exactDungeonIds(
-							40795,
-							Set.of(5021),
-							240795001,
-							240795004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002, 1003}
-							})),
-			
-            // Derelict Masonry Dock / Domain of Blessing: Deepfire Construct I
-            Map.entry(
-                    40796,
-                    FallbackDomainConfig.exactDungeonIds(
+                    // Blazing Ruins IV
+                    Map.entry(
+                            40767,
+                            FallbackDomainConfig.acceptAnyDungeonId(
+                                    40767,
+                                    240767001,
+                                    240767004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {{1001, 1002}})),
+
+                    // Sanctum of Rainbow Spirits / The Burning Gauntlet I
+                    Map.entry(
+                            40792,
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40792,
+                                    Set.of(5018),
+                                    240792001,
+                                    240792004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003, 1004},
+                                        {1005, 1006, 1007}
+                                    })),
+
+                    // Sanctum of Rainbow Spirits / The Burning Gauntlet II
+                    Map.entry(
+                            40793,
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40793,
+                                    Set.of(5019),
+                                    240793001,
+                                    240793004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003, 1004},
+                                        {1005, 1006, 1007}
+                                    })),
+
+                    // Sanctum of Rainbow Spirits / The Burning Gauntlet III
+                    Map.entry(
+                            40794,
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40794,
+                                    Set.of(5020),
+                                    240794001,
+                                    240794004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003},
+                                        {1004, 1005, 1006}
+                                    })),
+
+                    // Sanctum of Rainbow Spirits / The Burning Gauntlet IV
+                    Map.entry(
+                            40795,
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40795,
+                                    Set.of(5021),
+                                    240795001,
+                                    240795004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {{1001, 1002, 1003}})),
+
+                    // Derelict Masonry Dock / Domain of Blessing: Deepfire Construct I
+                    Map.entry(
                             40796,
-                            Set.of(5022),
-                            240796001,
-                            240796004,
-                            STARTER_KEY_CONFIG_ID,
-                            300,
-                            new int[][] {
-                                    {1001, 1002, 1003},
-                                    {1004, 1005, 1006}
-                            })),
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40796,
+                                    Set.of(5022),
+                                    240796001,
+                                    240796004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003},
+                                        {1004, 1005, 1006}
+                                    })),
 
-            // Derelict Masonry Dock / Domain of Blessing: Deepfire Construct II
-            Map.entry(
-                    40797,
-                    FallbackDomainConfig.exactDungeonIds(
+                    // Derelict Masonry Dock / Domain of Blessing: Deepfire Construct II
+                    Map.entry(
                             40797,
-                            Set.of(5023),
-                            240797001,
-                            240797004,
-                            STARTER_KEY_CONFIG_ID,
-                            300,
-                            new int[][] {
-                                    {1001, 1002, 1003},
-                                    {1004, 1005, 1006}
-                            })),
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40797,
+                                    Set.of(5023),
+                                    240797001,
+                                    240797004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003},
+                                        {1004, 1005, 1006}
+                                    })),
 
-            // Derelict Masonry Dock / Domain of Blessing: Deepfire Construct III
-            Map.entry(
-                    40798,
-                    FallbackDomainConfig.exactDungeonIds(
+                    // Derelict Masonry Dock / Domain of Blessing: Deepfire Construct III
+                    Map.entry(
                             40798,
-                            Set.of(5024),
-                            240798001,
-                            240798004,
-                            STARTER_KEY_CONFIG_ID,
-                            300,
-                            new int[][] {
-                                    {1001, 1002, 1003},
-                                    {1004, 1005, 1006}
-                            })),
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40798,
+                                    Set.of(5024),
+                                    240798001,
+                                    240798004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003},
+                                        {1004, 1005, 1006}
+                                    })),
 
-            // Derelict Masonry Dock / Domain of Blessing: Deepfire Construct IV
-            Map.entry(
-                    40799,
-                    FallbackDomainConfig.exactDungeonIds(
+                    // Derelict Masonry Dock / Domain of Blessing: Deepfire Construct IV
+                    Map.entry(
                             40799,
-                            Set.of(5025),
-                            240799001,
-                            240799004,
-                            STARTER_KEY_CONFIG_ID,
-                            300,
-                            new int[][] {
-                                    {1001}
-                            })),
-			
-			// Denouement of Sin / Domain of Blessing: Harmony I
-			Map.entry(
-					40780,
-					FallbackDomainConfig.acceptAnyDungeonId(
-							40780,
-							240780001,
-							240780004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002},
-									{1003, 1004, 1005}
-							})),
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40799,
+                                    Set.of(5025),
+                                    240799001,
+                                    240799004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {{1001}})),
 
-			// Denouement of Sin / Domain of Blessing: Harmony II
-			Map.entry(
-					40781,
-					FallbackDomainConfig.acceptAnyDungeonId(
-							40781,
-							240781001,
-							240781004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002, 1003},
-									{1004, 1005, 1006}
-							})),
+                    // Denouement of Sin / Domain of Blessing: Harmony I
+                    Map.entry(
+                            40780,
+                            FallbackDomainConfig.acceptAnyDungeonId(
+                                    40780,
+                                    240780001,
+                                    240780004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002},
+                                        {1003, 1004, 1005}
+                                    })),
 
-			// Denouement of Sin / Domain of Blessing: Harmony III
-			Map.entry(
-					40782,
-					FallbackDomainConfig.acceptAnyDungeonId(
-							40782,
-							240782001,
-							240782004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002, 1003},
-									{1004, 1005, 1006}
-							})),
+                    // Denouement of Sin / Domain of Blessing: Harmony II
+                    Map.entry(
+                            40781,
+                            FallbackDomainConfig.acceptAnyDungeonId(
+                                    40781,
+                                    240781001,
+                                    240781004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003},
+                                        {1004, 1005, 1006}
+                                    })),
 
-			// Denouement of Sin / Domain of Blessing: Harmony IV
-			Map.entry(
-					40783,
-					FallbackDomainConfig.acceptAnyDungeonId(
-							40783,
-							240783001,
-							240783004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002, 1003},
-									{1004, 1005}
-							})),
-			
-			// Faded Theater / Domain of Blessing: Variation I
-			Map.entry(
-					40788,
-					FallbackDomainConfig.acceptAnyDungeonId(
-							40788,
-							240788001,
-							240788004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012},
-									{1013, 1014, 1015}
-							})),
+                    // Denouement of Sin / Domain of Blessing: Harmony III
+                    Map.entry(
+                            40782,
+                            FallbackDomainConfig.acceptAnyDungeonId(
+                                    40782,
+                                    240782001,
+                                    240782004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003},
+                                        {1004, 1005, 1006}
+                                    })),
 
-			// Faded Theater / Domain of Blessing: Variation II
-			Map.entry(
-					40789,
-					FallbackDomainConfig.acceptAnyDungeonId(
-							40789,
-							240789001,
-							240789004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002, 1003, 1004, 1005, 1006},
-									{1007, 1008, 1009, 1010}
-							})),
+                    // Denouement of Sin / Domain of Blessing: Harmony IV
+                    Map.entry(
+                            40783,
+                            FallbackDomainConfig.acceptAnyDungeonId(
+                                    40783,
+                                    240783001,
+                                    240783004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003},
+                                        {1004, 1005}
+                                    })),
 
-			// Faded Theater / Domain of Blessing: Variation III
-			Map.entry(
-					40790,
-					FallbackDomainConfig.acceptAnyDungeonId(
-							40790,
-							240790001,
-							240790004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001},
-									{1002, 1003, 1004, 1005}
-							})),
+                    // Faded Theater / Domain of Blessing: Variation I
+                    Map.entry(
+                            40788,
+                            FallbackDomainConfig.acceptAnyDungeonId(
+                                    40788,
+                                    240788001,
+                                    240788004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {
+                                            1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009,
+                                            1010, 1011, 1012
+                                        },
+                                        {1013, 1014, 1015}
+                                    })),
 
-			// Faded Theater / Domain of Blessing: Variation IV
-			Map.entry(
-					40791,
-					FallbackDomainConfig.acceptAnyDungeonId(
-							40791,
-							240791001,
-							240791004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002},
-									{1003, 1004, 1005}
-							})),
-			
-			// Waterfall Wen / Domain of Blessing: Crumbling Assembly I
-			Map.entry(
-					40784,
-					FallbackDomainConfig.exactDungeonIds(
-							40784,
-							Set.of(4484),
-							240784001,
-							240784004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012},
-									{1013, 1014, 1015}
-							})),
+                    // Faded Theater / Domain of Blessing: Variation II
+                    Map.entry(
+                            40789,
+                            FallbackDomainConfig.acceptAnyDungeonId(
+                                    40789,
+                                    240789001,
+                                    240789004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003, 1004, 1005, 1006},
+                                        {1007, 1008, 1009, 1010}
+                                    })),
 
-			// Waterfall Wen / Domain of Blessing: Crumbling Assembly II
-			Map.entry(
-					40785,
-					FallbackDomainConfig.exactDungeonIds(
-							40785,
-							Set.of(4485),
-							240785001,
-							240785004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012},
-									{1013, 1014, 1015}
-							})),
+                    // Faded Theater / Domain of Blessing: Variation III
+                    Map.entry(
+                            40790,
+                            FallbackDomainConfig.acceptAnyDungeonId(
+                                    40790,
+                                    240790001,
+                                    240790004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {{1001}, {1002, 1003, 1004, 1005}})),
 
-			// Waterfall Wen / Domain of Blessing: Crumbling Assembly III
-			Map.entry(
-					40786,
-					FallbackDomainConfig.exactDungeonIds(
-							40786,
-							Set.of(4486),
-							240786001,
-							240786004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002, 1003},
-									{1004, 1005, 1006}
-							})),
+                    // Faded Theater / Domain of Blessing: Variation IV
+                    Map.entry(
+                            40791,
+                            FallbackDomainConfig.acceptAnyDungeonId(
+                                    40791,
+                                    240791001,
+                                    240791004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002},
+                                        {1003, 1004, 1005}
+                                    })),
 
-			// Waterfall Wen / Domain of Blessing: Crumbling Assembly IV
-			Map.entry(
-					40787,
-					FallbackDomainConfig.exactDungeonIds(
-							40787,
-							Set.of(4487),
-							240787001,
-							240787004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002, 1003, 1004},
-									{1005, 1006}
-							})),
-							
-			// Pale Forgotten Glory / Domain of Mastery: Rhyming Rhythm I
-			Map.entry(
-					40760,
-					FallbackDomainConfig.acceptAnyDungeonId(
-							40760,
-							240760001,
-							240760004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002},
-									{1003}
-							})),
+                    // Waterfall Wen / Domain of Blessing: Crumbling Assembly I
+                    Map.entry(
+                            40784,
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40784,
+                                    Set.of(4484),
+                                    240784001,
+                                    240784004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {
+                                            1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009,
+                                            1010, 1011, 1012
+                                        },
+                                        {1013, 1014, 1015}
+                                    })),
 
-			// Pale Forgotten Glory / Domain of Mastery: Rhyming Rhythm II
-			Map.entry(
-					40761,
-					FallbackDomainConfig.acceptAnyDungeonId(
-							40761,
-							240761001,
-							240761004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002, 1003},
-									{1004}
-							})),
+                    // Waterfall Wen / Domain of Blessing: Crumbling Assembly II
+                    Map.entry(
+                            40785,
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40785,
+                                    Set.of(4485),
+                                    240785001,
+                                    240785004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {
+                                            1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009,
+                                            1010, 1011, 1012
+                                        },
+                                        {1013, 1014, 1015}
+                                    })),
 
-			// Pale Forgotten Glory / Domain of Mastery: Rhyming Rhythm III
-			Map.entry(
-					40762,
-					FallbackDomainConfig.acceptAnyDungeonId(
-							40762,
-							240762001,
-							240762004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002}
-							})),
+                    // Waterfall Wen / Domain of Blessing: Crumbling Assembly III
+                    Map.entry(
+                            40786,
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40786,
+                                    Set.of(4486),
+                                    240786001,
+                                    240786004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003},
+                                        {1004, 1005, 1006}
+                                    })),
 
-			// Pale Forgotten Glory / Domain of Mastery: Rhyming Rhythm IV
-			Map.entry(
-					40763,
-					FallbackDomainConfig.acceptAnyDungeonId(
-							40763,
-							240763001,
-							240763004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002}
-							})),
-			
-			// Echoes of the Deep Tides I / Domain of Forgery I
-			Map.entry(
-					40770,
-					FallbackDomainConfig.acceptAnyDungeonId(
-							40770,
-							240770001,
-							240770004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-											{1001, 1002, 1003},
-											{1004, 1005, 1006}
-							})),
+                    // Waterfall Wen / Domain of Blessing: Crumbling Assembly IV
+                    Map.entry(
+                            40787,
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40787,
+                                    Set.of(4487),
+                                    240787001,
+                                    240787004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003, 1004},
+                                        {1005, 1006}
+                                    })),
 
-			// Echoes of the Deep Tides II / Domain of Forgery II
-			Map.entry(
-					40771,
-					FallbackDomainConfig.acceptAnyDungeonId(
-							40771,
-							240771001,
-							240771004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-											{1001, 1002, 1003, 1004},
-											{1005, 1006, 1007}
-							})),
+                    // Pale Forgotten Glory / Domain of Mastery: Rhyming Rhythm I
+                    Map.entry(
+                            40760,
+                            FallbackDomainConfig.acceptAnyDungeonId(
+                                    40760,
+                                    240760001,
+                                    240760004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002},
+                                        {1003}
+                                    })),
 
-			// Echoes of the Deep Tides III / Domain of Forgery III
-			Map.entry(
-					40772,
-					FallbackDomainConfig.acceptAnyDungeonId(
-							40772,
-							240772001,
-							240772004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-											{1001, 1002, 1003},
-											{1004, 1005}
-							})),
+                    // Pale Forgotten Glory / Domain of Mastery: Rhyming Rhythm II
+                    Map.entry(
+                            40761,
+                            FallbackDomainConfig.acceptAnyDungeonId(
+                                    40761,
+                                    240761001,
+                                    240761004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003},
+                                        {1004}
+                                    })),
 
-			// Echoes of the Deep Tides IV / Domain of Forgery IV
-			Map.entry(
-					40773,
-					FallbackDomainConfig.acceptAnyDungeonId(
-							40773,
-							240773001,
-							240773004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-											{1001, 1002, 1003},
-											{1004, 1005}
-							})),
-			
-			// Molten Iron Fortress / Domain of Blessing: Forsaken Rampart I
-			Map.entry(
-					40664,
-					FallbackDomainConfig.exactDungeonIds(
-							40664,
-							Set.of(5064),
-							240664001,
-							240664004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002, 1003, 1004, 1005, 1006},
-									{1007, 1008, 1009, 1010},
-									{1011, 1012}
-							})),
+                    // Pale Forgotten Glory / Domain of Mastery: Rhyming Rhythm III
+                    Map.entry(
+                            40762,
+                            FallbackDomainConfig.acceptAnyDungeonId(
+                                    40762,
+                                    240762001,
+                                    240762004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {{1001, 1002}})),
 
-			// Molten Iron Fortress / Domain of Blessing: Forsaken Rampart II
-			Map.entry(
-					40665,
-					FallbackDomainConfig.exactDungeonIds(
-							40665,
-							Set.of(5065),
-							240665001,
-							240665004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002, 1003, 1004, 1005},
-									{1006, 1007, 1008, 1009}
-							})),
+                    // Pale Forgotten Glory / Domain of Mastery: Rhyming Rhythm IV
+                    Map.entry(
+                            40763,
+                            FallbackDomainConfig.acceptAnyDungeonId(
+                                    40763,
+                                    240763001,
+                                    240763004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {{1001, 1002}})),
 
-			// Molten Iron Fortress / Domain of Blessing: Forsaken Rampart III
-			Map.entry(
-					40666,
-					FallbackDomainConfig.exactDungeonIds(
-							40666,
-							Set.of(5066),
-							240666001,
-							240666004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002, 1003, 1004},
-									{1005, 1006, 1007}
-							})),
+                    // Echoes of the Deep Tides I / Domain of Forgery I
+                    Map.entry(
+                            40770,
+                            FallbackDomainConfig.acceptAnyDungeonId(
+                                    40770,
+                                    240770001,
+                                    240770004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003},
+                                        {1004, 1005, 1006}
+                                    })),
 
-			// Molten Iron Fortress / Domain of Blessing: Forsaken Rampart IV
-			Map.entry(
-					40667,
-					FallbackDomainConfig.exactDungeonIds(
-							40667,
-							Set.of(5067),
-							240667001,
-							240667004,
-							STARTER_KEY_CONFIG_ID,
-							300,
-							new int[][] {
-									{1001, 1002},
-									{1003, 1004}
-							})),
-            // Frostladen Machinery / Domain of Blessing: Derivations From the Deep I
-            Map.entry(
-                    40810,
-                    FallbackDomainConfig.exactDungeonIds(
+                    // Echoes of the Deep Tides II / Domain of Forgery II
+                    Map.entry(
+                            40771,
+                            FallbackDomainConfig.acceptAnyDungeonId(
+                                    40771,
+                                    240771001,
+                                    240771004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003, 1004},
+                                        {1005, 1006, 1007}
+                                    })),
+
+                    // Echoes of the Deep Tides III / Domain of Forgery III
+                    Map.entry(
+                            40772,
+                            FallbackDomainConfig.acceptAnyDungeonId(
+                                    40772,
+                                    240772001,
+                                    240772004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003},
+                                        {1004, 1005}
+                                    })),
+
+                    // Echoes of the Deep Tides IV / Domain of Forgery IV
+                    Map.entry(
+                            40773,
+                            FallbackDomainConfig.acceptAnyDungeonId(
+                                    40773,
+                                    240773001,
+                                    240773004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003},
+                                        {1004, 1005}
+                                    })),
+
+                    // Molten Iron Fortress / Domain of Blessing: Forsaken Rampart I
+                    Map.entry(
+                            40664,
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40664,
+                                    Set.of(5064),
+                                    240664001,
+                                    240664004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003, 1004, 1005, 1006},
+                                        {1007, 1008, 1009, 1010},
+                                        {1011, 1012}
+                                    })),
+
+                    // Molten Iron Fortress / Domain of Blessing: Forsaken Rampart II
+                    Map.entry(
+                            40665,
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40665,
+                                    Set.of(5065),
+                                    240665001,
+                                    240665004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003, 1004, 1005},
+                                        {1006, 1007, 1008, 1009}
+                                    })),
+
+                    // Molten Iron Fortress / Domain of Blessing: Forsaken Rampart III
+                    Map.entry(
+                            40666,
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40666,
+                                    Set.of(5066),
+                                    240666001,
+                                    240666004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003, 1004},
+                                        {1005, 1006, 1007}
+                                    })),
+
+                    // Molten Iron Fortress / Domain of Blessing: Forsaken Rampart IV
+                    Map.entry(
+                            40667,
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40667,
+                                    Set.of(5067),
+                                    240667001,
+                                    240667004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002},
+                                        {1003, 1004}
+                                    })),
+                    // Frostladen Machinery / Domain of Blessing: Derivations From the Deep I
+                    Map.entry(
                             40810,
-                            Set.of(4665),
-                            240810001,
-                            240810004,
-                            STARTER_KEY_CONFIG_ID,
-                            300,
-                            new int[][] {
-                                    {1001, 1002, 1003, 1004},
-                                    {1005, 1006, 1007}
-                            })),
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40810,
+                                    Set.of(4665),
+                                    240810001,
+                                    240810004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003, 1004},
+                                        {1005, 1006, 1007}
+                                    })),
 
-            // Frostladen Machinery / Domain of Blessing: Derivations From the Deep II
-            Map.entry(
-                    40811,
-                    FallbackDomainConfig.exactDungeonIds(
+                    // Frostladen Machinery / Domain of Blessing: Derivations From the Deep II
+                    Map.entry(
                             40811,
-                            Set.of(4666),
-                            240811001,
-                            240811004,
-                            STARTER_KEY_CONFIG_ID,
-                            300,
-                            new int[][] {
-                                    {1001, 1002, 1003, 1004},
-                                    {1005, 1006, 1007}
-                            })),
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40811,
+                                    Set.of(4666),
+                                    240811001,
+                                    240811004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003, 1004},
+                                        {1005, 1006, 1007}
+                                    })),
 
-            // Frostladen Machinery / Domain of Blessing: Derivations From the Deep III
-            Map.entry(
-                    40812,
-                    FallbackDomainConfig.exactDungeonIds(
+                    // Frostladen Machinery / Domain of Blessing: Derivations From the Deep III
+                    Map.entry(
                             40812,
-                            Set.of(4667),
-                            240812001,
-                            240812004,
-                            STARTER_KEY_CONFIG_ID,
-                            300,
-                            new int[][] {
-                                    {1001, 1002}
-                            })),
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40812,
+                                    Set.of(4667),
+                                    240812001,
+                                    240812004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {{1001, 1002}})),
 
-            // Frostladen Machinery / Domain of Blessing: Derivations From the Deep IV
-            Map.entry(
-                    40813,
-                    FallbackDomainConfig.exactDungeonIds(
+                    // Frostladen Machinery / Domain of Blessing: Derivations From the Deep IV
+                    Map.entry(
                             40813,
-                            Set.of(4668),
-                            240813001,
-                            240813004,
-                            STARTER_KEY_CONFIG_ID,
-                            300,
-                            new int[][] {
-                                    {1001}
-                            })),
-            // Moonchild's Treasures / Domain of Blessing: Sacred Vault I
-            Map.entry(
-                    40820,
-                    FallbackDomainConfig.exactDungeonIds(
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40813,
+                                    Set.of(4668),
+                                    240813001,
+                                    240813004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {{1001}})),
+                    // Moonchild's Treasures / Domain of Blessing: Sacred Vault I
+                    Map.entry(
                             40820,
-                            Set.of(4683),
-                            240820001,
-                            240820004,
-                            STARTER_KEY_CONFIG_ID,
-                            300,
-                            new int[][] {
-                                    {1001, 1002, 1003, 1004},
-                                    {1005, 1006, 1007}
-                            })),
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40820,
+                                    Set.of(4683),
+                                    240820001,
+                                    240820004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003, 1004},
+                                        {1005, 1006, 1007}
+                                    })),
 
-            // Moonchild's Treasures / Domain of Blessing: Sacred Vault II
-            Map.entry(
-                    40821,
-                    FallbackDomainConfig.exactDungeonIds(
+                    // Moonchild's Treasures / Domain of Blessing: Sacred Vault II
+                    Map.entry(
                             40821,
-                            Set.of(4684),
-                            240821001,
-                            240821004,
-                            STARTER_KEY_CONFIG_ID,
-                            300,
-                            new int[][] {
-                                    {1001, 1002, 1003, 1004},
-                                    {1005, 1006, 1007}
-                            })),
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40821,
+                                    Set.of(4684),
+                                    240821001,
+                                    240821004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003, 1004},
+                                        {1005, 1006, 1007}
+                                    })),
 
-            // Moonchild's Treasures / Domain of Blessing: Sacred Vault III
-            Map.entry(
-                    40822,
-                    FallbackDomainConfig.exactDungeonIds(
+                    // Moonchild's Treasures / Domain of Blessing: Sacred Vault III
+                    Map.entry(
                             40822,
-                            Set.of(4685),
-                            240822001,
-                            240822004,
-                            STARTER_KEY_CONFIG_ID,
-                            300,
-                            new int[][] {
-                                    {1001, 1002, 1003, 1004},
-                                    {1005, 1006, 1007}
-                            })),
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40822,
+                                    Set.of(4685),
+                                    240822001,
+                                    240822004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003, 1004},
+                                        {1005, 1006, 1007}
+                                    })),
 
-            // Moonchild's Treasures / Domain of Blessing: Sacred Vault IV
-            Map.entry(
-                    40823,
-                    FallbackDomainConfig.exactDungeonIds(
+                    // Moonchild's Treasures / Domain of Blessing: Sacred Vault IV
+                    Map.entry(
                             40823,
-                            Set.of(4686),
-                            240823001,
-                            240823004,
-                            STARTER_KEY_CONFIG_ID,
-                            300,
-                            new int[][] {
-                                    {1001, 1002, 1003},
-                                    {1004, 1005, 1006}
-                            })),
-							
-            // Thorny Crown of the Mountain Wind / Domain of Blessing: Minstrel's Peak I
-            Map.entry(
-                    40824,
-                    FallbackDomainConfig.exactDungeonIds(
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40823,
+                                    Set.of(4686),
+                                    240823001,
+                                    240823004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003},
+                                        {1004, 1005, 1006}
+                                    })),
+
+                    // Thorny Crown of the Mountain Wind / Domain of Blessing: Minstrel's Peak I
+                    Map.entry(
                             40824,
-                            Set.of(4687),
-                            240824001,
-                            240824004,
-                            STARTER_KEY_CONFIG_ID,
-                            300,
-                            new int[][] {
-                                    {1001, 1002},
-                                    {1003}
-                            })),
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40824,
+                                    Set.of(4687),
+                                    240824001,
+                                    240824004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002},
+                                        {1003}
+                                    })),
 
-            // Thorny Crown of the Mountain Wind / Domain of Blessing: Minstrel's Peak II
-            Map.entry(
-                    40825,
-                    FallbackDomainConfig.exactDungeonIds(
+                    // Thorny Crown of the Mountain Wind / Domain of Blessing: Minstrel's Peak II
+                    Map.entry(
                             40825,
-                            Set.of(4688),
-                            240825001,
-                            240825004,
-                            STARTER_KEY_CONFIG_ID,
-                            300,
-                            new int[][] {
-                                    {1001}
-                            })),
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40825,
+                                    Set.of(4688),
+                                    240825001,
+                                    240825004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {{1001}})),
 
-            // Thorny Crown of the Mountain Wind / Domain of Blessing: Minstrel's Peak III
-            Map.entry(
-                    40826,
-                    FallbackDomainConfig.exactDungeonIds(
+                    // Thorny Crown of the Mountain Wind / Domain of Blessing: Minstrel's Peak III
+                    Map.entry(
                             40826,
-                            Set.of(4689),
-                            240826001,
-                            240826004,
-                            STARTER_KEY_CONFIG_ID,
-                            300,
-                            new int[][] {
-                                    {1001}
-                            })),
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40826,
+                                    Set.of(4689),
+                                    240826001,
+                                    240826004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {{1001}})),
 
-            // Thorny Crown of the Mountain Wind / Domain of Blessing: Minstrel's Peak IV
-            Map.entry(
-                    40827,
-                    FallbackDomainConfig.exactDungeonIds(
+                    // Thorny Crown of the Mountain Wind / Domain of Blessing: Minstrel's Peak IV
+                    Map.entry(
                             40827,
-                            Set.of(4690),
-                            240827001,
-                            240827004,
-                            STARTER_KEY_CONFIG_ID,
-                            300,
-                            new int[][] {
-                                    {1001, 1002}
-                            })),
-							
-            // Lightless Capital / Shared difficulty I; weekday rotations use the same scene.
-            Map.entry(
-                    40704,
-                    FallbackDomainConfig.exactDungeonIds(
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40827,
+                                    Set.of(4690),
+                                    240827001,
+                                    240827004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {{1001, 1002}})),
+
+                    // Lightless Capital / Shared difficulty I; weekday rotations use the same
+                    // scene.
+                    Map.entry(
                             40704,
-                            Set.of(4651, 4655, 4659),
-                            240704001,
-                            240704004,
-                            STARTER_KEY_CONFIG_ID,
-                            300,
-                            new int[][] {
-                                    {1001, 1002, 1003, 1004},
-                                    {1005, 1006, 1007}
-                            })),
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40704,
+                                    Set.of(4651, 4655, 4659),
+                                    240704001,
+                                    240704004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003, 1004},
+                                        {1005, 1006, 1007}
+                                    })),
 
-            // Lightless Capital / Shared difficulty II; weekday rotations use the same scene.
-            Map.entry(
-                    40705,
-                    FallbackDomainConfig.exactDungeonIds(
+                    // Lightless Capital / Shared difficulty II; weekday rotations use the same
+                    // scene.
+                    Map.entry(
                             40705,
-                            Set.of(4652, 4656, 4660),
-                            240705001,
-                            240705004,
-                            STARTER_KEY_CONFIG_ID,
-                            300,
-                            new int[][] {
-                                    {1001, 1002, 1003, 1004},
-                                    {1005, 1006, 1007}
-                            })),
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40705,
+                                    Set.of(4652, 4656, 4660),
+                                    240705001,
+                                    240705004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003, 1004},
+                                        {1005, 1006, 1007}
+                                    })),
 
-            // Lightless Capital / Shared difficulty III; weekday rotations use the same scene.
-            Map.entry(
-                    40706,
-                    FallbackDomainConfig.exactDungeonIds(
+                    // Lightless Capital / Shared difficulty III; weekday rotations use the same
+                    // scene.
+                    Map.entry(
                             40706,
-                            Set.of(4653, 4657, 4661),
-                            240706001,
-                            240706004,
-                            STARTER_KEY_CONFIG_ID,
-                            300,
-                            new int[][] {
-                                    {1001, 1002, 1003, 1004},
-                                    {1005, 1006, 1007}
-                            })),
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40706,
+                                    Set.of(4653, 4657, 4661),
+                                    240706001,
+                                    240706004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003, 1004},
+                                        {1005, 1006, 1007}
+                                    })),
 
-            // Lightless Capital / Shared difficulty IV; weekday rotations use the same scene.
-            Map.entry(
-                    40707,
-                    FallbackDomainConfig.exactDungeonIds(
+                    // Lightless Capital / Shared difficulty IV; weekday rotations use the same
+                    // scene.
+                    Map.entry(
                             40707,
-                            Set.of(4654, 4658, 4662),
-                            240707001,
-                            240707004,
-                            STARTER_KEY_CONFIG_ID,
-                            300,
-                            new int[][] {
-                                    {1001, 1002, 1003}
-                            })),
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40707,
+                                    Set.of(4654, 4658, 4662),
+                                    240707001,
+                                    240707004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {{1001, 1002, 1003}})),
 
-            // Lost Mooncourt / Shared difficulty I; weekday rotations use the same scene.
-            Map.entry(
-                    40816,
-                    FallbackDomainConfig.exactDungeonIds(
+                    // Lost Mooncourt / Shared difficulty I; weekday rotations use the same scene.
+                    Map.entry(
                             40816,
-                            Set.of(4671, 4675, 4679),
-                            240816001,
-                            240816004,
-                            STARTER_KEY_CONFIG_ID,
-                            300,
-                            new int[][] {
-                                    {1001, 1002, 1003, 1004},
-                                    {1005, 1006, 1007}
-                            })),
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40816,
+                                    Set.of(4671, 4675, 4679),
+                                    240816001,
+                                    240816004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003, 1004},
+                                        {1005, 1006, 1007}
+                                    })),
 
-            // Lost Mooncourt / Shared difficulty II; weekday rotations use the same scene.
-            Map.entry(
-                    40817,
-                    FallbackDomainConfig.exactDungeonIds(
+                    // Lost Mooncourt / Shared difficulty II; weekday rotations use the same scene.
+                    Map.entry(
                             40817,
-                            Set.of(4672, 4676, 4680),
-                            240817001,
-                            240817004,
-                            STARTER_KEY_CONFIG_ID,
-                            300,
-                            new int[][] {
-                                    {1001, 1002, 1003, 1004},
-                                    {1005, 1006, 1007}
-                            })),
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40817,
+                                    Set.of(4672, 4676, 4680),
+                                    240817001,
+                                    240817004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003, 1004},
+                                        {1005, 1006, 1007}
+                                    })),
 
-            // Lost Mooncourt / Shared difficulty III; weekday rotations use the same scene.
-            Map.entry(
-                    40818,
-                    FallbackDomainConfig.exactDungeonIds(
+                    // Lost Mooncourt / Shared difficulty III; weekday rotations use the same scene.
+                    Map.entry(
                             40818,
-                            Set.of(4673, 4677, 4681),
-                            240818001,
-                            240818004,
-                            STARTER_KEY_CONFIG_ID,
-                            300,
-                            new int[][] {
-                                    {1001, 1002, 1003, 1004},
-                                    {1005, 1006, 1007}
-                            })),
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40818,
+                                    Set.of(4673, 4677, 4681),
+                                    240818001,
+                                    240818004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {
+                                        {1001, 1002, 1003, 1004},
+                                        {1005, 1006, 1007}
+                                    })),
 
-            // Lost Mooncourt  Shared difficulty IV; weekday rotations use the same scene.
-            Map.entry(
-                    40819,
-                    FallbackDomainConfig.exactDungeonIds(
+                    // Lost Mooncourt  Shared difficulty IV; weekday rotations use the same scene.
+                    Map.entry(
                             40819,
-                            Set.of(4674, 4678, 4682),
-                            240819001,
-                            240819004,
-                            STARTER_KEY_CONFIG_ID,
-                            300,
-                            new int[][] {
-                                    {1001, 1002}
-                            }))
-	);
+                            FallbackDomainConfig.exactDungeonIds(
+                                    40819,
+                                    Set.of(4674, 4678, 4682),
+                                    240819001,
+                                    240819004,
+                                    STARTER_KEY_CONFIG_ID,
+                                    300,
+                                    new int[][] {{1001, 1002}})));
 
     private MissingDomainFallbackManager() {}
 
     public static int getStatueDropOverride(int dungeonId) {
-		return switch (dungeonId) {
-			// City of Gold / Domain of Blessing: Desert Citadel I-IV
-			case 5060 -> 85333500;
-			case 5061 -> 85334000;
-			case 5062 -> 85334500;
-			case 5063 -> 85335500;
+        return switch (dungeonId) {
+            // City of Gold / Domain of Blessing: Desert Citadel I-IV
+            case 5060 -> 85333500;
+            case 5061 -> 85334000;
+            case 5062 -> 85334500;
+            case 5063 -> 85335500;
 
-			// Molten Iron Fortress / Domain of Blessing: Forsaken Rampart I-IV
-			case 5064 -> 85343500;
-			case 5065 -> 85344000;
-			case 5066 -> 85344500;
-			case 5067 -> 85345500;
+            // Molten Iron Fortress / Domain of Blessing: Forsaken Rampart I-IV
+            case 5064 -> 85343500;
+            case 5065 -> 85344000;
+            case 5066 -> 85344500;
+            case 5067 -> 85345500;
 
-			default -> 0;
-		};
-	}
-
-
+            default -> 0;
+        };
+    }
 
     public static void install(Scene scene, DungeonData dungeonData) {
         if (scene == null || dungeonData == null) {
@@ -930,19 +915,23 @@ public final class MissingDomainFallbackManager {
         }
 
         if (!config.acceptsDungeonId(dungeonData.getId())) {
-			Grasscutter.getLogger()
-					.warn(
-							"[MissingDomainFallback] Scene {} matched fallback config, but dungeon id {} is not in the allowed list {}.",
-							scene.getId(),
-							dungeonData.getId(),
-							config.allowedDungeonIds);
-			return;
-		}
+            Grasscutter.getLogger()
+                    .warn(
+                            "[MissingDomainFallback] Scene {} matched fallback config, but dungeon id {} is not in the allowed list {}.",
+                            scene.getId(),
+                            dungeonData.getId(),
+                            config.allowedDungeonIds);
+            return;
+        }
 
-        scene.runWhenHostInitialized(
-                () -> Grasscutter.getGameServer()
-                        .getScheduler()
-                        .scheduleDelayedTask(() -> prepareFallbackDomain(scene, config), 1));
+        var dungeon = scene.getDungeonManager();
+        if (dungeon == null) return;
+        scene.runWhenHostInitialized(() ->
+                dungeon.whenDomainPrepared(() ->
+                        scheduleForRun(
+                                scene,
+                                dungeon,
+                                () -> prepareFallbackDomain(scene, dungeon, config))));
     }
 
     public static boolean handleSelectWorktopOption(Scene scene, GameEntity entity, int optionId) {
@@ -973,9 +962,7 @@ public final class MissingDomainFallbackManager {
         }
 
         Grasscutter.getLogger()
-                .info(
-                        "[MissingDomainFallback] Starter key selected for scene {}.",
-                        config.sceneId);
+                .info("[MissingDomainFallback] Starter key selected for scene {}.", config.sceneId);
 
         scene.removeEntity(gadget, VisionType.VisionType_VISION_REMOVE);
         startFallback(scene, config);
@@ -983,31 +970,41 @@ public final class MissingDomainFallbackManager {
         return true;
     }
 
-    private static void prepareFallbackDomain(Scene scene, FallbackDomainConfig config) {
-        if (scene == null || scene.getDungeonManager() == null) {
-            return;
-        }
+    private static void scheduleForRun(Scene scene, DungeonManager dungeon, Runnable task) {
+        var server = Grasscutter.getGameServer();
+        if (server == null) return;
+        server.getScheduler()
+                .scheduleDelayedTask(
+                        () -> {
+                            // Scene removal and script destruction take the same monitor.
+                            synchronized (scene) {
+                                if (scene.getDungeonManager() == dungeon
+                                        && !scene.getScriptManager().isDestroyed()) {
+                                    task.run();
+                                }
+                            }
+                        },
+                        1);
+    }
 
+    private static void prepareFallbackDomain(
+            Scene scene, DungeonManager dungeon, FallbackDomainConfig config) {
         loadGroup(scene, config.combatGroupId);
         loadGroup(scene, config.rewardGroupId);
 
-        Grasscutter.getGameServer()
-                .getScheduler()
-                .scheduleDelayedTask(() -> setupStarterKey(scene, config), 1);
+        scheduleForRun(scene, dungeon, () -> setupStarterKey(scene, config));
     }
 
     private static void setupStarterKey(Scene scene, FallbackDomainConfig config) {
-        if (scene == null) {
-            return;
-        }
-
-        GameEntity entity = scene.getEntityByConfigId(config.starterKeyConfigId, config.combatGroupId);
+        GameEntity entity =
+                scene.getEntityByConfigId(config.starterKeyConfigId, config.combatGroupId);
         EntityGadget gadget;
 
         if (entity instanceof EntityGadget initialGadget) {
             gadget = initialGadget;
         } else {
-            // Some imported domain scenes can have the group metadata loaded, but their initial suite may not be refreshed before this callback runs.
+            // Some imported domain scenes can have the group metadata loaded, but their initial
+            // suite may not be refreshed before this callback runs.
             // Force suite 1 once, then check again.
             Grasscutter.getLogger()
                     .warn(
@@ -1050,9 +1047,7 @@ public final class MissingDomainFallbackManager {
         scene.broadcastPacket(new PacketWorktopOptionNotify(gadget));
 
         Grasscutter.getLogger()
-                .info(
-                        "[MissingDomainFallback] Starter key armed for scene {}.",
-                        config.sceneId);
+                .info("[MissingDomainFallback] Starter key armed for scene {}.", config.sceneId);
     }
 
     private static void startFallback(Scene scene, FallbackDomainConfig config) {
@@ -1116,8 +1111,10 @@ public final class MissingDomainFallbackManager {
             return;
         }
 
-        // These fallback groups are intentionally loaded by Java, not by normal player-proximity scene grids. 
-		// Keep them alive so Scene.checkGroups() cannot unload them between the loadDynamicGroup() call and the starter-key setup callback.
+        // These fallback groups are intentionally loaded by Java, not by normal player-proximity
+        // scene grids.
+        // Keep them alive so Scene.checkGroups() cannot unload them between the loadDynamicGroup()
+        // call and the starter-key setup callback.
         group.dynamic_load = true;
         group.dontUnload = true;
 
@@ -1131,7 +1128,8 @@ public final class MissingDomainFallbackManager {
         }
     }
 
-    private static void spawnWave(Scene scene, SceneGroup group, FallbackDomainConfig config, int waveIndex) {
+    private static void spawnWave(
+            Scene scene, SceneGroup group, FallbackDomainConfig config, int waveIndex) {
         if (scene == null || group == null || config == null) {
             return;
         }
@@ -1250,7 +1248,9 @@ public final class MissingDomainFallbackManager {
                     .getScheduler()
                     .scheduleDelayedTask(
                             () -> {
-                                if (getScene() == null || getScene().getChallenge() != this || !inProgress()) {
+                                if (getScene() == null
+                                        || getScene().getChallenge() != this
+                                        || !inProgress()) {
                                     return;
                                 }
 
@@ -1261,77 +1261,77 @@ public final class MissingDomainFallbackManager {
     }
 
     private static final class FallbackDomainConfig {
-		private final int sceneId;
-		private final Set<Integer> allowedDungeonIds;
-		private final boolean acceptAnyDungeonId;
-		private final int combatGroupId;
-		private final int rewardGroupId;
-		private final int starterKeyConfigId;
-		private final int timeLimitSeconds;
-		private final int[][] waves;
+        private final int sceneId;
+        private final Set<Integer> allowedDungeonIds;
+        private final boolean acceptAnyDungeonId;
+        private final int combatGroupId;
+        private final int rewardGroupId;
+        private final int starterKeyConfigId;
+        private final int timeLimitSeconds;
+        private final int[][] waves;
 
-		private static FallbackDomainConfig exactDungeonIds(
-				int sceneId,
-				Set<Integer> allowedDungeonIds,
-				int combatGroupId,
-				int rewardGroupId,
-				int starterKeyConfigId,
-				int timeLimitSeconds,
-				int[][] waves) {
-			return new FallbackDomainConfig(
-					sceneId,
-					allowedDungeonIds,
-					false,
-					combatGroupId,
-					rewardGroupId,
-					starterKeyConfigId,
-					timeLimitSeconds,
-					waves);
-		}
+        private static FallbackDomainConfig exactDungeonIds(
+                int sceneId,
+                Set<Integer> allowedDungeonIds,
+                int combatGroupId,
+                int rewardGroupId,
+                int starterKeyConfigId,
+                int timeLimitSeconds,
+                int[][] waves) {
+            return new FallbackDomainConfig(
+                    sceneId,
+                    allowedDungeonIds,
+                    false,
+                    combatGroupId,
+                    rewardGroupId,
+                    starterKeyConfigId,
+                    timeLimitSeconds,
+                    waves);
+        }
 
-		private static FallbackDomainConfig acceptAnyDungeonId(
-				int sceneId,
-				int combatGroupId,
-				int rewardGroupId,
-				int starterKeyConfigId,
-				int timeLimitSeconds,
-				int[][] waves) {
-			return new FallbackDomainConfig(
-					sceneId,
-					Set.of(),
-					true,
-					combatGroupId,
-					rewardGroupId,
-					starterKeyConfigId,
-					timeLimitSeconds,
-					waves);
-		}
+        private static FallbackDomainConfig acceptAnyDungeonId(
+                int sceneId,
+                int combatGroupId,
+                int rewardGroupId,
+                int starterKeyConfigId,
+                int timeLimitSeconds,
+                int[][] waves) {
+            return new FallbackDomainConfig(
+                    sceneId,
+                    Set.of(),
+                    true,
+                    combatGroupId,
+                    rewardGroupId,
+                    starterKeyConfigId,
+                    timeLimitSeconds,
+                    waves);
+        }
 
-		private FallbackDomainConfig(
-				int sceneId,
-				Set<Integer> allowedDungeonIds,
-				boolean acceptAnyDungeonId,
-				int combatGroupId,
-				int rewardGroupId,
-				int starterKeyConfigId,
-				int timeLimitSeconds,
-				int[][] waves) {
-			this.sceneId = sceneId;
-			this.allowedDungeonIds = allowedDungeonIds;
-			this.acceptAnyDungeonId = acceptAnyDungeonId;
-			this.combatGroupId = combatGroupId;
-			this.rewardGroupId = rewardGroupId;
-			this.starterKeyConfigId = starterKeyConfigId;
-			this.timeLimitSeconds = timeLimitSeconds;
-			this.waves = waves;
-		}
+        private FallbackDomainConfig(
+                int sceneId,
+                Set<Integer> allowedDungeonIds,
+                boolean acceptAnyDungeonId,
+                int combatGroupId,
+                int rewardGroupId,
+                int starterKeyConfigId,
+                int timeLimitSeconds,
+                int[][] waves) {
+            this.sceneId = sceneId;
+            this.allowedDungeonIds = allowedDungeonIds;
+            this.acceptAnyDungeonId = acceptAnyDungeonId;
+            this.combatGroupId = combatGroupId;
+            this.rewardGroupId = rewardGroupId;
+            this.starterKeyConfigId = starterKeyConfigId;
+            this.timeLimitSeconds = timeLimitSeconds;
+            this.waves = waves;
+        }
 
-		private boolean acceptsDungeonId(int dungeonId) {
-			return this.acceptAnyDungeonId || this.allowedDungeonIds.contains(dungeonId);
-		}
+        private boolean acceptsDungeonId(int dungeonId) {
+            return this.acceptAnyDungeonId || this.allowedDungeonIds.contains(dungeonId);
+        }
 
-		private int totalMonsterCount() {
-			return Arrays.stream(this.waves).mapToInt(wave -> wave.length).sum();
-		}
-	}
+        private int totalMonsterCount() {
+            return Arrays.stream(this.waves).mapToInt(wave -> wave.length).sum();
+        }
+    }
 }

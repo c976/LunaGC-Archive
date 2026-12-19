@@ -73,8 +73,9 @@ public final class NameIndex {
      * itself.
      *
      * <p>Piece names work on their own, but nobody remembers that the Gladiator circlet is called
-     * Gladiator's Triumphal Sign; the set is what is on the wiki and in the head. Nothing is consumed
-     * unless a slot really follows a set, so a name that merely starts like one is left alone.
+     * Gladiator's Triumphal Sign; the set is what is on the wiki and in the head. Nothing is
+     * consumed unless a slot really follows a set, so a name that merely starts like one is left
+     * alone.
      *
      * @return the piece's id, or 0 if this is not a set followed by a slot
      */
@@ -136,8 +137,8 @@ public final class NameIndex {
         for (var slot : WHOLE_SET) {
             int piece = bestPiece(setId, slot);
             if (piece <= 0) {
-                throw new IllegalArgumentException("Incomplete artifact set " + setId
-                        + ": missing slot " + slot);
+                throw new IllegalArgumentException(
+                        "Incomplete artifact set " + setId + ": missing slot " + slot);
             }
             pieces.add(piece);
         }
@@ -180,19 +181,24 @@ public final class NameIndex {
 
         for (var index : List.of(THINGS, ENTITIES)) {
             for (var entry : index.byName.entrySet()) {
-                if (entry.getKey().contains(needle) && seen.add(entry.getValue())) matches.add(entry);
+                if (entry.getKey().contains(needle) && seen.add(entry.getValue()))
+                    matches.add(entry);
             }
         }
 
         // Preserve the existing result ranking and unique-ID semantics on every page.
         matches.sort(
-                java.util.Comparator.comparingInt((Map.Entry<String, Integer> e) -> internal(e.getValue()))
+                java.util.Comparator.comparingInt(
+                                (Map.Entry<String, Integer> e) -> internal(e.getValue()))
                         .thenComparingInt(e -> rank(e.getKey(), needle))
                         .thenComparingInt(e -> e.getKey().length())
                         .thenComparing(Map.Entry::getKey));
 
-        return new SearchPage(selectPage(matches, page, pageSize).stream()
-                .map(e -> describe(e.getValue())).toList(), matches.size());
+        return new SearchPage(
+                selectPage(matches, page, pageSize).stream()
+                        .map(e -> describe(e.getValue()))
+                        .toList(),
+                matches.size());
     }
 
     /** Package-visible to test pagination without loading an entire game resource pack. */
@@ -237,12 +243,12 @@ public final class NameIndex {
     }
 
     /**
-     * The piece of a set that fills one slot: the highest rarity it was made in, and among those the
-     * lowest id.
+     * The piece of a set that fills one slot: the highest rarity it was made in, and among those
+     * the lowest id.
      *
-     * <p>A slot has far more rows than pieces - Blizzard Strayer's plume alone has nineteen, five of
-     * them five star, the rest pre-rolled variants sitting in a much higher id range. The lowest is
-     * the one the game itself drops.
+     * <p>A slot has far more rows than pieces - Blizzard Strayer's plume alone has nineteen, five
+     * of them five star, the rest pre-rolled variants sitting in a much higher id range. The lowest
+     * is the one the game itself drops.
      */
     private static int bestPiece(int setId, EquipType slot) {
         var best = 0;
@@ -251,7 +257,8 @@ public final class NameIndex {
         for (var item : GameData.getItemDataMap().values()) {
             if (item.getSetId() != setId || item.getEquipType() != slot) continue;
 
-            if (item.getRankLevel() > bestRank || (item.getRankLevel() == bestRank && item.getId() < best)) {
+            if (item.getRankLevel() > bestRank
+                    || (item.getRankLevel() == bestRank && item.getId() < best)) {
                 bestRank = item.getRankLevel();
                 best = item.getId();
             }
@@ -270,24 +277,24 @@ public final class NameIndex {
                 .forEach((id, avatar) -> THINGS.claim(text(avatar.getNameTextMapHash()), id, 3));
 
         GameData.getItemDataMap()
-                .forEach(
-                        (id, item) -> {
-                            var name = text(item.getNameTextMapHash());
-                            var weapon = item.getItemType() == ItemType.ITEM_WEAPON;
-                            THINGS.claim(name, id, weapon ? 2 : 1);
-                            ENTITIES.claim(name, id, 1);
-                        });
+                .forEach((id, item) -> {
+                    var name = text(item.getNameTextMapHash());
+                    var weapon = item.getItemType() == ItemType.ITEM_WEAPON;
+                    THINGS.claim(name, id, weapon ? 2 : 1);
+                    ENTITIES.claim(name, id, 1);
+                });
 
         GameData.getMonsterDataMap()
-                .forEach(
-                        (id, monster) -> {
-                            var describe = GameData.getMonsterDescribeDataMap().get(monster.getDescribeId());
-                            if (describe != null) ENTITIES.claim(text(describe.getNameTextMapHash()), id, 3);
+                .forEach((id, monster) -> {
+                    var describe =
+                            GameData.getMonsterDescribeDataMap().get(monster.getDescribeId());
+                    if (describe != null)
+                        ENTITIES.claim(text(describe.getNameTextMapHash()), id, 3);
 
-                            // Monsters carry a readable internal name where the excel table's own
-                            // name hash resolves to nothing at all, which is every one of them here.
-                            ENTITIES.claim(monster.getMonsterName(), id, 2);
-                        });
+                    // Monsters carry a readable internal name where the excel table's own
+                    // name hash resolves to nothing at all, which is every one of them here.
+                    ENTITIES.claim(monster.getMonsterName(), id, 2);
+                });
 
         GameData.getGadgetDataMap()
                 .forEach((id, gadget) -> ENTITIES.claim(gadget.getJsonName(), id, 2));
@@ -297,12 +304,13 @@ public final class NameIndex {
         // count. Index the group here so the set can find its way to a name.
         var affixNames = new HashMap<Integer, String>();
         GameData.getEquipAffixDataMap()
-                .forEach(
-                        (affixId, affix) ->
-                                affixNames.putIfAbsent(affix.getMainId(), text(affix.getNameTextMapHash())));
+                .forEach((affixId, affix) ->
+                        affixNames.putIfAbsent(
+                                affix.getMainId(), text(affix.getNameTextMapHash())));
 
         GameData.getReliquarySetDataMap()
-                .forEach((setId, set) -> SETS.claim(affixNames.get(set.getEquipAffixId()), setId, 1));
+                .forEach((setId, set) ->
+                        SETS.claim(affixNames.get(set.getEquipAffixId()), setId, 1));
     }
 
     private static String text(long hash) {
@@ -361,7 +369,8 @@ public final class NameIndex {
                     best = candidate;
                     consumed = i + 1;
                 } else if (!isPrefix(phrase.toString())) {
-                    // Nothing is called this or starts with it, so the rest is not part of the name.
+                    // Nothing is called this or starts with it, so the rest is not part of the
+                    // name.
                     break;
                 }
             }

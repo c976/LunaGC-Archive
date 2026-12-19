@@ -38,10 +38,7 @@ public abstract class EntityBaseGadget extends GameEntity {
         this.campType = campType;
     }
 
-    /**
-     * 机关、掉落物、载具下发时不标记「已进入战斗」。带战斗锁定配置的机关（如风神瞳）
-     * 被标成战斗中后，7.1 客户端会把镜头一直锁在它身上，走出锁定范围才松开。
-     */
+    /** 机关、掉落物、载具下发时不标记「已进入战斗」。带战斗锁定配置的机关（如风神瞳） 被标成战斗中后，7.1 客户端会把镜头一直锁在它身上，走出锁定范围才松开。 */
     public static SceneEntityAiInfo.Builder gadgetAiInfo() {
         return SceneEntityAiInfo.newBuilder().setIsEnteredCombat(false);
     }
@@ -59,10 +56,11 @@ public abstract class EntityBaseGadget extends GameEntity {
 
         getScene()
                 .getPlayers()
-                .forEach(
-                        p ->
-                                p.getQuestManager()
-                                        .queueEvent(QuestContent.QUEST_CONTENT_DESTROY_GADGET, this.getGadgetId()));
+                .forEach(p ->
+                        p.getQuestManager()
+                                .queueEvent(
+                                        QuestContent.QUEST_CONTENT_DESTROY_GADGET,
+                                        this.getGadgetId()));
     }
 
     @Override
@@ -85,7 +83,10 @@ public abstract class EntityBaseGadget extends GameEntity {
                                         getConfigId(),
                                         getGadgetId())
                                 .setSourceEntityId(getId())
-                                .setParam3((int) this.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP))
+                                .setParam3(
+                                        (int)
+                                                this.getFightProperty(
+                                                        FightProperty.FIGHT_PROP_CUR_HP))
                                 .setEventSource(getConfigId()));
 
         var challenge = getScene().getChallenge();

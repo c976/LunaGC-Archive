@@ -37,8 +37,9 @@ public final class ClearCommand implements CommandHandler {
                             case "wp", "weapon", "weapons" -> Scope.WEAPONS;
                             case "art", "artifact", "artifacts" -> Scope.ARTIFACTS;
                             case "mat", "material", "materials" -> Scope.MATERIALS;
-                            default -> throw new CommandLine.TypeConversionException(
-                                    "scope must be all|weapons|artifacts|materials");
+                            default ->
+                                    throw new CommandLine.TypeConversionException(
+                                            "scope must be all|weapons|artifacts|materials");
                         });
         return commandLine;
     }
@@ -51,13 +52,22 @@ public final class ClearCommand implements CommandHandler {
         @Parameters(index = "0", paramLabel = "<all|weapons|artifacts|materials>")
         private Scope scope;
 
-        @Option(names = {"-l", "--level"}, defaultValue = "1", paramLabel = "<maxLevel>")
+        @Option(
+                names = {"-l", "--level"},
+                defaultValue = "1",
+                paramLabel = "<maxLevel>")
         private int level;
 
-        @Option(names = {"-r", "--refinement"}, defaultValue = "1", paramLabel = "<maxRefinement>")
+        @Option(
+                names = {"-r", "--refinement"},
+                defaultValue = "1",
+                paramLabel = "<maxRefinement>")
         private int refinement;
 
-        @Option(names = {"--rarity"}, defaultValue = "4", paramLabel = "<maxRarity>")
+        @Option(
+                names = {"--rarity"},
+                defaultValue = "4",
+                paramLabel = "<maxRarity>")
         private int rarity;
 
         @Option(names = "--dry-run", description = "Preview matching items without removing them")
@@ -96,16 +106,21 @@ public final class ClearCommand implements CommandHandler {
 
             switch (scope) {
                 case WEAPONS -> {
-                    inventory.removeItems(getWeapons(inventory, level, refinement, rarity).toList());
-                    CommandOutput.sendTranslatedMessage(sender, "commands.clear.weapons", playerName);
+                    inventory.removeItems(
+                            getWeapons(inventory, level, refinement, rarity).toList());
+                    CommandOutput.sendTranslatedMessage(
+                            sender, "commands.clear.weapons", playerName);
                 }
                 case ARTIFACTS -> {
                     inventory.removeItems(getRelics(inventory, level, rarity).toList());
-                    CommandOutput.sendTranslatedMessage(sender, "commands.clear.artifacts", playerName);
+                    CommandOutput.sendTranslatedMessage(
+                            sender, "commands.clear.artifacts", playerName);
                 }
                 case MATERIALS -> {
-                    inventory.removeItems(getOther(ItemType.ITEM_MATERIAL, inventory, rarity).toList());
-                    CommandOutput.sendTranslatedMessage(sender, "commands.clear.materials", playerName);
+                    inventory.removeItems(
+                            getOther(ItemType.ITEM_MATERIAL, inventory, rarity).toList());
+                    CommandOutput.sendTranslatedMessage(
+                            sender, "commands.clear.materials", playerName);
                 }
                 case ALL -> clearAll(sender, inventory, playerName, level, refinement, rarity);
             }

@@ -14,10 +14,10 @@ public final class HelpCommandTest {
     void acceptsRootAndNestedHelpPaths() {
         var handler = new HelpCommand();
         assertDoesNotThrow(() -> handler.createCommandLine(null, null).parseArgs());
-        assertDoesNotThrow(() -> handler.createCommandLine(null, null)
-                .parseArgs("teleport", "pos"));
-        assertDoesNotThrow(() -> handler.createCommandLine(null, null)
-                .parseArgs("mail", "system", "send"));
+        assertDoesNotThrow(
+                () -> handler.createCommandLine(null, null).parseArgs("teleport", "pos"));
+        assertDoesNotThrow(
+                () -> handler.createCommandLine(null, null).parseArgs("mail", "system", "send"));
     }
 
     @Test
@@ -43,17 +43,32 @@ public final class HelpCommandTest {
     void englishLocaleDefinesDescriptionsForCommandsThatPreviouslyHadMissingKeys() {
         try (var stream = getClass().getResourceAsStream("/languages/en-US.json")) {
             assertNotNull(stream);
-            var commands = JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8))
-                    .getAsJsonObject()
-                    .getAsJsonObject("commands");
-            for (String label : List.of(
-                    "barrier", "dailytask", "dps", "kill", "mail", "namecard", "proto",
-                    "restore", "sgv", "statue", "switchelement", "tps", "trackmat",
-                    "waypoints", "windy")) {
+            var commands =
+                    JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8))
+                            .getAsJsonObject()
+                            .getAsJsonObject("commands");
+            for (String label :
+                    List.of(
+                            "barrier",
+                            "dailytask",
+                            "dps",
+                            "kill",
+                            "mail",
+                            "namecard",
+                            "proto",
+                            "restore",
+                            "sgv",
+                            "statue",
+                            "switchelement",
+                            "tps",
+                            "trackmat",
+                            "waypoints",
+                            "windy")) {
                 var entry = commands.getAsJsonObject(label);
                 assertNotNull(entry, "Missing commands." + label);
                 assertTrue(entry.has("description"), "Missing commands." + label + ".description");
-                assertFalse(entry.get("description").getAsString().isBlank(),
+                assertFalse(
+                        entry.get("description").getAsString().isBlank(),
                         "Blank commands." + label + ".description");
             }
         } catch (java.io.IOException exception) {

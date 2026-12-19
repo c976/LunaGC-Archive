@@ -13,9 +13,9 @@ import org.snakeyaml.engine.v2.nodes.SequenceNode;
 import org.snakeyaml.engine.v2.nodes.Tag;
 
 /**
- * Reads YAML syntax nodes without discarding complex mapping keys.
- * Weighted branches may use a list or entry mapping as the key. Reusing
- * composed nodes preserves YAML anchor identity for recursive references.
+ * Reads YAML syntax nodes without discarding complex mapping keys. Weighted branches may use a list
+ * or entry mapping as the key. Reusing composed nodes preserves YAML anchor identity for recursive
+ * references.
  */
 final class LootYamlSyntax {
     private LootYamlSyntax() {}

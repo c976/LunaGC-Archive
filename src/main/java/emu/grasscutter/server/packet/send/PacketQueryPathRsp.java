@@ -10,12 +10,12 @@ public class PacketQueryPathRsp extends BasePacket {
 
         var proto = QueryPathRspOuterClass.QueryPathRsp.newBuilder();
 
-        proto
-                .addCorners(req.getSourcePos())
+        proto.addCorners(req.getSourcePos())
                 .addCorners(req.getDestinationPos(0))
                 .setQueryId(req.getQueryId())
                 .setQueryStatus(
-                        QueryPathRspOuterClass.QueryPathRsp.PathStatusType.PathStatusType_STATUS_SUCC);
+                        QueryPathRspOuterClass.QueryPathRsp.PathStatusType
+                                .PathStatusType_STATUS_SUCC);
 
         this.setData(proto);
     }

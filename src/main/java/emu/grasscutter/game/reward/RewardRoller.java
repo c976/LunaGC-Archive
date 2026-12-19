@@ -1,7 +1,7 @@
 package emu.grasscutter.game.reward;
 
-import emu.grasscutter.game.drop.YamlLootTables;
 import emu.grasscutter.data.ItemIdRegistry;
+import emu.grasscutter.game.drop.YamlLootTables;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.random.RandomGenerator;
@@ -17,7 +17,9 @@ public final class RewardRoller {
     }
 
     public static Map<Integer, Integer> rollIds(
-            CssRewards.Selection selection, YamlLootTables loot, RandomGenerator random,
+            CssRewards.Selection selection,
+            YamlLootTables loot,
+            RandomGenerator random,
             RewardContext context) {
         return resolveKeys(roll(selection.keys(), loot, random), loot, context);
     }
@@ -27,23 +29,26 @@ public final class RewardRoller {
             CssRewards.KeySelection selection, YamlLootTables loot, RandomGenerator random) {
         var result = new TreeMap<String, Integer>();
         var executions = new TreeMap<>(selection.loot());
-        selection.rangedLoot().forEach((table, spec) ->
-                executions.put(table, spec.sample(random)));
+        selection.rangedLoot().forEach((table, spec) -> executions.put(table, spec.sample(random)));
         executions.forEach((table, repetitions) -> {
             for (int i = 0; i < repetitions; i++) {
-                loot.roll(table, random).forEach((key, count) ->
-                        result.merge(key, count, Math::addExact));
+                loot.roll(table, random)
+                        .forEach((key, count) -> result.merge(key, count, Math::addExact));
             }
         });
-        selection.items().forEach((key, count) -> {
-            if (count == 0) result.remove(key);
-            else result.put(key, count);
-        });
-        selection.rangedItems().forEach((key, spec) -> {
-            int count = spec.sample(random);
-            if (count == 0) result.remove(key);
-            else result.put(key, count);
-        });
+        selection
+                .items()
+                .forEach((key, count) -> {
+                    if (count == 0) result.remove(key);
+                    else result.put(key, count);
+                });
+        selection
+                .rangedItems()
+                .forEach((key, spec) -> {
+                    int count = spec.sample(random);
+                    if (count == 0) result.remove(key);
+                    else result.put(key, count);
+                });
         return Map.copyOf(result);
     }
 
@@ -51,8 +56,7 @@ public final class RewardRoller {
     public static Map<Integer, Integer> resolveKeys(
             Map<String, Integer> keys, YamlLootTables loot, RewardContext context) {
         var result = new TreeMap<Integer, Integer>();
-        keys.forEach((key, count) ->
-                result.merge(loot.resolveKey(key), count, Math::addExact));
+        keys.forEach((key, count) -> result.merge(loot.resolveKey(key), count, Math::addExact));
         return resolveRegionalItems(result, context);
     }
 

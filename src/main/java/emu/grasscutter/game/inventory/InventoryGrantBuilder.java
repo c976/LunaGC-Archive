@@ -15,10 +15,13 @@ public final class InventoryGrantBuilder {
             throw new IllegalArgumentException("Invalid grant item or quantity");
         }
         ItemType type = definition.getItemType();
-        if (type == ItemType.ITEM_WEAPON || type == ItemType.ITEM_RELIQUARY
-                || type == ItemType.ITEM_TPS_WEAPON || definition.isUseOnGain()) {
+        if (type == ItemType.ITEM_WEAPON
+                || type == ItemType.ITEM_RELIQUARY
+                || type == ItemType.ITEM_TPS_WEAPON
+                || definition.isUseOnGain()) {
             if (count > MAX_INDIVIDUAL_ITEMS_PER_BATCH) {
-                throw new IllegalArgumentException("Excessive individual-item grant count " + count);
+                throw new IllegalArgumentException(
+                        "Excessive individual-item grant count " + count);
             }
             List<GameItem> copies = new ArrayList<>(count);
             for (int i = 0; i < count; i++) {

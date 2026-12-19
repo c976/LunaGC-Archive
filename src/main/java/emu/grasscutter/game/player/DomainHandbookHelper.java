@@ -24,8 +24,8 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Adventurer Handbook domain list sync (ported from the known-good 6.6 DomainHandbook patch).
  *
- * <p>Synchronizes native handbook entries and already-unlocked map points. A handbook listing
- * never discovers a dungeon entrance or changes the player's permanent unlock state.
+ * <p>Synchronizes native handbook entries and already-unlocked map points. A handbook listing never
+ * discovers a dungeon entrance or changes the player's permanent unlock state.
  */
 public final class DomainHandbookHelper {
     private static final Path CONFIG_PATH =
@@ -61,7 +61,8 @@ public final class DomainHandbookHelper {
             try {
                 InvestigationHandbookHelper.onPlayerLogin(player);
             } catch (Throwable t) {
-                Grasscutter.getLogger().warn("InvestigationHandbook from DomainHandbook: {}", t.toString());
+                Grasscutter.getLogger()
+                        .warn("InvestigationHandbook from DomainHandbook: {}", t.toString());
             }
         } catch (Throwable t) {
             Grasscutter.getLogger().warn("DomainHandbook login failed: {}", t.toString());
@@ -124,16 +125,18 @@ public final class DomainHandbookHelper {
                     if (unlockedAreas.contains(aid)) alreadyAreas.add(aid);
                 }
                 if (!alreadyAreas.isEmpty()) {
-                    player.getSession().send(new PacketSceneAreaUnlockNotify(sceneId, alreadyAreas));
+                    player.getSession()
+                            .send(new PacketSceneAreaUnlockNotify(sceneId, alreadyAreas));
                     areas += alreadyAreas.size();
                 }
             }
             if (!pointIds.isEmpty()) {
                 // Synchronize actual discoveries only. Handbook listing is not an unlock event.
-                var already = alreadyUnlockedEntries(
-                        pointIds,
-                        player.getUnlockedScenePoints(sceneId),
-                        player.getForceLockedScenePoints(sceneId));
+                var already =
+                        alreadyUnlockedEntries(
+                                pointIds,
+                                player.getUnlockedScenePoints(sceneId),
+                                player.getForceLockedScenePoints(sceneId));
                 if (!already.isEmpty()) {
                     player.getSession().send(new PacketScenePointUnlockNotify(sceneId, already));
                     points += already.size();
@@ -200,7 +203,8 @@ public final class DomainHandbookHelper {
         try {
             if (Files.exists(CONFIG_PATH)) {
                 JsonArray arr =
-                        JsonParser.parseReader(Files.newBufferedReader(CONFIG_PATH)).getAsJsonArray();
+                        JsonParser.parseReader(Files.newBufferedReader(CONFIG_PATH))
+                                .getAsJsonArray();
                 Set<String> seen = new HashSet<>();
                 for (JsonElement el : arr) {
                     JsonObject obj = el.getAsJsonObject();
@@ -247,7 +251,8 @@ public final class DomainHandbookHelper {
         }
         try {
             JsonObject root =
-                    JsonParser.parseReader(Files.newBufferedReader(SCENE3_POINTS)).getAsJsonObject();
+                    JsonParser.parseReader(Files.newBufferedReader(SCENE3_POINTS))
+                            .getAsJsonObject();
             JsonObject points = root.getAsJsonObject("points");
             if (points == null) {
                 return map;

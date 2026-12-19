@@ -14,7 +14,9 @@ public class GuardTrigger extends ChallengeTrigger {
 
     public void onBegin(WorldChallenge challenge) {
         challenge.setGuardEntity(
-                challenge.getScene().getEntityByConfigId(entityToProtectCFGId, challenge.getGroup().id));
+                challenge
+                        .getScene()
+                        .getEntityByConfigId(entityToProtectCFGId, challenge.getGroup().id));
         lastSendPercent = challenge.getGuardEntityHpPercent();
         challenge
                 .getScene()
@@ -29,7 +31,9 @@ public class GuardTrigger extends ChallengeTrigger {
         var percent = challenge.getGuardEntityHpPercent();
 
         if (percent != lastSendPercent) {
-            challenge.getScene().broadcastPacket(new PacketChallengeDataNotify(challenge, 2, percent));
+            challenge
+                    .getScene()
+                    .broadcastPacket(new PacketChallengeDataNotify(challenge, 2, percent));
             lastSendPercent = percent;
         }
 

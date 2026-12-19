@@ -36,6 +36,7 @@ public class Location extends Position {
 
     @Override
     public String toString() {
-        return String.format("%s:%s,%s,%s", this.scene.getId(), this.getX(), this.getY(), this.getZ());
+        return String.format(
+                "%s:%s,%s,%s", this.scene.getId(), this.getX(), this.getY(), this.getZ());
     }
 }
