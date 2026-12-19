@@ -19,7 +19,7 @@ public final class AbilityMetaSpecialEnergyOuterClass {
       com.google.protobuf.MessageOrBuilder {
 
     /**
-     * <code>float value = 6;</code>
+     * <code>float value = 11;</code>
      * @return The value.
      */
     float getValue();
@@ -109,7 +109,7 @@ public final class AbilityMetaSpecialEnergyOuterClass {
     public static final int VALUE_FIELD_NUMBER = 6;
     private float value_;
     /**
-     * <code>float value = 6;</code>
+     * <code>float value = 11;</code>
      * @return The value.
      */
     @java.lang.Override
@@ -423,7 +423,7 @@ public final class AbilityMetaSpecialEnergyOuterClass {
 
       private float value_ ;
       /**
-       * <code>float value = 6;</code>
+       * <code>float value = 11;</code>
        * @return The value.
        */
       @java.lang.Override
@@ -431,7 +431,7 @@ public final class AbilityMetaSpecialEnergyOuterClass {
         return value_;
       }
       /**
-       * <code>float value = 6;</code>
+       * <code>float value = 11;</code>
        * @param value The value to set.
        * @return This builder for chaining.
        */
@@ -442,7 +442,7 @@ public final class AbilityMetaSpecialEnergyOuterClass {
         return this;
       }
       /**
-       * <code>float value = 6;</code>
+       * <code>float value = 11;</code>
        * @return This builder for chaining.
        */
       public Builder clearValue() {
@@ -519,7 +519,7 @@ public final class AbilityMetaSpecialEnergyOuterClass {
   static {
     java.lang.String[] descriptorData = {
       "\n\036AbilityMetaSpecialEnergy.proto\")\n\030Abil" +
-      "ityMetaSpecialEnergy\022\r\n\005value\030\006 \001(\002B\033\n\031e" +
+      "ityMetaSpecialEnergy\022\r\n\005value\030\013 \001(\002B\033\n\031e" +
       "mu.grasscutter.net.protob\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
